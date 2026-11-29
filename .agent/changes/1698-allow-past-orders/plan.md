@@ -2,7 +2,7 @@
 
 ## API compatibility (trước khi code; xem `api-compat-review`)
 Đối chiếu `origin/main-real`:
-- `POST /api/orders` (`apps/api/app/api/orders/route.ts`): trên `main-real` chưa có nhánh `PICKUP_DATE_IN_PAST` (thêm ở #1686, chưa lên production lúc này đã lên qua #1697). App cài sẵn: iOS `DepositPlan.swift:21` và Android `DepositPlan.kt:27` không gửi `no-past-orders`, nên `rejectsPastPickup` luôn `false` với họ, cả trước và sau. Công tắc chỉ làm nhánh từ chối hẹp hơn: không thể tạo thêm lỗi mới.
+- `POST /api/orders` (`apps/api/app/api/orders/route.ts`): trên `main-real` chưa có nhánh `PICKUP_DATE_IN_PAST` (thêm ở #1686, đã lên production qua #1697). App cài sẵn: iOS `DepositPlan.swift:21` và Android `DepositPlan.kt:27` không gửi `no-past-orders`, nên `rejectsPastPickup` luôn `false` với họ, cả trước và sau. Công tắc chỉ làm nhánh từ chối hẹp hơn: không thể tạo thêm lỗi mới.
 - `GET/PUT /api/settings/orders`: route mới, app cũ không gọi.
 - Không đổi field, kiểu, mã lỗi. Không migration, không env. Rủi ro: thấp.
 
