@@ -524,7 +524,8 @@
       "language": "Sprache & Darstellung",
       "appearance": "Darstellung",
       "printer": "Drucker",
-      "public-page": "Öffentliche Geschäftsseite",
+      "public-page": "Öffentlich & Buchung",
+      "orders": "Bestellungen",
       "payment": "Zahlungen"
     },
     "form": {
@@ -773,6 +774,10 @@
     "overlap": {
       "title": "Aufträge bei Terminüberschneidung erlauben",
       "hint": "Wenn ausgeschaltet, kann kein Auftrag erstellt werden, wenn die Artikel an diesen Tagen vollständig vermietet sind."
+    },
+    "pastDates": {
+      "title": "Vergangene Tage beim Erstellen einer Bestellung erlauben",
+      "hint": "Aus: Eine neue Vermietung kann erst ab heute beginnen. Einschalten, um bereits erfolgte Bestellungen nachzutragen (z. B. für den Bestandsimport). Verkäufe und das Bearbeiten von Bestellungen bleiben unverändert."
     },
     "publicPage": {
       "showPrice": "Preise auf der Geschäftsseite anzeigen",

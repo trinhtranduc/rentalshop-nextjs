@@ -309,6 +309,7 @@ export interface ApiUrls {
     billing: string;
     currency: string;
     deposit: string;
+    orders: string;
     changePassword: string;
     uploadPicture: string;
     deletePicture: string;
@@ -896,6 +897,7 @@ function createApiUrls(): ApiUrls {
     billing: `${base}/api/settings/billing`,
     currency: `${base}/api/settings/currency`,
     deposit: `${base}/api/settings/deposit`,
+    orders: `${base}/api/settings/orders`,
     changePassword: `${base}/api/profile/change-password`,
     uploadPicture: `${base}/api/profile/upload-picture`,
     deletePicture: `${base}/api/profile/delete-picture`,

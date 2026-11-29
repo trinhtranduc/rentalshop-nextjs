@@ -591,6 +591,8 @@
   "DEPOSIT_SETTINGS_INVALID": "Cài đặt thu cọc không hợp lệ. Mỗi mẫu có 1 đến 3 giai đoạn, tổng phần trăm không quá 100 và tối đa 10 mẫu.",
   "DEPOSIT_SETTINGS_SUCCESS": "Đã tải cài đặt thu cọc",
   "DEPOSIT_SETTINGS_UPDATED": "Đã cập nhật cài đặt thu cọc",
+  "ORDER_SETTINGS_SUCCESS": "Đã tải cài đặt đơn hàng",
+  "ORDER_SETTINGS_UPDATED": "Đã cập nhật cài đặt đơn hàng",
   "INSTALLMENT_COLLECTED": "Đã thu giai đoạn cọc",
   "INSTALLMENT_VOIDED": "Đã huỷ khoản thu giai đoạn cọc",
   "DEPOSIT_PLAN_UPDATED": "Đã cập nhật kế hoạch thu cọc",

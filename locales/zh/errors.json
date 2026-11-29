@@ -568,6 +568,8 @@
   "DEPOSIT_SETTINGS_INVALID": "订金设置无效。每个模板 1 到 3 个阶段，百分比之和不超过 100，模板最多 10 个。",
   "DEPOSIT_SETTINGS_SUCCESS": "已加载订金设置",
   "DEPOSIT_SETTINGS_UPDATED": "已更新订金设置",
+  "ORDER_SETTINGS_SUCCESS": "已加载订单设置",
+  "ORDER_SETTINGS_UPDATED": "已更新订单设置",
   "INSTALLMENT_COLLECTED": "已收取订金阶段款项",
   "INSTALLMENT_VOIDED": "已撤销订金阶段收款",
   "DEPOSIT_PLAN_UPDATED": "已更新订金收取计划",

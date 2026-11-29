@@ -568,6 +568,8 @@
   "DEPOSIT_SETTINGS_INVALID": "Настройки предоплаты некорректны. В каждом шаблоне от 1 до 3 этапов, сумма процентов не больше 100, шаблонов не больше 10.",
   "DEPOSIT_SETTINGS_SUCCESS": "Настройки предоплаты загружены",
   "DEPOSIT_SETTINGS_UPDATED": "Настройки предоплаты обновлены",
+  "ORDER_SETTINGS_SUCCESS": "Настройки заказов загружены",
+  "ORDER_SETTINGS_UPDATED": "Настройки заказов обновлены",
   "INSTALLMENT_COLLECTED": "Этап предоплаты получен",
   "INSTALLMENT_VOIDED": "Платёж за этап предоплаты отменён",
   "DEPOSIT_PLAN_UPDATED": "План предоплаты обновлён",

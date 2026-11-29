@@ -296,6 +296,8 @@ const SUCCESS_MESSAGES: Record<string, string> = {
   'CURRENCY_UPDATED_SUCCESS': 'Currency updated successfully',
   'DEPOSIT_SETTINGS_SUCCESS': "Deposit settings loaded",
   'DEPOSIT_SETTINGS_UPDATED': "Deposit settings updated",
+  'ORDER_SETTINGS_SUCCESS': "Order settings loaded",
+  'ORDER_SETTINGS_UPDATED': "Order settings updated",
   'INSTALLMENT_COLLECTED': "Deposit stage collected",
   'INSTALLMENT_VOIDED': "Deposit stage voided",
   'DEPOSIT_PLAN_UPDATED': "Deposit plan updated",

@@ -568,6 +568,8 @@
   "DEPOSIT_SETTINGS_INVALID": "Die Anzahlungseinstellungen sind ungültig. Jede Vorlage hat 1 bis 3 Etappen, die Prozentsätze ergeben zusammen höchstens 100 und es sind höchstens 10 Vorlagen erlaubt.",
   "DEPOSIT_SETTINGS_SUCCESS": "Anzahlungseinstellungen geladen",
   "DEPOSIT_SETTINGS_UPDATED": "Anzahlungseinstellungen aktualisiert",
+  "ORDER_SETTINGS_SUCCESS": "Bestelleinstellungen geladen",
+  "ORDER_SETTINGS_UPDATED": "Bestelleinstellungen aktualisiert",
   "INSTALLMENT_COLLECTED": "Anzahlungsetappe eingezogen",
   "INSTALLMENT_VOIDED": "Einzug der Anzahlungsetappe storniert",
   "DEPOSIT_PLAN_UPDATED": "Anzahlungsplan aktualisiert",

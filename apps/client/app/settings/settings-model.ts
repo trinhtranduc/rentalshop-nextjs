@@ -6,6 +6,7 @@
 export type SettingsTab =
   | 'merchant'
   | 'outlet'
+  | 'orders'
   | 'public-page'
   | 'payment'
   | 'receipt'
@@ -26,13 +27,15 @@ export interface SettingsTabDef {
 export const SETTINGS_TABS: SettingsTabDef[] = [
   { id: 'merchant', group: 'shop', roles: ['MERCHANT'] },
   { id: 'outlet', group: 'shop', roles: ['OUTLET_ADMIN', 'OUTLET_STAFF', 'OUTLET_INVENTORY'] },
-  /** #1140: Mã URL + public page / referral links, moved out of Thông tin cửa hàng */
-  { id: 'public-page', group: 'shop', roles: ['MERCHANT'] },
+  /** #1698 "Đơn hàng": rules for creating an order (overlap, past days). Owner only; moved out of Thông tin cửa hàng. */
+  { id: 'orders', group: 'shop', roles: ['MERCHANT'] },
   /**
    * #1259 "Thu tiền": bank accounts (#852, per branch for the owner) + "Cách thu cọc" (#1199, owner only), one tab.
    * The tab is open to the outlet admin to read the bank accounts (#1319: owner edits); the deposit part stays owner only.
    */
   { id: 'payment', group: 'shop', roles: ['MERCHANT', 'OUTLET_ADMIN'] },
+  /** #1140: Mã URL + public page / referral links; #1698 "Trang công khai & đặt online" also holds "Nhận đặt online". */
+  { id: 'public-page', group: 'shop', roles: ['MERCHANT'] },
   /** "In & phiếu" (#626): paper sizes and previews for every role; the printed note stays owner / outlet admin only. */
   { id: 'receipt', group: 'shop' },
   { id: 'subscription', group: 'account', roles: ['MERCHANT'] },
@@ -183,6 +186,11 @@ export function shareOrderNoteFlag(merchant: { shareOrderNote?: unknown } | null
 
 /** #1344 only the owner changes the switch (API: MERCHANT only, every other role 403); the others see it dimmed. */
 export function canChangeShareOrderNote(role?: string | null): boolean {
+  return String(role || '').toUpperCase() === 'MERCHANT';
+}
+
+/** #1698 "Cho chọn ngày quá khứ khi tạo đơn": only the owner changes it (API: MERCHANT only, every other role 403). */
+export function canChangePastDates(role?: string | null): boolean {
   return String(role || '').toUpperCase() === 'MERCHANT';
 }
 

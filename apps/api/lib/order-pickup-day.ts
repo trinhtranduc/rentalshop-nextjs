@@ -24,12 +24,17 @@ export function isPickupBeforeToday(pickupPlanAt: string | Date | null | undefin
   return pickup !== null && pickup < toAvailabilityCivilDateKey(now);
 }
 
-/** What `POST /api/orders` asks: a capable client, a rental, a pickup day before today. */
+/**
+ * What `POST /api/orders` asks: a capable client, a rental, a pickup day before today.
+ * #1698: a shop that turned on "Cho chọn ngày quá khứ" (`allowPastDates`) is never refused.
+ */
 export function rejectsPastPickup(
   request: { headers?: { get(name: string): string | null } | null },
   orderType: string | undefined,
   pickupPlanAt: string | Date | null | undefined,
-  now: Date = new Date()
+  now: Date = new Date(),
+  allowPastDates = false
 ): boolean {
+  if (allowPastDates) return false;
   return hasCapability(request, 'no-past-orders') && orderType === 'RENT' && isPickupBeforeToday(pickupPlanAt, now);
 }

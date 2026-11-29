@@ -568,6 +568,8 @@
   "DEPOSIT_SETTINGS_INVALID": "La configuración de cobro de anticipos no es válida. Cada modelo tiene de 1 a 3 etapas, el porcentaje total no supera 100 y hay como máximo 10 modelos.",
   "DEPOSIT_SETTINGS_SUCCESS": "Configuración de cobro de anticipos cargada",
   "DEPOSIT_SETTINGS_UPDATED": "Configuración de cobro de anticipos actualizada",
+  "ORDER_SETTINGS_SUCCESS": "Ajustes de pedidos cargados",
+  "ORDER_SETTINGS_UPDATED": "Ajustes de pedidos actualizados",
   "INSTALLMENT_COLLECTED": "Se cobró la etapa de anticipo",
   "INSTALLMENT_VOIDED": "Se anuló el cobro de la etapa de anticipo",
   "DEPOSIT_PLAN_UPDATED": "Plan de cobro de anticipos actualizado",

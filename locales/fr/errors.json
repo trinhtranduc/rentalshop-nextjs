@@ -568,6 +568,8 @@
   "DEPOSIT_SETTINGS_INVALID": "Paramètres d'acompte non valides. Chaque modèle comporte de 1 à 3 échéances, le total des pourcentages ne dépasse pas 100 et il y a au maximum 10 modèles.",
   "DEPOSIT_SETTINGS_SUCCESS": "Paramètres d'acompte chargés",
   "DEPOSIT_SETTINGS_UPDATED": "Paramètres d'acompte mis à jour",
+  "ORDER_SETTINGS_SUCCESS": "Paramètres des commandes chargés",
+  "ORDER_SETTINGS_UPDATED": "Paramètres des commandes mis à jour",
   "INSTALLMENT_COLLECTED": "Échéance d'acompte encaissée",
   "INSTALLMENT_VOIDED": "Encaissement de l'échéance d'acompte annulé",
   "DEPOSIT_PLAN_UPDATED": "Échéancier d'acompte mis à jour",
