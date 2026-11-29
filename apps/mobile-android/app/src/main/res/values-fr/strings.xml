@@ -2557,4 +2557,6 @@
     <string name="shopinfo_links_err_label_too_long">%1$d caractères au maximum</string>
     <string name="shopinfo_links_type_website">Site web</string>
     <string name="shopinfo_links_type_other">Autre</string>
+    <string name="settings_v2_allow_past">Autoriser les dates passées</string>
+    <string name="settings_v2_allow_past_hint">Désactivé : le calendrier de commande n\'autorise que les jours à partir d\'aujourd\'hui.</string>
 </resources>
