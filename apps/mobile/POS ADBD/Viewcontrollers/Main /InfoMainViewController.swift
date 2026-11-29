@@ -527,6 +527,7 @@ class InfoMainViewController: BaseViewControler {
             customNavBar?.isHidden = true
         }
         
+        PastDatesSetting.refresh() // #1698: the calendar reads the shop's "Cho chọn ngày quá khứ"
         reloadOrder()
         updateSegmentedControlState() // Update segmented control state when view appears
         updateCartBadge() // Update cart badge when view appears
@@ -1169,7 +1170,8 @@ class InfoMainViewController: BaseViewControler {
 
     /// #1685: a day the calendar no longer offers (before its minimum) is shown as not chosen
     private func keepPickable(_ day: Date?, minimum: Date) -> Date? {
-        guard let day, PickupDayRule.appliesTo(orderType: methodSelect, isEditMode: isEditModeForDates) else { return day }
+        guard let day, PickupDayRule.appliesTo(orderType: methodSelect, isEditMode: isEditModeForDates,
+                                               allowPast: PastDatesSetting.isAllowed) else { return day }
         return Calendar.current.startOfDay(for: day) < Calendar.current.startOfDay(for: minimum) ? nil : day
     }
 
@@ -1182,6 +1184,7 @@ class InfoMainViewController: BaseViewControler {
         let today = Date()
         // #1685: a new rental cannot start before today (shop day)
         let minimumDate = PickupDayRule.calendarMinimum(orderType: methodSelect, isEditMode: isEditModeForDates,
+                                                        allowPast: PastDatesSetting.isAllowed,
                                                         fallback: calendar.date(byAdding: .year, value: -1, to: today))!
         let maximumDate = calendar.date(byAdding: .year, value: 1, to: today)!
 
@@ -1204,6 +1207,7 @@ class InfoMainViewController: BaseViewControler {
         let today = Date()
         // #1685: a new rental cannot start before today (shop day)
         let minDate = PickupDayRule.calendarMinimum(orderType: methodSelect, isEditMode: isEditModeForDates,
+                                                    allowPast: PastDatesSetting.isAllowed,
                                                     fallback: calendar.date(byAdding: .year, value: -1, to: today))!
         let maxDate = calendar.date(byAdding: .year, value: 1, to: today)! // Allow 1 year in the future
         

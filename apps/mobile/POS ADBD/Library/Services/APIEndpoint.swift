@@ -111,6 +111,8 @@ enum APIEndpoint {
         static let settingsCurrency = "/api/settings/currency"
         /// #1199 "Cách thu cọc": GET (every role) / PUT (shop owner)
         static let depositSettings = "/api/settings/deposit"
+        /// #1698 "Cho chọn ngày quá khứ": GET (every role) `{ allowPastDates }` / PUT (shop owner)
+        static let orderSettings = "/api/settings/orders"
 
         // #1124 online booking requests (shop side)
         static let bookingRequests = "/api/booking-requests"

@@ -3340,3 +3340,5 @@
 "shopinfo.links.type.website" = "Trang web";
 "shopinfo.links.type.other" = "Khác";
 "PICKUP_DATE_IN_PAST" = "Ngày lấy hàng phải từ hôm nay trở đi. Không tạo được đơn ở ngày đã qua.";
+"settings.v2.pastDates.title" = "Cho chọn ngày quá khứ";
+"settings.v2.pastDates.subtitle" = "Tắt: lịch tạo đơn chỉ cho chọn từ hôm nay.";

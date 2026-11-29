@@ -3124,3 +3124,5 @@
 "shopinfo.links.type.website" = "Сайт";
 "shopinfo.links.type.other" = "Другое";
 "PICKUP_DATE_IN_PAST" = "Выберите дату выдачи начиная с сегодняшнего дня. Нельзя создать заказ на прошедшую дату.";
+"settings.v2.pastDates.title" = "Разрешить прошедшие даты";
+"settings.v2.pastDates.subtitle" = "Выкл.: в календаре заказа можно выбрать только дни начиная с сегодняшнего.";

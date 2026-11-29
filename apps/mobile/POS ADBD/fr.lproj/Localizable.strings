@@ -3124,3 +3124,5 @@
 "shopinfo.links.type.website" = "Site web";
 "shopinfo.links.type.other" = "Autre";
 "PICKUP_DATE_IN_PAST" = "Choisissez une date de retrait à partir d'aujourd'hui. Impossible de créer une commande pour un jour passé.";
+"settings.v2.pastDates.title" = "Autoriser les dates passées";
+"settings.v2.pastDates.subtitle" = "Désactivé : le calendrier de commande ne propose que les jours à partir d'aujourd'hui.";

@@ -195,6 +195,21 @@ final class TabsV2APIService: BaseService {
         }
     }
 
+    // MARK: - Order settings (#1698)
+
+    /// GET /api/settings/orders (every role)
+    @discardableResult
+    func orderSettings(completion: @escaping (OrderSettings?, NSError?) -> Void) -> DataRequest {
+        request(APIEndpoint.Path.orderSettings, completion: completion)
+    }
+
+    /// PUT /api/settings/orders `{ allowPastDates }` (shop owner only, 403 for others). Answers the saved setting.
+    @discardableResult
+    func setAllowPastDates(_ allowed: Bool, completion: @escaping (OrderSettings?, NSError?) -> Void) -> DataRequest {
+        request(APIEndpoint.Path.orderSettings, method: .put,
+                parameters: OrderSettingsLogic.body(allowPastDates: allowed), completion: completion)
+    }
+
     // MARK: - Order note on the shared image (#1354)
 
     /// `merchant.shareOrderNote` of GET /api/users/profile (missing = false); nil without a merchant

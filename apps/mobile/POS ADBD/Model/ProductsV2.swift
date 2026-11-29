@@ -1195,9 +1195,10 @@ enum PickupDayRule {
     static let capabilityToken = "no-past-orders"
     static let errorCode = "PICKUP_DATE_IN_PAST"
 
-    /// The rule applies to a rental that is being created
-    static func appliesTo(orderType: OrderType, isEditMode: Bool) -> Bool {
-        orderType == .rent && !isEditMode
+    /// The rule applies to a rental that is being created, unless the shop allows past days (#1698: pass
+    /// `PastDatesSetting.isAllowed`; the default keeps the #1685 rule)
+    static func appliesTo(orderType: OrderType, isEditMode: Bool, allowPast: Bool = false) -> Bool {
+        orderType == .rent && !isEditMode && !allowPast
     }
 
     /// True when `pickup` is on a shop day before today's shop day (a `yyyy-MM-dd` key compares as text)
@@ -1206,9 +1207,9 @@ enum PickupDayRule {
     }
 
     /// A cart or draft that holds a pickup day the rule no longer allows (it was set yesterday, or earlier)
-    static func isStale(pickup: Date?, orderType: OrderType, isEditMode: Bool,
+    static func isStale(pickup: Date?, orderType: OrderType, isEditMode: Bool, allowPast: Bool = false,
                         now: Date = Date(), timeZone: TimeZone = Date.shopTimeZone) -> Bool {
-        guard appliesTo(orderType: orderType, isEditMode: isEditMode), let pickup else { return false }
+        guard appliesTo(orderType: orderType, isEditMode: isEditMode, allowPast: allowPast), let pickup else { return false }
         return isBeforeToday(pickup, now: now, timeZone: timeZone)
     }
 
@@ -1219,8 +1220,9 @@ enum PickupDayRule {
     }
 
     /// The picker's earliest day: today for a new rental, `fallback` (a year back, as before) otherwise
-    static func calendarMinimum(orderType: OrderType, isEditMode: Bool, fallback: Date?, now: Date = Date()) -> Date? {
-        appliesTo(orderType: orderType, isEditMode: isEditMode) ? firstPickableDevicePick(now: now) : fallback
+    static func calendarMinimum(orderType: OrderType, isEditMode: Bool, allowPast: Bool = false, fallback: Date?,
+                                now: Date = Date()) -> Date? {
+        appliesTo(orderType: orderType, isEditMode: isEditMode, allowPast: allowPast) ? firstPickableDevicePick(now: now) : fallback
     }
 }
 

@@ -3124,3 +3124,5 @@
 "shopinfo.links.type.website" = "ウェブサイト";
 "shopinfo.links.type.other" = "その他";
 "PICKUP_DATE_IN_PAST" = "受け取り日は今日以降を選んでください。過去の日付の注文は作成できません。";
+"settings.v2.pastDates.title" = "過去の日付を選べるようにする";
+"settings.v2.pastDates.subtitle" = "オフ：注文作成のカレンダーでは今日以降のみ選べます。";

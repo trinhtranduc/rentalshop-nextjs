@@ -794,8 +794,10 @@ class Cart {
                     errors.append("Return date must be on or after pickup date".localized())
                 }
             }
-            // #1685: a new rental cannot start before today (shop day); an edited order keeps its old days
-            if PickupDayRule.isStale(pickup: pickupPlanAt, orderType: orderType, isEditMode: isEditMode) {
+            // #1685: a new rental cannot start before today (shop day); an edited order keeps its old days.
+            // #1698: unless the shop turned "Cho chọn ngày quá khứ" on
+            if PickupDayRule.isStale(pickup: pickupPlanAt, orderType: orderType, isEditMode: isEditMode,
+                                     allowPast: PastDatesSetting.isAllowed) {
                 errors.append(PickupDayRule.errorCode.localized())
             }
         }
