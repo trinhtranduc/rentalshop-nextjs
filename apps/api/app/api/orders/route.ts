@@ -60,6 +60,7 @@ import { attachOrderBalances, loadCompletedPaymentSums } from '../../../lib/orde
 import { ORDER_SCHEDULE_CONFLICT, type ScheduleConflict } from '../../../lib/schedule-conflict';
 import { hasCapability } from '../../../lib/client-capabilities';
 import { rejectsPastPickup } from '../../../lib/order-pickup-day';
+import { readOrderSettings } from '../../../lib/order-settings';
 import { isOldListingClient } from '../../../lib/product-listing';
 import {
   installmentsView,
@@ -678,12 +679,6 @@ export const POST = withPermissions(['orders.create'])(async (request, { user, u
       }
     }
 
-    // #1684: a client that sends the `no-past-orders` capability does not get a rental for a day before today (Vietnam day).
-    // An installed app does not send it and is never refused here.
-    if (rejectsPastPickup(request, parsed.data.orderType, parsed.data.pickupPlanAt)) {
-      return NextResponse.json(ResponseBuilder.error('PICKUP_DATE_IN_PAST'), { status: 400 });
-    }
-
     // ✅ Validate outletId based on user role
     if (isOutletRole(user.role)) {
       // Outlet users can only create orders for their assigned outlet
@@ -733,6 +728,16 @@ export const POST = withPermissions(['orders.create'])(async (request, { user, u
         ResponseBuilder.error('MERCHANT_NOT_FOUND'),
         { status: 404 }
       );
+    }
+
+    // #1684: a client that sends the `no-past-orders` capability does not get a rental for a day before today (Vietnam day).
+    // An installed app does not send it and is never refused here. #1698: a shop that turned on "Cho chọn ngày quá khứ"
+    // is never refused; its setting is read only when the order would otherwise be refused.
+    if (rejectsPastPickup(request, parsed.data.orderType, parsed.data.pickupPlanAt)) {
+      const settingsRow = await db.prisma.merchant.findUnique({ where: { id: outlet.merchantId }, select: { settings: true } });
+      if (!readOrderSettings(settingsRow?.settings).allowPastDates) {
+        return NextResponse.json(ResponseBuilder.error('PICKUP_DATE_IN_PAST'), { status: 400 });
+      }
     }
 
     // Check plan limits before creating order (ADMIN bypass)

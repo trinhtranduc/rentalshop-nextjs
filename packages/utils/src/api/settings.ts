@@ -27,6 +27,11 @@ export interface MerchantCurrencyUpdate {
   currency: CurrencyCode;
 }
 
+/** #1698 GET / PUT /api/settings/orders: "Cho chọn ngày quá khứ khi tạo đơn" (PUT: owner only). */
+export interface ShopOrderSettings {
+  allowPastDates: boolean;
+}
+
 export interface UserProfile {
   firstName: string;
   lastName: string;
@@ -152,6 +157,18 @@ export const settingsApi = {
       body: JSON.stringify({ intervals }),
     });
     return await parseApiResponse<BillingInterval[]>(response);
+  },
+
+  /** #1698 order rules of the shop; any signed-in role reads. */
+  async getOrderSettings(): Promise<ApiResponse<ShopOrderSettings>> {
+    const response = await authenticatedFetch(apiUrls.settings.orders);
+    return parseApiResponse<ShopOrderSettings>(response);
+  },
+
+  /** #1698 owner only (403 for every other role). */
+  async updateOrderSettings(data: ShopOrderSettings): Promise<ApiResponse<ShopOrderSettings>> {
+    const response = await authenticatedFetch(apiUrls.settings.orders, { method: 'PUT', body: JSON.stringify(data) });
+    return parseApiResponse<ShopOrderSettings>(response);
   },
 
   /**

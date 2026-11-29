@@ -568,6 +568,8 @@
   "DEPOSIT_SETTINGS_INVALID": "예약금 설정이 올바르지 않습니다. 템플릿당 1~3단계, 비율 합계는 100 이하, 템플릿은 최대 10개입니다.",
   "DEPOSIT_SETTINGS_SUCCESS": "예약금 설정을 불러왔습니다",
   "DEPOSIT_SETTINGS_UPDATED": "예약금 설정을 수정했습니다",
+  "ORDER_SETTINGS_SUCCESS": "주문 설정을 불러왔습니다",
+  "ORDER_SETTINGS_UPDATED": "주문 설정을 업데이트했습니다",
   "INSTALLMENT_COLLECTED": "예약금 단계를 수납했습니다",
   "INSTALLMENT_VOIDED": "예약금 단계 수납을 취소했습니다",
   "DEPOSIT_PLAN_UPDATED": "예약금 계획을 수정했습니다",

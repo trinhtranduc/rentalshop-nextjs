@@ -568,6 +568,8 @@
   "DEPOSIT_SETTINGS_INVALID": "Pengaturan uang muka tidak valid. Setiap templat memiliki 1 sampai 3 tahap, total persentase tidak lebih dari 100, dan maksimal 10 templat.",
   "DEPOSIT_SETTINGS_SUCCESS": "Pengaturan uang muka berhasil dimuat",
   "DEPOSIT_SETTINGS_UPDATED": "Pengaturan uang muka berhasil diperbarui",
+  "ORDER_SETTINGS_SUCCESS": "Pengaturan pesanan dimuat",
+  "ORDER_SETTINGS_UPDATED": "Pengaturan pesanan diperbarui",
   "INSTALLMENT_COLLECTED": "Tahap uang muka berhasil diterima",
   "INSTALLMENT_VOIDED": "Penerimaan tahap uang muka dibatalkan",
   "DEPOSIT_PLAN_UPDATED": "Rencana uang muka berhasil diperbarui",
