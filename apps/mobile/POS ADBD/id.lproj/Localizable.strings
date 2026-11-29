@@ -3124,3 +3124,5 @@
 "shopinfo.links.type.website" = "Situs web";
 "shopinfo.links.type.other" = "Lainnya";
 "PICKUP_DATE_IN_PAST" = "Pilih tanggal pengambilan mulai hari ini. Pesanan untuk hari yang sudah lewat tidak dapat dibuat.";
+"settings.v2.pastDates.title" = "Boleh pilih tanggal lampau";
+"settings.v2.pastDates.subtitle" = "Mati: kalender pesanan hanya bisa memilih mulai hari ini.";

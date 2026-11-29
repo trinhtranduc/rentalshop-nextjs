@@ -51,6 +51,7 @@ import {
   setLineNote,
   syncBlockPrices,
   refreshBlockOptions,
+  minPickupDay,
 } from './create-model';
 import { allowsOverlap, conflictFromResult, ctaState, dayRangeText, orderListText, type BatchResultLike, type LineConflict } from './schedule-model';
 import { asksOtherOutlets, otherOutletsKey, otherOutletsRequest, otherOutletsText, shortProductIds, type OtherOutlet } from './other-outlets-model';
@@ -64,6 +65,7 @@ import { useDraftCarts } from './useDraftCarts';
 import { blankCart, type DraftCart } from './cart-store';
 import { StagePlanPanel } from '../../installments/StagePlanPanel';
 import { useDepositSettings } from '../../installments/useDepositSettings';
+import { useOrderSettings } from '../../settings/useOrderSettings';
 import {
   buildPaymentPlan,
   defaultTemplateOf,
@@ -330,6 +332,7 @@ export function OrderEditor({ order }: { order?: OrderLike & { id: number; order
   const [securityDeposit] = useState(draft?.securityDeposit ?? 0);
   // #1199 "Thu cọc theo giai đoạn": a new rental of a shop in staged mode shows the stages in place of "Cọc"
   const { settings: depositSettings } = useDepositSettings(!editing);
+  const { settings: orderSettings } = useOrderSettings(!editing);
   const staged = !editing && orderType === 'RENT' && isStagedMode(depositSettings);
   const planTemplates = useMemo(() => templatesOf(depositSettings), [depositSettings]);
   const firstReference = useRef(newReference());
@@ -624,7 +627,8 @@ export function OrderEditor({ order }: { order?: OrderLike & { id: number; order
     ? t('editor.money.discountTooHigh', { limit: discountType === 'percentage' ? '100%' : money(totals.subtotal) })
     : null;
   // #1684: a new rental cannot start before today (Vietnam day); an order being edited keeps the days it has
-  const minDay = editing ? undefined : todayKey;
+  // #1698: a shop that allows past days (to enter old orders) has no minimum
+  const minDay = minPickupDay(editing, todayKey, orderSettings?.allowPastDates);
   const missing = firstMissing({
     orderType,
     pickup,

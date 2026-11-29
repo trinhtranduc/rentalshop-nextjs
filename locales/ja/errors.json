@@ -568,6 +568,8 @@
   "DEPOSIT_SETTINGS_INVALID": "内金の設定が正しくありません。テンプレートは1〜3段階、割合の合計は100以下、テンプレートは最大10件です。",
   "DEPOSIT_SETTINGS_SUCCESS": "内金の設定を読み込みました",
   "DEPOSIT_SETTINGS_UPDATED": "内金の設定を更新しました",
+  "ORDER_SETTINGS_SUCCESS": "注文設定を読み込みました",
+  "ORDER_SETTINGS_UPDATED": "注文設定を更新しました",
   "INSTALLMENT_COLLECTED": "この段階の内金を入金しました",
   "INSTALLMENT_VOIDED": "この段階の内金の入金を取り消しました",
   "DEPOSIT_PLAN_UPDATED": "内金の支払い計画を更新しました",

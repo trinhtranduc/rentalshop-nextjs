@@ -12,6 +12,9 @@ enum SettingsV2Item: Equatable {
     /// #1270 CỬA HÀNG (plan B): Thông tin cửa hàng (owner; other roles "Thông tin chi nhánh"; the owner's Tiền tệ row is inside, #1313),
     /// Tài khoản ngân hàng (owner, outlet admin), Cọc (screen with two sections), In & phiếu (screen with two sections)
     case storeInfo, bankAccounts, deposit, printing
+    /// #1698 "Đơn hàng": the screen with "Cho đặt trùng lịch" (#518) and "Cho chọn ngày quá khứ"; last row of CỬA HÀNG for every role
+    /// with a shop (the owner changes the switches, the others see them dimmed)
+    case orders
     case categories, customers, users, export
     /// #1259 TÀI KHOẢN: Gói dịch vụ, Ngôn ngữ, Nâng cao (Thông tin ứng dụng + Xoá tài khoản)
     case plan, language, advanced
@@ -36,7 +39,7 @@ struct SettingsV2Section: Equatable {
 }
 
 enum SettingsV2Logic {
-    /// Sections for a role (#1270 plan B: 3 groups, 12 rows for the owner plus the overlap switch, the name card and the bell).
+    /// Sections for a role (#1270 plan B: 3 groups, 12 rows for the owner (#1698: the overlap switch moved into the Đơn hàng screen), the name card and the bell).
     /// - customers: the redesigned list (#387) when `showsCustomers` (flag `newCustomers`) and any customer right
     /// - users: `users.manage` (as today)
     /// - export: any export right and never OUTLET_STAFF (as today)
@@ -50,6 +53,7 @@ enum SettingsV2Logic {
         if canViewBankAccounts(role: role) { storeItems.append(.bankAccounts) }
         if ShopDepositLogic.canView(role: role) { storeItems.append(.deposit) }
         storeItems.append(.printing)
+        if OrderSettingsLogic.showsRow(role: role) { storeItems.append(.orders) }
         let store = SettingsV2Section(group: .store, items: storeItems)
 
         var management: [SettingsV2Item] = []

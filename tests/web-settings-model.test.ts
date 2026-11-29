@@ -166,8 +166,8 @@ describe('staff list (#528)', () => {
 });
 
 describe('store settings (#528)', () => {
-  it('compact layout (#1259): 7 tabs for the owner, 5 for the outlet admin, 4 for staff', () => {
-    expect(tabsForRole('MERCHANT').map((t) => t.id)).toEqual(['merchant', 'public-page', 'payment', 'receipt', 'subscription', 'profile', 'language']);
+  it('compact layout (#1259, #1698): 8 tabs for the owner, 5 for the outlet admin, 4 for staff', () => {
+    expect(tabsForRole('MERCHANT').map((t) => t.id)).toEqual(['merchant', 'orders', 'payment', 'public-page', 'receipt', 'subscription', 'profile', 'language']);
     expect(tabsForRole('OUTLET_ADMIN').map((t) => t.id)).toEqual(['outlet', 'payment', 'receipt', 'profile', 'language']);
     expect(tabsForRole('OUTLET_STAFF').map((t) => t.id)).toEqual(['outlet', 'receipt', 'profile', 'language']);
     expect(tabsForRole('OUTLET_INVENTORY').map((t) => t.id)).toEqual(['outlet', 'receipt', 'profile', 'language']);
@@ -176,7 +176,7 @@ describe('store settings (#528)', () => {
   it('groups the nav as Cửa hàng · Tài khoản, dropping empty groups (#1259)', () => {
     const shape = (role: string) => groupedTabs(tabsForRole(role)).map((g) => [g.group, g.tabs.map((t) => t.id)]);
     expect(shape('MERCHANT')).toEqual([
-      ['shop', ['merchant', 'public-page', 'payment', 'receipt']],
+      ['shop', ['merchant', 'orders', 'payment', 'public-page', 'receipt']],
       ['account', ['subscription', 'profile', 'language']],
     ]);
     expect(shape('OUTLET_STAFF')).toEqual([
@@ -188,14 +188,14 @@ describe('store settings (#528)', () => {
   it('every old ?settings= key still opens the right place (#1140, #1259)', () => {
     const owner: Record<string, string> = {
       merchant: 'merchant', outlet: 'merchant', 'bank-accounts': 'payment', payment: 'payment', receipt: 'receipt', printer: 'receipt',
-      subscription: 'subscription', profile: 'profile', account: 'profile', language: 'language', appearance: 'language', 'public-page': 'public-page',
+      subscription: 'subscription', profile: 'profile', account: 'profile', language: 'language', appearance: 'language', 'public-page': 'public-page', orders: 'orders',
     };
     for (const [key, tab] of Object.entries(owner)) expect(resolveTab(key, 'MERCHANT').tab).toBe(tab);
-    const admin: Record<string, string> = { 'bank-accounts': 'payment', payment: 'payment', account: 'profile', printer: 'receipt', 'public-page': 'outlet' };
+    const admin: Record<string, string> = { 'bank-accounts': 'payment', payment: 'payment', account: 'profile', printer: 'receipt', 'public-page': 'outlet', orders: 'outlet' };
     for (const [key, tab] of Object.entries(admin)) expect(resolveTab(key, 'OUTLET_ADMIN').tab).toBe(tab);
     const staff: Record<string, string> = {
       merchant: 'outlet', outlet: 'outlet', 'bank-accounts': 'outlet', payment: 'outlet', receipt: 'receipt', printer: 'receipt',
-      subscription: 'outlet', profile: 'profile', account: 'profile', language: 'language', appearance: 'language', 'public-page': 'outlet',
+      subscription: 'outlet', profile: 'profile', account: 'profile', language: 'language', appearance: 'language', 'public-page': 'outlet', orders: 'outlet',
     };
     for (const [key, tab] of Object.entries(staff)) expect(resolveTab(key, 'OUTLET_STAFF').tab).toBe(tab);
     expect(resolveTab('appearance', 'OUTLET_ADMIN').tab).toBe('language');

@@ -591,6 +591,8 @@
   "DEPOSIT_SETTINGS_INVALID": "The booking deposit settings are not valid. Use 1 to 3 stages per template, percentages that add up to 100 or less, and at most 10 templates.",
   "DEPOSIT_SETTINGS_SUCCESS": "Booking deposit settings loaded",
   "DEPOSIT_SETTINGS_UPDATED": "Booking deposit settings updated",
+  "ORDER_SETTINGS_SUCCESS": "Order settings loaded",
+  "ORDER_SETTINGS_UPDATED": "Order settings updated",
   "INSTALLMENT_COLLECTED": "Booking deposit stage collected",
   "INSTALLMENT_VOIDED": "Booking deposit stage voided",
   "DEPOSIT_PLAN_UPDATED": "Booking deposit plan updated",

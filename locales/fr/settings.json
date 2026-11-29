@@ -524,7 +524,8 @@
       "language": "Langue et affichage",
       "appearance": "Affichage",
       "printer": "Imprimante",
-      "public-page": "Page publique de la boutique",
+      "public-page": "Page publique & réservation",
+      "orders": "Commandes",
       "payment": "Encaissement"
     },
     "form": {
@@ -773,6 +774,10 @@
     "overlap": {
       "title": "Autoriser la création de commande en cas de chevauchement de dates",
       "hint": "Si désactivé, impossible de créer une commande lorsque l'article est déjà loué complètement sur ces dates."
+    },
+    "pastDates": {
+      "title": "Autoriser les dates passées à la création d'une commande",
+      "hint": "Désactivé : une nouvelle location ne peut commencer qu'à partir d'aujourd'hui. Activez pour saisir des commandes déjà passées (par exemple pour importer le stock). Les ventes et la modification des commandes ne changent pas."
     },
     "publicPage": {
       "showPrice": "Afficher les prix sur la page de la boutique",

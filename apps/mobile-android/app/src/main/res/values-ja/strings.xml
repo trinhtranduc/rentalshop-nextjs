@@ -2556,4 +2556,6 @@
     <string name="shopinfo_links_err_label_too_long">%1$d文字までです</string>
     <string name="shopinfo_links_type_website">ウェブサイト</string>
     <string name="shopinfo_links_type_other">その他</string>
+    <string name="settings_v2_allow_past">過去の日付を許可</string>
+    <string name="settings_v2_allow_past_hint">オフ：注文作成のカレンダーでは今日以降の日だけ選べます。</string>
 </resources>

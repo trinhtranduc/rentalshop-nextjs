@@ -2556,4 +2556,6 @@
     <string name="shopinfo_links_err_label_too_long">최대 %1$d자</string>
     <string name="shopinfo_links_type_website">웹사이트</string>
     <string name="shopinfo_links_type_other">기타</string>
+    <string name="settings_v2_allow_past">지난 날짜 선택 허용</string>
+    <string name="settings_v2_allow_past_hint">끄면 주문 생성 달력에서 오늘부터만 선택할 수 있습니다.</string>
 </resources>

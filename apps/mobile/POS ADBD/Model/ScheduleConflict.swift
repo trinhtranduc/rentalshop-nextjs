@@ -211,3 +211,80 @@ enum OverlapSetting {
         }
     }
 }
+
+// MARK: - Order settings (#1698)
+
+/// The answer of GET / PUT /api/settings/orders. A missing key or a wrong type is off, like the API.
+struct OrderSettings: Decodable, Equatable {
+    var allowPastDates: Bool
+
+    enum CodingKeys: String, CodingKey { case allowPastDates }
+
+    init(allowPastDates: Bool = false) { self.allowPastDates = allowPastDates }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        allowPastDates = ((try? c.decodeIfPresent(Bool.self, forKey: .allowPastDates)) ?? nil) ?? false
+    }
+}
+
+enum OrderSettingsLogic {
+    /// Only the shop owner changes the order settings (the API answers 403 to every other role)
+    static func canEdit(role: Role?) -> Bool { role == .merchant }
+
+    /// Cài đặt › "Đơn hàng": every role that has a shop opens it (the others see the switches dimmed). ADMIN has no shop.
+    static func showsRow(role: Role?) -> Bool { role != nil && role != .admin }
+
+    /// A switch is live for the owner while no save is on its way
+    static func switchEnabled(role: Role?, saving: Bool) -> Bool { canEdit(role: role) && !saving }
+
+    static func body(allowPastDates: Bool) -> [String: Any] { ["allowPastDates": allowPastDates] }
+}
+
+/// "Cho chọn ngày quá khứ" read from GET /api/settings/orders. Kept in memory for this sign-in; not read yet, a failed
+/// read and OFF all mean the #1685 rule (a new rental cannot start before today).
+enum PastDatesSetting {
+    /// nil until the shop's value was read
+    private(set) static var cached: Bool?
+    static var isAllowed: Bool { cached ?? false }
+
+    /// A toggle save is on its way: a read must not overwrite the optimistic value
+    static var saving = false
+    private static var lastRefresh: Date?
+
+    static func store(_ allowed: Bool) { cached = allowed }
+
+    /// An answer of the API; nil (the read failed) changes nothing
+    static func apply(_ settings: OrderSettings?) {
+        guard let settings, !saving else { return }
+        cached = settings.allowPastDates
+    }
+
+    /// Sign-out: the next shop reads its own value
+    static func reset() {
+        cached = nil
+        saving = false
+        lastRefresh = nil
+    }
+
+    /// Reads the shop's value, at most once a minute unless forced (the owner may change it on another device).
+    /// A failed read is tried again at the next call. Completion runs on the main queue with the value in effect.
+    static func refresh(force: Bool = false, completion: ((Bool) -> Void)? = nil) {
+        guard let user = User.account(), user.merchant != nil, user.role != .admin else {
+            completion?(isAllowed)
+            return
+        }
+        if !force, let lastRefresh, Date().timeIntervalSince(lastRefresh) < 60 {
+            completion?(isAllowed)
+            return
+        }
+        lastRefresh = Date()
+        TabsV2APIService.shared.orderSettings { settings, _ in
+            DispatchQueue.main.async {
+                if settings == nil { lastRefresh = nil }
+                apply(settings)
+                completion?(isAllowed)
+            }
+        }
+    }
+}

@@ -568,6 +568,8 @@
   "DEPOSIT_SETTINGS_INVALID": "訂金設定無效。每個範本須有 1 至 3 期，百分比總和不得超過 100，且最多 10 個範本。",
   "DEPOSIT_SETTINGS_SUCCESS": "已載入訂金設定",
   "DEPOSIT_SETTINGS_UPDATED": "已更新訂金設定",
+  "ORDER_SETTINGS_SUCCESS": "已載入訂單設定",
+  "ORDER_SETTINGS_UPDATED": "已更新訂單設定",
   "INSTALLMENT_COLLECTED": "已收取分期訂金",
   "INSTALLMENT_VOIDED": "已取消分期訂金收款",
   "DEPOSIT_PLAN_UPDATED": "已更新訂金計畫",

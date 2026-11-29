@@ -18,7 +18,7 @@ class CurrencySettingTest {
         }
         // #1313: "Tiền tệ" is a row inside Thông tin cửa hàng (owner only), no longer a row of the Settings list
         val store = SettingsRows.sections("MERCHANT", hasPlan = false).first().items
-        assertEquals(listOf(SettingsItem.STORE_INFO, SettingsItem.BANK_ACCOUNTS, SettingsItem.DEPOSIT, SettingsItem.PRINTING), store)
+        assertEquals(listOf(SettingsItem.STORE_INFO, SettingsItem.BANK_ACCOUNTS, SettingsItem.DEPOSIT, SettingsItem.PRINTING, SettingsItem.ORDERS), store)
     }
 
     /** #1307: every shop role reads the shop currency, only the owner edits it */

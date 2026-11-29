@@ -51,6 +51,7 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -73,6 +74,7 @@ import com.anyrent.pos.AnyRentApp
 import com.anyrent.pos.data.ApiClient
 import com.anyrent.pos.data.CartOrderSubmit
 import com.anyrent.pos.data.CartStore
+import com.anyrent.pos.data.OrderSettingsStore
 import com.anyrent.pos.data.model.CartLine
 import com.anyrent.pos.data.model.Customer
 import com.anyrent.pos.domain.availability.ValidateRentalCartAvailability
@@ -164,6 +166,7 @@ fun CartCheckoutScreen(
     val conflictsLabel = stringResource(R.string.availability_conflicts)
     val validationFallbackMessage = stringResource(R.string.order_validation_fallback)
     val pickupPastMessage = stringResource(R.string.v2_cart_pickup_past)
+    LaunchedEffect(Unit) { OrderSettingsStore.refresh() } // #1698: the calendar and the past-day check follow the shop setting
     val discountSummaryLabel = when {
         discount <= 0 -> stringResource(R.string.discount)
         discountType == CartStore.DiscountType.PERCENT -> stringResource(

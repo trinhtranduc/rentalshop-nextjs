@@ -113,7 +113,10 @@ final class CartV2ViewController: BaseViewControler {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         navigationController?.setNavigationBarHidden(true, animated: false)
-        dropPastPickupDays() // #1685: a draft kept from yesterday asks for its days again
+        // #1685: a draft kept from yesterday asks for its days again. #1698: not before the shop's "Cho chọn ngày quá khứ"
+        // is known (a shop that turned it on keeps its past days)
+        let pastDatesKnown = PastDatesSetting.cached != nil
+        if pastDatesKnown { dropPastPickupDays() }
         render()
         loadAvailability()
         refreshStalePricing()
@@ -122,6 +125,13 @@ final class CartV2ViewController: BaseViewControler {
         let allowedBefore = OverlapSetting.isAllowed
         OverlapSetting.refresh { [weak self] allowed in
             if allowed != allowedBefore { self?.render() }
+        }
+        // #1698: the owner may have turned "Cho chọn ngày quá khứ" on; not read yet or a failed read keeps the #1685 rule
+        let pastBefore = PastDatesSetting.isAllowed
+        PastDatesSetting.refresh { [weak self] allowed in
+            guard let self else { return }
+            let dropped = !pastDatesKnown && self.dropPastPickupDays()
+            if dropped || allowed != pastBefore { self.render() }
         }
         // #1199: a login payload without `depositMode` is fetched; the owner may also have switched the mode since
         let modeBefore = DepositModeStore.current
@@ -1174,6 +1184,7 @@ final class CartV2ViewController: BaseViewControler {
         let today = Date()
         // #1685: a new rental cannot start before today (shop day); an edited order keeps the year back
         let minimum = PickupDayRule.calendarMinimum(orderType: cart.orderType, isEditMode: cart.isEditMode,
+                                                    allowPast: PastDatesSetting.isAllowed,
                                                     fallback: Calendar.current.date(byAdding: .year, value: -1, to: today))
         // FSCalendar draws the phone's days: select the cart's shop days there (#596)
         picker.configureForDateRange(startDate: cart.pickupPlanAt?.devicePickFromShopDay(),
@@ -1187,7 +1198,8 @@ final class CartV2ViewController: BaseViewControler {
     /// both days so the row asks for them again. Never on an edited order. Returns true when it cleared them.
     @discardableResult
     private func dropPastPickupDays() -> Bool {
-        guard PickupDayRule.isStale(pickup: cart.pickupPlanAt, orderType: cart.orderType, isEditMode: cart.isEditMode) else { return false }
+        guard PickupDayRule.isStale(pickup: cart.pickupPlanAt, orderType: cart.orderType, isEditMode: cart.isEditMode,
+                                    allowPast: PastDatesSetting.isAllowed) else { return false }
         CartStore.shared.setPickupDate(nil)
         CartStore.shared.setReturnDate(nil)
         return true

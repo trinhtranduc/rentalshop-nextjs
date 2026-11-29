@@ -524,7 +524,8 @@
       "language": "Bahasa & tampilan",
       "appearance": "Tampilan",
       "printer": "Printer",
-      "public-page": "Halaman toko publik",
+      "public-page": "Halaman publik & pesan",
+      "orders": "Pesanan",
       "payment": "Pembayaran"
     },
     "form": {
@@ -773,6 +774,10 @@
     "overlap": {
       "title": "Izinkan pesanan yang bertabrakan jadwal",
       "hint": "Jika dinonaktifkan, pesanan tidak dapat dibuat saat barang sudah tersewa penuh pada hari tersebut."
+    },
+    "pastDates": {
+      "title": "Izinkan tanggal lampau saat membuat pesanan",
+      "hint": "Nonaktif: sewa baru hanya bisa dimulai dari hari ini. Aktifkan untuk memasukkan pesanan yang sudah terjadi (misalnya untuk impor stok). Penjualan dan pengeditan pesanan tidak berubah."
     },
     "publicPage": {
       "showPrice": "Tampilkan harga di halaman toko",

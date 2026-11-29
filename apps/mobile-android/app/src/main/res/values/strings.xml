@@ -2661,4 +2661,6 @@
     <string name="shopinfo_links_err_label_too_long">At most %1$d characters</string>
     <string name="shopinfo_links_type_website">Website</string>
     <string name="shopinfo_links_type_other">Other</string>
+    <string name="settings_v2_allow_past">Allow past dates</string>
+    <string name="settings_v2_allow_past_hint">Off: the new-order calendar only allows days from today.</string>
 </resources>

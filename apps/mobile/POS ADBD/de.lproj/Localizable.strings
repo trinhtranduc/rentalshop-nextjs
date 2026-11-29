@@ -3124,3 +3124,5 @@
 "shopinfo.links.type.website" = "Webseite";
 "shopinfo.links.type.other" = "Andere";
 "PICKUP_DATE_IN_PAST" = "Wählen Sie ein Abholdatum ab heute. Bestellungen für vergangene Tage können nicht angelegt werden.";
+"settings.v2.pastDates.title" = "Vergangene Tage erlauben";
+"settings.v2.pastDates.subtitle" = "Aus: Der Kalender zum Anlegen von Bestellungen bietet nur Tage ab heute.";

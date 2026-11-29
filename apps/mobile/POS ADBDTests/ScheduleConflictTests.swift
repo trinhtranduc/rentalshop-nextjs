@@ -283,3 +283,103 @@ final class ScheduleConflictTests: XCTestCase {
         XCTAssertEqual(response.toNSError(httpStatusCode: 409).code, 409)
     }
 }
+
+/// #1698 "Cho chọn ngày quá khứ": the shop setting read from GET /api/settings/orders, who may change it, and the
+/// request it sends. Not read yet, or a failed read, means the #1685 rule.
+final class PastDatesSettingTests: XCTestCase {
+
+    override func setUp() {
+        super.setUp()
+        PastDatesSetting.reset()
+    }
+
+    override func tearDown() {
+        PastDatesSetting.reset()
+        super.tearDown()
+    }
+
+    private func decode(_ json: String) throws -> OrderSettings? {
+        try JSONDecoder.shared.decode(V2Envelope<OrderSettings>.self, from: Data(json.utf8)).data
+    }
+
+    func testOffUntilTheShopSettingIsRead() {
+        XCTAssertFalse(PastDatesSetting.isAllowed)
+        XCTAssertNil(PastDatesSetting.cached)
+    }
+
+    func testTheValueReadIsTheValueInForce() {
+        PastDatesSetting.apply(OrderSettings(allowPastDates: true))
+        XCTAssertTrue(PastDatesSetting.isAllowed)
+        PastDatesSetting.apply(OrderSettings(allowPastDates: false))
+        XCTAssertFalse(PastDatesSetting.isAllowed)
+    }
+
+    func testAFailedReadChangesNothing() {
+        PastDatesSetting.apply(nil)
+        XCTAssertFalse(PastDatesSetting.isAllowed, "never read: the #1685 rule")
+        PastDatesSetting.store(true)
+        PastDatesSetting.apply(nil)
+        XCTAssertTrue(PastDatesSetting.isAllowed, "a later failure keeps what the shop said")
+    }
+
+    func testASaveInFlightIsNotOverwrittenByARead() {
+        PastDatesSetting.store(true)
+        PastDatesSetting.saving = true
+        PastDatesSetting.apply(OrderSettings(allowPastDates: false))
+        XCTAssertTrue(PastDatesSetting.isAllowed)
+    }
+
+    func testSigningOutForgetsIt() {
+        PastDatesSetting.store(true)
+        PastDatesSetting.reset()
+        XCTAssertFalse(PastDatesSetting.isAllowed)
+    }
+
+    func testTheAnswerOfTheApiIsDecoded() throws {
+        XCTAssertEqual(try decode(#"{"success":true,"code":"ORDER_SETTINGS_SUCCESS","data":{"allowPastDates":true}}"#)?.allowPastDates, true)
+        XCTAssertEqual(try decode(#"{"success":true,"data":{"allowPastDates":false}}"#)?.allowPastDates, false)
+        XCTAssertEqual(try decode(#"{"success":true,"data":{}}"#)?.allowPastDates, false, "a missing key is off")
+        XCTAssertEqual(try decode(#"{"success":true,"data":{"allowPastDates":"yes"}}"#)?.allowPastDates, false, "a wrong type is off")
+    }
+
+    func testOnlyTheOwnerChangesIt() {
+        XCTAssertTrue(OrderSettingsLogic.canEdit(role: .merchant))
+        for role: Role? in [.admin, .outletAdmin, .outletStaff, .outletInventory, nil] {
+            XCTAssertFalse(OrderSettingsLogic.canEdit(role: role), "\(String(describing: role))")
+        }
+        XCTAssertTrue(OrderSettingsLogic.switchEnabled(role: .merchant, saving: false))
+        XCTAssertFalse(OrderSettingsLogic.switchEnabled(role: .merchant, saving: true), "dimmed while it saves")
+        XCTAssertFalse(OrderSettingsLogic.switchEnabled(role: .outletAdmin, saving: false), "dimmed for everyone else")
+        XCTAssertFalse(OrderSettingsLogic.switchEnabled(role: .outletStaff, saving: false))
+    }
+
+    func testTheOwnerKeepsTheOverlapRuleOfBefore() {
+        // the old switch is unchanged: same owner-only rule
+        for role: Role? in [.merchant, .outletAdmin, .outletStaff, nil] {
+            XCTAssertEqual(OrderSettingsLogic.canEdit(role: role), ScheduleConflictLogic.canEditSetting(role: role))
+        }
+    }
+
+    func testTheRowIsForEveryRoleWithAShop() {
+        for role: Role in [.merchant, .outletAdmin, .outletStaff, .outletInventory] {
+            XCTAssertTrue(OrderSettingsLogic.showsRow(role: role), "\(role)")
+        }
+        XCTAssertFalse(OrderSettingsLogic.showsRow(role: .admin), "ADMIN has no shop")
+        XCTAssertFalse(SettingsV2Logic.sections(role: .admin, permissions: [], hasPlan: false).flatMap(\.items).contains(.orders))
+        XCTAssertTrue(SettingsV2Logic.sections(role: .outletStaff, permissions: [], hasPlan: false)[0].items.contains(.orders))
+        XCTAssertFalse(OrderSettingsLogic.showsRow(role: nil))
+    }
+
+    func testTheSaveSendsOnlyThatKey() {
+        let body = OrderSettingsLogic.body(allowPastDates: true)
+        XCTAssertEqual(Array(body.keys), ["allowPastDates"])
+        XCTAssertEqual(body["allowPastDates"] as? Bool, true)
+        XCTAssertEqual(APIEndpoint.Path.orderSettings, "/api/settings/orders")
+    }
+
+    func testTheTextsAreInTheApp() {
+        for key in ["settings.v2.pastDates.title", "settings.v2.pastDates.subtitle", "settings.v2.group.orders"] {
+            XCTAssertNotEqual(key.localized(), key, key)
+        }
+    }
+}
