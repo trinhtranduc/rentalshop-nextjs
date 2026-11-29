@@ -4404,7 +4404,8 @@ final class AnyRentE2ETests: XCTestCase {
         XCTAssertFalse(label(["Change Password", "Đổi mật khẩu"]).exists, "Đổi mật khẩu is inside the name card")
         XCTAssertFalse(label(["Delete Account", "Xoá tài khoản"]).exists, "Xoá tài khoản is inside Nâng cao")
         XCTAssertTrue(app.buttons["settings.notifications"].exists, "the Thông báo bell at the top right")
-        e2e.soft(isOwner == app.switches.firstMatch.exists, "the overlap switch shows for the owner only")
+        e2e.soft(!app.switches.firstMatch.exists, "#1698: the switches are inside Đơn hàng, not in the list")
+        e2e.soft(label(["Orders", "Đơn hàng"]).exists, "#1698: the Đơn hàng row shows for every role with a shop")
         e2e.shot("z1-settings-top")
         app.swipeUp()
         sleep(1)
@@ -7476,22 +7477,29 @@ final class E2E {
         return element.exists && element.isHittable
     }
 
-    /// Cài đặt → "Cho tạo đơn khi trùng lịch" (#518); sets it and returns the value the switch shows after the save
+    /// Cài đặt → Đơn hàng → "Cho tạo đơn khi trùng lịch" (#518); sets it and returns the value the switch shows after the save
     @discardableResult
     func setOverlapAllowed(_ allowed: Bool) -> Bool? {
         // From a pushed screen (cart, detail) the tab bar is hidden: go back to it first
         if !(tabBar.exists && tabBar.isHittable) { goBack() }
         tapTab(["Settings", "Cài đặt", "Setting"], index: nil)
         sleep(2)
+        // #1698: the switch is inside Cài đặt › Đơn hàng
+        let row = app.staticTexts.matching(NSPredicate(format: "label IN %@", ["Orders", "Đơn hàng"])).firstMatch
+        guard scrollTo(row) else { note("Đơn hàng row not found in Settings"); return nil }
+        tapRow(row)
+        sleep(2)
         let toggle = app.switches.matching(NSPredicate(format: "label IN %@",
             ["Allow overlapping orders", "Cho tạo đơn khi trùng lịch"])).firstMatch
-        guard scrollTo(toggle) else { note("overlap switch not found in Settings"); return nil }
+        guard toggle.waitForExistence(timeout: 5) else { note("overlap switch not found in Đơn hàng"); goBack(); return nil }
         if (toggle.value as? String == "1") != allowed {
             toggle.tap()
             sleep(3) // saves at once (PATCH), the switch is disabled meanwhile
             dismissAlerts()
         }
-        return toggle.value as? String == "1"
+        let value = toggle.value as? String == "1"
+        goBack()
+        return value
     }
 
     /// Text of every static text inside an element (cell, row)

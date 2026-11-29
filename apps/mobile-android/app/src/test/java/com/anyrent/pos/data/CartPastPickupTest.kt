@@ -17,10 +17,16 @@ class CartPastPickupTest {
     private val today = LocalDate.of(2026, 11, 27)
 
     @Before
-    fun setUp() = CartStore.clear(persistToDisk = false)
+    fun setUp() {
+        OrderSettingsStore.reset()
+        CartStore.clear(persistToDisk = false)
+    }
 
     @After
-    fun tearDown() = CartStore.clear(persistToDisk = false)
+    fun tearDown() {
+        OrderSettingsStore.reset()
+        CartStore.clear(persistToDisk = false)
+    }
 
     @Test
     fun `a new rental with a pickup day before today asks for the days again`() {
@@ -62,6 +68,30 @@ class CartPastPickupTest {
     @Test
     fun `a new order offers no day before today`() {
         assertEquals(com.anyrent.pos.domain.ShopTime.today(), CartStore.minPickupDay())
+    }
+
+    // #1698: the shop allows past days → the calendar has no minimum and a past pickup stays chosen
+
+    @Test
+    fun `a shop that allows past days has no minimum and keeps a past pickup`() {
+        OrderSettingsStore.didRead(true)
+        assertNull(CartStore.minPickupDay())
+        CartStore.setPickup(LocalDate.of(2026, 11, 20))
+        CartStore.setReturn(LocalDate.of(2026, 11, 22))
+        assertFalse(CartStore.dropPastPickupDays(today))
+        assertTrue(CartStore.datesChosen.value)
+        assertEquals(LocalDate.of(2026, 11, 20), CartStore.pickupDate.value)
+    }
+
+    @Test
+    fun `the switch turned off again (or never read) brings back the rule of 1685`() {
+        OrderSettingsStore.didRead(true)
+        OrderSettingsStore.didRead(false)
+        assertEquals(com.anyrent.pos.domain.ShopTime.today(), CartStore.minPickupDay())
+        CartStore.setPickup(LocalDate.of(2026, 11, 20))
+        CartStore.setReturn(LocalDate.of(2026, 11, 22))
+        assertTrue(CartStore.dropPastPickupDays(today))
+        assertFalse(CartStore.datesChosen.value)
     }
 
     private fun order() = OrderDetail(

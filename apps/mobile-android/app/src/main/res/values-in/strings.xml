@@ -2556,4 +2556,6 @@
     <string name="shopinfo_links_err_label_too_long">Maksimal %1$d karakter</string>
     <string name="shopinfo_links_type_website">Situs web</string>
     <string name="shopinfo_links_type_other">Lainnya</string>
+    <string name="settings_v2_allow_past">Izinkan tanggal lampau</string>
+    <string name="settings_v2_allow_past_hint">Nonaktif: kalender pesanan hanya mengizinkan tanggal mulai hari ini.</string>
 </resources>

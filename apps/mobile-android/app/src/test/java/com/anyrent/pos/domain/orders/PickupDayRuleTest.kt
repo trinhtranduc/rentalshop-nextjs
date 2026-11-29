@@ -80,4 +80,13 @@ class PickupDayRuleTest {
         assertFalse(PickupDayRule.mustAskDaysAgain(isSale = false, editing = true, datesChosen = true, pickup = past, today = today))
         assertFalse(PickupDayRule.mustAskDaysAgain(isSale = false, editing = false, datesChosen = false, pickup = past, today = today))
     }
+
+    // #1698: a shop that allows past days has no minimum for a new rental; everything else is as before
+    @Test fun allowedPastDaysHaveNoMinimumAndNothingToAskAgain() = inEveryZone {
+        val past = LocalDate.parse("2026-11-20")
+        assertNull(PickupDayRule.minPickupDay(editing = false, allowPast = true, today = today))
+        assertEquals(today, PickupDayRule.minPickupDay(editing = false, allowPast = false, today = today))
+        assertFalse(PickupDayRule.mustAskDaysAgain(isSale = false, editing = false, datesChosen = true, pickup = past, today = today, allowPast = true))
+        assertTrue(PickupDayRule.mustAskDaysAgain(isSale = false, editing = false, datesChosen = true, pickup = past, today = today, allowPast = false))
+    }
 }

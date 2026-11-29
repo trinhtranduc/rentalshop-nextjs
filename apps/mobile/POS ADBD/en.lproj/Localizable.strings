@@ -3342,3 +3342,5 @@
 "shopinfo.links.type.website" = "Website";
 "shopinfo.links.type.other" = "Other";
 "PICKUP_DATE_IN_PAST" = "Pick up a day from today onward. Orders for past days cannot be created.";
+"settings.v2.pastDates.title" = "Allow past dates";
+"settings.v2.pastDates.subtitle" = "Off: the order calendar only offers days from today.";

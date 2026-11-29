@@ -456,6 +456,38 @@ final class PickupDayRuleTests: XCTestCase {
         XCTAssertFalse(cart.validate().errors.contains(message))
     }
 
+    // MARK: #1698 the shop allows past days
+
+    func testAShopThatAllowsPastDaysIsNotChecked() {
+        let past = Self.at("2026-11-20T05:00:00Z")
+        XCTAssertTrue(PickupDayRule.isStale(pickup: past, orderType: .rent, isEditMode: false, now: now), "off by default: #1685 as before")
+        XCTAssertTrue(PickupDayRule.isStale(pickup: past, orderType: .rent, isEditMode: false, allowPast: false, now: now))
+        XCTAssertFalse(PickupDayRule.isStale(pickup: past, orderType: .rent, isEditMode: false, allowPast: true, now: now))
+        XCTAssertFalse(PickupDayRule.appliesTo(orderType: .rent, isEditMode: false, allowPast: true), "the picker keeps a past day too")
+        XCTAssertTrue(PickupDayRule.appliesTo(orderType: .rent, isEditMode: false, allowPast: false))
+    }
+
+    func testCalendarKeepsTheYearBackWhenPastDaysAreAllowed() {
+        let yearBack = Self.at("2025-11-27T10:00:00Z")
+        XCTAssertEqual(PickupDayRule.calendarMinimum(orderType: .rent, isEditMode: false, allowPast: true, fallback: yearBack, now: now), yearBack)
+        XCTAssertNotEqual(PickupDayRule.calendarMinimum(orderType: .rent, isEditMode: false, allowPast: false, fallback: yearBack, now: now), yearBack)
+    }
+
+    func testACartWithAPastPickupValidatesWhenTheShopAllowsIt() {
+        PastDatesSetting.reset()
+        defer { PastDatesSetting.reset() }
+        var cart = Cart()
+        cart.orderType = .rent
+        cart.pickupPlanAt = Date().addingTimeInterval(-3 * 86_400)
+        cart.returnPlanAt = Date().addingTimeInterval(-2 * 86_400)
+        let message = PickupDayRule.errorCode.localized()
+        XCTAssertTrue(cart.validate().errors.contains(message), "not read yet: #1685")
+        PastDatesSetting.store(true)
+        XCTAssertFalse(cart.validate().errors.contains(message), "the shop turned it on")
+        PastDatesSetting.store(false)
+        XCTAssertTrue(cart.validate().errors.contains(message), "the shop turned it off again")
+    }
+
     func testTheCapabilityIsSent() {
         XCTAssertEqual(PickupDayRule.capabilityToken, "no-past-orders")
         XCTAssertTrue(ClientCapabilities.tokens.contains("no-past-orders"))

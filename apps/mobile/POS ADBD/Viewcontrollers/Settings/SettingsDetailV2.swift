@@ -544,3 +544,123 @@ final class ProfileSecurityViewController: SettingsListPageViewController {
         }
     }
 }
+
+/// Cài đặt › Đơn hàng (#1698): "Cho đặt trùng lịch" (#518, saved as before) and "Cho chọn ngày quá khứ". Every role with a
+/// shop reads; only the shop owner changes them, the others see the switches dimmed.
+final class OrdersSettingsViewController: BaseViewControler, UITableViewDataSource {
+    private enum Row { case overlap, pastDates }
+    private let rows: [Row] = [.overlap, .pastDates]
+    private let table = UITableView(frame: .zero, style: .plain)
+
+    private var role: Role? { User.account()?.role }
+
+    init() {
+        super.init(nibName: nil, bundle: nil)
+        hidesBottomBarWhenPushed = true
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = DS.Color.surface
+        _ = setupCustomNavigationBar(title: "settings.v2.group.orders".localized(), hideBackButton: false)
+        table.dataSource = self
+        table.backgroundColor = DS.Color.surface
+        table.separatorStyle = .none
+        table.rowHeight = UITableViewAutomaticDimension
+        table.estimatedRowHeight = 72
+        table.register(SettingsV2SwitchCell.self, forCellReuseIdentifier: SettingsV2SwitchCell.reuseId)
+        view.addSubview(table)
+        table.snp.makeConstraints { make in
+            if let navBar = customNavBar { make.top.equalTo(navBar.snp.bottom) } else { make.top.equalTo(view.safeAreaLayoutGuide) }
+            make.leading.trailing.equalTo(view.readableColumn())
+            make.bottom.equalToSuperview()
+        }
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        // The owner may have changed them on another device: show what the shop has now
+        OverlapSetting.refresh(force: true) { [weak self] _ in self?.reloadIfIdle() }
+        PastDatesSetting.refresh(force: true) { [weak self] _ in self?.reloadIfIdle() }
+    }
+
+    private func reloadIfIdle() {
+        guard !OverlapSetting.saving, !PastDatesSetting.saving else { return }
+        table.reloadData()
+    }
+
+    func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { rows.count }
+
+    func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let cell = tableView.dequeueReusableCell(withIdentifier: SettingsV2SwitchCell.reuseId, for: indexPath) as! SettingsV2SwitchCell
+        switch rows[indexPath.row] {
+        case .overlap:
+            cell.configure(title: "settings.v2.overlap.title".localized(), subtitle: "settings.v2.overlap.subtitle".localized(),
+                           isOn: OverlapSetting.isAllowed,
+                           isEnabled: OrderSettingsLogic.switchEnabled(role: role, saving: OverlapSetting.saving))
+            cell.onChange = { [weak self] isOn, toggle in self?.setOverlapAllowed(isOn, toggle: toggle) }
+        case .pastDates:
+            cell.configure(title: "settings.v2.pastDates.title".localized(), subtitle: "settings.v2.pastDates.subtitle".localized(),
+                           isOn: PastDatesSetting.isAllowed,
+                           isEnabled: OrderSettingsLogic.switchEnabled(role: role, saving: PastDatesSetting.saving))
+            cell.onChange = { [weak self] isOn, toggle in self?.setPastDatesAllowed(isOn, toggle: toggle) }
+        }
+        return cell
+    }
+
+    /// Optimistic: the cached value and the switch change at once; a failed save puts both back and says why (#518)
+    private func setOverlapAllowed(_ allowed: Bool, toggle: UISwitch) {
+        guard OrderSettingsLogic.canEdit(role: role), !OverlapSetting.saving else {
+            toggle.setOn(!allowed, animated: true)
+            return
+        }
+        let previous = OverlapSetting.isAllowed
+        OverlapSetting.saving = true
+        OverlapSetting.store(allowed)
+        toggle.isEnabled = false
+        TabsV2APIService.shared.setAllowOverlappingOrders(allowed) { [weak self] saved, error in
+            DispatchQueue.main.async {
+                OverlapSetting.saving = false
+                if let saved, error == nil {
+                    OverlapSetting.store(saved)
+                    self?.table.reloadData()
+                    return
+                }
+                OverlapSetting.store(previous)
+                self?.saveFailed(error)
+            }
+        }
+    }
+
+    /// Same, for "Cho chọn ngày quá khứ" (PUT /api/settings/orders)
+    private func setPastDatesAllowed(_ allowed: Bool, toggle: UISwitch) {
+        guard OrderSettingsLogic.canEdit(role: role), !PastDatesSetting.saving else {
+            toggle.setOn(!allowed, animated: true)
+            return
+        }
+        let previous = PastDatesSetting.isAllowed
+        PastDatesSetting.saving = true
+        PastDatesSetting.store(allowed)
+        toggle.isEnabled = false
+        TabsV2APIService.shared.setAllowPastDates(allowed) { [weak self] saved, error in
+            DispatchQueue.main.async {
+                PastDatesSetting.saving = false
+                if let saved, error == nil {
+                    PastDatesSetting.store(saved.allowPastDates)
+                    self?.table.reloadData()
+                    return
+                }
+                PastDatesSetting.store(previous)
+                self?.saveFailed(error)
+            }
+        }
+    }
+
+    private func saveFailed(_ error: NSError?) {
+        table.reloadData()
+        let failure = error ?? NSError.errorWithOwnMessage(message: "settings.v2.overlap.failed".localized(), domain: "RC")
+        UIAlertController.errorAlert(parent: self, error: failure)
+    }
+}

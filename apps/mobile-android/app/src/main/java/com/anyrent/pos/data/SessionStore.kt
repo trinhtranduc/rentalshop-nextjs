@@ -329,6 +329,7 @@ object SessionStore {
         _shareOrderNote.value = false
         _depositMode.value = null
         DepositModeStore.reset()
+        OrderSettingsStore.reset() // #1698
         _allowOverlappingOrders.value = true
         setCurrencyValue(ShopCurrency.VND)
         _modules.value = emptySet()

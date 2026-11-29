@@ -74,6 +74,7 @@ import com.anyrent.pos.domain.guide.CoachScreen
 import com.anyrent.pos.data.ApiClient
 import com.anyrent.pos.data.CartOrderSubmit
 import com.anyrent.pos.data.CartStore
+import com.anyrent.pos.data.OrderSettingsStore
 import com.anyrent.pos.data.DepositModeStore
 import com.anyrent.pos.data.CurrentOutlet
 import com.anyrent.pos.data.PermissionManager
@@ -259,7 +260,11 @@ fun CartV2Screen(
 
     val pickupPastMessage = stringResource(R.string.v2_cart_pickup_past)
     // #1685: a draft opened with a pickup day before today (kept overnight, a booking of a day that passed) asks for the days again
-    LaunchedEffect(Unit) { if (CartStore.dropPastPickupDays()) error = pickupPastMessage }
+    // #1698: unless the shop allows past days, read once first (an unread or failed read counts as "not allowed")
+    LaunchedEffect(Unit) {
+        OrderSettingsStore.refresh()
+        if (CartStore.dropPastPickupDays()) error = pickupPastMessage
+    }
 
     // Batch availability for the dates (rent) or today (sale), same call as the old cart's check
     // #951: a product may be on several lines; availability is asked for the units of all its lines

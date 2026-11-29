@@ -17,8 +17,6 @@ final class SettingsV2ViewController: BaseViewControler {
         case attendance
         case profile
         case item(SettingsV2Item)
-        /// #518 "Cho phép đặt trùng lịch" (board CD-trung-lich), shop owner only; #1259: last line of CỬA HÀNG
-        case overlapSwitch
         case logout
     }
 
@@ -42,7 +40,7 @@ final class SettingsV2ViewController: BaseViewControler {
     private var bankCount: Int?
     /// Totals next to Khách hàng / Người dùng (#388)
     private(set) var counts: [SettingsV2Item: Int] = [:]
-    /// #674: plan, counts and the overlap switch are fetched on the first appear, then at most every 10 minutes
+    /// #674: plan and counts are fetched on the first appear, then at most every 10 minutes
     private var lastFetchedAt: Date?
     /// #937: unread count on the "Thông báo" row (moved from the Home bell); follows `.inboxUnreadCountDidChange`
     private var unreadCount = 0
@@ -87,7 +85,6 @@ final class SettingsV2ViewController: BaseViewControler {
         lastFetchedAt = Date()
         loadPlan()
         loadCounts()
-        refreshOverlapSetting()
         refreshCurrency()
         loadBankCount()
         // #1199: a login payload without `depositMode` (older cached login) is fetched here, not guessed
@@ -145,7 +142,6 @@ final class SettingsV2ViewController: BaseViewControler {
         listView.dataSource = self
         listView.delegate = self
         listView.register(SettingsV2Cell.self, forCellReuseIdentifier: SettingsV2Cell.reuseId)
-        listView.register(SettingsV2SwitchCell.self, forCellReuseIdentifier: SettingsV2SwitchCell.reuseId)
         listView.register(SettingsAttendanceCardCell.self, forCellReuseIdentifier: SettingsAttendanceCardCell.reuseId)
         view.addSubview(listView)
         listView.snp.makeConstraints { make in
@@ -342,46 +338,6 @@ final class SettingsV2ViewController: BaseViewControler {
         attendanceMe = me
     }
 
-    // MARK: - Order overlap setting (#518)
-
-    private var showsOverlapSetting: Bool { ScheduleConflictLogic.canEditSetting(role: user?.role) }
-
-    /// The shop's current value, so the switch matches what was saved on another device
-    private func refreshOverlapSetting() {
-        guard showsOverlapSetting else { return }
-        OverlapSetting.refresh { [weak self] _ in
-            guard let self, self.showsOverlapSetting, !OverlapSetting.saving else { return }
-            self.listView.reloadData()
-        }
-    }
-
-    /// Optimistic: the cached value and the switch change at once; a failed save puts both back and says why
-    private func setOverlapAllowed(_ allowed: Bool, toggle: UISwitch) {
-        guard !OverlapSetting.saving else {
-            toggle.setOn(!allowed, animated: true)
-            return
-        }
-        let previous = OverlapSetting.isAllowed
-        OverlapSetting.saving = true
-        OverlapSetting.store(allowed)
-        toggle.isEnabled = false
-        TabsV2APIService.shared.setAllowOverlappingOrders(allowed) { [weak self] saved, error in
-            DispatchQueue.main.async {
-                OverlapSetting.saving = false
-                if let saved, error == nil {
-                    OverlapSetting.store(saved)
-                    self?.listView.reloadData()
-                    return
-                }
-                OverlapSetting.store(previous)
-                guard let self else { return }
-                self.listView.reloadData()
-                let failure = error ?? NSError.errorWithOwnMessage(message: "settings.v2.overlap.failed".localized(), domain: "RC")
-                UIAlertController.errorAlert(parent: self, error: failure)
-            }
-        }
-    }
-
     // MARK: - Shop currency (#1145)
 
     private func refreshCurrency() {
@@ -413,7 +369,7 @@ final class SettingsV2ViewController: BaseViewControler {
         case logout
     }
 
-    /// Profile, the groups (Thông báo, CỬA HÀNG with the overlap switch for the owner, QUẢN LÝ, TÀI KHOẢN), then Đăng xuất
+    /// Profile, the groups (Thông báo, CỬA HÀNG, QUẢN LÝ, TÀI KHOẢN), then Đăng xuất
     private var sections: [Section] {
         var list: [Section] = showsAttendance ? [.attendance, .profile] : [.profile]
         list += groups.indices.map { Section.group($0) }
@@ -430,8 +386,7 @@ final class SettingsV2ViewController: BaseViewControler {
         case .attendance: return [.attendance]
         case .profile: return [.profile]
         case .group(let index):
-            let rows = groups[index].items.map { Row.item($0) }
-            return groups[index].group == .store && showsOverlapSetting ? rows + [.overlapSwitch] : rows
+            return groups[index].items.map { Row.item($0) }
         case .logout: return [.logout]
         }
     }
@@ -442,6 +397,7 @@ final class SettingsV2ViewController: BaseViewControler {
         case .bankAccounts: return "Bank Accounts".localized()
         case .deposit: return "settings.v2.deposit".localized()
         case .printing: return "settings.v2.printing".localized()
+        case .orders: return "settings.v2.group.orders".localized()
         case .categories: return "settings.v2.categories".localized()
         case .customers: return "customers.v2.title".localized()
         case .users: return "settings.v2.users".localized()
@@ -503,6 +459,8 @@ final class SettingsV2ViewController: BaseViewControler {
             let page = PrinterConfigurationViewController()
             page.v2 = true
             navigationController?.pushViewController(page, animated: true)
+        case .orders:
+            navigationController?.pushViewController(OrdersSettingsViewController(), animated: true)
         case .categories:
             let page = CategoryManageViewController()
             page.hidesBottomBarWhenPushed = true
@@ -604,13 +562,6 @@ extension SettingsV2ViewController: UITableViewDataSource, UITableViewDelegate {
             }
             return cell
         }
-        if case .overlapSwitch = row {
-            let cell = tableView.dequeueReusableCell(withIdentifier: SettingsV2SwitchCell.reuseId, for: indexPath) as! SettingsV2SwitchCell
-            cell.configure(title: "settings.v2.overlap.title".localized(), subtitle: "settings.v2.overlap.subtitle".localized(),
-                           isOn: OverlapSetting.isAllowed, isEnabled: !OverlapSetting.saving)
-            cell.onChange = { [weak self] isOn, toggle in self?.setOverlapAllowed(isOn, toggle: toggle) }
-            return cell
-        }
         let cell = tableView.dequeueReusableCell(withIdentifier: SettingsV2Cell.reuseId, for: indexPath) as! SettingsV2Cell
         switch row {
         case .profile:
@@ -625,7 +576,7 @@ extension SettingsV2ViewController: UITableViewDataSource, UITableViewDelegate {
             cell.accessibilityIdentifier = item == .firstRunGuide ? "settings.firstRunGuide" : item == .plan ? "settings.plan" : nil
         case .logout:
             cell.configureLogout("Logout".localized())
-        case .overlapSwitch, .attendance:
+        case .attendance:
             break
         }
         return cell
@@ -637,7 +588,6 @@ extension SettingsV2ViewController: UITableViewDataSource, UITableViewDelegate {
         case .attendance: break
         case .profile: navigationController?.pushViewController(ProfileSecurityViewController(), animated: true)
         case .item(let item): open(item)
-        case .overlapSwitch: break
         case .logout: confirmLogout()
         }
     }

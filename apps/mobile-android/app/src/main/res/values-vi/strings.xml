@@ -2627,4 +2627,6 @@
     <string name="shopinfo_links_err_label_too_long">Tối đa %1$d ký tự</string>
     <string name="shopinfo_links_type_website">Trang web</string>
     <string name="shopinfo_links_type_other">Khác</string>
+    <string name="settings_v2_allow_past">Cho chọn ngày quá khứ</string>
+    <string name="settings_v2_allow_past_hint">Tắt: lịch tạo đơn chỉ cho chọn từ hôm nay.</string>
 </resources>

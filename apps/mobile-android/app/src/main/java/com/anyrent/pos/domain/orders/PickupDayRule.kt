@@ -10,9 +10,12 @@ import java.time.LocalDate
  * Editing an existing order and a sale (no pickup day) have no minimum.
  */
 object PickupDayRule {
-    /** First day a calendar may offer for the pickup: today for a new rental, null (no minimum) when editing */
-    fun minPickupDay(editing: Boolean, today: LocalDate = ShopTime.today()): LocalDate? =
-        if (editing) null else today
+    /**
+     * First day a calendar may offer for the pickup: today for a new rental, null (no minimum) when editing or when the
+     * shop allows past days (#1698, [PastDatesSetting]; false while unknown, so a failed read keeps the #1685 rule)
+     */
+    fun minPickupDay(editing: Boolean, allowPast: Boolean = false, today: LocalDate = ShopTime.today()): LocalDate? =
+        if (editing || allowPast) null else today
 
     /** True when [pickup] is a day before [today] */
     fun isPast(pickup: LocalDate, today: LocalDate = ShopTime.today()): Boolean = pickup.isBefore(today)
@@ -25,6 +28,8 @@ object PickupDayRule {
      * A cart that must ask for its days again: a new rental whose chosen pickup day is before today (a draft kept
      * overnight, a booking request of a day that passed). A sale, an edit, or a cart without chosen days is fine.
      */
-    fun mustAskDaysAgain(isSale: Boolean, editing: Boolean, datesChosen: Boolean, pickup: LocalDate, today: LocalDate = ShopTime.today()): Boolean =
-        !isSale && !editing && datesChosen && isPast(pickup, today)
+    fun mustAskDaysAgain(
+        isSale: Boolean, editing: Boolean, datesChosen: Boolean, pickup: LocalDate,
+        today: LocalDate = ShopTime.today(), allowPast: Boolean = false,
+    ): Boolean = !isSale && !editing && !allowPast && datesChosen && isPast(pickup, today)
 }

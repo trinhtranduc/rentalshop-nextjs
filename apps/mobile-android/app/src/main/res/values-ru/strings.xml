@@ -2559,4 +2559,6 @@
     <string name="shopinfo_links_err_label_too_long">Не более %1$d символов</string>
     <string name="shopinfo_links_type_website">Сайт</string>
     <string name="shopinfo_links_type_other">Другое</string>
+    <string name="settings_v2_allow_past">Разрешить прошедшие даты</string>
+    <string name="settings_v2_allow_past_hint">Выкл.: в календаре создания заказа можно выбрать только дни от сегодняшнего.</string>
 </resources>

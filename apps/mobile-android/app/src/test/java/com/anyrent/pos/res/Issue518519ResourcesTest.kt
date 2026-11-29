@@ -37,6 +37,8 @@ class Issue518519ResourcesTest {
     private val boardVietnamese = mapOf(
         "settings_v2_group_orders" to "Đơn hàng",
         "settings_v2_allow_overlap" to "Cho tạo đơn khi trùng lịch",
+        "settings_v2_allow_past" to "Cho chọn ngày quá khứ",
+        "settings_v2_allow_past_hint" to "Tắt: lịch tạo đơn chỉ cho chọn từ hôm nay.",
         "settings_v2_allow_overlap_hint" to "Tắt thì không tạo được đơn khi đồ đã được thuê hết trong những ngày đó.",
         "api_error_order_schedule_conflict" to "Cửa hàng không cho tạo đơn trùng lịch. Đổi ngày, bớt số lượng hoặc bỏ món đã hết.",
         "v2_cart_overlap_blocked" to "Cửa hàng không cho tạo đơn trùng lịch. Đổi ngày, bớt số lượng hoặc bỏ món đã hết.",
@@ -76,12 +78,23 @@ class Issue518519ResourcesTest {
         boardVietnamese.forEach { (key, value) -> assertEquals(key, value, vi[key]) }
     }
 
+    /** #1698: the two new Đơn hàng strings (and the row title) exist, non-empty, in every language the app ships */
+    @Test fun everyLanguageCarriesThePastDatesStrings() {
+        val folders = listOf("values", "values-vi", "values-de", "values-es", "values-fr", "values-in", "values-ja", "values-ko", "values-ru", "values-th", "values-zh", "values-zh-rTW")
+        folders.forEach { folder ->
+            val all = strings(folder)
+            listOf("settings_v2_group_orders", "settings_v2_allow_past", "settings_v2_allow_past_hint").forEach { key ->
+                assertTrue("$folder is missing $key", !all[key].isNullOrBlank())
+            }
+        }
+    }
+
     @Test fun bothLocalesCarryEveryNewKey() {
         val en = strings("values")
         val vi = strings("values-vi")
         val newKeys = vi.keys.filter {
             it.startsWith("order_sheet_") || it.startsWith("history_") || it.startsWith("v2_cart_overlap") ||
-                it.startsWith("v2_create_overlap") || it.startsWith("settings_v2_allow_overlap") ||
+                it.startsWith("v2_create_overlap") || it.startsWith("settings_v2_allow_overlap") || it.startsWith("settings_v2_allow_past") ||
                 it in setOf("settings_v2_group_orders", "v2_create_anyway", "api_error_order_schedule_conflict")
         }
         assertTrue(newKeys.size >= 40)

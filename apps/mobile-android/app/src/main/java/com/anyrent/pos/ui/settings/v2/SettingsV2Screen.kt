@@ -103,7 +103,7 @@ import org.json.JSONObject
 import java.util.Locale
 
 /** #1259: the screens that open over the Settings list */
-enum class SettingsSubPage { DEPOSIT, ADVANCED, PROFILE }
+enum class SettingsSubPage { DEPOSIT, ADVANCED, PROFILE, ORDERS }
 
 /** Redesigned settings tab (#374, board Cai-dat), shown when `newSettings` is on: links to the existing screens */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
@@ -150,27 +150,6 @@ fun SettingsV2Screen(
     var passwordError by remember { mutableStateOf<String?>(null) }
     var passwordDone by remember { mutableStateOf(false) }
     val role = SessionStore.role
-    // #518 "Cho tạo đơn khi trùng lịch": cached value, an optimistic value while saving, re-read from the profile
-    val allowOverlap by SessionStore.allowOverlappingOrdersFlow.collectAsState()
-    var overlapPending by remember { mutableStateOf<Boolean?>(null) }
-    var overlapError by remember { mutableStateOf<String?>(null) }
-    val overlapFailedText = stringResource(R.string.settings_v2_allow_overlap_failed)
-
-    fun setAllowOverlap(value: Boolean) {
-        if (overlapPending != null) return
-        overlapPending = value
-        scope.launch {
-            val result = withContext(Dispatchers.IO) { ApiClient.get().setAllowOverlappingOrders(value) }
-            // Success: the session holds the saved value; failure: the switch goes back to the cached value
-            overlapPending = null
-            result.onFailure { failure ->
-                // 403 INSUFFICIENT_PERMISSIONS and other known codes read as their message; anything else as a plain retry
-                val id = ApiErrorMessages.stringId(AppError.from(failure).code)
-                overlapError = if (id != 0) context.getString(id) else overlapFailedText
-            }
-        }
-    }
-
     val prefs = remember { context.getSharedPreferences("anyrent.printer", 0) }
     // #937: unread count on "Thông báo" (moved from the Home bell). #674: follows the inbox and pushes; the server is
     // asked on first show, after a push, and when 10 minutes old
@@ -312,6 +291,7 @@ fun SettingsV2Screen(
                         SettingsItem.BANK_ACCOUNTS -> onOpenBankAccounts()
                         SettingsItem.DEPOSIT -> subPage = SettingsSubPage.DEPOSIT
                         SettingsItem.PRINTING -> onOpenPrinter()
+                        SettingsItem.ORDERS -> subPage = SettingsSubPage.ORDERS
                         SettingsItem.CATEGORIES -> showCategories = true
                         SettingsItem.CUSTOMERS -> onOpenCustomers()
                         SettingsItem.USERS -> onOpenUsers()
@@ -325,12 +305,6 @@ fun SettingsV2Screen(
                         SettingsItem.FIRST_RUN_GUIDE -> showGuideSheet = true
                     }
                 } }
-            }
-            // #1259: the owner's overlap switch is the last line of CỬA HÀNG
-            if (section.group == SettingsGroup.STORE && OverlapSetting.canEdit(role)) {
-                item(key = "allow-overlap") {
-                    AllowOverlapRow(checked = overlapPending ?: allowOverlap, saving = overlapPending != null, onChange = { setAllowOverlap(it) })
-                }
             }
         }
         item(key = "logout") {
@@ -415,6 +389,7 @@ fun SettingsV2Screen(
             onDeleteAccount = { confirmDelete = true },
         )
         SettingsSubPage.PROFILE -> ProfileSecurityScreen(onBack = { subPage = null }, onChangePassword = { showPassword = true })
+        SettingsSubPage.ORDERS -> OrdersSettingsScreen(onBack = { subPage = null }) // #1698
         null -> Unit
     }
     // #1199: Thu tiền → Cách thu cọc / Mẫu giai đoạn / Chính sách huỷ (only the shop owner changes them)
@@ -468,7 +443,6 @@ fun SettingsV2Screen(
             },
         )
     }
-    overlapError?.let { message -> AppAlertError(message = message, onDismiss = { overlapError = null }) }
     passwordError?.let { message ->
         AppAlertError(message = message.ifBlank { stringResource(R.string.calendar_v2_error) }, onDismiss = { passwordError = null })
     }
@@ -521,32 +495,6 @@ internal fun CurrencyChoiceDialog(current: ShopCurrency, onDismiss: () -> Unit, 
     )
 }
 
-/** #518 (board CD-trung-lich): title, explanation and a switch that saves at once */
-@Composable
-private fun AllowOverlapRow(checked: Boolean, saving: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(stringResource(R.string.settings_v2_allow_overlap), fontSize = DS.TextSize.Body, color = DS.Colors.Text)
-            Text(stringResource(R.string.settings_v2_allow_overlap_hint), fontSize = DS.TextSize.Secondary, color = DS.Colors.TextMuted)
-        }
-        androidx.compose.material3.Switch(
-            checked = checked,
-            enabled = !saving,
-            onCheckedChange = onChange,
-            colors = androidx.compose.material3.SwitchDefaults.colors(
-                checkedThumbColor = Color.White,
-                checkedTrackColor = Color(0xFF34C759),
-                checkedBorderColor = Color(0xFF34C759),
-            ),
-        )
-    }
-    ThinDivider()
-}
-
 @Composable
 private fun planText(plan: SettingsPlan): String {
     val name = if (plan.isTrial) stringResource(R.string.settings_v2_plan_trial) else plan.name
@@ -565,6 +513,7 @@ private fun itemTitle(item: SettingsItem, role: String?): String = stringResourc
         SettingsItem.BANK_ACCOUNTS -> R.string.bank_accounts
         SettingsItem.DEPOSIT -> R.string.settings_v2_deposit
         SettingsItem.PRINTING -> R.string.settings_v2_printing
+        SettingsItem.ORDERS -> R.string.settings_v2_group_orders
         SettingsItem.CATEGORIES -> R.string.settings_v2_categories
         SettingsItem.CUSTOMERS -> R.string.customers
         SettingsItem.USERS -> R.string.settings_v2_users

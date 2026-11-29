@@ -281,17 +281,20 @@ object CartStore {
 
     /**
      * #1685: the first pickup day a calendar offers for this cart: today (Vietnam) for a new rental, null (no
-     * minimum) while an order is edited, whose days may already be past.
+     * minimum) while an order is edited, whose days may already be past. #1698: no minimum either when the shop allows
+     * past days ([OrderSettingsStore]; off until a read said otherwise).
      */
-    fun minPickupDay(): LocalDate? = PickupDayRule.minPickupDay(editing = isEditing)
+    fun minPickupDay(allowPast: Boolean = OrderSettingsStore.allowPast): LocalDate? =
+        PickupDayRule.minPickupDay(editing = isEditing, allowPast = allowPast)
 
     /**
      * #1685: a new rental holding a pickup day before today (a draft kept overnight, a booking of a day that passed)
      * asks for its days again: the days go back to "not chosen" (today → tomorrow) and the cart will not submit
-     * until they are picked. True when it did. A sale, an edit, or a cart without chosen days is left as it is.
+     * until they are picked. True when it did. A sale, an edit, a cart without chosen days, or a shop that allows past days
+     * (#1698) is left as it is.
      */
-    fun dropPastPickupDays(today: LocalDate = ShopTime.today()): Boolean {
-        if (!PickupDayRule.mustAskDaysAgain(_orderType.value == "SALE", isEditing, _datesChosen.value, _pickupDate.value, today)) return false
+    fun dropPastPickupDays(today: LocalDate = ShopTime.today(), allowPast: Boolean = OrderSettingsStore.allowPast): Boolean {
+        if (!PickupDayRule.mustAskDaysAgain(_orderType.value == "SALE", isEditing, _datesChosen.value, _pickupDate.value, today, allowPast)) return false
         _pickupDate.value = today
         _returnDate.value = today.plusDays(1)
         _datesChosen.value = false
