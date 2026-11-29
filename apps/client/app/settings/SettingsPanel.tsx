@@ -23,6 +23,7 @@ import {
   OnlineBookingSection,
   OverlapSection,
   OutletsLinkRow,
+  PastDatesSection,
   ProfileSection,
   PublicPageSection,
   ReceiptSection,
@@ -32,7 +33,7 @@ import {
   type ShopForm,
 } from './sections';
 import { DepositSection } from '../installments/DepositSection';
-import { canChangeCurrency, canChangeOverlap, canChangeShareOrderNote, canEditPrintSettings, groupedTabs, onlineBookingFlag, overlapFlag, settingsOutletChoice, shareOrderNoteFlag, shopCurrency, showPublicPriceFlag, showPublicStockFlag, tabsForRole, type SettingsTab } from './settings-model';
+import { canChangeCurrency, canChangeOverlap, canChangePastDates, canChangeShareOrderNote, canEditPrintSettings, groupedTabs, onlineBookingFlag, overlapFlag, settingsOutletChoice, shareOrderNoteFlag, shopCurrency, showPublicPriceFlag, showPublicStockFlag, tabsForRole, type SettingsTab } from './settings-model';
 import { useBranchOptions } from '../dashboard/useBranchOptions';
 import type { BranchOption } from '../dashboard/branch-model';
 import type { SubscriptionLoad } from './SubscriptionTab';
@@ -157,7 +158,7 @@ export function SettingsPanel({ tab, onTab, onClose, titleId, outletParam = null
   const bookingFlag = onlineBookingFlag(merchant);
   const priceFlag = showPublicPriceFlag(merchant);
   const stockFlag = showPublicStockFlag(merchant);
-  const showsBooking = tab === 'merchant' || (tab === 'outlet' && role === 'OUTLET_ADMIN');
+  const showsBooking = tab === 'outlet' && role === 'OUTLET_ADMIN';
   const overlapValue = overlapFlag(merchant);
   // #1344: every role reads it (profile), only the owner changes it
   const shareNoteValue = shareOrderNoteFlag(merchant as { shareOrderNote?: unknown });
@@ -165,7 +166,7 @@ export function SettingsPanel({ tab, onTab, onClose, titleId, outletParam = null
     (showsBooking && bookingFlag === null) ||
     (tab === 'receipt' && shareNoteValue === null) ||
     (tab === 'public-page' && (priceFlag === null || stockFlag === null || bookingFlag === null)) ||
-    (tab === 'merchant' && role === 'MERCHANT' && overlapValue === null);
+    (tab === 'orders' && role === 'MERCHANT' && overlapValue === null);
   const profileLoaded = useRef(false);
   useEffect(() => {
     if (!needsProfile || !user?.merchant || profileLoaded.current) return;
@@ -371,6 +372,37 @@ export function SettingsPanel({ tab, onTab, onClose, titleId, outletParam = null
               onSave={saveMerchant}
               t={t}
             />
+            {/* #1698: "Nhận đặt online" is on "Trang công khai & đặt online"; "Cho đặt trùng lịch" is on "Đơn hàng" */}
+            {/* #1661 "Giá theo khối ngày với app cũ" is hidden on the owner's request. To show it again: import BlockOldAppsSection
+                from './sections' and blockOldAppsFlag from './settings-model', and render it here for role MERCHANT. */}
+            <OutletsLinkRow t={t} />
+          </>
+        );
+      case 'orders':
+        // #1698 Đơn hàng: rules for creating an order. "Cho đặt trùng lịch" moved here from Thông tin cửa hàng.
+        return (
+          <>
+            {canChangeOverlap(role) && <OverlapSection t={t} allowed={overlapValue !== false} onChanged={() => void refreshUser?.()} />}
+            <PastDatesSection t={t} canEdit={canChangePastDates(role)} />
+          </>
+        );
+      case 'public-page':
+        return (
+          <>
+            <PublicPageSection
+              tenantKey={merchantForm.tenantKey || ''}
+              publicProductLink={user?.publicProductLink || str(user?.merchant?.publicProductLink)}
+              canEdit={canManageMerchants}
+              showPublicPrice={priceFlag !== false}
+              canEditPrice={role === 'MERCHANT'}
+              onPriceChanged={() => void refreshUser?.()}
+              showPublicStock={stockFlag === true}
+              bookingOn={bookingFlag === true}
+              onStockChanged={() => void refreshUser?.()}
+              onSave={(key) => saveMerchant({ ...merchantForm, tenantKey: key })}
+              t={t}
+            />
+            {/* #1698 "Nhận đặt online" moved here from Thông tin cửa hàng */}
             <OnlineBookingSection
               t={t}
               enabled={bookingFlag === true}
@@ -378,27 +410,7 @@ export function SettingsPanel({ tab, onTab, onClose, titleId, outletParam = null
               canEditOutlets={canManageOutlets}
               onShopChanged={() => void refreshUser?.()}
             />
-            {canChangeOverlap(role) && <OverlapSection t={t} allowed={overlapValue !== false} onChanged={() => void refreshUser?.()} />}
-            {/* #1661 "Giá theo khối ngày với app cũ" is hidden on the owner's request. To show it again: import BlockOldAppsSection
-                from './sections' and blockOldAppsFlag from './settings-model', and render it here for role MERCHANT. */}
-            <OutletsLinkRow t={t} />
           </>
-        );
-      case 'public-page':
-        return (
-          <PublicPageSection
-            tenantKey={merchantForm.tenantKey || ''}
-            publicProductLink={user?.publicProductLink || str(user?.merchant?.publicProductLink)}
-            canEdit={canManageMerchants}
-            showPublicPrice={priceFlag !== false}
-            canEditPrice={role === 'MERCHANT'}
-            onPriceChanged={() => void refreshUser?.()}
-            showPublicStock={stockFlag === true}
-            bookingOn={bookingFlag === true}
-            onStockChanged={() => void refreshUser?.()}
-            onSave={(key) => saveMerchant({ ...merchantForm, tenantKey: key })}
-            t={t}
-          />
         );
       case 'outlet':
         return (

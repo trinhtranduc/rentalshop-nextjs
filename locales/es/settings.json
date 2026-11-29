@@ -524,7 +524,8 @@
       "language": "Idioma e interfaz",
       "appearance": "Apariencia",
       "printer": "Impresora",
-      "public-page": "Página pública de la tienda",
+      "public-page": "Página pública y reservas",
+      "orders": "Pedidos",
       "payment": "Cobros"
     },
     "form": {
@@ -773,6 +774,10 @@
     "overlap": {
       "title": "Permitir crear pedidos con fechas solapadas",
       "hint": "Si está desactivado, no se puede crear un pedido cuando los artículos ya están alquilados por completo en esos días."
+    },
+    "pastDates": {
+      "title": "Permitir fechas pasadas al crear un pedido",
+      "hint": "Desactivado: un alquiler nuevo solo puede empezar desde hoy. Actívalo para registrar pedidos que ya ocurrieron (por ejemplo, para cargar existencias). No cambia las ventas ni la edición de pedidos."
     },
     "publicPage": {
       "showPrice": "Mostrar precios en la página de la tienda",

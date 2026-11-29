@@ -844,3 +844,11 @@ export function pickOutlet(current: number | null, userOutletId: number | null, 
   if (list.length === 0) return current ?? userOutletId;
   return (list.find((o) => o.isDefault) || list[0]).id;
 }
+
+/**
+ * #1684 / #1698 first day a new rental may start: today (Vietnam day), or no limit when the shop turned on "Cho chọn ngày
+ * quá khứ" (to enter past orders). An order being edited keeps the days it has. Unknown setting = off.
+ */
+export function minPickupDay(editing: boolean, todayKey: string, allowPastDates: boolean | null | undefined): string | undefined {
+  return editing || allowPastDates === true ? undefined : todayKey;
+}

@@ -524,7 +524,8 @@
       "language": "Language & theme",
       "appearance": "Appearance",
       "printer": "Printer",
-      "public-page": "Public shop page",
+      "public-page": "Public page & booking",
+      "orders": "Orders",
       "payment": "Payments"
     },
     "form": {
@@ -773,6 +774,10 @@
     "overlap": {
       "title": "Allow overlapping orders",
       "hint": "When off, an order cannot be created while the items are fully booked on those days."
+    },
+    "pastDates": {
+      "title": "Allow past dates when creating an order",
+      "hint": "Off: a new rental can only start from today. Turn on to enter orders that already happened (for example to import stock). Sales and order edits are not affected."
     },
     "publicPage": {
       "showPrice": "Show prices on the shop page",

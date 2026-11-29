@@ -27,6 +27,7 @@ import {
   draftFromOrder,
   findByBarcode,
   firstMissing,
+  minPickupDay,
   hydrateLines,
   imagesOf,
   lineFromProduct,
@@ -725,3 +726,19 @@ describe('discountExceeds (#1067)', () => {
     expect(discountExceeds('percentage', 50, 0)).toBe(false);
   });
 });
+
+describe('minPickupDay (#1698)', () => {
+  it('off, missing or unknown: a new rental starts from today', () => {
+    expect(minPickupDay(false, '2026-11-29', false)).toBe('2026-11-29');
+    expect(minPickupDay(false, '2026-11-29', null)).toBe('2026-11-29');
+    expect(minPickupDay(false, '2026-11-29', undefined)).toBe('2026-11-29');
+  });
+  it('on: no minimum day', () => {
+    expect(minPickupDay(false, '2026-11-29', true)).toBeUndefined();
+  });
+  it('editing an order: never a minimum, on or off', () => {
+    expect(minPickupDay(true, '2026-11-29', false)).toBeUndefined();
+    expect(minPickupDay(true, '2026-11-29', true)).toBeUndefined();
+  });
+});
+

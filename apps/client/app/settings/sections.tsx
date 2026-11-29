@@ -12,7 +12,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { COUNTRIES, webLanguages } from '@rentalshop/constants';
 
 import { useToast } from '@rentalshop/ui';
-import { authApi, bookingRequestsApi, outletsApi, usersApi } from '@rentalshop/utils';
+import { authApi, bookingRequestsApi, outletsApi, settingsApi, usersApi } from '@rentalshop/utils';
 import { cardClass, outlineBtn, primaryBtn, Skeleton, type T } from '../orders/list/parts';
 import { Modal, fieldClass } from '../orders/create/parts';
 import { addressLine, currencyExample, passwordProblem, publicLinks, tenantKeyValid, type ShopCurrency } from './settings-model';
@@ -23,6 +23,7 @@ import { usePrintSettings } from '../components/usePrintSettings';
 import { ReadOnlyPrintNotes } from './ReadOnlyPrintNotes';
 import { BillPreview, BillTestPrint, LabelPreview, useLabelTestPrint } from './PrintPreviews';
 import { Switch } from '../users/permissions/parts';
+import { useOrderSettings } from './useOrderSettings';
 import { useBillBank } from '../orders/receipt/useBillBank';
 import { BILL_WIDTHS, LABEL_H, LABEL_PRESETS, LABEL_W, clampMm, labelLayout, labelSizeText, type LabelChoice } from '../../lib/print-settings';
 
@@ -1393,6 +1394,48 @@ export function OverlapSection({ t, allowed, onChanged }: { t: T; allowed: boole
           </span>
         </span>
         <Switch checked={on} onChange={toggle} disabled={saving} labelledBy={titleId} describedBy={hintId} />
+      </div>
+    </section>
+  );
+}
+
+/**
+ * #1698 "Cho chọn ngày quá khứ khi tạo đơn" (owner only): one switch, saved on tap, same setting as the phone's.
+ * Off (default): a new rental can only start from today. On: past days can be picked, to enter old orders.
+ */
+export function PastDatesSection({ t, canEdit = true }: { t: T; canEdit?: boolean }) {
+  const ts = useTranslations('settings');
+  const { toastSuccess, toastError } = useToast();
+  const { settings, loading, setSettings } = useOrderSettings(true);
+  const [saving, setSaving] = useState(false);
+  const titleId = useId();
+  const hintId = useId();
+  const on = settings?.allowPastDates === true;
+  const toggle = async (next: boolean) => {
+    setSaving(true);
+    try {
+      const res = await settingsApi.updateOrderSettings({ allowPastDates: next });
+      if (!res.success || !res.data) throw new Error(res.error || '');
+      setSettings(res.data);
+      toastSuccess(ts('messages.successTitle'), t('pastDates.title'));
+    } catch (error) {
+      toastError(ts('messages.errorTitle'), error instanceof Error && error.message ? error.message : t('pastDates.title'));
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <section className={`${cardClass} px-5 py-4`} data-past-dates-setting>
+      <div className="flex min-h-[44px] items-start justify-between gap-3">
+        <span className="flex flex-col gap-1">
+          <h2 id={titleId} className="m-0 text-lg font-bold">
+            {t('pastDates.title')}
+          </h2>
+          <span id={hintId} className="text-sm text-ar-muted">
+            {t('pastDates.hint')}
+          </span>
+        </span>
+        <Switch checked={on} onChange={toggle} disabled={saving || loading || !canEdit} labelledBy={titleId} describedBy={hintId} />
       </div>
     </section>
   );

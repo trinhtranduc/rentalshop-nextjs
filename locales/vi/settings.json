@@ -524,7 +524,8 @@
       "language": "Ngôn ngữ & giao diện",
       "appearance": "Giao diện",
       "printer": "Máy in",
-      "public-page": "Trang shop công khai",
+      "public-page": "Trang công khai & đặt online",
+      "orders": "Đơn hàng",
       "payment": "Thu tiền"
     },
     "form": {
@@ -773,6 +774,10 @@
     "overlap": {
       "title": "Cho tạo đơn khi trùng lịch",
       "hint": "Tắt thì không tạo được đơn khi đồ đã được thuê hết trong những ngày đó."
+    },
+    "pastDates": {
+      "title": "Cho chọn ngày quá khứ khi tạo đơn",
+      "hint": "Tắt: tạo đơn thuê mới chỉ cho chọn từ hôm nay. Bật để nhập lại các đơn đã xảy ra (ví dụ nhập hàng). Không đổi gì với đơn bán và với sửa đơn."
     },
     "publicPage": {
       "showPrice": "Hiện giá trên trang shop",
