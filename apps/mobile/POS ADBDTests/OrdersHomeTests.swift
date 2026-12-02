@@ -1648,6 +1648,28 @@ final class OrderRowPhoneTests: XCTestCase {
         XCTAssertFalse(visibleTexts(cell).contains("0901234099"), "the reused row drops the old phone")
     }
 
+    private func nameLabel(_ cell: OrderRowCell) -> UILabel? {
+        Mirror(reflecting: cell).children.first { $0.label == "nameLabel" }?.value as? UILabel
+    }
+
+    /// #1708 (owner): a long customer name is cut in the middle so the given name at the end stays;
+    /// the customer screen's rows (item names) keep the tail cut, also when a cell is reused
+    func testACustomerNameIsCutInTheMiddleAndItemNamesAtTheTail() {
+        let cell = OrderRowCell(style: .default, reuseIdentifier: OrderRowCell.reuseId)
+        let row = TodayWorkRow(id: 1, orderNumber: "ORD-1-0001", customerName: "Nguyễn Thị Thanh Hương", customerPhone: "0901234099")
+        cell.configure(.work(row, kind: .takeBack), context: .work(isLate: false), hidesMoney: false)
+        XCTAssertEqual(nameLabel(cell)?.text, "Nguyễn Thị Thanh Hương")
+        XCTAssertEqual(nameLabel(cell)?.lineBreakMode, .byTruncatingMiddle)
+
+        let items = CustomerOrderRow(id: 2, orderNumber: "482913", orderType: .rent, status: .pickuped, totalAmount: 1,
+                                     pickupPlanAt: nil, returnPlanAt: nil, createdAt: nil, itemCount: 2)
+        cell.configure(customerOrder: items, hidesMoney: false)
+        XCTAssertEqual(nameLabel(cell)?.lineBreakMode, .byTruncatingTail)
+
+        cell.configure(.work(row, kind: .takeBack), context: .work(isLate: false), hidesMoney: false)
+        XCTAssertEqual(nameLabel(cell)?.lineBreakMode, .byTruncatingMiddle, "a reused cell cuts the name in the middle again")
+    }
+
     func testSigningOutGoesBackToMasked() {
         RowPhoneSetting.store(true)
         RowPhoneSetting.reset()

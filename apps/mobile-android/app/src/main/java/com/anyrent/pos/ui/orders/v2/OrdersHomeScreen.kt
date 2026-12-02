@@ -14,6 +14,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -86,6 +87,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -104,6 +107,7 @@ import com.anyrent.pos.data.OrderSettingsStore
 import com.anyrent.pos.data.model.OrderSummary
 import com.anyrent.pos.domain.ShopTime
 import com.anyrent.pos.domain.orders.OrderRowDates
+import com.anyrent.pos.domain.orders.MiddleEllipsis
 import com.anyrent.pos.domain.orders.RowPhoneSetting
 import com.anyrent.pos.domain.orders.TodayWorkRow
 import com.anyrent.pos.ui.common.AppDateRangePickerSheet
@@ -826,6 +830,7 @@ internal fun CustomerOrderListRow(row: com.anyrent.pos.domain.customers.Customer
         tag = stringResource(OrderStatusTag.labelRes(row.status)) to OrderStatusTag.colors(row.status),
         name = com.anyrent.pos.domain.customers.CustomerRules.itemsTitle(row)
             ?: pluralStringResource(R.plurals.customers_v2_items, row.itemCount, row.itemCount),
+        nameIsItems = true,
         lines = lines,
         chips = if (isRent) {
             chipLabels().let { (p, r) -> OrderRowDates.chips(row.pickupPlanAt, row.returnPlanAt, false, false, p, r) }
@@ -938,22 +943,34 @@ private fun OrderRow(
  * (masked `09xxxx099` unless the shop shows it in full). No phone: the name alone, as before.
  */
 @Composable
-private fun RowScope.NameAndPhone(name: String, phone: String?) {
+private fun RowScope.NameAndPhone(name: String, phone: String?, itemNames: Boolean = false) {
     val showFull by OrderSettingsStore.showFullPhone.collectAsState()
     val shown = RowPhoneSetting.rowPhone(phone, showFull)
     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            name,
-            fontSize = DS.TextSize.Name,
-            fontWeight = FontWeight.Medium,
-            color = DS.Colors.Text,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
-        )
+        val style = TextStyle(fontSize = DS.TextSize.Name, fontWeight = FontWeight.Medium, color = DS.Colors.Text)
+        if (itemNames) {
+            Text(name, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).alignByBaseline())
+        } else {
+            // #1708 (owner): a long customer name is cut in the middle ("Nguyễn Thị Th…h Hương"); the phone keeps its room
+            MiddleEllipsisText(name, style, Modifier.weight(1f, fill = false).alignByBaseline())
+        }
         if (shown != null) {
             Text(shown, fontSize = 13.sp, color = OrderRowMetaColor, maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline())
         }
+    }
+}
+
+/** #1708: one line, cut in the middle when it does not fit (Compose UI 1.7 has no TextOverflow.MiddleEllipsis) */
+@Composable
+private fun MiddleEllipsisText(text: String, style: TextStyle, modifier: Modifier) {
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier) {
+        val maxWidth = constraints.maxWidth
+        val shown = remember(text, style, maxWidth) {
+            if (maxWidth == Constraints.Infinity) text
+            else MiddleEllipsis.shorten(text) { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width <= maxWidth }
+        }
+        Text(shown, style = style, maxLines = 1, softWrap = false, overflow = TextOverflow.Clip)
     }
 }
 
@@ -967,6 +984,8 @@ private fun BoardRow(
     name: String?,
     /** #1706 the customer's phone, shown after the name as the shop set it; null on rows that do not name the customer */
     customerPhone: String? = null,
+    /** #1708: line 1 is item names (customer detail): cut at the end; a customer name is cut in the middle */
+    nameIsItems: Boolean = false,
     lines: OrderRowDates.Lines,
     /** #891 (option C): the Lấy / Trả chips in place of the task line (rent orders) */
     chips: List<OrderRowDates.DateChip>? = null,
@@ -994,7 +1013,7 @@ private fun BoardRow(
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DS.Gap.OrderRowLine)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NameAndPhone(name?.takeIf { it.isNotBlank() } ?: "N/A", customerPhone)
+                    NameAndPhone(name?.takeIf { it.isNotBlank() } ?: "N/A", customerPhone, itemNames = nameIsItems)
                     Tag(tag.first, tag.second, RowTagStyle.STATUS)
                     extraTag?.let { Tag(it.first, it.second, RowTagStyle.STATUS) }
                 }
