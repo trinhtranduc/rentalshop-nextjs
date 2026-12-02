@@ -3130,3 +3130,32 @@
 /* #1706 Cài đặt › Đơn hàng: phone in order rows */
 "settings.v2.rowPhone.title" = "Afficher le numéro complet dans les listes de commandes";
 "settings.v2.rowPhone.subtitle" = "Désactivé : les numéros sont masqués, par ex. 09xxxx099. Le détail de la commande affiche toujours le numéro complet.";
+
+/* #1710 public shop page price */
+"settings.v2.publicPage" = "Page publique";
+"settings.v2.publicPage.showPrice.title" = "Afficher les prix sur la boutique";
+"settings.v2.publicPage.showPrice.subtitle" = "Désactivé : les clients voient « Contact ».";
+"settings.v2.publicPage.mode.header" = "Calcul du prix";
+"settings.v2.publicPage.mode.fixed" = "Par location";
+"settings.v2.publicPage.mode.fixed.subtitle" = "Un prix par location.";
+"settings.v2.publicPage.mode.block" = "Blocs de jours";
+"settings.v2.publicPage.mode.block.subtitle" = "Le client choisit les jours ; le prix vient du tableau des blocs.";
+"settings.v2.publicPage.mode.footer" = "Les produits sans ce type de prix affichent « Contact ».";
+"settings.v2.publicPage.mode.unset" = "Non choisi : la page affiche les prix comme aujourd’hui.";
+"settings.v2.publicPage.failed" = "Enregistrement impossible. Réessayez.";
+"products.detail.blockTable" = "Prix par blocs de jours";
+"products.detail.blockTable.day" = "%d jour(s)";
+"products.detail.blockTable.beyond" = "Au-delà de %d jours";
+"products.detail.blockTable.extra" = "+%@ / jour";
+"products.detail.blockTable.hold" = "Garde le prix du dernier bloc";
+"products.detail.publicPrice" = "La boutique affiche : %@";
+"products.detail.publicPrice.contact" = "Contact";
+"products.detail.publicPrice.off" = "Afficher les prix est désactivé.";
+"products.detail.publicPrice.perRental" = "Par location · %@ / location";
+"products.detail.publicPrice.block" = "Blocs de jours · à partir de %@";
+"products.detail.publicPrice.perDay" = "Par jour · %@ / jour";
+"products.detail.publicPrice.noPerRental" = "La boutique facture par location ; ce produit n’a pas de prix par location.";
+"products.detail.publicPrice.noBlock" = "La boutique facture par blocs de jours ; ce produit n’a pas de tableau de blocs.";
+/* #1710 public price mode Theo ngày (DAILY) */
+"settings.v2.publicPage.mode.daily.subtitle" = "Le client choisit les jours ; prix = prix du jour × jours.";
+"products.detail.publicPrice.noDaily" = "La boutique facture par jour ; ce produit n’a pas de prix par jour.";

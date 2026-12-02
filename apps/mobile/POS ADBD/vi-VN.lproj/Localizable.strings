@@ -3346,3 +3346,32 @@
 /* #1706 Cài đặt › Đơn hàng: phone in order rows */
 "settings.v2.rowPhone.title" = "Hiện đủ số điện thoại ở danh sách đơn";
 "settings.v2.rowPhone.subtitle" = "Tắt: số được che, ví dụ 09xxxx099. Chi tiết đơn vẫn hiện số đầy đủ.";
+
+/* #1710 public shop page price */
+"settings.v2.publicPage" = "Trang công khai";
+"settings.v2.publicPage.showPrice.title" = "Hiện giá trên trang shop";
+"settings.v2.publicPage.showPrice.subtitle" = "Tắt thì khách thấy “Liên hệ”.";
+"settings.v2.publicPage.mode.header" = "Cách tính giá";
+"settings.v2.publicPage.mode.fixed" = "Theo lần";
+"settings.v2.publicPage.mode.fixed.subtitle" = "Một giá cho mỗi lần thuê.";
+"settings.v2.publicPage.mode.block" = "Theo block ngày";
+"settings.v2.publicPage.mode.block.subtitle" = "Khách chọn số ngày, giá theo bảng block.";
+"settings.v2.publicPage.mode.footer" = "Sản phẩm không có kiểu giá này hiện “Liên hệ”.";
+"settings.v2.publicPage.mode.unset" = "Chưa chọn: trang hiện giá như hiện nay.";
+"settings.v2.publicPage.failed" = "Không lưu được. Thử lại.";
+"products.detail.blockTable" = "Bảng giá block ngày";
+"products.detail.blockTable.day" = "%d ngày";
+"products.detail.blockTable.beyond" = "Quá %d ngày";
+"products.detail.blockTable.extra" = "+%@ / ngày";
+"products.detail.blockTable.hold" = "Giữ giá khối cuối";
+"products.detail.publicPrice" = "Trang shop đang hiện: %@";
+"products.detail.publicPrice.contact" = "Liên hệ";
+"products.detail.publicPrice.off" = "Đang tắt Hiện giá.";
+"products.detail.publicPrice.perRental" = "Theo lần · %@ / lần";
+"products.detail.publicPrice.block" = "Theo block ngày · từ %@";
+"products.detail.publicPrice.perDay" = "Theo ngày · %@ / ngày";
+"products.detail.publicPrice.noPerRental" = "Shop tính giá theo lần, sản phẩm này chưa có giá theo lần.";
+"products.detail.publicPrice.noBlock" = "Shop tính giá theo block ngày, sản phẩm này chưa có bảng block.";
+/* #1710 public price mode Theo ngày (DAILY) */
+"settings.v2.publicPage.mode.daily.subtitle" = "Khách chọn số ngày, giá ngày × số ngày.";
+"products.detail.publicPrice.noDaily" = "Shop tính giá theo ngày, sản phẩm này chưa có giá theo ngày.";

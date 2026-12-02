@@ -398,6 +398,7 @@ final class SettingsV2ViewController: BaseViewControler {
         case .deposit: return "settings.v2.deposit".localized()
         case .printing: return "settings.v2.printing".localized()
         case .orders: return "settings.v2.group.orders".localized()
+        case .publicPage: return "settings.v2.publicPage".localized()
         case .categories: return "settings.v2.categories".localized()
         case .customers: return "customers.v2.title".localized()
         case .users: return "settings.v2.users".localized()
@@ -461,6 +462,8 @@ final class SettingsV2ViewController: BaseViewControler {
             navigationController?.pushViewController(page, animated: true)
         case .orders:
             navigationController?.pushViewController(OrdersSettingsViewController(), animated: true)
+        case .publicPage:
+            navigationController?.pushViewController(PublicPageSettingsViewController(), animated: true)
         case .categories:
             let page = CategoryManageViewController()
             page.hidesBottomBarWhenPushed = true

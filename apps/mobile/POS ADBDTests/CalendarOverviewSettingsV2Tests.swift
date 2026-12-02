@@ -580,21 +580,21 @@ final class CalendarOverviewSettingsV2Tests: XCTestCase {
         // #1270 plan B: 11 rows for the owner (+ the overlap switch = 12) plus the name card and the bell; #1313: Tiền tệ moved into Thông tin cửa hàng
         let merchant = SettingsV2Logic.sections(role: .merchant, permissions: merchantPerms + ["customers.view"], hasPlan: true, showsCustomers: true)
         XCTAssertEqual(merchant.map(\.group), [.store, .management, .account])
-        XCTAssertEqual(merchant[0].items, [.storeInfo, .bankAccounts, .deposit, .printing, .orders])
+        XCTAssertEqual(merchant[0].items, [.storeInfo, .bankAccounts, .deposit, .printing, .orders, .publicPage])
         XCTAssertEqual(merchant[1].items, [.categories, .customers, .users, .export])
         XCTAssertEqual(merchant[2].items, [.plan, .language, .advanced])
-        XCTAssertEqual(merchant.flatMap(\.items).count, 12)
+        XCTAssertEqual(merchant.flatMap(\.items).count, 13, "#1710 + Trang công khai")
 
         // Outlet admin: bank accounts yes
         let outletAdmin = SettingsV2Logic.sections(role: .outletAdmin, permissions: outletAdminPerms, hasPlan: false)
-        XCTAssertEqual(outletAdmin[0].items, [.storeInfo, .bankAccounts, .printing, .orders])
+        XCTAssertEqual(outletAdmin[0].items, [.storeInfo, .bankAccounts, .printing, .orders, .publicPage])
         XCTAssertEqual(outletAdmin[1].items, [.categories, .users, .export])
         XCTAssertEqual(outletAdmin[2].items, [.language, .advanced])
 
         // Staff: no currency, no bank accounts; no Thu cọc (#1310); no users, no export, so no QUẢN LÝ group at all
         let staff = SettingsV2Logic.sections(role: .outletStaff, permissions: staffPerms + ["orders.export"], hasPlan: true)
         XCTAssertEqual(staff.map(\.group), [.store, .account])
-        XCTAssertEqual(staff[0].items, [.storeInfo, .printing, .orders], "#1698 the Đơn hàng row is read-only for staff")
+        XCTAssertEqual(staff[0].items, [.storeInfo, .printing, .orders, .publicPage], "#1698 / #1710 the Đơn hàng and Trang công khai rows are read-only for staff")
         XCTAssertFalse(staff.flatMap(\.items).contains(.users))
         XCTAssertFalse(staff.flatMap(\.items).contains(.export))
         XCTAssertFalse(staff.flatMap(\.items).contains(.categories), "#632: staff cannot add a category")
