@@ -3126,3 +3126,7 @@
 "PICKUP_DATE_IN_PAST" = "Wählen Sie ein Abholdatum ab heute. Bestellungen für vergangene Tage können nicht angelegt werden.";
 "settings.v2.pastDates.title" = "Vergangene Tage erlauben";
 "settings.v2.pastDates.subtitle" = "Aus: Der Kalender zum Anlegen von Bestellungen bietet nur Tage ab heute.";
+
+/* #1706 Cài đặt › Đơn hàng: phone in order rows */
+"settings.v2.rowPhone.title" = "Vollständige Telefonnummer in Auftragslisten";
+"settings.v2.rowPhone.subtitle" = "Aus: Nummern werden maskiert, z. B. 09xxxx099. Die Auftragsdetails zeigen weiterhin die volle Nummer.";

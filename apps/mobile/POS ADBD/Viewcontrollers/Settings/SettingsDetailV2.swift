@@ -548,8 +548,8 @@ final class ProfileSecurityViewController: SettingsListPageViewController {
 /// Cài đặt › Đơn hàng (#1698): "Cho đặt trùng lịch" (#518, saved as before) and "Cho chọn ngày quá khứ". Every role with a
 /// shop reads; only the shop owner changes them, the others see the switches dimmed.
 final class OrdersSettingsViewController: BaseViewControler, UITableViewDataSource {
-    private enum Row { case overlap, pastDates }
-    private let rows: [Row] = [.overlap, .pastDates]
+    private enum Row { case overlap, pastDates, rowPhone }
+    private let rows: [Row] = [.overlap, .pastDates, .rowPhone]
     private let table = UITableView(frame: .zero, style: .plain)
 
     private var role: Role? { User.account()?.role }
@@ -587,7 +587,7 @@ final class OrdersSettingsViewController: BaseViewControler, UITableViewDataSour
     }
 
     private func reloadIfIdle() {
-        guard !OverlapSetting.saving, !PastDatesSetting.saving else { return }
+        guard !OverlapSetting.saving, !PastDatesSetting.saving, !RowPhoneSetting.saving else { return }
         table.reloadData()
     }
 
@@ -606,6 +606,11 @@ final class OrdersSettingsViewController: BaseViewControler, UITableViewDataSour
                            isOn: PastDatesSetting.isAllowed,
                            isEnabled: OrderSettingsLogic.switchEnabled(role: role, saving: PastDatesSetting.saving))
             cell.onChange = { [weak self] isOn, toggle in self?.setPastDatesAllowed(isOn, toggle: toggle) }
+        case .rowPhone:
+            cell.configure(title: "settings.v2.rowPhone.title".localized(), subtitle: "settings.v2.rowPhone.subtitle".localized(),
+                           isOn: RowPhoneSetting.showsFull,
+                           isEnabled: OrderSettingsLogic.switchEnabled(role: role, saving: RowPhoneSetting.saving))
+            cell.onChange = { [weak self] isOn, toggle in self?.setShowFullPhone(isOn, toggle: toggle) }
         }
         return cell
     }
@@ -653,6 +658,30 @@ final class OrdersSettingsViewController: BaseViewControler, UITableViewDataSour
                     return
                 }
                 PastDatesSetting.store(previous)
+                self?.saveFailed(error)
+            }
+        }
+    }
+
+    /// #1706 same, for "Hiện đủ số điện thoại ở danh sách đơn" (PUT `{ showFullPhone }` only)
+    private func setShowFullPhone(_ full: Bool, toggle: UISwitch) {
+        guard OrderSettingsLogic.canEdit(role: role), !RowPhoneSetting.saving else {
+            toggle.setOn(!full, animated: true)
+            return
+        }
+        let previous = RowPhoneSetting.showsFull
+        RowPhoneSetting.saving = true
+        RowPhoneSetting.store(full)
+        toggle.isEnabled = false
+        TabsV2APIService.shared.setShowFullPhone(full) { [weak self] saved, error in
+            DispatchQueue.main.async {
+                RowPhoneSetting.saving = false
+                if let saved, error == nil {
+                    RowPhoneSetting.store(saved.showFullPhone)
+                    self?.table.reloadData()
+                    return
+                }
+                RowPhoneSetting.store(previous)
                 self?.saveFailed(error)
             }
         }

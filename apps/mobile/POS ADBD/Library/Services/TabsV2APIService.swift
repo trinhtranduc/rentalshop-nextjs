@@ -210,6 +210,13 @@ final class TabsV2APIService: BaseService {
                 parameters: OrderSettingsLogic.body(allowPastDates: allowed), completion: completion)
     }
 
+    /// #1706 PUT /api/settings/orders `{ showFullPhone }` (shop owner only). Answers the saved settings.
+    @discardableResult
+    func setShowFullPhone(_ full: Bool, completion: @escaping (OrderSettings?, NSError?) -> Void) -> DataRequest {
+        request(APIEndpoint.Path.orderSettings, method: .put,
+                parameters: OrderSettingsLogic.body(showFullPhone: full), completion: completion)
+    }
+
     // MARK: - Order note on the shared image (#1354)
 
     /// `merchant.shareOrderNote` of GET /api/users/profile (missing = false); nil without a merchant

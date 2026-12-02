@@ -3342,3 +3342,7 @@
 "PICKUP_DATE_IN_PAST" = "Ngày lấy hàng phải từ hôm nay trở đi. Không tạo được đơn ở ngày đã qua.";
 "settings.v2.pastDates.title" = "Cho chọn ngày quá khứ";
 "settings.v2.pastDates.subtitle" = "Tắt: lịch tạo đơn chỉ cho chọn từ hôm nay.";
+
+/* #1706 Cài đặt › Đơn hàng: phone in order rows */
+"settings.v2.rowPhone.title" = "Hiện đủ số điện thoại ở danh sách đơn";
+"settings.v2.rowPhone.subtitle" = "Tắt: số được che, ví dụ 09xxxx099. Chi tiết đơn vẫn hiện số đầy đủ.";

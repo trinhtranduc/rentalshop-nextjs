@@ -217,14 +217,20 @@ enum OverlapSetting {
 /// The answer of GET / PUT /api/settings/orders. A missing key or a wrong type is off, like the API.
 struct OrderSettings: Decodable, Equatable {
     var allowPastDates: Bool
+    /// #1706 "Hiện đủ số điện thoại ở danh sách đơn": off = order rows show the masked phone
+    var showFullPhone: Bool
 
-    enum CodingKeys: String, CodingKey { case allowPastDates }
+    enum CodingKeys: String, CodingKey { case allowPastDates, showFullPhone }
 
-    init(allowPastDates: Bool = false) { self.allowPastDates = allowPastDates }
+    init(allowPastDates: Bool = false, showFullPhone: Bool = false) {
+        self.allowPastDates = allowPastDates
+        self.showFullPhone = showFullPhone
+    }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         allowPastDates = ((try? c.decodeIfPresent(Bool.self, forKey: .allowPastDates)) ?? nil) ?? false
+        showFullPhone = ((try? c.decodeIfPresent(Bool.self, forKey: .showFullPhone)) ?? nil) ?? false
     }
 }
 
@@ -239,6 +245,34 @@ enum OrderSettingsLogic {
     static func switchEnabled(role: Role?, saving: Bool) -> Bool { canEdit(role: role) && !saving }
 
     static func body(allowPastDates: Bool) -> [String: Any] { ["allowPastDates": allowPastDates] }
+
+    /// #1706: only the key that changes (the API writes only the keys it is sent)
+    static func body(showFullPhone: Bool) -> [String: Any] { ["showFullPhone": showFullPhone] }
+}
+
+/// #1706 "Hiện đủ số điện thoại ở danh sách đơn", read with the same GET /api/settings/orders as `PastDatesSetting`.
+/// Not read yet, a failed read and OFF all mean the masked phone (09xxxx099) in order rows.
+enum RowPhoneSetting {
+    /// nil until the shop's value was read
+    private(set) static var cached: Bool?
+    static var showsFull: Bool { cached ?? false }
+
+    /// A toggle save is on its way: a read must not overwrite the optimistic value
+    static var saving = false
+
+    static func store(_ full: Bool) { cached = full }
+
+    /// An answer of the API (`PastDatesSetting.apply`)
+    static func apply(_ settings: OrderSettings) {
+        guard !saving else { return }
+        cached = settings.showFullPhone
+    }
+
+    /// Sign-out: the next shop reads its own value
+    static func reset() {
+        cached = nil
+        saving = false
+    }
 }
 
 /// "Cho chọn ngày quá khứ" read from GET /api/settings/orders. Kept in memory for this sign-in; not read yet, a failed
@@ -256,7 +290,9 @@ enum PastDatesSetting {
 
     /// An answer of the API; nil (the read failed) changes nothing
     static func apply(_ settings: OrderSettings?) {
-        guard let settings, !saving else { return }
+        guard let settings else { return }
+        RowPhoneSetting.apply(settings) // #1706: the same answer carries the order-row phone switch
+        guard !saving else { return }
         cached = settings.allowPastDates
     }
 

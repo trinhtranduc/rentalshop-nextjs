@@ -280,6 +280,7 @@ class User: NSObject, Codable {
         UserDefaults.standard.removeObject(forKey: userKey)
         ShopCurrencyStore.userDidChange()
         PastDatesSetting.reset() // #1698
+        RowPhoneSetting.reset() // #1706
         ShareOrderNoteStore.userDidSignOut()
         TodayWidgetSync.shared.userDidSignOut() // #1375 the shop's jobs leave the home-screen widget at once
         UserDefaults.standard.synchronize()

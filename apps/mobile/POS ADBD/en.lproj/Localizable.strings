@@ -3344,3 +3344,7 @@
 "PICKUP_DATE_IN_PAST" = "Pick up a day from today onward. Orders for past days cannot be created.";
 "settings.v2.pastDates.title" = "Allow past dates";
 "settings.v2.pastDates.subtitle" = "Off: the order calendar only offers days from today.";
+
+/* #1706 Cài đặt › Đơn hàng: phone in order rows */
+"settings.v2.rowPhone.title" = "Show full phone numbers in order lists";
+"settings.v2.rowPhone.subtitle" = "Off: numbers are masked, e.g. 09xxxx099. Order details still show the full number.";
