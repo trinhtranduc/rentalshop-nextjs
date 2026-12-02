@@ -6,16 +6,18 @@ jest.mock('@rentalshop/utils', () => ({
   ...(jest.requireActual('../packages/utils/src/core/block-pricing') as object),
 }));
 import {
-  clampDays,
+  blockSummary,
+  bookingPrice,
+  dependsOnDays,
   estimateFor,
   priceForDays,
   priceKinds,
   publicPriceFor,
   publicPriceModeOf,
   shopPageStatus,
-  showsDayPicker,
   type PublicPrice,
 } from '../apps/client/app/[tenantKey]/products/lib/public-price';
+import { nightsBetween } from '../apps/client/app/[tenantKey]/products/lib/booking';
 
 const block = (tiers: number[], extra: Partial<{ blockStartDay: number; blockExtraMode: string; blockExtraPrice: number | string | null }> = {}) => ({
   type: 'BLOCK',
@@ -64,7 +66,7 @@ describe('owner table (#1710)', () => {
     ]);
     const both = { pricingOptions: [{ type: 'DAILY', price: 120000 }, block([300000, 450000])] };
     expect(publicPriceFor(both, 'DAILY')).toEqual({ kind: 'daily', perDay: 120000 });
-    expect(showsDayPicker(publicPriceFor(MAY_ANH, 'DAILY'))).toBe(true);
+    expect(dependsOnDays(publicPriceFor(MAY_ANH, 'DAILY'))).toBe(true);
     expect(estimateFor(publicPriceFor(MAY_ANH, 'DAILY')!, 4, 2)).toBe(800000);
   });
 
@@ -87,12 +89,12 @@ describe('owner table (#1710)', () => {
     expect([1, 2, 3, 4, 5, 6].map((d) => amount(publicPriceFor(p, 'BLOCK'), d))).toEqual([500000, 500000, 500000, 600000, 650000, 700000]);
   });
 
-  it('the stepper only where the price depends on the days', () => {
-    expect(showsDayPicker(publicPriceFor(AO_DAI, 'BLOCK'))).toBe(true);
-    expect(showsDayPicker(publicPriceFor(MAY_ANH, 'BLOCK'))).toBe(true);
-    expect(showsDayPicker(publicPriceFor(AO_DAI, 'FIXED'))).toBe(false);
-    expect(showsDayPicker(publicPriceFor(VEST, 'BLOCK'))).toBe(false);
-    expect(showsDayPicker(null)).toBe(false);
+  it('the price card only where the price depends on the days', () => {
+    expect(dependsOnDays(publicPriceFor(AO_DAI, 'BLOCK'))).toBe(true);
+    expect(dependsOnDays(publicPriceFor(MAY_ANH, 'BLOCK'))).toBe(true);
+    expect(dependsOnDays(publicPriceFor(AO_DAI, 'FIXED'))).toBe(false);
+    expect(dependsOnDays(publicPriceFor(VEST, 'BLOCK'))).toBe(false);
+    expect(dependsOnDays(null)).toBe(false);
   });
 
   it('booking estimate: one unit for the days × quantity; none for Liên hệ', () => {
@@ -153,8 +155,45 @@ describe('helpers (#1710)', () => {
     for (const v of [null, undefined, 'block', 'daily', 'HOURLY', 1, {}]) expect(publicPriceModeOf(v)).toBeNull();
   });
 
-  it('clampDays keeps the stepper between 1 and 90', () => {
-    expect([0, -3, 1, 2.7, 90, 91, NaN].map(clampDays)).toEqual([1, 1, 1, 2, 90, 90, 1]);
+});
+
+// #1718: no "Số ngày thuê" stepper; the days are the calendar's, the card follows them
+describe('days from the calendar (#1718)', () => {
+  const GOPRO = { rentPrice: 300000, pricingType: 'FIXED', pricingOptions: [block([300000], { blockStartDay: 3 })] };
+
+  it('mockup: 09/12 → 17/12 is 9 days (both ends, as orders count) = 900.000đ; × 2 = 1.800.000đ', () => {
+    const days = nightsBetween('2026-12-09', '2026-12-17');
+    expect(days).toBe(9);
+    const price = bookingPrice(publicPriceFor(GOPRO, 'BLOCK'), null, true);
+    expect(priceForDays(price, days)).toEqual({ amount: 900000, days: 9, baseDays: 3, basePrice: 300000, extraDays: 6, extraPrice: 100000 });
+    expect(estimateFor(price, days, 2)).toBe(1800000);
+    expect(nightsBetween('2026-12-09', '2026-12-09')).toBe(1);
+  });
+
+  it('card before dates: first tier, the other tiers, then the rule past the table', () => {
+    expect(blockSummary(priceKinds(GOPRO).block!)).toEqual({ first: { days: 3, price: 300000 }, more: [], extra: { kind: 'perDay', price: 100000 } });
+    expect(blockSummary(priceKinds(AO_DAI).block!)).toEqual({
+      first: { days: 1, price: 300000 },
+      more: [{ days: 2, price: 450000 }, { days: 3, price: 550000 }],
+      extra: { kind: 'perDay', price: 100000 },
+    });
+    expect(blockSummary(priceKinds(VAY).block!)).toEqual({
+      first: { days: 1, price: 200000 },
+      more: [{ days: 2, price: 350000 }, { days: 3, price: 450000 }],
+      extra: { kind: 'hold', days: 3, price: 450000 },
+    });
+  });
+
+  it('bookingPrice: the mode price; without a mode the old main price; Liên hệ when hidden or missing', () => {
+    expect(bookingPrice(publicPriceFor(MAY_ANH, 'DAILY'), { amount: 1, unit: 'rent' }, true)).toEqual({ kind: 'daily', perDay: 100000 });
+    expect(bookingPrice(publicPriceFor(VEST, 'BLOCK'), { amount: 400000, unit: 'rent' }, true)).toEqual({ kind: 'contact' });
+    expect(bookingPrice(null, { amount: 100000, unit: 'day' }, true)).toEqual({ kind: 'daily', perDay: 100000 });
+    expect(bookingPrice(null, { amount: 400000, unit: 'rent' }, true)).toEqual({ kind: 'once', amount: 400000 });
+    expect(bookingPrice(null, null, true)).toEqual({ kind: 'contact' });
+    expect(bookingPrice(publicPriceFor(MAY_ANH, 'DAILY'), null, false)).toEqual({ kind: 'contact' });
+    // the same numbers as the old picker estimate (per day × days, per rental once)
+    expect(estimateFor(bookingPrice(null, { amount: 100000, unit: 'day' }, true), 9, 2)).toBe(1800000);
+    expect(estimateFor(bookingPrice(null, { amount: 400000, unit: 'rent' }, true), 9, 2)).toBe(800000);
   });
 });
 

@@ -827,8 +827,8 @@
       "rangeFull": "มีบางวันในช่วงนี้สินค้าหมดแล้ว กรุณาเลือกวันอื่น",
       "quantity": "จำนวน",
       "days": "{count} วัน",
-      "estimate": "ยอดประมาณการ",
       "addToRequest": "เพิ่มในคำขอ",
+      "addWithTotal": "เพิ่มในคำขอ · {price}",
       "added": "เพิ่มในคำขอแล้ว",
       "sameRange": "สาขาและวันเดียวกับคำขอที่มีอยู่ การเปลี่ยนที่นี่จะมีผลกับคำขอทั้งหมด",
       "prevMonth": "เดือนก่อนหน้า",
@@ -904,12 +904,14 @@
       "other": "อื่น ๆ"
     },
     "fromPrice": "เริ่ม {price}",
-    "daysLabel": "จำนวนวันเช่า",
-    "lessDay": "ลดหนึ่งวัน",
-    "moreDay": "เพิ่มหนึ่งวัน",
     "priceForDays": "ราคา {count} วัน",
     "blockBreakdown": "ราคา {baseDays} วัน {base} + เพิ่ม {extraDays} วัน × {extra}",
     "dailyBreakdown": "{price} / วัน × {count} วัน",
-    "rentPrice": "ราคาเช่า"
+    "rentPrice": "ราคาเช่า",
+    "firstDays": "{count, plural, =1 {/ 1 วัน} other {/ # วันแรก}}",
+    "tierPrice": "{count} วัน {price}",
+    "extraEachDay": "วันเพิ่มวันละ {price}",
+    "holdLast": "เช่าเกิน {count} วัน ยังคิด {price}",
+    "pickToSeePrice": "เลือกวันรับ – วันคืน เพื่อดูราคา"
   }
 }

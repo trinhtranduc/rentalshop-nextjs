@@ -827,8 +827,8 @@
       "rangeFull": "이 기간에 예약이 마감된 날이 있습니다. 다른 날짜를 고르세요.",
       "quantity": "수량",
       "days": "{count, plural, other {#일}}",
-      "estimate": "예상 금액",
       "addToRequest": "예약 요청에 추가",
+      "addWithTotal": "예약 요청에 추가 · {price}",
       "added": "예약 요청에 추가했습니다",
       "sameRange": "예약 요청 전체가 같은 지점, 같은 날짜로 진행됩니다. 여기서 바꾸면 요청 전체에 적용됩니다.",
       "prevMonth": "이전 달",
@@ -904,12 +904,14 @@
       "other": "기타"
     },
     "fromPrice": "{price}부터",
-    "daysLabel": "대여 일수",
-    "lessDay": "하루 줄이기",
-    "moreDay": "하루 늘리기",
     "priceForDays": "{count}일 가격",
     "blockBreakdown": "{baseDays}일 가격 {base} + 추가 {extraDays}일 × {extra}",
     "dailyBreakdown": "{price} / 일 × {count}일",
-    "rentPrice": "대여 가격"
+    "rentPrice": "대여 가격",
+    "firstDays": "{count, plural, =1 {/ 1일} other {/ 처음 #일}}",
+    "tierPrice": "{count}일 {price}",
+    "extraEachDay": "추가 1일당 {price}",
+    "holdLast": "{count}일을 넘어도 {price}",
+    "pickToSeePrice": "수령일과 반납일을 고르면 가격이 표시됩니다"
   }
 }

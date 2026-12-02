@@ -827,8 +827,8 @@
       "rangeFull": "Hay días agotados en este periodo. Elija otras fechas.",
       "quantity": "Cantidad",
       "days": "{count} días",
-      "estimate": "Subtotal estimado",
       "addToRequest": "Añadir a la solicitud",
+      "addWithTotal": "Añadir a la solicitud · {price}",
       "added": "Añadido a la solicitud",
       "sameRange": "Misma sucursal y fechas que la solicitud actual. Cambiarlo aquí se aplicará a toda la solicitud.",
       "prevMonth": "Mes anterior",
@@ -904,12 +904,14 @@
       "other": "Otro"
     },
     "fromPrice": "desde {price}",
-    "daysLabel": "Días de alquiler",
-    "lessDay": "Un día menos",
-    "moreDay": "Un día más",
     "priceForDays": "{count, plural, one {precio por # día} other {precio por # días}}",
     "blockBreakdown": "precio de {baseDays} días {base} + {extraDays} días extra × {extra}",
     "dailyBreakdown": "{price} / día × {count, plural, one {# día} other {# días}}",
-    "rentPrice": "Precio de alquiler"
+    "rentPrice": "Precio de alquiler",
+    "firstDays": "{count, plural, =1 {/ 1 día} other {/ primeros # días}}",
+    "tierPrice": "{count, plural, one {# día} other {# días}} {price}",
+    "extraEachDay": "Cada día extra: {price}",
+    "holdLast": "Más de {count, plural, one {# día} other {# días}}: sigue siendo {price}",
+    "pickToSeePrice": "Elija las fechas de entrega y devolución para ver el precio"
   }
 }

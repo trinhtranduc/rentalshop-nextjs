@@ -6,8 +6,8 @@ import { useLocale, useTranslations } from 'next-intl';
 import type { Product } from '@rentalshop/types';
 import { currencyMinorUnit } from '@rentalshop/utils';
 import { catalogShowsPrices, formatShopMoney, productPriceLines, telLink, zaloLink } from '../lib/public-shop';
-import { clampDays, priceForDays, PUBLIC_MAX_DAYS, PUBLIC_MIN_DAYS, publicPriceFor, showsDayPicker, type PublicPriceMode } from '../lib/public-price';
-import { canBook, type BookingRequestDraft } from '../lib/booking';
+import { blockSummary, bookingPrice, dependsOnDays, priceForDays, publicPriceFor, type PublicPriceMode } from '../lib/public-price';
+import { canBook, formatShortDay, nightsBetween, type BookingRequestDraft } from '../lib/booking';
 import { BookingPicker, type BookingOutlet } from './BookingPicker';
 
 interface PublicProductSheetProps {
@@ -32,7 +32,11 @@ interface PublicProductSheetProps {
   publicPriceMode?: PublicPriceMode | null;
 }
 
-/** #665 — product detail: photos, price rows, Gọi shop / Hỏi thuê qua Zalo; #1124 "Đặt thuê" when the shop takes requests */
+/**
+ * #665 — product detail: photos, price rows, Gọi shop / Hỏi thuê qua Zalo; #1124 "Đặt thuê" when the shop takes requests.
+ * #1718: no day stepper — the card shows the price table, then the price for the days picked on the calendar; a shop
+ * that takes requests has "Đặt thuê" only (Gọi / Zalo stay in the shop header).
+ */
 export function PublicProductSheet({ product, categoryName, currency, phone, onClose, booking, showPublicPrice, publicPriceMode = null }: PublicProductSheetProps) {
   const t = useTranslations('products.public');
   const tb = useTranslations('products.public.booking');
@@ -66,10 +70,29 @@ export function PublicProductSheet({ product, categoryName, currency, phone, onC
         showPublicPrice,
       })
   );
-  // #1710: the shop chose "Cách tính giá" → one price kind; block / per day get the "Số ngày thuê" stepper
+  // #1710: the shop chose "Cách tính giá" → one price kind. #1718: the days are the ones picked on the calendar.
   const modePrice = showPrices ? publicPriceFor(product, publicPriceMode) : null;
-  const [days, setDays] = useState(PUBLIC_MIN_DAYS);
-  const forDays = modePrice && showsDayPicker(modePrice) ? priceForDays(modePrice, days, currencyMinorUnit(currency)) : null;
+  const [picked, setPicked] = useState<{ pickup: string; return: string } | null>(null);
+  const pickedDays = picking && picked ? nightsBetween(picked.pickup, picked.return) : null;
+  const pickedPrice = pickedDays != null ? bookingPrice(modePrice, prices.main, showPrices) : null;
+  const forDays = pickedPrice && pickedDays != null ? priceForDays(pickedPrice, pickedDays, currencyMinorUnit(currency)) : null;
+  const tableCard = pickedDays == null && dependsOnDays(modePrice) ? modePrice : null;
+  const tiers = tableCard?.kind === 'block' ? blockSummary(tableCard.table) : null;
+  const breakdown =
+    !forDays || !pickedPrice || pickedDays == null
+      ? null
+      : pickedPrice.kind === 'daily'
+        ? t('dailyBreakdown', { price: money(pickedPrice.perDay), count: pickedDays })
+        : pickedPrice.kind === 'once'
+          ? null
+          : forDays.extraDays > 0 && forDays.baseDays != null && forDays.basePrice != null
+            ? t('blockBreakdown', {
+                baseDays: forDays.baseDays,
+                base: money(forDays.basePrice),
+                extraDays: forDays.extraDays,
+                extra: money(forDays.extraPrice ?? 0),
+              })
+            : t('priceForDays', { count: pickedDays });
   const rows: { label: string; value: string; accent?: boolean }[] = [];
   if (showPrices) {
     if (modePrice) {
@@ -134,51 +157,46 @@ export function PublicProductSheet({ product, categoryName, currency, phone, onC
           <div className="flex flex-col gap-3 overflow-y-auto p-4 sm:p-6">
             {categoryName && <div className="text-[13px] text-slate-600">{categoryName}</div>}
             <h2 className="text-[21px] font-extrabold leading-tight text-slate-900">{product.name}</h2>
-            {modePrice && forDays && (
+            {picked && pickedDays != null ? (
               <div className="shrink-0 rounded-[14px] border border-slate-200 p-3.5" data-testid="public-days-price">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-sm font-semibold text-slate-700">{t('daysLabel')}</span>
-                  <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      aria-label={t('lessDay')}
-                      disabled={days <= PUBLIC_MIN_DAYS}
-                      onClick={() => setDays((d) => clampDays(d - 1))}
-                      className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-xl font-bold text-blue-700 disabled:opacity-40"
-                    >
-                      −
-                    </button>
-                    <b className="min-w-[64px] text-center text-[17px] text-slate-900" aria-live="polite" data-testid="public-days">
-                      {tb('days', { count: days })}
-                    </b>
-                    <button
-                      type="button"
-                      aria-label={t('moreDay')}
-                      disabled={days >= PUBLIC_MAX_DAYS}
-                      onClick={() => setDays((d) => clampDays(d + 1))}
-                      className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-xl font-bold text-blue-700 disabled:opacity-40"
-                    >
-                      +
-                    </button>
-                  </div>
+                <div className="flex items-center justify-between gap-3 text-sm font-semibold text-slate-700">
+                  <span data-testid="public-range">
+                    {formatShortDay(picked.pickup, locale)} → {formatShortDay(picked.return, locale)}
+                  </span>
+                  <b className="text-slate-900" data-testid="public-days">
+                    {tb('days', { count: pickedDays })}
+                  </b>
                 </div>
-                <div className="mt-2 text-[26px] font-extrabold tabular-nums text-blue-700" data-testid="public-days-amount">
-                  {money(forDays.amount)}
+                <div className="mt-1 text-[26px] font-extrabold tabular-nums text-blue-700" data-testid="public-days-amount">
+                  {forDays ? money(forDays.amount) : t('priceHidden')}
+                  {forDays && pickedPrice?.kind === 'once' && <span className="ml-1 text-sm font-semibold text-slate-600">{t('perRent')}</span>}
                 </div>
-                <div className="text-[13px] text-slate-600">
-                  {modePrice.kind === 'daily'
-                    ? t('dailyBreakdown', { price: money(modePrice.perDay), count: days })
-                    : forDays.extraDays > 0 && forDays.baseDays != null && forDays.basePrice != null
-                      ? t('blockBreakdown', {
-                          baseDays: forDays.baseDays,
-                          base: money(forDays.basePrice),
-                          extraDays: forDays.extraDays,
-                          extra: money(forDays.extraPrice ?? 0),
-                        })
-                      : t('priceForDays', { count: days })}
-                </div>
+                {breakdown && <div className="text-[13px] text-slate-600">{breakdown}</div>}
               </div>
-            )}
+            ) : tableCard ? (
+              <div className="shrink-0 rounded-[14px] border border-slate-200 p-3.5" data-testid="public-price-card">
+                <div className="text-sm font-semibold text-slate-700">{t('rentPrice')}</div>
+                <div className="mt-1 text-[26px] font-extrabold tabular-nums text-blue-700">
+                  {money(tiers ? tiers.first.price : tableCard.kind === 'daily' ? tableCard.perDay : 0)}
+                  <span className="ml-1 text-sm font-semibold text-slate-600">
+                    {tiers ? t('firstDays', { count: tiers.first.days }) : t('perDay')}
+                  </span>
+                </div>
+                {tiers && tiers.more.length > 0 && (
+                  <div className="text-[13px] text-slate-600">
+                    {tiers.more.map((r) => t('tierPrice', { count: r.days, price: money(r.price) })).join(' · ')}
+                  </div>
+                )}
+                {tiers?.extra && (
+                  <div className="text-[13px] text-slate-600">
+                    {tiers.extra.kind === 'perDay'
+                      ? t('extraEachDay', { price: money(tiers.extra.price) })
+                      : t('holdLast', { count: tiers.extra.days, price: money(tiers.extra.price) })}
+                  </div>
+                )}
+                {bookable && <div className="mt-1.5 text-[13px] text-slate-500">{t('pickToSeePrice')}</div>}
+              </div>
+            ) : null}
             {rows.length > 0 && (
               <div className="shrink-0 overflow-hidden rounded-[14px] border border-slate-200">
                 {rows.map((row) => (
@@ -203,6 +221,7 @@ export function PublicProductSheet({ product, categoryName, currency, phone, onC
                 showPublicPrice={showPublicPrice}
                 publicPriceMode={publicPriceMode}
                 showStock={booking.showStock === true}
+                onRangeChange={setPicked}
                 onAdd={(where, quantity) => {
                   booking.onAdd(where, quantity);
                   onClose();
@@ -216,7 +235,7 @@ export function PublicProductSheet({ product, categoryName, currency, phone, onC
             )}
           </div>
           {bookable && !picking && (
-            <div className="border-t border-slate-200 px-4 pt-3 sm:px-6">
+            <div className="mt-auto border-t border-slate-200 px-4 pb-5 pt-3 sm:px-6">
               <button
                 type="button"
                 onClick={() => setPicking(true)}
@@ -227,8 +246,8 @@ export function PublicProductSheet({ product, categoryName, currency, phone, onC
               </button>
             </div>
           )}
-          {(tel || zalo) && (
-            <div className={`mt-auto flex gap-2.5 px-4 pb-5 pt-3 sm:px-6 ${bookable ? '' : 'border-t border-slate-200'}`}>
+          {!bookable && (tel || zalo) && (
+            <div className="mt-auto flex gap-2.5 border-t border-slate-200 px-4 pb-5 pt-3 sm:px-6">
               {tel && (
                 <a
                   href={tel}
@@ -242,11 +261,7 @@ export function PublicProductSheet({ product, categoryName, currency, phone, onC
                   href={zalo}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={
-                    bookable
-                      ? 'flex h-12 flex-1 items-center justify-center rounded-xl border-[1.5px] border-slate-200 text-[15px] font-bold text-slate-900'
-                      : 'flex h-12 flex-[2] items-center justify-center rounded-xl bg-blue-700 text-[15px] font-bold text-white'
-                  }
+                  className="flex h-12 flex-[2] items-center justify-center rounded-xl bg-blue-700 text-[15px] font-bold text-white"
                 >
                   {t('askZalo')}
                 </a>
