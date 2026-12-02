@@ -482,6 +482,7 @@ final class OrderRowCell: UITableViewCell {
         let tag = OrdersHomeLogic.statusTag(row.status)
         tagLabel.apply(tag.text, tag.colors)
         nameLabel.text = CustomersV2Logic.itemsTitle(row)
+        nameLabel.lineBreakMode = .byTruncatingTail // item names: the start matters
         var meta = "#\(OrdersHomeLogic.shortNumber(row.orderNumber))"
         if let created = row.createdAt {
             meta += " · " + String(format: "orders.row.created".localized(), DayFormatter.dmyTime(created))
@@ -607,6 +608,8 @@ final class OrderRowCell: UITableViewCell {
     private func setName(_ name: String?) {
         let trimmed = name?.trimmingCharacters(in: .whitespaces) ?? ""
         nameLabel.text = trimmed.isEmpty ? "N/A" : trimmed
+        // #1708 (owner): a long name is cut in the middle ("Nguyễn Thị Th…h Hương") so the given name at the end stays
+        nameLabel.lineBreakMode = .byTruncatingMiddle
     }
 
     private func setPhone(_ phone: String?) {
