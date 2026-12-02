@@ -3130,3 +3130,32 @@
 /* #1706 Cài đặt › Đơn hàng: phone in order rows */
 "settings.v2.rowPhone.title" = "แสดงเบอร์โทรเต็มในรายการคำสั่งซื้อ";
 "settings.v2.rowPhone.subtitle" = "ปิด: เบอร์จะถูกซ่อนบางส่วน เช่น 09xxxx099 รายละเอียดคำสั่งซื้อยังแสดงเบอร์เต็ม";
+
+/* #1710 public shop page price */
+"settings.v2.publicPage" = "หน้าสาธารณะ";
+"settings.v2.publicPage.showPrice.title" = "แสดงราคาบนหน้าร้าน";
+"settings.v2.publicPage.showPrice.subtitle" = "ถ้าปิด ลูกค้าจะเห็น “ติดต่อ”";
+"settings.v2.publicPage.mode.header" = "วิธีคิดราคา";
+"settings.v2.publicPage.mode.fixed" = "ต่อครั้ง";
+"settings.v2.publicPage.mode.fixed.subtitle" = "ราคาเดียวต่อการเช่าแต่ละครั้ง";
+"settings.v2.publicPage.mode.block" = "บล็อกวัน";
+"settings.v2.publicPage.mode.block.subtitle" = "ลูกค้าเลือกจำนวนวัน ราคามาจากตารางบล็อก";
+"settings.v2.publicPage.mode.footer" = "สินค้าที่ไม่มีราคาแบบนี้จะแสดง “ติดต่อ”";
+"settings.v2.publicPage.mode.unset" = "ยังไม่เลือก: หน้าแสดงราคาเหมือนเดิม";
+"settings.v2.publicPage.failed" = "บันทึกไม่สำเร็จ ลองอีกครั้ง";
+"products.detail.blockTable" = "ราคาบล็อกวัน";
+"products.detail.blockTable.day" = "%d วัน";
+"products.detail.blockTable.beyond" = "เกิน %d วัน";
+"products.detail.blockTable.extra" = "+%@ / วัน";
+"products.detail.blockTable.hold" = "คงราคาบล็อกสุดท้าย";
+"products.detail.publicPrice" = "หน้าร้านแสดง: %@";
+"products.detail.publicPrice.contact" = "ติดต่อ";
+"products.detail.publicPrice.off" = "การแสดงราคาปิดอยู่";
+"products.detail.publicPrice.perRental" = "ต่อครั้ง · %@ / ครั้ง";
+"products.detail.publicPrice.block" = "บล็อกวัน · เริ่ม %@";
+"products.detail.publicPrice.perDay" = "ต่อวัน · %@ / วัน";
+"products.detail.publicPrice.noPerRental" = "ร้านคิดราคาต่อครั้ง สินค้านี้ยังไม่มีราคาต่อครั้ง";
+"products.detail.publicPrice.noBlock" = "ร้านคิดราคาตามบล็อกวัน สินค้านี้ยังไม่มีตารางบล็อก";
+/* #1710 public price mode Theo ngày (DAILY) */
+"settings.v2.publicPage.mode.daily.subtitle" = "ลูกค้าเลือกจำนวนวัน ราคา = ราคาต่อวัน × จำนวนวัน";
+"products.detail.publicPrice.noDaily" = "ร้านคิดราคาต่อวัน สินค้านี้ยังไม่มีราคาต่อวัน";

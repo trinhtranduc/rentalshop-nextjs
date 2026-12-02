@@ -35,6 +35,13 @@ final class ProductDetailViewController: BaseViewControler {
     private let nameLabel = V2.label(size: 22, weight: .bold, lines: 0)
     private let metaLabel = V2.label(size: DS.TextSize.secondary, color: DS.Color.textMuted, lines: 0)
     private let tiles = UIStackView()
+    /// #1710: every tier of the day-block table (was one "Khối ngày" tile with the 1-day price)
+    private let blockBox = UIStackView()
+    /// #1710: "Trang shop đang hiện: …" (users who see prices, once the shop's settings were read)
+    private let publicPriceBox = UIView()
+    private let publicPriceTitle = V2.label(size: DS.TextSize.secondary, weight: .bold, lines: 0)
+    private let publicPriceHint = V2.label(size: DS.TextSize.secondary, lines: 0)
+    private let publicPriceDot = V2.label("●", size: DS.TextSize.pill)
     private let stockLabel = V2.label(size: DS.TextSize.secondary, color: DS.Color.textMuted, lines: 0)
     /// #1346: OUTLET_STAFF has no edit form, so the greyed "Hiện ở chi nhánh" line lives here (board B5b)
     private let listingLabel = V2.label(size: DS.TextSize.secondary, color: DS.Color.textMuted, lines: 0)
@@ -66,6 +73,8 @@ final class ProductDetailViewController: BaseViewControler {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         navigationController?.setNavigationBarHidden(true, animated: false)
+        // #1710: what the public shop page shows for this product (the owner may have changed it on the web)
+        PublicPriceSetting.refresh { [weak self] _ in self?.renderPublicPrice() }
     }
 
     // MARK: - Layout
@@ -179,11 +188,14 @@ final class ProductDetailViewController: BaseViewControler {
         stripRow.distribution = .fillEqually
         stripRow.spacing = 4
         stripCaption.isHidden = true
-        let info = UIStackView(arrangedSubviews: [nameLabel, metaLabel, tiles, stockLabel, listingLabel, stripRow, stripCaption])
+        buildPriceExtras()
+        let info = UIStackView(arrangedSubviews: [nameLabel, metaLabel, tiles, blockBox, publicPriceBox, stockLabel, listingLabel, stripRow, stripCaption])
         info.axis = .vertical
         info.spacing = 6
         info.setCustomSpacing(10, after: metaLabel)
         info.setCustomSpacing(10, after: tiles)
+        info.setCustomSpacing(10, after: blockBox)
+        info.setCustomSpacing(10, after: publicPriceBox)
         info.setCustomSpacing(8, after: stockLabel)
         tiles.axis = .horizontal
         tiles.distribution = .fillEqually
@@ -283,11 +295,10 @@ final class ProductDetailViewController: BaseViewControler {
         metaLabel.isHidden = meta.isEmpty
 
         tiles.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        // #1710: the day-block table is its own box under the tiles (every tier), no longer a "Khối ngày" tile
         let prices: [(String, Double?)] = [
             ("products.price.perRental".localized(), ProductPricing.perRental(product)),
             ("products.price.perDay".localized(), ProductPricing.perDay(product)),
-            // #1189: the day-1 price of the day-block table
-            ("products.price.block".localized(), ProductPricing.block(product)?.tiers.first),
             ("products.price.sale".localized(), ProductPricing.sale(product)),
         ]
         for (title, value) in prices {
@@ -295,6 +306,8 @@ final class ProductDetailViewController: BaseViewControler {
             tiles.addArrangedSubview(priceTile(title: title, value: value))
         }
         tiles.isHidden = tiles.arrangedSubviews.isEmpty
+        renderBlockTable()
+        renderPublicPrice()
 
         // Outlet users see their outlet; a merchant without an outlet sees the totals
         let counts = ProductStock.counts(product, outletId: CurrentOutlet.shared.id)
@@ -341,6 +354,90 @@ final class ProductDetailViewController: BaseViewControler {
         listingLabel.accessibilityIdentifier = "product.detail.listing"
         listingLabel.alpha = 0.6
         listingLabel.isHidden = false
+    }
+
+    private func buildPriceExtras() {
+        blockBox.axis = .vertical
+        blockBox.spacing = 0
+        blockBox.isLayoutMarginsRelativeArrangement = true
+        blockBox.layoutMargins = UIEdgeInsets(top: 10, left: 12, bottom: 4, right: 12)
+        blockBox.layer.cornerRadius = 12
+        blockBox.layer.borderWidth = 1
+        blockBox.layer.borderColor = UIColor(hexString: "E2E8F0").cgColor
+        blockBox.accessibilityIdentifier = "product.detail.blockTable"
+        blockBox.isHidden = true
+
+        publicPriceBox.layer.cornerRadius = 10
+        publicPriceBox.isHidden = true
+        publicPriceBox.isAccessibilityElement = true
+        publicPriceBox.accessibilityIdentifier = "product.detail.publicPrice"
+        publicPriceDot.setContentHuggingPriority(.required, for: .horizontal)
+        let texts = UIStackView(arrangedSubviews: [publicPriceTitle, publicPriceHint])
+        texts.axis = .vertical
+        texts.spacing = 2
+        let row = UIStackView(arrangedSubviews: [publicPriceDot, texts])
+        row.spacing = 8
+        row.alignment = .firstBaseline
+        publicPriceBox.addSubview(row)
+        row.snp.makeConstraints { make in make.edges.equalToSuperview().inset(UIEdgeInsets(top: 8, left: 10, bottom: 8, right: 10)) }
+    }
+
+    /// #1710: "BẢNG GIÁ BLOCK NGÀY", one row per tier, then what happens past the last tier
+    private func renderBlockTable() {
+        blockBox.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        guard let table = ProductPricing.block(product) else {
+            blockBox.isHidden = true
+            return
+        }
+        let header = V2.label("products.detail.blockTable".localized().uppercased(), size: DS.TextSize.pill, weight: .bold, color: DS.Color.textMuted)
+        blockBox.addArrangedSubview(header)
+        blockBox.setCustomSpacing(4, after: header)
+        func row(_ left: String, _ right: String, muted: Bool, divider: Bool) {
+            let l = V2.label(left, size: DS.TextSize.body, color: muted ? DS.Color.textMuted : DS.Color.text)
+            let r = V2.label(right, size: DS.TextSize.body, weight: muted ? .regular : .medium, color: muted ? DS.Color.textMuted : DS.Color.text)
+            r.textAlignment = .right
+            r.setContentCompressionResistancePriority(.required, for: .horizontal)
+            let line = UIStackView(arrangedSubviews: [l, r])
+            line.spacing = 8
+            line.isLayoutMarginsRelativeArrangement = true
+            line.layoutMargins = UIEdgeInsets(top: 7, left: 0, bottom: 7, right: 0)
+            line.isAccessibilityElement = true
+            line.accessibilityLabel = left + ", " + right
+            if divider {
+                let rule = V2.divider()
+                line.addSubview(rule)
+                rule.snp.makeConstraints { make in make.leading.trailing.bottom.equalToSuperview() }
+            }
+            blockBox.addArrangedSubview(line)
+        }
+        for tier in ProductPublicPrice.tierRows(table) {
+            row(String(format: "products.detail.blockTable.day".localized(), tier.days), MoneyFormatter.format(tier.price), muted: false, divider: true)
+        }
+        let beyond = ProductPublicPrice.beyond(table)
+        row(String(format: "products.detail.blockTable.beyond".localized(), beyond.lastDay),
+            beyond.extraPerDay.map { String(format: "products.detail.blockTable.extra".localized(), MoneyFormatter.format($0)) }
+                ?? "products.detail.blockTable.hold".localized(),
+            muted: true, divider: false)
+        blockBox.isHidden = false
+    }
+
+    /// #1710: what the public shop page shows for this product; only for users who see prices, once the settings are known
+    private func renderPublicPrice() {
+        let showsPrices = ProductAccess.showsPriceFields(role: ProductAccess.currentRole, permissions: ProductAccess.currentPermissions)
+        guard showsPrices, let status = ProductPublicPrice.status(product, settings: PublicPriceSetting.cached) else {
+            publicPriceBox.isHidden = true
+            return
+        }
+        let pill = status.tone == .ok ? DS.Status.done : DS.Status.waiting
+        publicPriceBox.backgroundColor = pill.fill
+        publicPriceDot.textColor = pill.text
+        publicPriceTitle.textColor = pill.text
+        publicPriceHint.textColor = pill.text
+        publicPriceTitle.text = String(format: "products.detail.publicPrice".localized(), status.value)
+        publicPriceHint.text = status.hint
+        publicPriceHint.isHidden = status.hint == nil
+        publicPriceBox.accessibilityLabel = [publicPriceTitle.text, status.hint].compactMap { $0 }.joined(separator: ". ")
+        publicPriceBox.isHidden = false
     }
 
     private func priceTile(title: String, value: Double) -> UIView {

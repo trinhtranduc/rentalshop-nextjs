@@ -785,7 +785,16 @@
       "showStock": "予約カレンダーに空き状況を表示",
       "showStockHint": "オンにすると、ショップページの予約カレンダーに日ごとの残り数、または満了が表示されます。オフにすると何も表示されません。",
       "showStockNeedsBooking": "先に「オンライン予約」をオンにしてください。お客様が予約できるときだけカレンダーが表示されます。",
-      "ownerOnly": "オン・オフを切り替えられるのはショップオーナーだけです。"
+      "ownerOnly": "オン・オフを切り替えられるのはショップオーナーだけです。",
+      "priceMode": "料金の計算方法",
+      "priceModeFixed": "1回ごと",
+      "priceModeFixedHint": "日数に関係なく、1回のレンタルに1つの料金。",
+      "priceModeDaily": "日額",
+      "priceModeDailyHint": "お客様が日数を選び、料金 = 日額 × 日数。",
+      "priceModeBlock": "日数ブロック",
+      "priceModeBlockHint": "お客様が日数を選び、商品の日数ブロック表から料金を出します。日額だけの商品は日額 × 日数。",
+      "priceModeHint": "この料金の種類がない商品は「お問い合わせ」と表示します。",
+      "priceModeNone": "未選択：ページは今と同じ料金表示です。"
     },
     "groups": {
       "shop": "ショップ",

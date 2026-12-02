@@ -3130,3 +3130,32 @@
 /* #1706 Cài đặt › Đơn hàng: phone in order rows */
 "settings.v2.rowPhone.title" = "注文一覧で電話番号をすべて表示";
 "settings.v2.rowPhone.subtitle" = "オフ：番号は一部が隠されます（例：09xxxx099）。注文詳細には引き続き全桁が表示されます。";
+
+/* #1710 public shop page price */
+"settings.v2.publicPage" = "公開ページ";
+"settings.v2.publicPage.showPrice.title" = "ショップページに価格を表示";
+"settings.v2.publicPage.showPrice.subtitle" = "オフにすると「お問い合わせ」と表示されます。";
+"settings.v2.publicPage.mode.header" = "料金の計算";
+"settings.v2.publicPage.mode.fixed" = "1回ごと";
+"settings.v2.publicPage.mode.fixed.subtitle" = "1回のレンタルごとに1つの価格。";
+"settings.v2.publicPage.mode.block" = "日数ブロック";
+"settings.v2.publicPage.mode.block.subtitle" = "お客様が日数を選び、価格はブロック表から決まります。";
+"settings.v2.publicPage.mode.footer" = "この種類の価格がない商品は「お問い合わせ」と表示されます。";
+"settings.v2.publicPage.mode.unset" = "未選択：今までどおりの価格を表示します。";
+"settings.v2.publicPage.failed" = "保存できませんでした。もう一度お試しください。";
+"products.detail.blockTable" = "日数ブロック料金";
+"products.detail.blockTable.day" = "%d日";
+"products.detail.blockTable.beyond" = "%d日を超える場合";
+"products.detail.blockTable.extra" = "+%@ / 日";
+"products.detail.blockTable.hold" = "最後のブロック価格のまま";
+"products.detail.publicPrice" = "ショップページの表示：%@";
+"products.detail.publicPrice.contact" = "お問い合わせ";
+"products.detail.publicPrice.off" = "価格表示がオフです。";
+"products.detail.publicPrice.perRental" = "1回ごと · %@ / 回";
+"products.detail.publicPrice.block" = "日数ブロック · %@から";
+"products.detail.publicPrice.perDay" = "1日ごと · %@ / 日";
+"products.detail.publicPrice.noPerRental" = "ショップは1回ごとの料金ですが、この商品には1回ごとの価格がありません。";
+"products.detail.publicPrice.noBlock" = "ショップは日数ブロックの料金ですが、この商品にはブロック表がありません。";
+/* #1710 public price mode Theo ngày (DAILY) */
+"settings.v2.publicPage.mode.daily.subtitle" = "お客様が日数を選び、価格は1日の料金 × 日数です。";
+"products.detail.publicPrice.noDaily" = "ショップは1日ごとの料金ですが、この商品には1日ごとの価格がありません。";

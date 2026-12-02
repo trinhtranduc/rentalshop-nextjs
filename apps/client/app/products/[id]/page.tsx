@@ -4,7 +4,7 @@
  * Chi tiết sản phẩm (#547) on the shell tokens. Same API calls as the old page (productsApi.getProductById,
  * productsApi.deleteProduct); prices by kind come from ../list/list-model, the default mode from ../form/form-model.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -18,8 +18,9 @@ import { PRODUCT_ICON } from '../list/parts';
 import { BARCODE_ICON } from '../labels/LabelSheet';
 import { ownStockRows, productPrices, type ProductLike } from '../list/list-model';
 import { useProductsListHref } from '../list/useProductsListHref';
-import { BlockPricingCard } from './BlockPricingCard';
-import { draftFromProduct } from '../block-model';
+import { draftFromProduct, savedBlock } from '../block-model';
+import { publicPriceModeFlag, showPublicPriceFlag } from '../../settings/settings-model';
+import { shopPageStatus, type PriceKindsSource, type ShopPageStatus } from '../../[tenantKey]/products/lib/public-price';
 import { defaultModeOf, imagesOf, sharedFieldsLockedFor, type ProductSource } from '../form/form-model';
 
 const CHECK_ICON = 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11';
@@ -91,6 +92,48 @@ function Card({ title, children, className = '' }: { title: string; children: Re
   );
 }
 
+/** #1710: one step of the day-block table, under the "Giá theo khối ngày" row (was the separate "Bảng giá theo ngày" card) */
+function TierRow({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 py-1 pl-4 text-sm">
+      <dt className="text-ar-muted">{label}</dt>
+      <dd className="m-0 whitespace-nowrap tabular-nums text-ar-ink-2">{value}</dd>
+    </div>
+  );
+}
+
+/** #1710 "Trang shop đang hiện: …" — what the public shop page shows for this product */
+function ShopPageLine({ status, t, money }: { status: ShopPageStatus; t: T; money: (n: number) => string }) {
+  const value =
+    status.shows === 'contact'
+      ? t('detail.publicPage.contact')
+      : status.shows === 'once'
+        ? t('detail.publicPage.once', { price: money(status.amount) })
+        : status.shows === 'block'
+          ? t('detail.publicPage.block', { price: money(status.from) })
+          : t('detail.publicPage.daily', { price: money(status.perDay) });
+  const ok = status.tone === 'ok';
+  return (
+    <div
+      className={`flex gap-2 rounded-xl px-3 py-2.5 text-sm ${ok ? 'bg-ar-done-bg' : 'bg-ar-late-bg'}`}
+      data-shop-page-status={status.tone}
+    >
+      <span aria-hidden className={ok ? 'text-ar-done' : 'text-ar-late'}>
+        ●
+      </span>
+      <span className="flex flex-col gap-0.5">
+        <b className="font-semibold text-ar-ink">
+          {t('detail.publicPage.title')}: {value}
+        </b>
+        <span className="text-ar-ink-2">
+          {status.tone === 'warn' && `${t(`detail.publicPage.${status.reason}`)} `}
+          {t('detail.publicPage.where')}
+        </span>
+      </span>
+    </div>
+  );
+}
+
 function PriceRow({ label, value, badge }: { label: string; value: React.ReactNode; badge?: string }) {
   return (
     <div className="flex items-baseline justify-between gap-3 border-t border-ar-subtle py-2.5 first:border-t-0">
@@ -111,7 +154,7 @@ export default function ProductDetailPage() {
   const money = useFormatCurrency();
   const { toastSuccess } = useToast();
   const { canManageProducts, canUpdateProducts } = usePermissions();
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   // #825: OUTLET_STAFF does not delete products (a product is shared by every branch)
   const canDeleteProducts = canManageProducts && !sharedFieldsLockedFor((user as unknown as { role?: string } | null)?.role);
   const [nonce, setNonce] = useState(0);
@@ -123,6 +166,17 @@ export default function ProductDetailPage() {
   const [deleting, setDeleting] = useState(false);
   // #1627 back to the list with the filters and page it had
   const listHref = useProductsListHref();
+  // #1710 "Trang shop đang hiện": showPublicPrice / publicPriceMode come with the profile, not the login; load it once
+  const shopMerchant = (user as unknown as { merchant?: { showPublicPrice?: unknown; publicPriceMode?: unknown } } | null)?.merchant;
+  const pricesShown = showPublicPriceFlag(shopMerchant);
+  const priceModeFlag = publicPriceModeFlag(shopMerchant);
+  const profileAsked = useRef(false);
+  useEffect(() => {
+    if (!shopMerchant || profileAsked.current || (user as unknown as { role?: string } | null)?.role === 'OUTLET_STAFF') return;
+    if (pricesShown !== null && priceModeFlag !== undefined) return;
+    profileAsked.current = true;
+    void refreshUser?.();
+  }, [shopMerchant, pricesShown, priceModeFlag, refreshUser, user]);
 
   const container = 'mx-auto box-border flex w-full max-w-[1280px] flex-col gap-4 px-4 pb-12 pt-6 text-ar-ink sm:px-8';
   const backLink = (
@@ -178,6 +232,14 @@ export default function ProductDetailPage() {
     { stock: 0, available: 0, renting: 0 },
   );
   const cost = Number(p.costPrice) || 0;
+  const block = savedBlock(p);
+  const lastBlockDay = block ? block.startDay + block.tiers.length - 1 : 0;
+  // Same roles as the app (ProductAccess.showsPriceFields): never OUTLET_STAFF
+  const seesShopPage = (user as unknown as { role?: string } | null)?.role !== 'OUTLET_STAFF';
+  const pageStatus =
+    seesShopPage && shopMerchant && pricesShown !== null && priceModeFlag !== undefined
+      ? shopPageStatus(p as unknown as PriceKindsSource, pricesShown, priceModeFlag)
+      : null;
 
   const runDelete = async () => {
     setDeleting(true);
@@ -270,14 +332,35 @@ export default function ProductDetailPage() {
                 badge={both && mode === 'DAILY' ? t('detail.default') : undefined}
               />
               {prices.block != null && <PriceRow label={t('detail.block.modeBlock')} value={t('price.blockFrom', { price: money(prices.block) })} badge={draftFromProduct(p).mode === 'BLOCK' ? t('detail.default') : undefined} />}
+              {prices.block != null && block && (
+                <div className="-mt-1 pb-2" data-block-tiers>
+                  {block.tiers.map((price, i) => (
+                    <TierRow key={i} label={t('detail.block.dayRow', { n: block.startDay + i })} value={price == null ? '—' : money(price)} />
+                  ))}
+                  <TierRow
+                    label={t('detail.block.beyond', { n: lastBlockDay })}
+                    value={
+                      block.extraMode === 'EXTRA_PER_DAY'
+                        ? t('detail.block.extraEachDay', { price: money(block.extraPrice ?? 0) })
+                        : t('detail.block.holdLast')
+                    }
+                  />
+                  {canEditPrices && (
+                    <div className="pl-4 pt-1">
+                      <Link href={`/products/${p.id}/edit`} className="text-sm font-semibold text-ar-primary-ink no-underline hover:underline">
+                        {t('detail.block.edit')}
+                      </Link>
+                    </div>
+                  )}
+                </div>
+              )}
               {prices.hour != null && <PriceRow label={t('detail.hour')} value={t('detail.perHour', { price: money(prices.hour) })} />}
               <PriceRow label={t('detail.deposit')} value={money(Number(p.deposit) || 0)} />
               <PriceRow label={t('detail.sale')} value={prices.sale != null ? money(prices.sale) : '—'} />
               {canManageProducts && cost > 0 && <PriceRow label={t('detail.cost')} value={money(cost)} />}
             </dl>
+            {pageStatus && <ShopPageLine status={pageStatus} t={t} money={money} />}
           </Card>
-
-          {canEditPrices && <BlockPricingCard product={p} />}
 
           <Card title={t('detail.description')}>
             <p className={`m-0 whitespace-pre-wrap text-[15px] ${p.description ? 'text-ar-ink' : 'text-ar-muted'}`}>{p.description || t('detail.noDescription')}</p>

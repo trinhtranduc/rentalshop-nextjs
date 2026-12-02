@@ -7,7 +7,7 @@ jest.mock('next/server', () => ({
   NextResponse: { json: (body: any, init?: any) => ({ body, status: init?.status || 200 }) },
 }));
 
-const mockState = { enabled: true, showPrice: true, accepting: [3] as number[], prismaThrows: false };
+const mockState = { enabled: true, showPrice: true, accepting: [3] as number[], prismaThrows: false, settings: null as any };
 const mockDb: any = {
   merchants: { findByTenantKey: jest.fn(async () => ({ id: 2, name: 'Shop', isActive: true })) },
   products: { search: jest.fn(async () => ({ data: [], total: 0, page: 1, limit: 50, hasMore: false })) },
@@ -17,7 +17,7 @@ const mockDb: any = {
     merchant: {
       findUnique: jest.fn(async () => {
         if (mockState.prismaThrows) throw new Error('column "onlineBookingEnabled" does not exist');
-        return { onlineBookingEnabled: mockState.enabled, showPublicPrice: mockState.showPrice };
+        return { onlineBookingEnabled: mockState.enabled, showPublicPrice: mockState.showPrice, settings: mockState.settings };
       }),
     },
     outlet: { findMany: jest.fn(async () => mockState.accepting.map((id) => ({ id }))) },
@@ -41,7 +41,7 @@ async function shop() {
 }
 
 describe('public products: online booking flags (#1124)', () => {
-  beforeEach(() => Object.assign(mockState, { enabled: true, showPrice: true, accepting: [3], prismaThrows: false }));
+  beforeEach(() => Object.assign(mockState, { enabled: true, showPrice: true, accepting: [3], prismaThrows: false, settings: null }));
 
   it('booking on: merchant.onlineBooking true, outlets flagged one by one', async () => {
     const data = await shop();
@@ -61,7 +61,7 @@ describe('public products: online booking flags (#1124)', () => {
 });
 
 describe('public products: showPublicPrice (#1174)', () => {
-  beforeEach(() => Object.assign(mockState, { enabled: true, showPrice: true, accepting: [3], prismaThrows: false }));
+  beforeEach(() => Object.assign(mockState, { enabled: true, showPrice: true, accepting: [3], prismaThrows: false, settings: null }));
 
   it('merchant.showPublicPrice true by default', async () => {
     const data = await shop();
@@ -73,5 +73,33 @@ describe('public products: showPublicPrice (#1174)', () => {
     expect((await shop()).merchant.showPublicPrice).toBe(false);
     mockState.prismaThrows = true;
     expect((await shop()).merchant.showPublicPrice).toBe(true);
+  });
+});
+
+describe('public products: publicPriceMode (#1710)', () => {
+  beforeEach(() => Object.assign(mockState, { enabled: true, showPrice: true, accepting: [3], prismaThrows: false, settings: null }));
+
+  it('null when the shop never chose (the page stays as before)', async () => {
+    expect((await shop()).merchant.publicPriceMode).toBeNull();
+    mockState.settings = { payment: {}, publicPriceMode: 'daily' };
+    expect((await shop()).merchant.publicPriceMode).toBeNull();
+  });
+
+  it('the stored mode while prices are shown', async () => {
+    mockState.settings = { publicPriceMode: 'BLOCK' };
+    expect((await shop()).merchant.publicPriceMode).toBe('BLOCK');
+    mockState.settings = { publicPriceMode: 'FIXED' };
+    expect((await shop()).merchant.publicPriceMode).toBe('FIXED');
+    mockState.settings = { publicPriceMode: 'DAILY' };
+    expect((await shop()).merchant.publicPriceMode).toBe('DAILY');
+  });
+
+  it('null while prices are hidden, and when the flags are unreadable', async () => {
+    mockState.settings = { publicPriceMode: 'BLOCK' };
+    mockState.showPrice = false;
+    expect((await shop()).merchant.publicPriceMode).toBeNull();
+    mockState.showPrice = true;
+    mockState.prismaThrows = true;
+    expect((await shop()).merchant.publicPriceMode).toBeNull();
   });
 });

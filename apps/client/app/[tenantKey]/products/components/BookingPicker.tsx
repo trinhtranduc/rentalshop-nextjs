@@ -3,9 +3,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Minus, Plus } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { publicBookingApi } from '@rentalshop/utils';
+import { currencyMinorUnit, publicBookingApi } from '@rentalshop/utils';
 import type { Product } from '@rentalshop/types';
 import { catalogShowsPrices, formatShopMoney, productPriceLines } from '../lib/public-shop';
+import { estimateFor, publicPriceFor, type PublicPriceMode } from '../lib/public-price';
 import {
   calendarMonth,
   formatShortDay,
@@ -39,12 +40,14 @@ interface BookingPickerProps {
   draft: BookingRequestDraft;
   onAdd: (where: { outletId: number; pickupDate: string; returnDate: string }, quantity: number) => void;
   showPublicPrice?: boolean;
+  /** #1710 "Cách tính giá"; null = not chosen (estimate as before) */
+  publicPriceMode?: PublicPriceMode | null;
   /** #1646: the shop shows units left (or Hết) under each day */
   showStock?: boolean;
 }
 
 /** #1124 mockup screen 2 — branch, month calendar, quantity, estimate, "Thêm vào yêu cầu". #1174 no Còn/Hết. */
-export function BookingPicker({ tenantKey, product, outlets, currency, todayKey, draft, onAdd, showPublicPrice, showStock = false }: BookingPickerProps) {
+export function BookingPicker({ tenantKey, product, outlets, currency, todayKey, draft, onAdd, showPublicPrice, publicPriceMode = null, showStock = false }: BookingPickerProps) {
   const t = useTranslations('products.public.booking');
   const tp = useTranslations('products.public');
   const locale = useLocale();
@@ -90,7 +93,14 @@ export function BookingPicker({ tenantKey, product, outlets, currency, todayKey,
   const showPrices = catalogShowsPrices(showPublicPrice);
   const complete = Boolean(range.pickup && range.return);
   const dayCount = complete ? nightsBetween(range.pickup!, range.return!) : 0;
-  const estimate = complete && showPrices && prices.main ? quantity * (prices.main.unit === 'day' ? prices.main.amount * dayCount : prices.main.amount) : null;
+  const modePrice = showPrices ? publicPriceFor(product, publicPriceMode) : null;
+  const estimate = !complete || !showPrices
+    ? null
+    : modePrice
+      ? estimateFor(modePrice, dayCount, quantity, currencyMinorUnit(currency))
+      : prices.main
+        ? quantity * (prices.main.unit === 'day' ? prices.main.amount * dayCount : prices.main.amount)
+        : null;
   const sameAsDraft = draft.items.length > 0;
 
   const tap = (key: string, state: string) => {

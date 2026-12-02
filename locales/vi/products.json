@@ -729,7 +729,20 @@
         "previewDays": "{n} ngày",
         "lessDays": "Bớt một ngày",
         "moreDays": "Thêm một ngày",
-        "edit": "Sửa giá"
+        "edit": "Sửa giá",
+        "extraEachDay": "+{price} / ngày"
+      },
+      "publicPage": {
+        "title": "Trang shop đang hiện",
+        "contact": "Liên hệ",
+        "once": "Theo lần · {price} / lần",
+        "block": "Theo block ngày · từ {price}",
+        "daily": "Theo ngày · {price} / ngày",
+        "pricesOff": "Đang tắt Hiện giá.",
+        "noFixed": "Shop tính giá theo lần, sản phẩm này chưa có giá theo lần.",
+        "noDaily": "Shop tính giá theo ngày, sản phẩm này chưa có giá theo ngày.",
+        "noBlock": "Shop tính giá theo block ngày, sản phẩm này chưa có bảng block.",
+        "where": "Đổi ở Cài đặt › Trang công khai & đặt online."
       }
     },
     "orders": {
@@ -889,6 +902,14 @@
     "linkTypes": {
       "website": "Trang web",
       "other": "Khác"
-    }
+    },
+    "fromPrice": "từ {price}",
+    "daysLabel": "Số ngày thuê",
+    "lessDay": "Bớt một ngày",
+    "moreDay": "Thêm một ngày",
+    "priceForDays": "giá cho {count} ngày",
+    "blockBreakdown": "giá {baseDays} ngày {base} + {extraDays} ngày thêm × {extra}",
+    "dailyBreakdown": "{price} / ngày × {count} ngày",
+    "rentPrice": "Giá thuê"
   }
 }

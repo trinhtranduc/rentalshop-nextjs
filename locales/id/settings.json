@@ -785,7 +785,16 @@
       "showStock": "Tampilkan ketersediaan di kalender pemesanan",
       "showStockHint": "Aktif: kalender pemesanan di halaman toko menampilkan sisa tiap hari, atau habis. Nonaktif: kalender tidak menampilkan apa pun.",
       "showStockNeedsBooking": "Aktifkan dulu “Pemesanan online”: kalender hanya muncul saat pelanggan bisa memesan.",
-      "ownerOnly": "Hanya pemilik toko yang dapat mengaktifkan / menonaktifkan."
+      "ownerOnly": "Hanya pemilik toko yang dapat mengaktifkan / menonaktifkan.",
+      "priceMode": "Cara hitung harga",
+      "priceModeFixed": "Per sewa",
+      "priceModeFixedHint": "Satu harga per sewa, tidak berubah menurut jumlah hari.",
+      "priceModeDaily": "Per hari",
+      "priceModeDailyHint": "Pelanggan memilih jumlah hari; harga = harga harian × jumlah hari.",
+      "priceModeBlock": "Per blok hari",
+      "priceModeBlockHint": "Pelanggan memilih jumlah hari; harga diambil dari tabel blok hari produk. Produk yang hanya punya harga harian: harga harian × jumlah hari.",
+      "priceModeHint": "Produk tanpa jenis harga ini menampilkan “Hubungi”.",
+      "priceModeNone": "Belum dipilih: halaman menampilkan harga seperti sekarang."
     },
     "groups": {
       "shop": "Toko",

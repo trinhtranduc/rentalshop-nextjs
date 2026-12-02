@@ -8,9 +8,10 @@ import org.json.JSONObject
 enum class SettingsItem {
     /**
      * #1270 CỬA HÀNG (plan B): Thông tin cửa hàng (owner; other roles "Thông tin chi nhánh"; the owner's Tiền tệ row is inside, #1313),
-     * Tài khoản ngân hàng (owner, outlet admin), Cọc ›, In & phiếu ›, then #1698 Đơn hàng › (every role; the owner changes its switches)
+     * Tài khoản ngân hàng (owner, outlet admin), Cọc ›, In & phiếu ›, then #1698 Đơn hàng › (every role; the owner changes its switches),
+     * then #1710 Trang công khai › (every role; "Hiện giá trên trang shop" and "Cách tính giá", the owner changes them)
      */
-    STORE_INFO, BANK_ACCOUNTS, DEPOSIT, PRINTING, ORDERS,
+    STORE_INFO, BANK_ACCOUNTS, DEPOSIT, PRINTING, ORDERS, PUBLIC_PAGE,
     CATEGORIES, CUSTOMERS, USERS, EXPORT,
     /** #1259 TÀI KHOẢN: Gói dịch vụ, Ngôn ngữ, Widget (#1381), Nâng cao (Thông tin ứng dụng + Xoá tài khoản) */
     PLAN, LANGUAGE, WIDGET, ADVANCED,
@@ -44,7 +45,8 @@ object SettingsRows {
      * - plan: once `subscriptions/status` answered, not for ADMIN
      * - categories (#632): whoever may add one (`CategoryRules.canAdd`: MERCHANT, OUTLET_ADMIN), as iOS
      * - notifications (#937): not a row any more; the bell at the top right of Cài đặt (every role, with the unread badge)
-     * - orders (#1698): one row "Đơn hàng" for every role, last in CỬA HÀNG; it opens the two switches (overlap, past days)
+     * - orders (#1698): one row "Đơn hàng" for every role in CỬA HÀNG; it opens the two switches (overlap, past days)
+     * - public page (#1710): one row "Trang công khai" for every role, last in CỬA HÀNG (Basic plan owners have no web)
      * - the bank accounts line (#622) sits inside Thu tiền; the owner's currency (#1145) inside Thông tin cửa hàng (#1313)
      */
     fun sections(role: String?, hasPlan: Boolean, showsGuide: Boolean = false): List<SettingsSection> {
@@ -66,7 +68,7 @@ object SettingsRows {
                 listOf(SettingsItem.STORE_INFO) +
                     listOfNotNull(SettingsItem.BANK_ACCOUNTS.takeIf { BankAccountRules.canView(role) }) +
                     listOfNotNull(SettingsItem.DEPOSIT.takeIf { DepositSetting.canView(role) }) +
-                    listOf(SettingsItem.PRINTING, SettingsItem.ORDERS),
+                    listOf(SettingsItem.PRINTING, SettingsItem.ORDERS, SettingsItem.PUBLIC_PAGE),
             ),
             SettingsSection(SettingsGroup.MANAGEMENT, management),
             SettingsSection(SettingsGroup.ACCOUNT, account),

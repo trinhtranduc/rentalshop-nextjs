@@ -2560,4 +2560,34 @@
     <string name="settings_v2_allow_past_hint">关闭：创建订单的日历只能选择今天及以后的日期。</string>
     <string name="settings_v2_show_full_phone">在订单列表中显示完整电话号码</string>
     <string name="settings_v2_show_full_phone_hint">关闭：号码部分隐藏，例如 09xxxx099。订单详情仍显示完整号码。</string>
+    <!-- #1710 Cài đặt › Trang công khai and the product detail block table / public price line -->
+    <string name="public_page_settings_row">公开页面</string>
+    <string name="public_price_show_title">在店铺页面显示价格</string>
+    <string name="public_price_show_hint">关闭：顾客看到“联系”。</string>
+    <string name="public_price_mode_header">计价方式</string>
+    <string name="public_price_mode_fixed">按次</string>
+    <string name="public_price_mode_fixed_hint">每次租赁一个价格。</string>
+    <string name="public_price_mode_block">按天数区间</string>
+    <string name="public_price_mode_block_hint">顾客选择天数，价格取自区间价格表。</string>
+    <string name="public_price_mode_daily_hint">顾客选择天数，价格 = 日价 × 天数。</string>
+    <string name="public_price_mode_footer">没有此类价格的商品显示“联系”。</string>
+    <string name="public_price_mode_unset">未选择：页面照常显示价格。</string>
+    <string name="public_status_line">店铺页面显示：%1$s</string>
+    <string name="public_status_contact">联系</string>
+    <string name="public_status_off">已关闭价格显示。</string>
+    <string name="public_status_per_rental">按次 · %1$s / 次</string>
+    <string name="public_status_no_per_rental">店铺按次计价，此商品还没有按次价格。</string>
+    <string name="public_status_block">按天数区间 · %1$s 起</string>
+    <string name="public_status_per_day">按天 · %1$s / 天</string>
+    <string name="public_status_no_block">店铺按天数区间计价，此商品还没有区间价格表。</string>
+    <string name="public_status_no_daily">店铺按天计价，此商品还没有按天价格。</string>
+    <string name="public_block_table_title">天数区间价格</string>
+    <string name="public_block_extra">+%1$s / 天</string>
+    <string name="public_block_hold">保持最后区间价格</string>
+    <plurals name="public_block_tier_days">
+        <item quantity="other">%d 天</item>
+    </plurals>
+    <plurals name="public_block_beyond">
+        <item quantity="other">超过 %d 天</item>
+    </plurals>
 </resources>

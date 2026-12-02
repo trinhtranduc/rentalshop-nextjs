@@ -4,7 +4,8 @@ import React, { useEffect, useState } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { publicBookingApi } from '@rentalshop/utils';
+import { currencyMinorUnit, publicBookingApi } from '@rentalshop/utils';
+import { estimateFor } from '../lib/public-price';
 import { catalogShowsPrices, formatShopMoney } from '../lib/public-shop';
 import {
   bookingErrorKey,
@@ -55,8 +56,14 @@ export function BookingRequestSheet({ tenantKey, draft, outlets, currency, onRem
 
   const outlet = outlets.find((o) => o.id === draft.outletId);
   const days = draft.pickupDate && draft.returnDate ? nightsBetween(draft.pickupDate, draft.returnDate) : 0;
+  const minorUnit = currencyMinorUnit(currency);
   const lineTotal = (i: BookingRequestDraft['items'][number]) =>
-    i.unitPrice == null ? null : i.quantity * i.unitPrice * (i.perDay ? days : 1);
+    // #1710: an item added under a chosen "Cách tính giá" follows that rule for the request's days
+    i.price
+      ? estimateFor(i.price, days, i.quantity, minorUnit)
+      : i.unitPrice == null
+        ? null
+        : i.quantity * i.unitPrice * (i.perDay ? days : 1);
   const totals = draft.items.map(lineTotal);
   const total = totals.every((v) => v != null) ? (totals as number[]).reduce((a, b) => a + b, 0) : null;
 

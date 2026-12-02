@@ -105,6 +105,15 @@ export const bookingRequestsApi = {
     return parseApiResponse<{ showPublicPrice?: boolean }>(response);
   },
 
+  /** Settings › "Hiện giá trên trang shop" › "Cách tính giá": Theo lần / Theo ngày / Theo block ngày (owner only, #1710) */
+  async setPublicPriceMode(mode: 'FIXED' | 'DAILY' | 'BLOCK') {
+    const response = await authenticatedFetch(apiUrls.settings.merchant, {
+      method: 'PUT',
+      body: JSON.stringify({ publicPriceMode: mode }),
+    });
+    return parseApiResponse<{ publicPriceMode?: 'FIXED' | 'DAILY' | 'BLOCK' | null }>(response);
+  },
+
   /** Settings › Trang shop công khai › "Hiện còn / hết trên lịch đặt thuê" (owner only, #1646) */
   async setShowPublicStock(enabled: boolean) {
     const response = await authenticatedFetch(apiUrls.settings.merchant, {

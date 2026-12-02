@@ -6,6 +6,8 @@ import { AiSearchTile } from './AiSearchIcon';
 import { useLocale, useTranslations } from 'next-intl';
 import { publicImageSearchApi, type PublicImageSearchProduct } from '@rentalshop/utils';
 import { catalogShowsPrices, formatShopMoney, productPriceLines, telLink, zaloLink } from '../lib/public-shop';
+import { publicPriceFor, type PublicPriceMode } from '../lib/public-price';
+import { ModeCardPrice } from './ModeCardPrice';
 import { checkPickedImage, downscaleForSearch, imageSearchView, similarityPercent, type ImageSearchView } from '../lib/image-search';
 
 interface ImageSearchPanelProps {
@@ -17,6 +19,8 @@ interface ImageSearchPanelProps {
   /** The camera button in the search bar asks the panel to pick a photo */
   pickSignal: number;
   showPublicPrice?: boolean;
+  /** #1710 */
+  publicPriceMode?: PublicPriceMode | null;
 }
 
 /**
@@ -24,7 +28,7 @@ interface ImageSearchPanelProps {
  * photo (phone: camera or library), it is downscaled to 1024 px in the browser, and the shop's 10 most similar
  * products show right here with % similarity. The photo is not stored. #1174: no Còn/Hết chip.
  */
-export function ImageSearchPanel({ tenantKey, currency, phone, onOpen, pickSignal, showPublicPrice }: ImageSearchPanelProps) {
+export function ImageSearchPanel({ tenantKey, currency, phone, onOpen, pickSignal, showPublicPrice, publicPriceMode = null }: ImageSearchPanelProps) {
   const t = useTranslations('products.public.imageSearch');
   const tp = useTranslations('products.public');
   const input = useRef<HTMLInputElement>(null);
@@ -154,6 +158,7 @@ export function ImageSearchPanel({ tenantKey, currency, phone, onOpen, pickSigna
               {view.products.map((product) => {
                 const main = productPriceLines(product).main;
                 const showPrices = catalogShowsPrices(showPublicPrice);
+                const modePrice = publicPriceFor(product, publicPriceMode);
                 return (
                   <button
                     key={product.id}
@@ -172,7 +177,9 @@ export function ImageSearchPanel({ tenantKey, currency, phone, onOpen, pickSigna
                     </div>
                     <div className="flex flex-col gap-0.5 px-2 pb-2 pt-1.5">
                       <div className="text-[13px] font-bold leading-snug text-slate-900">{product.name}</div>
-                      {showPrices && main ? (
+                      {showPrices && modePrice ? (
+                        <ModeCardPrice price={modePrice} money={money} className="text-[13px] font-extrabold text-blue-700" />
+                      ) : showPrices && main ? (
                         <div className="text-[13px] font-extrabold text-blue-700">
                           {money(main.amount)} <span className="font-semibold text-slate-600">{main.unit === 'day' ? tp('perDay') : tp('perRent')}</span>
                         </div>

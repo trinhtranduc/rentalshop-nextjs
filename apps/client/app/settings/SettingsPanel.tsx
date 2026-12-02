@@ -33,7 +33,7 @@ import {
   type ShopForm,
 } from './sections';
 import { DepositSection } from '../installments/DepositSection';
-import { canChangeCurrency, canChangeOverlap, canChangePastDates, canChangeShareOrderNote, canEditPrintSettings, groupedTabs, onlineBookingFlag, overlapFlag, settingsOutletChoice, shareOrderNoteFlag, shopCurrency, showPublicPriceFlag, showPublicStockFlag, tabsForRole, type SettingsTab } from './settings-model';
+import { canChangeCurrency, canChangeOverlap, canChangePastDates, canChangeShareOrderNote, canEditPrintSettings, groupedTabs, onlineBookingFlag, overlapFlag, settingsOutletChoice, shareOrderNoteFlag, publicPriceModeFlag, shopCurrency, showPublicPriceFlag, showPublicStockFlag, tabsForRole, type SettingsTab } from './settings-model';
 import { useBranchOptions } from '../dashboard/useBranchOptions';
 import type { BranchOption } from '../dashboard/branch-model';
 import type { SubscriptionLoad } from './SubscriptionTab';
@@ -157,6 +157,7 @@ export function SettingsPanel({ tab, onTab, onClose, titleId, outletParam = null
   // #1138: login has no onlineBookingEnabled; load the profile once so the switch shows the stored value
   const bookingFlag = onlineBookingFlag(merchant);
   const priceFlag = showPublicPriceFlag(merchant);
+  const priceModeFlag = publicPriceModeFlag(merchant as { publicPriceMode?: unknown });
   const stockFlag = showPublicStockFlag(merchant);
   const showsBooking = tab === 'outlet' && role === 'OUTLET_ADMIN';
   const overlapValue = overlapFlag(merchant);
@@ -165,7 +166,7 @@ export function SettingsPanel({ tab, onTab, onClose, titleId, outletParam = null
   const needsProfile =
     (showsBooking && bookingFlag === null) ||
     (tab === 'receipt' && shareNoteValue === null) ||
-    (tab === 'public-page' && (priceFlag === null || stockFlag === null || bookingFlag === null)) ||
+    (tab === 'public-page' && (priceFlag === null || stockFlag === null || bookingFlag === null || priceModeFlag === undefined)) ||
     (tab === 'orders' && role === 'MERCHANT' && overlapValue === null);
   const profileLoaded = useRef(false);
   useEffect(() => {
@@ -396,6 +397,7 @@ export function SettingsPanel({ tab, onTab, onClose, titleId, outletParam = null
               showPublicPrice={priceFlag !== false}
               canEditPrice={role === 'MERCHANT'}
               onPriceChanged={() => void refreshUser?.()}
+              publicPriceMode={priceModeFlag}
               showPublicStock={stockFlag === true}
               bookingOn={bookingFlag === true}
               onStockChanged={() => void refreshUser?.()}

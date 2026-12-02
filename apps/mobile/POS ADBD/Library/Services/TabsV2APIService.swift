@@ -236,6 +236,34 @@ final class TabsV2APIService: BaseService {
         }
     }
 
+    // MARK: - Public shop page price (#1710)
+
+    /// `merchant.showPublicPrice` and `merchant.publicPriceMode` of GET /api/users/profile; nil without a shop
+    @discardableResult
+    func publicPriceSettings(completion: @escaping (PublicPriceSettings?, NSError?) -> Void) -> DataRequest {
+        request(APIEndpoint.Path.userProfile) { (body: PublicPriceProfile?, error: NSError?) in
+            completion(body?.settings, error)
+        }
+    }
+
+    /// PUT /api/settings/merchant `{ showPublicPrice }` (MERCHANT / ADMIN; 403 otherwise). Answers the saved settings.
+    @discardableResult
+    func setShowPublicPrice(_ on: Bool, completion: @escaping (PublicPriceSettings?, NSError?) -> Void) -> DataRequest {
+        request(APIEndpoint.Path.merchantSettings, method: .put,
+                parameters: PublicPriceSettingsLogic.body(showPublicPrice: on)) { (body: PublicPriceShop?, error: NSError?) in
+            completion(body?.settings, error)
+        }
+    }
+
+    /// PUT /api/settings/merchant `{ publicPriceMode: "FIXED" | "DAILY" | "BLOCK" }` (MERCHANT / ADMIN; 403 otherwise)
+    @discardableResult
+    func setPublicPriceMode(_ mode: PublicPriceMode, completion: @escaping (PublicPriceSettings?, NSError?) -> Void) -> DataRequest {
+        request(APIEndpoint.Path.merchantSettings, method: .put,
+                parameters: PublicPriceSettingsLogic.body(mode: mode)) { (body: PublicPriceShop?, error: NSError?) in
+            completion(body?.settings, error)
+        }
+    }
+
     // MARK: - Shop info (#1313)
 
     /// The shop as PUT /api/settings/merchant answers it (only what the form edits)

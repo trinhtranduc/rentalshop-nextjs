@@ -2560,4 +2560,34 @@
     <string name="settings_v2_allow_past_hint">끄면 주문 생성 달력에서 오늘부터만 선택할 수 있습니다.</string>
     <string name="settings_v2_show_full_phone">주문 목록에 전체 전화번호 표시</string>
     <string name="settings_v2_show_full_phone_hint">끄면 번호 일부가 가려집니다(예: 09xxxx099). 주문 상세에는 전체 번호가 표시됩니다.</string>
+    <!-- #1710 Cài đặt › Trang công khai and the product detail block table / public price line -->
+    <string name="public_page_settings_row">공개 페이지</string>
+    <string name="public_price_show_title">상점 페이지에 가격 표시</string>
+    <string name="public_price_show_hint">끄면 고객에게 “문의”가 표시됩니다.</string>
+    <string name="public_price_mode_header">가격 계산 방식</string>
+    <string name="public_price_mode_fixed">회당</string>
+    <string name="public_price_mode_fixed_hint">대여 1회당 하나의 가격.</string>
+    <string name="public_price_mode_block">일수 블록</string>
+    <string name="public_price_mode_block_hint">고객이 일수를 고르면 블록 가격표의 가격이 적용됩니다.</string>
+    <string name="public_price_mode_daily_hint">고객이 일수를 고르면 일당 가격 × 일수가 적용됩니다.</string>
+    <string name="public_price_mode_footer">이 가격 유형이 없는 상품은 “문의”로 표시됩니다.</string>
+    <string name="public_price_mode_unset">선택 안 함: 페이지에 지금처럼 가격이 표시됩니다.</string>
+    <string name="public_status_line">상점 페이지 표시: %1$s</string>
+    <string name="public_status_contact">문의</string>
+    <string name="public_status_off">가격 표시가 꺼져 있습니다.</string>
+    <string name="public_status_per_rental">회당 · %1$s / 회</string>
+    <string name="public_status_no_per_rental">상점은 회당 가격을 쓰지만 이 상품에는 회당 가격이 없습니다.</string>
+    <string name="public_status_block">일수 블록 · %1$s부터</string>
+    <string name="public_status_per_day">일당 · %1$s / 일</string>
+    <string name="public_status_no_block">상점은 일수 블록 가격을 쓰지만 이 상품에는 블록 가격표가 없습니다.</string>
+    <string name="public_status_no_daily">상점은 일당 가격을 쓰지만 이 상품에는 일당 가격이 없습니다.</string>
+    <string name="public_block_table_title">일수 블록 가격</string>
+    <string name="public_block_extra">+%1$s / 일</string>
+    <string name="public_block_hold">마지막 블록 가격 유지</string>
+    <plurals name="public_block_tier_days">
+        <item quantity="other">%d일</item>
+    </plurals>
+    <plurals name="public_block_beyond">
+        <item quantity="other">%d일 초과</item>
+    </plurals>
 </resources>

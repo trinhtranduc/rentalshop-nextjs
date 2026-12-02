@@ -3130,3 +3130,32 @@
 /* #1706 Cài đặt › Đơn hàng: phone in order rows */
 "settings.v2.rowPhone.title" = "Показывать полный номер в списках заказов";
 "settings.v2.rowPhone.subtitle" = "Выкл.: номера скрыты, например 09xxxx099. В деталях заказа номер по-прежнему виден полностью.";
+
+/* #1710 public shop page price */
+"settings.v2.publicPage" = "Публичная страница";
+"settings.v2.publicPage.showPrice.title" = "Показывать цены на странице магазина";
+"settings.v2.publicPage.showPrice.subtitle" = "Если выключено, клиенты видят «Связаться».";
+"settings.v2.publicPage.mode.header" = "Расчёт цены";
+"settings.v2.publicPage.mode.fixed" = "За аренду";
+"settings.v2.publicPage.mode.fixed.subtitle" = "Одна цена за каждую аренду.";
+"settings.v2.publicPage.mode.block" = "Блоки дней";
+"settings.v2.publicPage.mode.block.subtitle" = "Клиент выбирает дни, цена берётся из таблицы блоков.";
+"settings.v2.publicPage.mode.footer" = "Товары без такой цены показывают «Связаться».";
+"settings.v2.publicPage.mode.unset" = "Не выбрано: страница показывает цены как сейчас.";
+"settings.v2.publicPage.failed" = "Не удалось сохранить. Попробуйте ещё раз.";
+"products.detail.blockTable" = "Цены по блокам дней";
+"products.detail.blockTable.day" = "%d дн.";
+"products.detail.blockTable.beyond" = "Больше %d дн.";
+"products.detail.blockTable.extra" = "+%@ / день";
+"products.detail.blockTable.hold" = "Цена последнего блока сохраняется";
+"products.detail.publicPrice" = "Страница магазина показывает: %@";
+"products.detail.publicPrice.contact" = "Связаться";
+"products.detail.publicPrice.off" = "Показ цен выключен.";
+"products.detail.publicPrice.perRental" = "За аренду · %@ / аренда";
+"products.detail.publicPrice.block" = "Блоки дней · от %@";
+"products.detail.publicPrice.perDay" = "За день · %@ / день";
+"products.detail.publicPrice.noPerRental" = "Магазин считает за аренду, у этого товара нет цены за аренду.";
+"products.detail.publicPrice.noBlock" = "Магазин считает по блокам дней, у этого товара нет таблицы блоков.";
+/* #1710 public price mode Theo ngày (DAILY) */
+"settings.v2.publicPage.mode.daily.subtitle" = "Клиент выбирает дни, цена = цена за день × дни.";
+"products.detail.publicPrice.noDaily" = "Магазин считает за день, у этого товара нет цены за день.";

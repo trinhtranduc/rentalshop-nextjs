@@ -4,6 +4,7 @@ import { handleApiError, ResponseBuilder, parseStoredOutletLinks } from '@rental
 import { buildCorsHeaders } from '@rentalshop/utils/server';
 import { toPublicProduct } from '../../../../../lib/public-product';
 import { loadShowPublicStock } from '../../../../../lib/booking-requests';
+import { readPublicPriceMode, type PublicPriceMode } from '../../../../../lib/public-price-mode';
 
 /**
  * OPTIONS /api/public/[tenantKey]/products
@@ -187,14 +188,17 @@ export async function GET(
     // #1174 prices: fail-open (keep showing) when the column is unreadable so old catalogues stay as today.
     let onlineBooking = false;
     let showPublicPrice = true;
+    // #1710 "Cách tính giá": null = not chosen (the page as before); also null while prices are hidden
+    let publicPriceMode: PublicPriceMode | null = null;
     let bookingOutletIds = new Set<number>();
     try {
       const flags = await db.prisma.merchant.findUnique({
         where: { id: merchant.id },
-        select: { onlineBookingEnabled: true, showPublicPrice: true } as { onlineBookingEnabled: true; showPublicPrice?: true },
+        select: { onlineBookingEnabled: true, showPublicPrice: true, settings: true } as { onlineBookingEnabled: true; showPublicPrice?: true; settings: true },
       });
       onlineBooking = flags?.onlineBookingEnabled === true;
       showPublicPrice = (flags as { showPublicPrice?: boolean } | null)?.showPublicPrice !== false;
+      publicPriceMode = showPublicPrice ? readPublicPriceMode((flags as { settings?: unknown } | null)?.settings) : null;
       if (onlineBooking) {
         const accepting = await db.prisma.outlet.findMany({
           where: { merchantId: merchant.id, isActive: true, acceptsOnlineBooking: true },
@@ -206,6 +210,7 @@ export async function GET(
       console.error('⚠️ Online booking flags unavailable:', error);
       onlineBooking = false;
       showPublicPrice = true;
+      publicPriceMode = null;
     }
 
     // #1646 "Hiện còn / hết trên lịch đặt thuê": only when the shop also takes online booking (the calendar lives there).
@@ -245,6 +250,7 @@ export async function GET(
         isActive: merchant.isActive,
         onlineBooking,
         showPublicPrice,
+        publicPriceMode,
         showPublicStock,
         imageSearchAvailable
       },

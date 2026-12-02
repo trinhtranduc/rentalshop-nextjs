@@ -2665,4 +2665,36 @@
     <string name="settings_v2_allow_past_hint">Off: the new-order calendar only allows days from today.</string>
     <string name="settings_v2_show_full_phone">Show full phone numbers in order lists</string>
     <string name="settings_v2_show_full_phone_hint">Off: numbers are masked, e.g. 09xxxx099. Order details still show the full number.</string>
+    <!-- #1710 Cài đặt › Trang công khai and the product detail block table / public price line -->
+    <string name="public_page_settings_row">Public page</string>
+    <string name="public_price_show_title">Show prices on the shop page</string>
+    <string name="public_price_show_hint">Off: customers see “Contact”.</string>
+    <string name="public_price_mode_header">Pricing</string>
+    <string name="public_price_mode_fixed">Per rental</string>
+    <string name="public_price_mode_fixed_hint">One price for each rental.</string>
+    <string name="public_price_mode_block">By day block</string>
+    <string name="public_price_mode_block_hint">Customers pick the number of days; the price comes from the block table.</string>
+    <string name="public_price_mode_daily_hint">Customers pick the number of days; the price is the day price × days.</string>
+    <string name="public_price_mode_footer">Products without this kind of price show “Contact”.</string>
+    <string name="public_price_mode_unset">Not chosen: the page shows prices as it does now.</string>
+    <string name="public_status_line">Shop page shows: %1$s</string>
+    <string name="public_status_contact">Contact</string>
+    <string name="public_status_off">Prices are turned off.</string>
+    <string name="public_status_per_rental">Per rental · %1$s / rental</string>
+    <string name="public_status_no_per_rental">The shop prices per rental; this product has no per-rental price.</string>
+    <string name="public_status_block">By day block · from %1$s</string>
+    <string name="public_status_per_day">Per day · %1$s / day</string>
+    <string name="public_status_no_block">The shop prices by day block; this product has no block table.</string>
+    <string name="public_status_no_daily">The shop prices per day; this product has no per-day price.</string>
+    <string name="public_block_table_title">Day block prices</string>
+    <string name="public_block_extra">+%1$s / day</string>
+    <string name="public_block_hold">Last block price held</string>
+    <plurals name="public_block_tier_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <plurals name="public_block_beyond">
+        <item quantity="one">Over %d day</item>
+        <item quantity="other">Over %d days</item>
+    </plurals>
 </resources>

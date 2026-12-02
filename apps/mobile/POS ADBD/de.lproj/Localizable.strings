@@ -3130,3 +3130,32 @@
 /* #1706 Cài đặt › Đơn hàng: phone in order rows */
 "settings.v2.rowPhone.title" = "Vollständige Telefonnummer in Auftragslisten";
 "settings.v2.rowPhone.subtitle" = "Aus: Nummern werden maskiert, z. B. 09xxxx099. Die Auftragsdetails zeigen weiterhin die volle Nummer.";
+
+/* #1710 public shop page price */
+"settings.v2.publicPage" = "Öffentliche Seite";
+"settings.v2.publicPage.showPrice.title" = "Preise auf der Shopseite zeigen";
+"settings.v2.publicPage.showPrice.subtitle" = "Aus: Kunden sehen „Kontakt“.";
+"settings.v2.publicPage.mode.header" = "Preisberechnung";
+"settings.v2.publicPage.mode.fixed" = "Pro Miete";
+"settings.v2.publicPage.mode.fixed.subtitle" = "Ein Preis pro Miete.";
+"settings.v2.publicPage.mode.block" = "Tagesblöcke";
+"settings.v2.publicPage.mode.block.subtitle" = "Kunden wählen die Tage, der Preis kommt aus der Blocktabelle.";
+"settings.v2.publicPage.mode.footer" = "Produkte ohne diese Preisart zeigen „Kontakt“.";
+"settings.v2.publicPage.mode.unset" = "Nicht gewählt: Die Seite zeigt Preise wie bisher.";
+"settings.v2.publicPage.failed" = "Speichern fehlgeschlagen. Bitte erneut versuchen.";
+"products.detail.blockTable" = "Preise nach Tagesblöcken";
+"products.detail.blockTable.day" = "%d Tag(e)";
+"products.detail.blockTable.beyond" = "Über %d Tage";
+"products.detail.blockTable.extra" = "+%@ / Tag";
+"products.detail.blockTable.hold" = "Preis des letzten Blocks bleibt";
+"products.detail.publicPrice" = "Shopseite zeigt: %@";
+"products.detail.publicPrice.contact" = "Kontakt";
+"products.detail.publicPrice.off" = "Preise anzeigen ist aus.";
+"products.detail.publicPrice.perRental" = "Pro Miete · %@ / Miete";
+"products.detail.publicPrice.block" = "Tagesblöcke · ab %@";
+"products.detail.publicPrice.perDay" = "Pro Tag · %@ / Tag";
+"products.detail.publicPrice.noPerRental" = "Der Shop rechnet pro Miete, dieses Produkt hat keinen Mietpreis.";
+"products.detail.publicPrice.noBlock" = "Der Shop rechnet nach Tagesblöcken, dieses Produkt hat keine Blocktabelle.";
+/* #1710 public price mode Theo ngày (DAILY) */
+"settings.v2.publicPage.mode.daily.subtitle" = "Kunden wählen die Tage, Preis = Tagespreis × Tage.";
+"products.detail.publicPrice.noDaily" = "Der Shop rechnet pro Tag, dieses Produkt hat keinen Tagespreis.";

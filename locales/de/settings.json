@@ -785,7 +785,16 @@
       "showStock": "Verfügbarkeit im Buchungskalender anzeigen",
       "showStockHint": "An: Der Buchungskalender auf Ihrer Shop-Seite zeigt je Tag, wie viele noch frei sind oder ob alles vergeben ist. Aus: Der Kalender zeigt nichts an.",
       "showStockNeedsBooking": "Schalten Sie zuerst „Online-Buchung“ ein: Der Kalender erscheint nur, wenn Gäste buchen können.",
-      "ownerOnly": "Nur der Geschäftsinhaber kann dies ein- oder ausschalten."
+      "ownerOnly": "Nur der Geschäftsinhaber kann dies ein- oder ausschalten.",
+      "priceMode": "Preisberechnung",
+      "priceModeFixed": "Pro Miete",
+      "priceModeFixedHint": "Ein Preis pro Miete, unabhängig von der Anzahl der Tage.",
+      "priceModeDaily": "Pro Tag",
+      "priceModeDailyHint": "Kunden wählen die Anzahl der Tage; Preis = Tagespreis × Tage.",
+      "priceModeBlock": "Nach Tagesblöcken",
+      "priceModeBlockHint": "Kunden wählen die Anzahl der Tage; der Preis kommt aus der Tagesblock-Tabelle des Produkts. Produkt nur mit Tagespreis: Tagespreis × Tage.",
+      "priceModeHint": "Produkte ohne diese Preisart zeigen „Kontakt“.",
+      "priceModeNone": "Nicht gewählt: Die Seite zeigt Preise wie bisher."
     },
     "groups": {
       "shop": "Geschäft",

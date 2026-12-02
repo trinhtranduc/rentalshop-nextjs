@@ -6,6 +6,7 @@ import { API, USER_ROLE, emailLanguageFor } from '@rentalshop/constants';
 import { toPublicUser } from '../../../../lib/user-scope';
 import { readOldAppsMode } from '../../../../lib/block-pricing-settings';
 import { readShareOrderNote } from '../../../../lib/share-order-note-settings';
+import { readPublicPriceMode } from '../../../../lib/public-price-mode';
 import { merchantTimeZoneField } from '../../../../lib/shop-timezone';
 import { merchantDepositField } from '../../../../lib/installments';
 import { activeModuleKeysSafe } from '../../../../lib/merchant-modules';
@@ -83,6 +84,8 @@ export const GET = withAnyAuth(async (request: NextRequest, { user, userScope })
         showPublicPrice: (userProfile.merchant as { showPublicPrice?: boolean }).showPublicPrice !== false,
         // #1646 "Hiện còn / hết trên lịch đặt thuê" (additive; false when off or missing)
         showPublicStock: (userProfile.merchant as { showPublicStock?: boolean }).showPublicStock === true,
+        // #1710 "Cách tính giá" of the public page (additive; null when not chosen = the page as before)
+        publicPriceMode: readPublicPriceMode((userProfile.merchant as { settings?: unknown }).settings),
         // #1189 "Với app cũ" for day-block prices (additive; 'recompute' when unset)
         blockPricing: { oldApps: readOldAppsMode((userProfile.merchant as { settings?: unknown }).settings) },
         // #1344 "Hiện ghi chú đơn trên ảnh chia sẻ" (additive; false when unset, readable by every role)

@@ -3130,3 +3130,32 @@
 /* #1706 Cài đặt › Đơn hàng: phone in order rows */
 "settings.v2.rowPhone.title" = "주문 목록에 전체 전화번호 표시";
 "settings.v2.rowPhone.subtitle" = "끄기: 번호가 가려집니다(예: 09xxxx099). 주문 상세에는 계속 전체 번호가 표시됩니다.";
+
+/* #1710 public shop page price */
+"settings.v2.publicPage" = "공개 페이지";
+"settings.v2.publicPage.showPrice.title" = "상점 페이지에 가격 표시";
+"settings.v2.publicPage.showPrice.subtitle" = "끄면 고객에게 “문의”로 표시됩니다.";
+"settings.v2.publicPage.mode.header" = "가격 계산 방식";
+"settings.v2.publicPage.mode.fixed" = "회당";
+"settings.v2.publicPage.mode.fixed.subtitle" = "대여 1회당 하나의 가격.";
+"settings.v2.publicPage.mode.block" = "일수 블록";
+"settings.v2.publicPage.mode.block.subtitle" = "고객이 일수를 고르면 블록 표에서 가격이 정해집니다.";
+"settings.v2.publicPage.mode.footer" = "이 가격 유형이 없는 상품은 “문의”로 표시됩니다.";
+"settings.v2.publicPage.mode.unset" = "선택 안 함: 지금처럼 가격을 표시합니다.";
+"settings.v2.publicPage.failed" = "저장하지 못했습니다. 다시 시도하세요.";
+"products.detail.blockTable" = "일수 블록 요금";
+"products.detail.blockTable.day" = "%d일";
+"products.detail.blockTable.beyond" = "%d일 초과";
+"products.detail.blockTable.extra" = "+%@ / 일";
+"products.detail.blockTable.hold" = "마지막 블록 가격 유지";
+"products.detail.publicPrice" = "상점 페이지 표시: %@";
+"products.detail.publicPrice.contact" = "문의";
+"products.detail.publicPrice.off" = "가격 표시가 꺼져 있습니다.";
+"products.detail.publicPrice.perRental" = "회당 · %@ / 회";
+"products.detail.publicPrice.block" = "일수 블록 · %@부터";
+"products.detail.publicPrice.perDay" = "일당 · %@ / 일";
+"products.detail.publicPrice.noPerRental" = "상점은 회당 요금인데 이 상품에는 회당 가격이 없습니다.";
+"products.detail.publicPrice.noBlock" = "상점은 일수 블록 요금인데 이 상품에는 블록 표가 없습니다.";
+/* #1710 public price mode Theo ngày (DAILY) */
+"settings.v2.publicPage.mode.daily.subtitle" = "고객이 일수를 고르면 가격은 일일 요금 × 일수입니다.";
+"products.detail.publicPrice.noDaily" = "상점은 일당 요금인데 이 상품에는 일당 가격이 없습니다.";

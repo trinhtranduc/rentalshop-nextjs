@@ -6,6 +6,7 @@ import { API, USER_ROLE, isShopLanguage, emailLanguageFor } from '@rentalshop/co
 import { z } from 'zod';
 import { readOldAppsMode } from '../../../../lib/block-pricing-settings';
 import { readShareOrderNote } from '../../../../lib/share-order-note-settings';
+import { isPublicPriceMode, readPublicPriceMode } from '../../../../lib/public-price-mode';
 import { isValidTimeZone, merchantTimeZoneField, recordShopTimeZoneChange } from '../../../../lib/shop-timezone';
 import { merchantDepositField } from '../../../../lib/installments';
 
@@ -23,6 +24,9 @@ const timezoneSchema = z.string().min(1).max(64).refine(isValidTimeZone, 'Unknow
  * - `onlineBookingEnabled` (#1124, boolean "Nhận đặt online"): role MERCHANT or ADMIN only, like allowOverlappingOrders.
  * - `showPublicPrice` (#1174, boolean "Hiện giá trên trang shop"): role MERCHANT or ADMIN only, like onlineBookingEnabled.
  * - `showPublicStock` (#1646, boolean "Hiện còn / hết trên lịch đặt thuê"): role MERCHANT or ADMIN only, like showPublicPrice.
+ * - `publicPriceMode` (#1710, 'FIXED' | 'DAILY' | 'BLOCK' "Cách tính giá" of the public page): role MERCHANT or ADMIN only, like
+ *   showPublicPrice. Stored in `Merchant.settings.publicPriceMode` (other settings keys kept); answered as
+ *   `publicPriceMode` (null when not chosen), and GET /api/users/profile returns it as `merchant.publicPriceMode`.
  * - `blockPricing` (#1189, `{ oldApps: 'recompute' | 'block' }` "Với app cũ"): role MERCHANT only (403
  *   INSUFFICIENT_PERMISSIONS otherwise, ADMIN included). Stored in `Merchant.settings.blockPricing.oldApps`, merged into
  *   the other keys of `settings`; any other value is 400 INVALID_INPUT. A body with only that field updates just it.
@@ -75,6 +79,7 @@ export const PUT = withPermissions(['merchant.manage'])(async (request: NextRequ
       onlineBookingEnabled,
       showPublicPrice,
       showPublicStock,
+      publicPriceMode,
       timezone,
       blockPricing,
       shareOrderNote,
@@ -117,6 +122,22 @@ export const PUT = withPermissions(['merchant.manage'])(async (request: NextRequ
     // #1646 "Hiện còn / hết trên lịch đặt thuê": boolean, shop owner (or platform ADMIN) only
     if (showPublicStock !== undefined) {
       if (typeof showPublicStock !== 'boolean') {
+        return NextResponse.json(
+          ResponseBuilder.error('INVALID_INPUT'),
+          { status: API.STATUS.BAD_REQUEST }
+        );
+      }
+      if (user.role !== USER_ROLE.MERCHANT && user.role !== USER_ROLE.ADMIN) {
+        return NextResponse.json(
+          ResponseBuilder.error('INSUFFICIENT_PERMISSIONS'),
+          { status: API.STATUS.FORBIDDEN }
+        );
+      }
+    }
+
+    // #1710 "Cách tính giá" of the public page: 'FIXED' | 'DAILY' | 'BLOCK', shop owner (or platform ADMIN) only
+    if (publicPriceMode !== undefined) {
+      if (!isPublicPriceMode(publicPriceMode)) {
         return NextResponse.json(
           ResponseBuilder.error('INVALID_INPUT'),
           { status: API.STATUS.BAD_REQUEST }
@@ -215,7 +236,7 @@ export const PUT = withPermissions(['merchant.manage'])(async (request: NextRequ
     // every other body is the business-info form as before and still needs a name.
     const BUSINESS_FIELDS = ['name', 'phone', 'address', 'city', 'state', 'zipCode', 'country', 'businessType', 'taxId', 'website', 'description', 'tenantKey'];
     const settingOnly =
-      (allowOverlappingOrders !== undefined || onlineBookingEnabled !== undefined || showPublicPrice !== undefined || showPublicStock !== undefined || timezone !== undefined || blockPricing !== undefined || shareOrderNote !== undefined || language !== undefined) &&
+      (allowOverlappingOrders !== undefined || onlineBookingEnabled !== undefined || showPublicPrice !== undefined || showPublicStock !== undefined || publicPriceMode !== undefined || timezone !== undefined || blockPricing !== undefined || shareOrderNote !== undefined || language !== undefined) &&
       BUSINESS_FIELDS.every((field) => body[field] === undefined);
 
     // Validate required fields
@@ -305,7 +326,7 @@ export const PUT = withPermissions(['merchant.manage'])(async (request: NextRequ
     if (language !== undefined) {
       updateData.language = language;
     }
-    if (blockPricing !== undefined || shareOrderNote !== undefined) {
+    if (blockPricing !== undefined || shareOrderNote !== undefined || publicPriceMode !== undefined) {
       // Keep the other keys of `settings` (e.g. payment); only the key(s) sent change
       const stored = ((dbUser.merchant as { settings?: Record<string, unknown> | null }).settings ?? {}) as Record<string, unknown>;
       let nextSettings: Record<string, unknown> = { ...stored };
@@ -317,6 +338,9 @@ export const PUT = withPermissions(['merchant.manage'])(async (request: NextRequ
       }
       if (shareOrderNote !== undefined) {
         nextSettings = { ...nextSettings, shareOrderNote };
+      }
+      if (publicPriceMode !== undefined) {
+        nextSettings = { ...nextSettings, publicPriceMode };
       }
       updateData.settings = nextSettings;
     }
@@ -357,6 +381,8 @@ export const PUT = withPermissions(['merchant.manage'])(async (request: NextRequ
         showPublicPrice: (updatedMerchant as { showPublicPrice?: boolean }).showPublicPrice !== false,
         // #1646 additive; false when off or missing
         showPublicStock: (updatedMerchant as { showPublicStock?: boolean }).showPublicStock === true,
+        // #1710 additive; null when not chosen
+        publicPriceMode: readPublicPriceMode((updatedMerchant as { settings?: unknown }).settings),
         // #1189 additive; 'recompute' when unset
         blockPricing: { oldApps: readOldAppsMode((updatedMerchant as { settings?: unknown }).settings) },
         // #1344 additive; false when unset
