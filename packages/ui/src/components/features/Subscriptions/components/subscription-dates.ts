@@ -74,6 +74,19 @@ export function initialSubscriptionFormDates(
   return { startDate: start, endDate: end, nextBillingDate: nextBilling };
 }
 
+/** What the subscription form hands to `onSubmit` (create and edit pages). */
+export function subscriptionFormSubmitData<T extends SubscriptionFormDateSource>(
+  form: T,
+  _mode: 'create' | 'edit' | 'view' = 'create'
+): T {
+  return {
+    ...form,
+    startDate: form.startDate,
+    endDate: form.endDate,
+    nextBillingDate: form.nextBillingDate,
+  };
+}
+
 /**
  * `instant` moved by whole calendar days / months on the Vietnam calendar, keeping its Vietnam wall-clock time
  * (months clamp to the end of the month). Used for the trial / period end the form proposes.

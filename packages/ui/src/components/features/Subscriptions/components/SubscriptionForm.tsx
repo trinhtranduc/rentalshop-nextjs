@@ -37,7 +37,7 @@ import type {
   Merchant
 } from '@rentalshop/types';
 import { toShopDateTimeLocalValue, fromShopDateTimeLocalValue } from '@rentalshop/utils';
-import { initialSubscriptionFormDates, shiftShopDate } from './subscription-dates';
+import { initialSubscriptionFormDates, shiftShopDate, subscriptionFormSubmitData } from './subscription-dates';
 
 interface SubscriptionFormData {
   merchantId: number;
@@ -260,14 +260,7 @@ export function SubscriptionForm({
     }
 
     try {
-      const submitData = {
-        ...formData,
-        startDate: formData.startDate,
-        endDate: formData.endDate,
-        nextBillingDate: formData.nextBillingDate
-      };
-
-      await onSubmit(submitData);
+      await onSubmit(subscriptionFormSubmitData(formData, mode));
     } catch (error) {
       console.error('Error submitting subscription:', error);
     }
