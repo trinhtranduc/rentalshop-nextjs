@@ -75,6 +75,24 @@ export function initialSubscriptionFormDates(
 }
 
 /**
+ * What the subscription form hands to `onSubmit` (create and edit pages).
+ * PUT /api/subscriptions/[id] writes only `currentPeriodStart` / `currentPeriodEnd`, while the form edits
+ * `startDate` / `endDate`: in edit mode the dates on screen become the period saved, so an admin can move a
+ * mistaken end back (#1704). Create mode is unchanged.
+ */
+export function subscriptionFormSubmitData<T extends SubscriptionFormDateSource>(
+  form: T,
+  mode: 'create' | 'edit' | 'view' = 'create'
+): T {
+  if (mode !== 'edit') return { ...form };
+  return {
+    ...form,
+    currentPeriodStart: form.startDate ?? form.currentPeriodStart,
+    currentPeriodEnd: form.endDate ?? form.currentPeriodEnd,
+  };
+}
+
+/**
  * `instant` moved by whole calendar days / months on the Vietnam calendar, keeping its Vietnam wall-clock time
  * (months clamp to the end of the month). Used for the trial / period end the form proposes.
  */
