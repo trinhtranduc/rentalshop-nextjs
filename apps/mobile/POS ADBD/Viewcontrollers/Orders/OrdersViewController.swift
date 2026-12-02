@@ -99,6 +99,18 @@ final class OrdersViewController: BaseViewControler {
         refreshBookingButton()
         refreshWidgetPresence()
         consumeTodoRequest()
+        // #1706: the phone after the name follows the shop's switch (changed in Cài đặt or on another device)
+        redrawIfPhoneSettingChanged()
+        PastDatesSetting.refresh { [weak self] _ in self?.redrawIfPhoneSettingChanged() }
+    }
+
+    /// #1706 the "Hiện đủ số điện thoại" value the rows were last drawn with
+    private var rowsShowFullPhone = RowPhoneSetting.showsFull
+
+    private func redrawIfPhoneSettingChanged() {
+        guard isViewLoaded, RowPhoneSetting.showsFull != rowsShowFullPhone else { return }
+        rowsShowFullPhone = RowPhoneSetting.showsFull
+        listView.reloadData()
     }
 
     /// #1375 open on "Việc cần làm" when the widget asked for it
@@ -515,6 +527,7 @@ final class OrdersViewController: BaseViewControler {
 
     private func render() {
         updateHeader()
+        rowsShowFullPhone = RowPhoneSetting.showsFull
         listView.reloadData()
         switch viewModel.state {
         case .loading where !isPullRefreshing:

@@ -4,6 +4,7 @@
  * maths runs on the key itself (UTC dates built from the key), never on the machine's local day.
  */
 import { intlLocale } from '../../../../lib/public-content/shop-locale';
+import type { PublicPrice } from './public-price';
 
 export type DayStatus = 'free' | 'full';
 export interface PublicDay {
@@ -185,6 +186,8 @@ export interface RequestItem {
   unitPrice: number | null;
   /** The main price is per day (else per rental) */
   perDay?: boolean;
+  /** #1710 the shop chose "Cách tính giá": the estimate follows this (block table, per day, per rental) */
+  price?: PublicPrice;
 }
 export interface BookingRequestDraft {
   outletId: number | null;

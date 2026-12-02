@@ -217,14 +217,20 @@ enum OverlapSetting {
 /// The answer of GET / PUT /api/settings/orders. A missing key or a wrong type is off, like the API.
 struct OrderSettings: Decodable, Equatable {
     var allowPastDates: Bool
+    /// #1706 "Hiện đủ số điện thoại ở danh sách đơn": off = order rows show the masked phone
+    var showFullPhone: Bool
 
-    enum CodingKeys: String, CodingKey { case allowPastDates }
+    enum CodingKeys: String, CodingKey { case allowPastDates, showFullPhone }
 
-    init(allowPastDates: Bool = false) { self.allowPastDates = allowPastDates }
+    init(allowPastDates: Bool = false, showFullPhone: Bool = false) {
+        self.allowPastDates = allowPastDates
+        self.showFullPhone = showFullPhone
+    }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         allowPastDates = ((try? c.decodeIfPresent(Bool.self, forKey: .allowPastDates)) ?? nil) ?? false
+        showFullPhone = ((try? c.decodeIfPresent(Bool.self, forKey: .showFullPhone)) ?? nil) ?? false
     }
 }
 
@@ -239,6 +245,34 @@ enum OrderSettingsLogic {
     static func switchEnabled(role: Role?, saving: Bool) -> Bool { canEdit(role: role) && !saving }
 
     static func body(allowPastDates: Bool) -> [String: Any] { ["allowPastDates": allowPastDates] }
+
+    /// #1706: only the key that changes (the API writes only the keys it is sent)
+    static func body(showFullPhone: Bool) -> [String: Any] { ["showFullPhone": showFullPhone] }
+}
+
+/// #1706 "Hiện đủ số điện thoại ở danh sách đơn", read with the same GET /api/settings/orders as `PastDatesSetting`.
+/// Not read yet, a failed read and OFF all mean the masked phone (09xxxx099) in order rows.
+enum RowPhoneSetting {
+    /// nil until the shop's value was read
+    private(set) static var cached: Bool?
+    static var showsFull: Bool { cached ?? false }
+
+    /// A toggle save is on its way: a read must not overwrite the optimistic value
+    static var saving = false
+
+    static func store(_ full: Bool) { cached = full }
+
+    /// An answer of the API (`PastDatesSetting.apply`)
+    static func apply(_ settings: OrderSettings) {
+        guard !saving else { return }
+        cached = settings.showFullPhone
+    }
+
+    /// Sign-out: the next shop reads its own value
+    static func reset() {
+        cached = nil
+        saving = false
+    }
 }
 
 /// "Cho chọn ngày quá khứ" read from GET /api/settings/orders. Kept in memory for this sign-in; not read yet, a failed
@@ -256,7 +290,9 @@ enum PastDatesSetting {
 
     /// An answer of the API; nil (the read failed) changes nothing
     static func apply(_ settings: OrderSettings?) {
-        guard let settings, !saving else { return }
+        guard let settings else { return }
+        RowPhoneSetting.apply(settings) // #1706: the same answer carries the order-row phone switch
+        guard !saving else { return }
         cached = settings.allowPastDates
     }
 
@@ -284,6 +320,132 @@ enum PastDatesSetting {
                 if settings == nil { lastRefresh = nil }
                 apply(settings)
                 completion?(isAllowed)
+            }
+        }
+    }
+}
+
+// MARK: - Public shop page price (#1710)
+
+/// "Cách tính giá" of the public shop page (`merchant.publicPriceMode`). nil = the owner has not chosen: the page as before.
+/// `allCases` is the order of the rows on the settings screen.
+enum PublicPriceMode: String, CaseIterable {
+    /// "Theo lần": one price per rental
+    case perRental = "FIXED"
+    /// "Theo ngày": the customer picks the days, price = the product's per-day price × days
+    case perDay = "DAILY"
+    /// "Theo block ngày": the customer picks the days, the price comes from the product's day-block table
+    case block = "BLOCK"
+}
+
+/// The shop's public-page price settings: "Hiện giá trên trang shop" and "Cách tính giá"
+struct PublicPriceSettings: Equatable {
+    var showPublicPrice: Bool
+    var mode: PublicPriceMode?
+
+    init(showPublicPrice: Bool = true, mode: PublicPriceMode? = nil) {
+        self.showPublicPrice = showPublicPrice
+        self.mode = mode
+    }
+}
+
+/// The shop object of GET /api/users/profile (`merchant`) or of the PUT /api/settings/merchant answer.
+/// Like the API: `showPublicPrice` missing or not a boolean = on; `publicPriceMode` other than exactly FIXED / DAILY / BLOCK = not chosen.
+struct PublicPriceShop: Decodable, Equatable {
+    let showPublicPrice: Bool?
+    let publicPriceMode: String?
+
+    enum CodingKeys: String, CodingKey { case showPublicPrice, publicPriceMode }
+
+    init(showPublicPrice: Bool? = nil, publicPriceMode: String? = nil) {
+        self.showPublicPrice = showPublicPrice
+        self.publicPriceMode = publicPriceMode
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        showPublicPrice = (try? c.decodeIfPresent(Bool.self, forKey: .showPublicPrice)) ?? nil
+        publicPriceMode = (try? c.decodeIfPresent(String.self, forKey: .publicPriceMode)) ?? nil
+    }
+
+    var settings: PublicPriceSettings {
+        PublicPriceSettings(showPublicPrice: showPublicPrice ?? true,
+                            mode: publicPriceMode.flatMap { PublicPriceMode(rawValue: $0) })
+    }
+}
+
+/// GET /api/users/profile: only the shop part this screen needs; nil without a shop (ADMIN)
+struct PublicPriceProfile: Decodable {
+    let merchant: PublicPriceShop?
+    var settings: PublicPriceSettings? { merchant?.settings }
+}
+
+enum PublicPriceSettingsLogic {
+    /// Only the shop owner changes them (the API also lets ADMIN, who has no shop in the app)
+    static func canEdit(role: Role?) -> Bool { role == .merchant }
+
+    /// Cài đặt › "Trang công khai": every role that has a shop opens it; the others see the controls dimmed
+    static func showsRow(role: Role?) -> Bool { role != nil && role != .admin }
+
+    /// A control is live for the owner while no save is on its way
+    static func controlEnabled(role: Role?, saving: Bool) -> Bool { canEdit(role: role) && !saving }
+
+    /// "Cách tính giá" shows only while prices are shown on the page
+    static func showsModeChoice(_ settings: PublicPriceSettings) -> Bool { settings.showPublicPrice }
+
+    /// Only the key that changes (the API keeps the other shop settings)
+    static func body(showPublicPrice: Bool) -> [String: Any] { ["showPublicPrice": showPublicPrice] }
+    static func body(mode: PublicPriceMode) -> [String: Any] { ["publicPriceMode": mode.rawValue] }
+
+    /// Footer under the choice: always "no price of this kind = Liên hệ", plus "not chosen = as before" while none is chosen
+    static func footerKeys(mode: PublicPriceMode?) -> [String] {
+        var keys = ["settings.v2.publicPage.mode.footer"]
+        if mode == nil { keys.append("settings.v2.publicPage.mode.unset") }
+        return keys
+    }
+}
+
+/// The shop's public-page price settings, read from GET /api/users/profile and kept in memory for this sign-in.
+/// nil until read: the product detail shows no "Trang shop đang hiện" line.
+enum PublicPriceSetting {
+    private(set) static var cached: PublicPriceSettings?
+
+    /// A save is on its way: a read must not overwrite the optimistic value
+    static var saving = false
+    private static var lastRefresh: Date?
+
+    static func store(_ settings: PublicPriceSettings) { cached = settings }
+
+    /// An answer of the API; nil (the read failed) changes nothing
+    static func apply(_ settings: PublicPriceSettings?) {
+        guard let settings, !saving else { return }
+        cached = settings
+    }
+
+    /// Sign-out: the next shop reads its own value
+    static func reset() {
+        cached = nil
+        saving = false
+        lastRefresh = nil
+    }
+
+    /// Reads the shop's values, at most once a minute unless forced (the owner may change them on the web).
+    /// Completion runs on the main queue with the values in effect (nil while still unknown).
+    static func refresh(force: Bool = false, completion: ((PublicPriceSettings?) -> Void)? = nil) {
+        guard let user = User.account(), user.merchant != nil, user.role != .admin else {
+            completion?(cached)
+            return
+        }
+        if !force, let lastRefresh, Date().timeIntervalSince(lastRefresh) < 60 {
+            completion?(cached)
+            return
+        }
+        lastRefresh = Date()
+        TabsV2APIService.shared.publicPriceSettings { settings, _ in
+            DispatchQueue.main.async {
+                if settings == nil { lastRefresh = nil }
+                apply(settings)
+                completion?(cached)
             }
         }
     }

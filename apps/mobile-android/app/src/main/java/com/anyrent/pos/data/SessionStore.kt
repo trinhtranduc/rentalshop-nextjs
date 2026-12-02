@@ -330,6 +330,7 @@ object SessionStore {
         _depositMode.value = null
         DepositModeStore.reset()
         OrderSettingsStore.reset() // #1698
+        PublicPriceStore.reset() // #1710
         _allowOverlappingOrders.value = true
         setCurrencyValue(ShopCurrency.VND)
         _modules.value = emptySet()

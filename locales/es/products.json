@@ -729,7 +729,20 @@
         "previewDays": "{n} días",
         "lessDays": "Un día menos",
         "moreDays": "Un día más",
-        "edit": "Editar precios"
+        "edit": "Editar precios",
+        "extraEachDay": "+{price} / día"
+      },
+      "publicPage": {
+        "title": "La página de la tienda muestra",
+        "contact": "Contacto",
+        "once": "Por alquiler · {price} / alquiler",
+        "block": "Por bloques de días · desde {price}",
+        "daily": "Por día · {price} / día",
+        "pricesOff": "Mostrar precios está desactivado.",
+        "noFixed": "La tienda cobra por alquiler; este producto no tiene precio por alquiler.",
+        "noDaily": "La tienda cobra por día; este producto no tiene precio diario.",
+        "noBlock": "La tienda cobra por bloques de días; este producto no tiene tabla de bloques.",
+        "where": "Cámbialo en Configuración › Página pública y reservas."
       }
     },
     "orders": {
@@ -889,6 +902,14 @@
     "linkTypes": {
       "website": "Sitio web",
       "other": "Otro"
-    }
+    },
+    "fromPrice": "desde {price}",
+    "daysLabel": "Días de alquiler",
+    "lessDay": "Un día menos",
+    "moreDay": "Un día más",
+    "priceForDays": "{count, plural, one {precio por # día} other {precio por # días}}",
+    "blockBreakdown": "precio de {baseDays} días {base} + {extraDays} días extra × {extra}",
+    "dailyBreakdown": "{price} / día × {count, plural, one {# día} other {# días}}",
+    "rentPrice": "Precio de alquiler"
   }
 }

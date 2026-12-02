@@ -210,6 +210,13 @@ final class TabsV2APIService: BaseService {
                 parameters: OrderSettingsLogic.body(allowPastDates: allowed), completion: completion)
     }
 
+    /// #1706 PUT /api/settings/orders `{ showFullPhone }` (shop owner only). Answers the saved settings.
+    @discardableResult
+    func setShowFullPhone(_ full: Bool, completion: @escaping (OrderSettings?, NSError?) -> Void) -> DataRequest {
+        request(APIEndpoint.Path.orderSettings, method: .put,
+                parameters: OrderSettingsLogic.body(showFullPhone: full), completion: completion)
+    }
+
     // MARK: - Order note on the shared image (#1354)
 
     /// `merchant.shareOrderNote` of GET /api/users/profile (missing = false); nil without a merchant
@@ -226,6 +233,34 @@ final class TabsV2APIService: BaseService {
         request(APIEndpoint.Path.merchantSettings, method: .put,
                 parameters: ["shareOrderNote": on]) { (body: ShareOrderNoteProfile.Shop?, error: NSError?) in
             completion(body.map { $0.shareOrderNote ?? on }, error)
+        }
+    }
+
+    // MARK: - Public shop page price (#1710)
+
+    /// `merchant.showPublicPrice` and `merchant.publicPriceMode` of GET /api/users/profile; nil without a shop
+    @discardableResult
+    func publicPriceSettings(completion: @escaping (PublicPriceSettings?, NSError?) -> Void) -> DataRequest {
+        request(APIEndpoint.Path.userProfile) { (body: PublicPriceProfile?, error: NSError?) in
+            completion(body?.settings, error)
+        }
+    }
+
+    /// PUT /api/settings/merchant `{ showPublicPrice }` (MERCHANT / ADMIN; 403 otherwise). Answers the saved settings.
+    @discardableResult
+    func setShowPublicPrice(_ on: Bool, completion: @escaping (PublicPriceSettings?, NSError?) -> Void) -> DataRequest {
+        request(APIEndpoint.Path.merchantSettings, method: .put,
+                parameters: PublicPriceSettingsLogic.body(showPublicPrice: on)) { (body: PublicPriceShop?, error: NSError?) in
+            completion(body?.settings, error)
+        }
+    }
+
+    /// PUT /api/settings/merchant `{ publicPriceMode: "FIXED" | "DAILY" | "BLOCK" }` (MERCHANT / ADMIN; 403 otherwise)
+    @discardableResult
+    func setPublicPriceMode(_ mode: PublicPriceMode, completion: @escaping (PublicPriceSettings?, NSError?) -> Void) -> DataRequest {
+        request(APIEndpoint.Path.merchantSettings, method: .put,
+                parameters: PublicPriceSettingsLogic.body(mode: mode)) { (body: PublicPriceShop?, error: NSError?) in
+            completion(body?.settings, error)
         }
     }
 

@@ -939,6 +939,8 @@ private fun MainTabs(
     AskNotificationPermissionOnHome(homeInFront = rootEntry?.destination?.route == Routes.Main && current == MainTab.Home.route)
     // #1381: Main shows after a sign-in too: the widget's file belongs to this account from now on
     LaunchedEffect(Unit) { TodayWidgetSync.refreshSoon() }
+    // #1706: order rows anywhere (Orders, Overview lists) show the phone as the shop set it; read once after sign-in
+    LaunchedEffect(Unit) { com.anyrent.pos.data.OrderSettingsStore.refresh() }
 
     // #828: a merchant's active branches for the Home button; a remembered branch that was turned off falls back to
     // the default and the merchant is told once. A branch change reloads every order and stock view, like an order

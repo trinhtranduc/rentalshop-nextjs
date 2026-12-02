@@ -322,6 +322,14 @@ enum OrdersHomeLogic {
         return calendar
     }
 
+    /// #1706 the phone after the customer name on an order row: masked (`0901234099` → `09xxxx099`) unless the shop
+    /// turned on "Hiện đủ số điện thoại ở danh sách đơn"; nil (nothing shown) when the order has no phone.
+    static func rowPhone(_ phone: String?, showsFull: Bool) -> String? {
+        let trimmed = phone?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !trimmed.isEmpty else { return nil }
+        return showsFull ? trimmed : trimmed.maskedPhoneNumber
+    }
+
     /// Phone behind the call button of a "Việc cần làm" row; nil hides the button.
     /// Board Main (#468): no call button on any row, late or not; the customer is called from order detail.
     static func workCallPhone(_ row: TodayWorkRow, isLate: Bool) -> String? {

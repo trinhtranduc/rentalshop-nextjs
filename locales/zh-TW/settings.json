@@ -785,7 +785,16 @@
       "showStock": "在預訂日曆顯示剩餘數量",
       "showStockHint": "開啟後，店鋪頁面的預訂日曆會顯示每天還剩幾件，或已訂完。關閉後日曆不顯示任何資訊。",
       "showStockNeedsBooking": "請先開啟「線上預訂」：只有顧客可以預訂時才會顯示日曆。",
-      "ownerOnly": "只有店主可以開啟或關閉。"
+      "ownerOnly": "只有店主可以開啟或關閉。",
+      "priceMode": "計價方式",
+      "priceModeFixed": "按次",
+      "priceModeFixedHint": "每次租用一個價格，不隨天數變化。",
+      "priceModeDaily": "按天",
+      "priceModeDailyHint": "客戶選擇天數，價格 = 日租價 × 天數。",
+      "priceModeBlock": "按天數區間",
+      "priceModeBlockHint": "客戶選擇天數，價格取自商品的天數區間價目表。只有日租價的商品：日租價 × 天數。",
+      "priceModeHint": "沒有這種價格的商品顯示「聯絡」。",
+      "priceModeNone": "未選擇：頁面按現在的方式顯示價格。"
     },
     "groups": {
       "shop": "店家",

@@ -4,7 +4,9 @@ import React, { useEffect, useState } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { Product } from '@rentalshop/types';
+import { currencyMinorUnit } from '@rentalshop/utils';
 import { catalogShowsPrices, formatShopMoney, productPriceLines, telLink, zaloLink } from '../lib/public-shop';
+import { clampDays, priceForDays, PUBLIC_MAX_DAYS, PUBLIC_MIN_DAYS, publicPriceFor, showsDayPicker, type PublicPriceMode } from '../lib/public-price';
 import { canBook, type BookingRequestDraft } from '../lib/booking';
 import { BookingPicker, type BookingOutlet } from './BookingPicker';
 
@@ -26,10 +28,12 @@ interface PublicProductSheetProps {
     onAdd: (where: { outletId: number; pickupDate: string; returnDate: string }, quantity: number) => void;
   };
   showPublicPrice?: boolean;
+  /** #1710 "Cách tính giá"; null = not chosen (price rows as before) */
+  publicPriceMode?: PublicPriceMode | null;
 }
 
 /** #665 — product detail: photos, price rows, Gọi shop / Hỏi thuê qua Zalo; #1124 "Đặt thuê" when the shop takes requests */
-export function PublicProductSheet({ product, categoryName, currency, phone, onClose, booking, showPublicPrice }: PublicProductSheetProps) {
+export function PublicProductSheet({ product, categoryName, currency, phone, onClose, booking, showPublicPrice, publicPriceMode = null }: PublicProductSheetProps) {
   const t = useTranslations('products.public');
   const tb = useTranslations('products.public.booking');
   const [picking, setPicking] = useState(false);
@@ -62,12 +66,21 @@ export function PublicProductSheet({ product, categoryName, currency, phone, onC
         showPublicPrice,
       })
   );
+  // #1710: the shop chose "Cách tính giá" → one price kind; block / per day get the "Số ngày thuê" stepper
+  const modePrice = showPrices ? publicPriceFor(product, publicPriceMode) : null;
+  const [days, setDays] = useState(PUBLIC_MIN_DAYS);
+  const forDays = modePrice && showsDayPicker(modePrice) ? priceForDays(modePrice, days, currencyMinorUnit(currency)) : null;
   const rows: { label: string; value: string; accent?: boolean }[] = [];
   if (showPrices) {
-    if (prices.main?.unit === 'rent') rows.push({ label: t('rentFixed'), value: money(prices.main.amount), accent: true });
-    const daily = prices.main?.unit === 'day' ? prices.main.amount : prices.daily;
-    if (daily != null)
-      rows.push({ label: t('rentDaily'), value: `${money(daily)} ${t('perDay')}`, accent: prices.main?.unit === 'day' });
+    if (modePrice) {
+      if (modePrice.kind === 'once') rows.push({ label: t('rentFixed'), value: `${money(modePrice.amount)} ${t('perRent')}`, accent: true });
+      if (modePrice.kind === 'contact') rows.push({ label: t('rentPrice'), value: t('priceHidden'), accent: true });
+    } else {
+      if (prices.main?.unit === 'rent') rows.push({ label: t('rentFixed'), value: money(prices.main.amount), accent: true });
+      const daily = prices.main?.unit === 'day' ? prices.main.amount : prices.daily;
+      if (daily != null)
+        rows.push({ label: t('rentDaily'), value: `${money(daily)} ${t('perDay')}`, accent: prices.main?.unit === 'day' });
+    }
     if (prices.deposit != null) rows.push({ label: t('deposit'), value: money(prices.deposit) });
     if (prices.sale != null) rows.push({ label: t('buy'), value: money(prices.sale) });
   } else {
@@ -121,8 +134,53 @@ export function PublicProductSheet({ product, categoryName, currency, phone, onC
           <div className="flex flex-col gap-3 overflow-y-auto p-4 sm:p-6">
             {categoryName && <div className="text-[13px] text-slate-600">{categoryName}</div>}
             <h2 className="text-[21px] font-extrabold leading-tight text-slate-900">{product.name}</h2>
+            {modePrice && forDays && (
+              <div className="shrink-0 rounded-[14px] border border-slate-200 p-3.5" data-testid="public-days-price">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-sm font-semibold text-slate-700">{t('daysLabel')}</span>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      aria-label={t('lessDay')}
+                      disabled={days <= PUBLIC_MIN_DAYS}
+                      onClick={() => setDays((d) => clampDays(d - 1))}
+                      className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-xl font-bold text-blue-700 disabled:opacity-40"
+                    >
+                      −
+                    </button>
+                    <b className="min-w-[64px] text-center text-[17px] text-slate-900" aria-live="polite" data-testid="public-days">
+                      {tb('days', { count: days })}
+                    </b>
+                    <button
+                      type="button"
+                      aria-label={t('moreDay')}
+                      disabled={days >= PUBLIC_MAX_DAYS}
+                      onClick={() => setDays((d) => clampDays(d + 1))}
+                      className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-xl font-bold text-blue-700 disabled:opacity-40"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+                <div className="mt-2 text-[26px] font-extrabold tabular-nums text-blue-700" data-testid="public-days-amount">
+                  {money(forDays.amount)}
+                </div>
+                <div className="text-[13px] text-slate-600">
+                  {modePrice.kind === 'daily'
+                    ? t('dailyBreakdown', { price: money(modePrice.perDay), count: days })
+                    : forDays.extraDays > 0 && forDays.baseDays != null && forDays.basePrice != null
+                      ? t('blockBreakdown', {
+                          baseDays: forDays.baseDays,
+                          base: money(forDays.basePrice),
+                          extraDays: forDays.extraDays,
+                          extra: money(forDays.extraPrice ?? 0),
+                        })
+                      : t('priceForDays', { count: days })}
+                </div>
+              </div>
+            )}
             {rows.length > 0 && (
-              <div className="overflow-hidden rounded-[14px] border border-slate-200">
+              <div className="shrink-0 overflow-hidden rounded-[14px] border border-slate-200">
                 {rows.map((row) => (
                   <div
                     key={row.label}
@@ -143,6 +201,7 @@ export function PublicProductSheet({ product, categoryName, currency, phone, onC
                 todayKey={booking.todayKey}
                 draft={booking.draft}
                 showPublicPrice={showPublicPrice}
+                publicPriceMode={publicPriceMode}
                 showStock={booking.showStock === true}
                 onAdd={(where, quantity) => {
                   booking.onAdd(where, quantity);

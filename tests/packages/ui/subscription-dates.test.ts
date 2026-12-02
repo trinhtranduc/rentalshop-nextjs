@@ -14,7 +14,9 @@ import {
   defaultCustomExtensionKey,
   extensionEndInstant,
   initialSubscriptionFormDates,
+  subscriptionFormSubmitData,
 } from '../../../packages/ui/src/components/features/Subscriptions/components/subscription-dates';
+import { pickEditableSubscriptionFields } from '../../../apps/api/lib/subscription-update';
 
 const NOW = new Date('2026-10-06T17:30:00.000Z'); // 7 Oct 00:30 VN
 
@@ -69,5 +71,46 @@ describe('subscription edit form initial dates', () => {
     expect(dates.nextBillingDate.toISOString()).toBe(currentPeriodEnd.toISOString());
     const empty = initialSubscriptionFormDates(undefined, NOW);
     expect(empty.startDate.toISOString()).toBe(NOW.toISOString());
+  });
+});
+
+/**
+ * #1704: an admin extended a subscription to 12/04/2027 by mistake and Edit Subscription could not set it back.
+ * The form edited `endDate` / `startDate`; the body still carried the stored `currentPeriodEnd` / `currentPeriodStart`,
+ * which are the only dates PUT /api/subscriptions/[id] writes. In edit mode the dates on screen are the dates saved.
+ */
+describe('subscription edit form saves the dates on screen (#1704)', () => {
+  const stored = {
+    status: 'ACTIVE',
+    currentPeriodStart: new Date('2026-11-03T03:00:00.000Z'),
+    currentPeriodEnd: new Date('2027-04-12T16:59:59.999Z'), // 23:59 12/04/2027 VN, the mistaken extension
+  };
+  const editForm = () => ({ ...stored, ...initialSubscriptionFormDates(stored, NOW) });
+  // What the API route receives: the body goes through JSON, then the route keeps the editable columns
+  const putWrites = (body: object): any => pickEditableSubscriptionFields(JSON.parse(JSON.stringify(body)));
+
+  it('an End Date moved earlier is the end the API writes', () => {
+    const corrected = new Date('2027-03-12T16:59:59.999Z'); // 23:59 12/03/2027 VN
+    const form = { ...editForm(), endDate: corrected };
+    expect(putWrites(subscriptionFormSubmitData(form, 'edit')).currentPeriodEnd.toISOString()).toBe(corrected.toISOString());
+  });
+
+  it('an edited Start Date is the start the API writes', () => {
+    const start = new Date('2026-11-01T03:00:00.000Z');
+    const form = { ...editForm(), startDate: start };
+    expect(putWrites(subscriptionFormSubmitData(form, 'edit')).currentPeriodStart.toISOString()).toBe(start.toISOString());
+  });
+
+  it('saving without touching the dates writes the stored instants', () => {
+    const out = putWrites(subscriptionFormSubmitData(editForm(), 'edit'));
+    expect(out.currentPeriodStart.toISOString()).toBe(stored.currentPeriodStart.toISOString());
+    expect(out.currentPeriodEnd.toISOString()).toBe(stored.currentPeriodEnd.toISOString());
+  });
+
+  it('create mode submits what it always did', () => {
+    const form = { ...editForm(), endDate: new Date('2027-03-12T16:59:59.999Z') };
+    const out = subscriptionFormSubmitData(form, 'create');
+    expect(out.currentPeriodEnd).toBe(stored.currentPeriodEnd);
+    expect(out.endDate).toBe(form.endDate);
   });
 });

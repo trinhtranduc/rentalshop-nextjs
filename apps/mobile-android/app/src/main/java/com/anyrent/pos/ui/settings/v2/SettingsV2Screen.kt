@@ -103,7 +103,7 @@ import org.json.JSONObject
 import java.util.Locale
 
 /** #1259: the screens that open over the Settings list */
-enum class SettingsSubPage { DEPOSIT, ADVANCED, PROFILE, ORDERS }
+enum class SettingsSubPage { DEPOSIT, ADVANCED, PROFILE, ORDERS, PUBLIC_PAGE }
 
 /** Redesigned settings tab (#374, board Cai-dat), shown when `newSettings` is on: links to the existing screens */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
@@ -292,6 +292,7 @@ fun SettingsV2Screen(
                         SettingsItem.DEPOSIT -> subPage = SettingsSubPage.DEPOSIT
                         SettingsItem.PRINTING -> onOpenPrinter()
                         SettingsItem.ORDERS -> subPage = SettingsSubPage.ORDERS
+                        SettingsItem.PUBLIC_PAGE -> subPage = SettingsSubPage.PUBLIC_PAGE
                         SettingsItem.CATEGORIES -> showCategories = true
                         SettingsItem.CUSTOMERS -> onOpenCustomers()
                         SettingsItem.USERS -> onOpenUsers()
@@ -390,6 +391,7 @@ fun SettingsV2Screen(
         )
         SettingsSubPage.PROFILE -> ProfileSecurityScreen(onBack = { subPage = null }, onChangePassword = { showPassword = true })
         SettingsSubPage.ORDERS -> OrdersSettingsScreen(onBack = { subPage = null }) // #1698
+        SettingsSubPage.PUBLIC_PAGE -> PublicPageSettingsScreen(onBack = { subPage = null }) // #1710
         null -> Unit
     }
     // #1199: Thu tiền → Cách thu cọc / Mẫu giai đoạn / Chính sách huỷ (only the shop owner changes them)
@@ -514,6 +516,7 @@ private fun itemTitle(item: SettingsItem, role: String?): String = stringResourc
         SettingsItem.DEPOSIT -> R.string.settings_v2_deposit
         SettingsItem.PRINTING -> R.string.settings_v2_printing
         SettingsItem.ORDERS -> R.string.settings_v2_group_orders
+        SettingsItem.PUBLIC_PAGE -> R.string.public_page_settings_row
         SettingsItem.CATEGORIES -> R.string.settings_v2_categories
         SettingsItem.CUSTOMERS -> R.string.customers
         SettingsItem.USERS -> R.string.settings_v2_users

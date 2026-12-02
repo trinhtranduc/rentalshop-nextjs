@@ -3344,3 +3344,36 @@
 "PICKUP_DATE_IN_PAST" = "Pick up a day from today onward. Orders for past days cannot be created.";
 "settings.v2.pastDates.title" = "Allow past dates";
 "settings.v2.pastDates.subtitle" = "Off: the order calendar only offers days from today.";
+
+/* #1706 Cài đặt › Đơn hàng: phone in order rows */
+"settings.v2.rowPhone.title" = "Show full phone numbers in order lists";
+"settings.v2.rowPhone.subtitle" = "Off: numbers are masked, e.g. 09xxxx099. Order details still show the full number.";
+
+/* #1710 public shop page price */
+"settings.v2.publicPage" = "Public page";
+"settings.v2.publicPage.showPrice.title" = "Show prices on the shop page";
+"settings.v2.publicPage.showPrice.subtitle" = "When off, customers see “Contact”.";
+"settings.v2.publicPage.mode.header" = "Pricing method";
+"settings.v2.publicPage.mode.fixed" = "Per rental";
+"settings.v2.publicPage.mode.fixed.subtitle" = "One price for each rental.";
+"settings.v2.publicPage.mode.block" = "Day blocks";
+"settings.v2.publicPage.mode.block.subtitle" = "Customers pick the days; the price comes from the block table.";
+"settings.v2.publicPage.mode.footer" = "Products without this kind of price show “Contact”.";
+"settings.v2.publicPage.mode.unset" = "Not chosen: the page shows prices as it does now.";
+"settings.v2.publicPage.failed" = "Could not save. Please try again.";
+"products.detail.blockTable" = "Day-block prices";
+"products.detail.blockTable.day" = "%d day(s)";
+"products.detail.blockTable.beyond" = "Over %d days";
+"products.detail.blockTable.extra" = "+%@ / day";
+"products.detail.blockTable.hold" = "Keeps the last block price";
+"products.detail.publicPrice" = "Shop page shows: %@";
+"products.detail.publicPrice.contact" = "Contact";
+"products.detail.publicPrice.off" = "Show prices is off.";
+"products.detail.publicPrice.perRental" = "Per rental · %@ / rental";
+"products.detail.publicPrice.block" = "Day blocks · from %@";
+"products.detail.publicPrice.perDay" = "Per day · %@ / day";
+"products.detail.publicPrice.noPerRental" = "The shop prices per rental; this product has no per-rental price.";
+"products.detail.publicPrice.noBlock" = "The shop prices by day blocks; this product has no block table.";
+/* #1710 public price mode Theo ngày (DAILY) */
+"settings.v2.publicPage.mode.daily.subtitle" = "Customers pick the days; price = day price × days.";
+"products.detail.publicPrice.noDaily" = "The shop prices per day; this product has no per-day price.";

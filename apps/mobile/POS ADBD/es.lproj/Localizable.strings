@@ -3129,3 +3129,36 @@ Abra el Calendario y lo verá.";
 "PICKUP_DATE_IN_PAST" = "Elige una fecha de recogida a partir de hoy. No se pueden crear pedidos para días pasados.";
 "settings.v2.pastDates.title" = "Permitir fechas pasadas";
 "settings.v2.pastDates.subtitle" = "Desactivado: el calendario de pedidos solo permite elegir desde hoy.";
+
+/* #1706 Cài đặt › Đơn hàng: phone in order rows */
+"settings.v2.rowPhone.title" = "Mostrar el teléfono completo en las listas de pedidos";
+"settings.v2.rowPhone.subtitle" = "Desactivado: los números se ocultan, p. ej. 09xxxx099. El detalle del pedido sigue mostrando el número completo.";
+
+/* #1710 public shop page price */
+"settings.v2.publicPage" = "Página pública";
+"settings.v2.publicPage.showPrice.title" = "Mostrar precios en la tienda";
+"settings.v2.publicPage.showPrice.subtitle" = "Si está apagado, los clientes ven «Contactar».";
+"settings.v2.publicPage.mode.header" = "Cálculo del precio";
+"settings.v2.publicPage.mode.fixed" = "Por alquiler";
+"settings.v2.publicPage.mode.fixed.subtitle" = "Un precio por cada alquiler.";
+"settings.v2.publicPage.mode.block" = "Bloques de días";
+"settings.v2.publicPage.mode.block.subtitle" = "El cliente elige los días; el precio sale de la tabla de bloques.";
+"settings.v2.publicPage.mode.footer" = "Los productos sin este tipo de precio muestran «Contactar».";
+"settings.v2.publicPage.mode.unset" = "Sin elegir: la página muestra los precios como ahora.";
+"settings.v2.publicPage.failed" = "No se pudo guardar. Inténtalo de nuevo.";
+"products.detail.blockTable" = "Precios por bloques de días";
+"products.detail.blockTable.day" = "%d día(s)";
+"products.detail.blockTable.beyond" = "Más de %d días";
+"products.detail.blockTable.extra" = "+%@ / día";
+"products.detail.blockTable.hold" = "Mantiene el precio del último bloque";
+"products.detail.publicPrice" = "La tienda muestra: %@";
+"products.detail.publicPrice.contact" = "Contactar";
+"products.detail.publicPrice.off" = "Mostrar precios está apagado.";
+"products.detail.publicPrice.perRental" = "Por alquiler · %@ / alquiler";
+"products.detail.publicPrice.block" = "Bloques de días · desde %@";
+"products.detail.publicPrice.perDay" = "Por día · %@ / día";
+"products.detail.publicPrice.noPerRental" = "La tienda cobra por alquiler; este producto no tiene precio por alquiler.";
+"products.detail.publicPrice.noBlock" = "La tienda cobra por bloques de días; este producto no tiene tabla de bloques.";
+/* #1710 public price mode Theo ngày (DAILY) */
+"settings.v2.publicPage.mode.daily.subtitle" = "El cliente elige los días; precio = precio por día × días.";
+"products.detail.publicPrice.noDaily" = "La tienda cobra por día; este producto no tiene precio por día.";

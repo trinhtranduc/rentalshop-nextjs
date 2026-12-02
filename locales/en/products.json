@@ -729,7 +729,20 @@
         "previewDays": "{n} days",
         "lessDays": "One day less",
         "moreDays": "One day more",
-        "edit": "Edit prices"
+        "edit": "Edit prices",
+        "extraEachDay": "+{price} / day"
+      },
+      "publicPage": {
+        "title": "Shop page shows",
+        "contact": "Contact us",
+        "once": "Per rental · {price} / rental",
+        "block": "By day blocks · from {price}",
+        "daily": "Per day · {price} / day",
+        "pricesOff": "Show prices is off.",
+        "noFixed": "The shop prices per rental; this product has no per-rental price.",
+        "noDaily": "The shop prices per day; this product has no daily price.",
+        "noBlock": "The shop prices by day blocks; this product has no block table.",
+        "where": "Change it in Settings › Public page & booking."
       }
     },
     "orders": {
@@ -889,6 +902,14 @@
     "linkTypes": {
       "website": "Website",
       "other": "Other"
-    }
+    },
+    "fromPrice": "from {price}",
+    "daysLabel": "Rental days",
+    "lessDay": "One day less",
+    "moreDay": "One day more",
+    "priceForDays": "{count, plural, one {price for # day} other {price for # days}}",
+    "blockBreakdown": "{baseDays}-day price {base} + {extraDays} extra × {extra}",
+    "dailyBreakdown": "{price} / day × {count, plural, one {# day} other {# days}}",
+    "rentPrice": "Rental price"
   }
 }

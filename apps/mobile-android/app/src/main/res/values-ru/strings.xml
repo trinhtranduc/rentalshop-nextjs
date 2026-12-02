@@ -2561,4 +2561,42 @@
     <string name="shopinfo_links_type_other">Другое</string>
     <string name="settings_v2_allow_past">Разрешить прошедшие даты</string>
     <string name="settings_v2_allow_past_hint">Выкл.: в календаре создания заказа можно выбрать только дни от сегодняшнего.</string>
+    <string name="settings_v2_show_full_phone">Показывать полные номера телефонов в списках заказов</string>
+    <string name="settings_v2_show_full_phone_hint">Выкл.: номер скрыт, например 09xxxx099. В деталях заказа номер виден полностью.</string>
+    <!-- #1710 Cài đặt › Trang công khai and the product detail block table / public price line -->
+    <string name="public_page_settings_row">Публичная страница</string>
+    <string name="public_price_show_title">Показывать цены на странице магазина</string>
+    <string name="public_price_show_hint">Выкл.: клиенты видят «Связаться».</string>
+    <string name="public_price_mode_header">Расчёт цены</string>
+    <string name="public_price_mode_fixed">За аренду</string>
+    <string name="public_price_mode_fixed_hint">Одна цена за каждую аренду.</string>
+    <string name="public_price_mode_block">По блокам дней</string>
+    <string name="public_price_mode_block_hint">Клиент выбирает число дней, цена берётся из таблицы блоков.</string>
+    <string name="public_price_mode_daily_hint">Клиент выбирает число дней, цена = цена за день × дни.</string>
+    <string name="public_price_mode_footer">Товары без такого типа цены показывают «Связаться».</string>
+    <string name="public_price_mode_unset">Не выбрано: страница показывает цены как сейчас.</string>
+    <string name="public_status_line">Страница магазина показывает: %1$s</string>
+    <string name="public_status_contact">Связаться</string>
+    <string name="public_status_off">Цены отключены.</string>
+    <string name="public_status_per_rental">За аренду · %1$s / аренда</string>
+    <string name="public_status_no_per_rental">Магазин считает цену за аренду, у этого товара нет цены за аренду.</string>
+    <string name="public_status_block">По блокам дней · от %1$s</string>
+    <string name="public_status_per_day">За день · %1$s / день</string>
+    <string name="public_status_no_block">Магазин считает по блокам дней, у этого товара нет таблицы блоков.</string>
+    <string name="public_status_no_daily">Магазин считает цену за день, у этого товара нет цены за день.</string>
+    <string name="public_block_table_title">Цены по блокам дней</string>
+    <string name="public_block_extra">+%1$s / день</string>
+    <string name="public_block_hold">Цена последнего блока сохраняется</string>
+    <plurals name="public_block_tier_days">
+        <item quantity="one">%d день</item>
+        <item quantity="few">%d дня</item>
+        <item quantity="many">%d дней</item>
+        <item quantity="other">%d дня</item>
+    </plurals>
+    <plurals name="public_block_beyond">
+        <item quantity="one">Больше %d дня</item>
+        <item quantity="few">Больше %d дней</item>
+        <item quantity="many">Больше %d дней</item>
+        <item quantity="other">Больше %d дня</item>
+    </plurals>
 </resources>

@@ -1593,3 +1593,87 @@ private final class FakeSource: OrdersHomeDataSource {
         }
     }
 }
+
+/// #1706 the customer's phone after the name on an order row: masked unless the shop shows it full
+final class OrderRowPhoneTests: XCTestCase {
+
+    override func setUp() {
+        super.setUp()
+        RowPhoneSetting.reset()
+    }
+
+    override func tearDown() {
+        RowPhoneSetting.reset()
+        super.tearDown()
+    }
+
+    func testTheTextOfThePhone() {
+        XCTAssertEqual(OrdersHomeLogic.rowPhone("0901234099", showsFull: false), "09xxxx099")
+        XCTAssertEqual(OrdersHomeLogic.rowPhone("0901234099", showsFull: true), "0901234099")
+        XCTAssertEqual(OrdersHomeLogic.rowPhone("  0901234099 ", showsFull: true), "0901234099", "trimmed")
+        XCTAssertEqual(OrdersHomeLogic.rowPhone("12345", showsFull: false), "12345", "too short to mask")
+        XCTAssertNil(OrdersHomeLogic.rowPhone(nil, showsFull: false))
+        XCTAssertNil(OrdersHomeLogic.rowPhone("   ", showsFull: true), "no phone: nothing after the name")
+    }
+
+    private func labels(_ view: UIView) -> [UILabel] {
+        ((view as? UILabel).map { [$0] } ?? []) + view.subviews.flatMap(labels)
+    }
+
+    private func visibleTexts(_ cell: UITableViewCell) -> [String] {
+        func visible(_ view: UIView) -> Bool {
+            var current: UIView? = view
+            while let v = current, v !== cell.contentView { if v.isHidden { return false }; current = v.superview }
+            return true
+        }
+        return labels(cell.contentView).filter(visible).compactMap(\.text)
+    }
+
+    func testAWorkRowShowsTheMaskedPhoneByDefault() {
+        let cell = OrderRowCell(style: .default, reuseIdentifier: OrderRowCell.reuseId)
+        let row = TodayWorkRow(id: 1, orderNumber: "ORD-1-0001", customerName: "Huy", customerPhone: "0901234099")
+        cell.configure(.work(row, kind: .handOver), context: .work(isLate: false), hidesMoney: false)
+        XCTAssertTrue(visibleTexts(cell).contains("09xxxx099"), "not read yet = masked")
+        XCTAssertFalse(visibleTexts(cell).contains("0901234099"))
+    }
+
+    func testTheShopSwitchShowsTheFullPhoneAndAReuseWithoutPhoneHidesIt() {
+        RowPhoneSetting.store(true)
+        let cell = OrderRowCell(style: .default, reuseIdentifier: OrderRowCell.reuseId)
+        let row = TodayWorkRow(id: 1, orderNumber: "ORD-1-0001", customerName: "Huy", customerPhone: "0901234099")
+        cell.configure(.work(row, kind: .handOver), context: .work(isLate: false), hidesMoney: false)
+        XCTAssertTrue(visibleTexts(cell).contains("0901234099"))
+        let none = TodayWorkRow(id: 2, orderNumber: "ORD-1-0002", customerName: "Lan")
+        cell.configure(.work(none, kind: .handOver), context: .work(isLate: false), hidesMoney: false)
+        XCTAssertFalse(visibleTexts(cell).contains("0901234099"), "the reused row drops the old phone")
+    }
+
+    private func nameLabel(_ cell: OrderRowCell) -> UILabel? {
+        Mirror(reflecting: cell).children.first { $0.label == "nameLabel" }?.value as? UILabel
+    }
+
+    /// #1708 (owner): a long customer name is cut in the middle so the given name at the end stays;
+    /// the customer screen's rows (item names) keep the tail cut, also when a cell is reused
+    func testACustomerNameIsCutInTheMiddleAndItemNamesAtTheTail() {
+        let cell = OrderRowCell(style: .default, reuseIdentifier: OrderRowCell.reuseId)
+        let row = TodayWorkRow(id: 1, orderNumber: "ORD-1-0001", customerName: "Nguyễn Thị Thanh Hương", customerPhone: "0901234099")
+        cell.configure(.work(row, kind: .takeBack), context: .work(isLate: false), hidesMoney: false)
+        XCTAssertEqual(nameLabel(cell)?.text, "Nguyễn Thị Thanh Hương")
+        XCTAssertEqual(nameLabel(cell)?.lineBreakMode, .byTruncatingMiddle)
+
+        let items = CustomerOrderRow(id: 2, orderNumber: "482913", orderType: .rent, status: .pickuped, totalAmount: 1,
+                                     pickupPlanAt: nil, returnPlanAt: nil, createdAt: nil, itemCount: 2)
+        cell.configure(customerOrder: items, hidesMoney: false)
+        XCTAssertEqual(nameLabel(cell)?.lineBreakMode, .byTruncatingTail)
+
+        cell.configure(.work(row, kind: .takeBack), context: .work(isLate: false), hidesMoney: false)
+        XCTAssertEqual(nameLabel(cell)?.lineBreakMode, .byTruncatingMiddle, "a reused cell cuts the name in the middle again")
+    }
+
+    func testSigningOutGoesBackToMasked() {
+        RowPhoneSetting.store(true)
+        RowPhoneSetting.reset()
+        XCTAssertFalse(RowPhoneSetting.showsFull)
+        XCTAssertNil(RowPhoneSetting.cached)
+    }
+}

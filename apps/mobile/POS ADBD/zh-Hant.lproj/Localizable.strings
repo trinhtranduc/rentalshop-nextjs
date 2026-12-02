@@ -3144,3 +3144,36 @@ App 會事先提醒。";
 "PICKUP_DATE_IN_PAST" = "取貨日期須為今天或之後。無法建立過去日期的訂單。";
 "settings.v2.pastDates.title" = "允許選擇過去的日期";
 "settings.v2.pastDates.subtitle" = "關閉：建立訂單的日曆只能選擇今天及之後的日期。";
+
+/* #1706 Cài đặt › Đơn hàng: phone in order rows */
+"settings.v2.rowPhone.title" = "在訂單列表中顯示完整電話號碼";
+"settings.v2.rowPhone.subtitle" = "關閉：號碼會被部分隱藏，例如 09xxxx099。訂單詳情仍顯示完整號碼。";
+
+/* #1710 public shop page price */
+"settings.v2.publicPage" = "公開頁面";
+"settings.v2.publicPage.showPrice.title" = "在店鋪頁面顯示價格";
+"settings.v2.publicPage.showPrice.subtitle" = "關閉後，客戶看到「聯絡」。";
+"settings.v2.publicPage.mode.header" = "計價方式";
+"settings.v2.publicPage.mode.fixed" = "按次";
+"settings.v2.publicPage.mode.fixed.subtitle" = "每次租用一個價格。";
+"settings.v2.publicPage.mode.block" = "按天數區間";
+"settings.v2.publicPage.mode.block.subtitle" = "客戶選擇天數，價格取自區間價目表。";
+"settings.v2.publicPage.mode.footer" = "沒有這種價格的商品顯示「聯絡」。";
+"settings.v2.publicPage.mode.unset" = "未選擇：頁面按現在的方式顯示價格。";
+"settings.v2.publicPage.failed" = "儲存失敗，請重試。";
+"products.detail.blockTable" = "天數區間價目表";
+"products.detail.blockTable.day" = "%d天";
+"products.detail.blockTable.beyond" = "超過%d天";
+"products.detail.blockTable.extra" = "+%@ / 天";
+"products.detail.blockTable.hold" = "保持最後區間價格";
+"products.detail.publicPrice" = "店鋪頁面顯示：%@";
+"products.detail.publicPrice.contact" = "聯絡";
+"products.detail.publicPrice.off" = "顯示價格已關閉。";
+"products.detail.publicPrice.perRental" = "按次 · %@ / 次";
+"products.detail.publicPrice.block" = "按天數區間 · %@起";
+"products.detail.publicPrice.perDay" = "按天 · %@ / 天";
+"products.detail.publicPrice.noPerRental" = "店鋪按次計價，此商品還沒有按次價格。";
+"products.detail.publicPrice.noBlock" = "店鋪按天數區間計價，此商品還沒有區間價目表。";
+/* #1710 public price mode Theo ngày (DAILY) */
+"settings.v2.publicPage.mode.daily.subtitle" = "客戶選擇天數，價格 = 日租價 × 天數。";
+"products.detail.publicPrice.noDaily" = "店鋪按天計價，此商品還沒有按天價格。";

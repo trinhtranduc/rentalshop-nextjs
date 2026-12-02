@@ -401,3 +401,150 @@ final class BlockPricingTests: XCTestCase {
         }
     }
 }
+
+/// #1710 product detail: the "BẢNG GIÁ BLOCK NGÀY" rows and the "Trang shop đang hiện: …" line (spec table)
+final class ProductPublicPriceTests: XCTestCase {
+    private func product(_ json: String) throws -> Product {
+        try JSONDecoder.shared.decode(Product.self, from: Data(json.utf8))
+    }
+
+    private let plainNumber: (Double) -> String = { String(Int($0)) }
+
+    /// FIXED 500.000 + block 300/450/550, then +100.000 per day
+    private let fixedAndBlock = #"{"id":1,"name":"Váy","rentPrice":500000,"pricingOptions":[{"id":1,"type":"FIXED","price":500000,"isDefault":true,"isActive":true},{"id":9,"type":"BLOCK","price":300000,"isDefault":false,"isActive":true,"blockTiers":[300000,450000,550000],"blockStartDay":1,"blockExtraMode":"EXTRA_PER_DAY","blockExtraPrice":100000}]}"#
+    private let fixedOnly = #"{"id":2,"name":"Áo","rentPrice":400000,"pricingOptions":[{"id":1,"type":"FIXED","price":400000,"isDefault":true,"isActive":true}]}"#
+    private let dailyOnly = #"{"id":3,"name":"Máy","rentPrice":100000,"pricingOptions":[{"id":2,"type":"DAILY","price":100000,"isDefault":true,"isActive":true}]}"#
+
+    private func line(_ json: String, _ settings: PublicPriceSettings?) throws -> PublicPriceStatus? {
+        ProductPublicPrice.status(try product(json), settings: settings, format: plainNumber)
+    }
+
+    private func ok(_ key: String, _ amount: String) -> PublicPriceStatus {
+        PublicPriceStatus(tone: .ok, value: String(format: key.localized(), amount), hint: nil)
+    }
+
+    private func warn(_ hintKey: String) -> PublicPriceStatus {
+        PublicPriceStatus(tone: .warn, value: "products.detail.publicPrice.contact".localized(), hint: hintKey.localized())
+    }
+
+    private let on = { (mode: PublicPriceMode?) in PublicPriceSettings(showPublicPrice: true, mode: mode) }
+
+    func testPricesOffShowContactWhateverTheProductHas() throws {
+        for json in [fixedAndBlock, fixedOnly, dailyOnly] {
+            for mode: PublicPriceMode? in [nil, .perRental, .perDay, .block] {
+                XCTAssertEqual(try line(json, PublicPriceSettings(showPublicPrice: false, mode: mode)), warn("products.detail.publicPrice.off"))
+            }
+        }
+    }
+
+    func testNoModeChosenShowsNoLine() throws {
+        for json in [fixedAndBlock, fixedOnly, dailyOnly] {
+            XCTAssertNil(try line(json, on(nil)), "the page as before")
+        }
+    }
+
+    func testNoLineUntilTheSettingsAreRead() throws {
+        XCTAssertNil(try line(fixedAndBlock, nil))
+    }
+
+    func testPerRental() throws {
+        XCTAssertEqual(try line(fixedAndBlock, on(.perRental)), ok("products.detail.publicPrice.perRental", "500000"))
+        XCTAssertEqual(try line(fixedOnly, on(.perRental)), ok("products.detail.publicPrice.perRental", "400000"))
+        XCTAssertEqual(try line(dailyOnly, on(.perRental)), warn("products.detail.publicPrice.noPerRental"))
+    }
+
+    func testPerRentalOfAProductWithoutOptions() throws {
+        let fixed = #"{"id":4,"name":"X","rentPrice":250000,"pricingType":"FIXED"}"#
+        XCTAssertEqual(try line(fixed, on(.perRental)), ok("products.detail.publicPrice.perRental", "250000"))
+        let daily = #"{"id":5,"name":"X","rentPrice":80000,"pricingType":"DAILY"}"#
+        XCTAssertEqual(try line(daily, on(.perRental)), warn("products.detail.publicPrice.noPerRental"), "a DAILY rentPrice is not per rental")
+        XCTAssertEqual(try line(daily, on(.block)), ok("products.detail.publicPrice.perDay", "80000"))
+    }
+
+    func testAZeroPriceIsNoPriceOnThePage() throws {
+        let zero = #"{"id":6,"name":"X","rentPrice":0,"pricingOptions":[{"id":1,"type":"FIXED","price":0,"isDefault":true,"isActive":true},{"id":2,"type":"DAILY","price":0,"isActive":true}]}"#
+        XCTAssertEqual(try line(zero, on(.perRental)), warn("products.detail.publicPrice.noPerRental"))
+        XCTAssertEqual(try line(zero, on(.block)), warn("products.detail.publicPrice.noBlock"))
+    }
+
+    func testBlock() throws {
+        XCTAssertEqual(try line(fixedAndBlock, on(.block)), ok("products.detail.publicPrice.block", "300000"), "từ the first tier")
+        XCTAssertEqual(try line(dailyOnly, on(.block)), ok("products.detail.publicPrice.perDay", "100000"), "per-day only: day price × days")
+        XCTAssertEqual(try line(fixedOnly, on(.block)), warn("products.detail.publicPrice.noBlock"))
+    }
+
+    func testPerDay() throws {
+        XCTAssertEqual(try line(dailyOnly, on(.perDay)), ok("products.detail.publicPrice.perDay", "100000"))
+        XCTAssertEqual(try line(fixedOnly, on(.perDay)), warn("products.detail.publicPrice.noDaily"))
+        let daily = #"{"id":5,"name":"X","rentPrice":80000,"pricingType":"DAILY"}"#
+        XCTAssertEqual(try line(daily, on(.perDay)), ok("products.detail.publicPrice.perDay", "80000"), "a DAILY rentPrice without options")
+        let zero = #"{"id":6,"name":"X","rentPrice":0,"pricingOptions":[{"id":2,"type":"DAILY","price":0,"isDefault":true,"isActive":true}]}"#
+        XCTAssertEqual(try line(zero, on(.perDay)), warn("products.detail.publicPrice.noDaily"), "0 is no price on the page")
+    }
+
+    func testABlockTableDoesNotCountPerDay() throws {
+        let blockOnly = #"{"id":8,"name":"X","rentPrice":300000,"pricingOptions":[{"id":9,"type":"BLOCK","price":300000,"isDefault":true,"isActive":true,"blockTiers":[300000,450000],"blockStartDay":1,"blockExtraMode":"HOLD_LAST"}]}"#
+        XCTAssertEqual(try line(blockOnly, on(.perDay)), warn("products.detail.publicPrice.noDaily"))
+        XCTAssertEqual(try line(blockOnly, on(.block)), ok("products.detail.publicPrice.block", "300000"))
+        XCTAssertEqual(try line(fixedAndBlock, on(.perDay)), warn("products.detail.publicPrice.noDaily"), "FIXED + BLOCK, no per-day price")
+    }
+
+    func testAnInactiveBlockOptionIsNoTable() throws {
+        let inactive = #"{"id":7,"name":"X","rentPrice":400000,"pricingOptions":[{"id":1,"type":"FIXED","price":400000,"isDefault":true,"isActive":true},{"id":9,"type":"BLOCK","price":300000,"isActive":false,"blockTiers":[300000],"blockStartDay":1,"blockExtraMode":"HOLD_LAST"}]}"#
+        XCTAssertEqual(try line(inactive, on(.block)), warn("products.detail.publicPrice.noBlock"))
+    }
+
+    func testTheVietnameseTextsAreTheSpecs() throws {
+        let path = try XCTUnwrap(Bundle.main.path(forResource: "vi-VN", ofType: "lproj"))
+        let vi = try XCTUnwrap(Bundle(path: path))
+        let t = { (key: String) in vi.localizedString(forKey: key, value: nil, table: nil) }
+        XCTAssertEqual(String(format: t("products.detail.publicPrice"), String(format: t("products.detail.publicPrice.perRental"), "500.000")),
+                       "Trang shop đang hiện: Theo lần · 500.000 / lần")
+        XCTAssertEqual(String(format: t("products.detail.publicPrice.block"), "300.000"), "Theo block ngày · từ 300.000")
+        XCTAssertEqual(String(format: t("products.detail.publicPrice.perDay"), "100.000"), "Theo ngày · 100.000 / ngày")
+        XCTAssertEqual(t("products.detail.publicPrice.contact"), "Liên hệ")
+        XCTAssertEqual(t("products.detail.publicPrice.off"), "Đang tắt Hiện giá.")
+        XCTAssertEqual(t("products.detail.publicPrice.noPerRental"), "Shop tính giá theo lần, sản phẩm này chưa có giá theo lần.")
+        XCTAssertEqual(t("products.detail.publicPrice.noBlock"), "Shop tính giá theo block ngày, sản phẩm này chưa có bảng block.")
+        XCTAssertEqual(t("products.detail.publicPrice.noDaily"), "Shop tính giá theo ngày, sản phẩm này chưa có giá theo ngày.")
+        XCTAssertEqual(t("products.price.perDay"), "Theo ngày")
+        XCTAssertEqual(t("settings.v2.publicPage.mode.daily.subtitle"), "Khách chọn số ngày, giá ngày × số ngày.")
+        XCTAssertEqual(t("products.detail.blockTable").uppercased(), "BẢNG GIÁ BLOCK NGÀY")
+        XCTAssertEqual(String(format: t("products.detail.blockTable.day"), 2), "2 ngày")
+        XCTAssertEqual(String(format: t("products.detail.blockTable.beyond"), 3), "Quá 3 ngày")
+        XCTAssertEqual(String(format: t("products.detail.blockTable.extra"), "100.000"), "+100.000 / ngày")
+        XCTAssertEqual(t("products.detail.blockTable.hold"), "Giữ giá khối cuối")
+        XCTAssertEqual(t("settings.v2.publicPage"), "Trang công khai")
+        XCTAssertEqual(t("settings.v2.publicPage.showPrice.title"), "Hiện giá trên trang shop")
+        XCTAssertEqual(t("settings.v2.publicPage.mode.footer"), "Sản phẩm không có kiểu giá này hiện “Liên hệ”.")
+        XCTAssertEqual(t("settings.v2.publicPage.mode.unset"), "Chưa chọn: trang hiện giá như hiện nay.")
+    }
+
+    func testOneRowPerTierThenWhatHappensPastTheTable() throws {
+        let table = try XCTUnwrap(ProductPricing.block(try product(fixedAndBlock)))
+        let rows = ProductPublicPrice.tierRows(table)
+        XCTAssertEqual(rows.map(\.days), [1, 2, 3])
+        XCTAssertEqual(rows.map(\.price), [300_000, 450_000, 550_000])
+        let beyond = ProductPublicPrice.beyond(table)
+        XCTAssertEqual(beyond.lastDay, 3)
+        XCTAssertEqual(beyond.extraPerDay, 100_000)
+    }
+
+    func testATableThatStartsLaterAndHoldsTheLastPrice() {
+        let table = BlockTable(tiers: [200_000, 260_000], startDay: 2, extraMode: BlockTable.holdLast, extraPrice: nil)
+        XCTAssertEqual(ProductPublicPrice.tierRows(table).map(\.days), [2, 3], "tier i is startDay + i days")
+        XCTAssertEqual(ProductPublicPrice.beyond(table).lastDay, 3)
+        XCTAssertNil(ProductPublicPrice.beyond(table).extraPerDay, "Giữ giá khối cuối")
+        let noExtra = BlockTable(tiers: [200_000], startDay: 1, extraMode: BlockTable.extraPerDay, extraPrice: nil)
+        XCTAssertEqual(ProductPublicPrice.beyond(noExtra).extraPerDay, 0, "EXTRA_PER_DAY without a price adds 0 (as the money rule)")
+    }
+
+    func testTheTextsAreInTheApp() {
+        let keys = ["products.detail.blockTable", "products.detail.blockTable.day", "products.detail.blockTable.beyond",
+                    "products.detail.blockTable.extra", "products.detail.blockTable.hold", "products.detail.publicPrice",
+                    "products.detail.publicPrice.contact", "products.detail.publicPrice.off", "products.detail.publicPrice.perRental",
+                    "products.detail.publicPrice.block", "products.detail.publicPrice.perDay", "products.detail.publicPrice.noPerRental",
+                    "products.detail.publicPrice.noBlock", "products.detail.publicPrice.noDaily"]
+        for key in keys { XCTAssertNotEqual(key.localized(), key, key) }
+    }
+}

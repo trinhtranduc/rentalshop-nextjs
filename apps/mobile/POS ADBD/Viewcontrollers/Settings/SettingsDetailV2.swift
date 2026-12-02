@@ -548,8 +548,8 @@ final class ProfileSecurityViewController: SettingsListPageViewController {
 /// Cài đặt › Đơn hàng (#1698): "Cho đặt trùng lịch" (#518, saved as before) and "Cho chọn ngày quá khứ". Every role with a
 /// shop reads; only the shop owner changes them, the others see the switches dimmed.
 final class OrdersSettingsViewController: BaseViewControler, UITableViewDataSource {
-    private enum Row { case overlap, pastDates }
-    private let rows: [Row] = [.overlap, .pastDates]
+    private enum Row { case overlap, pastDates, rowPhone }
+    private let rows: [Row] = [.overlap, .pastDates, .rowPhone]
     private let table = UITableView(frame: .zero, style: .plain)
 
     private var role: Role? { User.account()?.role }
@@ -587,7 +587,7 @@ final class OrdersSettingsViewController: BaseViewControler, UITableViewDataSour
     }
 
     private func reloadIfIdle() {
-        guard !OverlapSetting.saving, !PastDatesSetting.saving else { return }
+        guard !OverlapSetting.saving, !PastDatesSetting.saving, !RowPhoneSetting.saving else { return }
         table.reloadData()
     }
 
@@ -606,6 +606,11 @@ final class OrdersSettingsViewController: BaseViewControler, UITableViewDataSour
                            isOn: PastDatesSetting.isAllowed,
                            isEnabled: OrderSettingsLogic.switchEnabled(role: role, saving: PastDatesSetting.saving))
             cell.onChange = { [weak self] isOn, toggle in self?.setPastDatesAllowed(isOn, toggle: toggle) }
+        case .rowPhone:
+            cell.configure(title: "settings.v2.rowPhone.title".localized(), subtitle: "settings.v2.rowPhone.subtitle".localized(),
+                           isOn: RowPhoneSetting.showsFull,
+                           isEnabled: OrderSettingsLogic.switchEnabled(role: role, saving: RowPhoneSetting.saving))
+            cell.onChange = { [weak self] isOn, toggle in self?.setShowFullPhone(isOn, toggle: toggle) }
         }
         return cell
     }
@@ -658,9 +663,253 @@ final class OrdersSettingsViewController: BaseViewControler, UITableViewDataSour
         }
     }
 
+    /// #1706 same, for "Hiện đủ số điện thoại ở danh sách đơn" (PUT `{ showFullPhone }` only)
+    private func setShowFullPhone(_ full: Bool, toggle: UISwitch) {
+        guard OrderSettingsLogic.canEdit(role: role), !RowPhoneSetting.saving else {
+            toggle.setOn(!full, animated: true)
+            return
+        }
+        let previous = RowPhoneSetting.showsFull
+        RowPhoneSetting.saving = true
+        RowPhoneSetting.store(full)
+        toggle.isEnabled = false
+        TabsV2APIService.shared.setShowFullPhone(full) { [weak self] saved, error in
+            DispatchQueue.main.async {
+                RowPhoneSetting.saving = false
+                if let saved, error == nil {
+                    RowPhoneSetting.store(saved.showFullPhone)
+                    self?.table.reloadData()
+                    return
+                }
+                RowPhoneSetting.store(previous)
+                self?.saveFailed(error)
+            }
+        }
+    }
+
     private func saveFailed(_ error: NSError?) {
         table.reloadData()
         let failure = error ?? NSError.errorWithOwnMessage(message: "settings.v2.overlap.failed".localized(), domain: "RC")
         UIAlertController.errorAlert(parent: self, error: failure)
+    }
+}
+
+/// Cài đặt › Trang công khai (#1710): "Hiện giá trên trang shop" and, while it is on, "Cách tính giá" (Theo lần / Theo ngày /
+/// Theo block ngày). Read from GET /api/users/profile, saved with PUT /api/settings/merchant one key at a time. Every role with a shop
+/// reads; only the shop owner changes them, the others see them dimmed. Gói Basic has no web, so this is the only place.
+final class PublicPageSettingsViewController: BaseViewControler, UITableViewDataSource, UITableViewDelegate {
+    private enum Section { case price, mode }
+    private let table = UITableView(frame: .zero, style: .plain)
+
+    private var role: Role? { User.account()?.role }
+    /// Until the first read answers: prices on, nothing chosen (what the API answers for a shop that never changed them)
+    private var settings: PublicPriceSettings { PublicPriceSetting.cached ?? PublicPriceSettings() }
+    private var sections: [Section] { PublicPriceSettingsLogic.showsModeChoice(settings) ? [.price, .mode] : [.price] }
+    private var editable: Bool { PublicPriceSettingsLogic.controlEnabled(role: role, saving: PublicPriceSetting.saving) }
+
+    init() {
+        super.init(nibName: nil, bundle: nil)
+        hidesBottomBarWhenPushed = true
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = DS.Color.surface
+        _ = setupCustomNavigationBar(title: "settings.v2.publicPage".localized(), hideBackButton: false)
+        table.dataSource = self
+        table.delegate = self
+        table.backgroundColor = DS.Color.surface
+        table.separatorStyle = .none
+        table.rowHeight = UITableViewAutomaticDimension
+        table.estimatedRowHeight = 72
+        table.sectionHeaderHeight = UITableViewAutomaticDimension
+        table.estimatedSectionHeaderHeight = 36
+        table.sectionFooterHeight = UITableViewAutomaticDimension
+        table.estimatedSectionFooterHeight = 40
+        if #available(iOS 15.0, *) { table.sectionHeaderTopPadding = 0 }
+        table.register(SettingsV2SwitchCell.self, forCellReuseIdentifier: SettingsV2SwitchCell.reuseId)
+        table.register(PublicPriceChoiceCell.self, forCellReuseIdentifier: PublicPriceChoiceCell.reuseId)
+        view.addSubview(table)
+        table.snp.makeConstraints { make in
+            if let navBar = customNavBar { make.top.equalTo(navBar.snp.bottom) } else { make.top.equalTo(view.safeAreaLayoutGuide) }
+            make.leading.trailing.equalTo(view.readableColumn())
+            make.bottom.equalToSuperview()
+        }
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        // The owner may have changed them on the web: show what the shop has now
+        PublicPriceSetting.refresh(force: true) { [weak self] _ in self?.reloadIfIdle() }
+    }
+
+    private func reloadIfIdle() {
+        guard !PublicPriceSetting.saving else { return }
+        table.reloadData()
+    }
+
+    func numberOfSections(in tableView: UITableView) -> Int { sections.count }
+
+    func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+        sections[section] == .price ? 1 : PublicPriceMode.allCases.count
+    }
+
+    func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        if sections[indexPath.section] == .price {
+            let cell = tableView.dequeueReusableCell(withIdentifier: SettingsV2SwitchCell.reuseId, for: indexPath) as! SettingsV2SwitchCell
+            cell.configure(title: "settings.v2.publicPage.showPrice.title".localized(),
+                           subtitle: "settings.v2.publicPage.showPrice.subtitle".localized(),
+                           isOn: settings.showPublicPrice, isEnabled: editable)
+            cell.onChange = { [weak self] isOn, toggle in self?.setShowPublicPrice(isOn, toggle: toggle) }
+            return cell
+        }
+        let mode = PublicPriceMode.allCases[indexPath.row]
+        let cell = tableView.dequeueReusableCell(withIdentifier: PublicPriceChoiceCell.reuseId, for: indexPath) as! PublicPriceChoiceCell
+        switch mode {
+        case .perRental:
+            cell.configure(title: "settings.v2.publicPage.mode.fixed".localized(),
+                           subtitle: "settings.v2.publicPage.mode.fixed.subtitle".localized(),
+                           isChosen: settings.mode == mode, isEnabled: editable)
+        case .perDay:
+            cell.configure(title: "products.price.perDay".localized(),
+                           subtitle: "settings.v2.publicPage.mode.daily.subtitle".localized(),
+                           isChosen: settings.mode == mode, isEnabled: editable)
+        case .block:
+            cell.configure(title: "settings.v2.publicPage.mode.block".localized(),
+                           subtitle: "settings.v2.publicPage.mode.block.subtitle".localized(),
+                           isChosen: settings.mode == mode, isEnabled: editable)
+        }
+        return cell
+    }
+
+    func tableView(_ tableView: UITableView, viewForHeaderInSection section: Int) -> UIView? {
+        guard sections[section] == .mode else { return nil }
+        let label = V2.label("settings.v2.publicPage.mode.header".localized().uppercased(), size: DS.TextSize.pill, weight: .bold,
+                             color: DS.Color.textMuted)
+        label.accessibilityTraits = UIAccessibilityTraitHeader
+        return Self.padded(label, top: 18, bottom: 6)
+    }
+
+    func tableView(_ tableView: UITableView, heightForHeaderInSection section: Int) -> CGFloat {
+        sections[section] == .mode ? UITableViewAutomaticDimension : 0
+    }
+
+    func tableView(_ tableView: UITableView, viewForFooterInSection section: Int) -> UIView? {
+        guard sections[section] == .mode else { return nil }
+        let text = PublicPriceSettingsLogic.footerKeys(mode: settings.mode).map { $0.localized() }.joined(separator: "\n")
+        let label = V2.label(text, size: DS.TextSize.secondary, color: DS.Color.textMuted, lines: 0)
+        return Self.padded(label, top: 8, bottom: 16)
+    }
+
+    func tableView(_ tableView: UITableView, heightForFooterInSection section: Int) -> CGFloat {
+        sections[section] == .mode ? UITableViewAutomaticDimension : 0
+    }
+
+    func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        tableView.deselectRow(at: indexPath, animated: true)
+        guard sections[indexPath.section] == .mode else { return }
+        setMode(PublicPriceMode.allCases[indexPath.row])
+    }
+
+    private static func padded(_ label: UILabel, top: CGFloat, bottom: CGFloat) -> UIView {
+        let box = UIView()
+        box.addSubview(label)
+        label.snp.makeConstraints { make in
+            make.edges.equalToSuperview().inset(UIEdgeInsets(top: top, left: DS.Spacing.lg, bottom: bottom, right: DS.Spacing.lg))
+        }
+        return box
+    }
+
+    /// Optimistic: the cached value and the screen change at once; a failed save puts both back and says why
+    private func setShowPublicPrice(_ on: Bool, toggle: UISwitch) {
+        guard editable else {
+            toggle.setOn(!on, animated: true)
+            return
+        }
+        let previous = settings
+        var next = previous
+        next.showPublicPrice = on
+        save(next, previous: previous) { TabsV2APIService.shared.setShowPublicPrice(on, completion: $0) }
+    }
+
+    private func setMode(_ mode: PublicPriceMode) {
+        guard editable, settings.mode != mode else { return }
+        let previous = settings
+        var next = previous
+        next.mode = mode
+        save(next, previous: previous) { TabsV2APIService.shared.setPublicPriceMode(mode, completion: $0) }
+    }
+
+    private func save(_ next: PublicPriceSettings, previous: PublicPriceSettings,
+                      call: (@escaping (PublicPriceSettings?, NSError?) -> Void) -> Void) {
+        PublicPriceSetting.saving = true
+        PublicPriceSetting.store(next)
+        table.reloadData()
+        call { [weak self] saved, error in
+            DispatchQueue.main.async {
+                PublicPriceSetting.saving = false
+                if let saved, error == nil {
+                    // An answer without the mode (an API before #1710 never gets here: it refuses the body) keeps the choice
+                    PublicPriceSetting.store(PublicPriceSettings(showPublicPrice: saved.showPublicPrice, mode: saved.mode ?? next.mode))
+                    self?.table.reloadData()
+                    return
+                }
+                PublicPriceSetting.store(previous)
+                self?.table.reloadData()
+                let failure = error ?? NSError.errorWithOwnMessage(message: "settings.v2.publicPage.failed".localized(), domain: "RC")
+                if let self { UIAlertController.errorAlert(parent: self, error: failure) }
+            }
+        }
+    }
+}
+
+/// A "Cách tính giá" row: title, a line under it and a check mark when chosen; dimmed for the other roles
+final class PublicPriceChoiceCell: UITableViewCell {
+    static let reuseId = "PublicPriceChoiceCell"
+    private let titleLabel = V2.label(size: DS.TextSize.body, lines: 0)
+    private let subtitleLabel = V2.label(size: DS.TextSize.secondary, color: DS.Color.textMuted, lines: 0)
+    private let check = UIImageView(image: DS.symbol("checkmark", DS.Icon.md, weight: .bold))
+
+    override init(style: UITableViewCellStyle, reuseIdentifier: String?) {
+        super.init(style: style, reuseIdentifier: reuseIdentifier)
+        check.tintColor = DS.Color.primary
+        check.contentMode = .center
+        check.setContentHuggingPriority(.required, for: .horizontal)
+        check.snp.makeConstraints { make in make.width.equalTo(24) }
+        let texts = UIStackView(arrangedSubviews: [titleLabel, subtitleLabel])
+        texts.axis = .vertical
+        texts.spacing = 2
+        let row = UIStackView(arrangedSubviews: [texts, check])
+        row.spacing = DS.Spacing.md
+        row.alignment = .center
+        contentView.addSubview(row)
+        row.snp.makeConstraints { make in
+            make.edges.equalToSuperview().inset(UIEdgeInsets(top: 10, left: DS.Spacing.lg, bottom: 10, right: DS.Spacing.lg))
+            make.height.greaterThanOrEqualTo(44)
+        }
+        let line = V2.divider()
+        contentView.addSubview(line)
+        line.snp.makeConstraints { make in
+            make.leading.equalToSuperview().offset(DS.Spacing.lg)
+            make.trailing.bottom.equalToSuperview()
+        }
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    func configure(title: String, subtitle: String, isChosen: Bool, isEnabled: Bool) {
+        titleLabel.text = title
+        subtitleLabel.text = subtitle
+        check.isHidden = !isChosen
+        selectionStyle = isEnabled ? .default : .none
+        contentView.alpha = isEnabled ? 1 : 0.5
+        isAccessibilityElement = true
+        accessibilityLabel = "\(title), \(subtitle)"
+        var traits = UIAccessibilityTraitButton
+        if isChosen { traits |= UIAccessibilityTraitSelected }
+        if !isEnabled { traits |= UIAccessibilityTraitNotEnabled }
+        accessibilityTraits = traits
     }
 }

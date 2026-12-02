@@ -3129,3 +3129,36 @@
 "PICKUP_DATE_IN_PAST" = "取货日期须为今天或之后。无法创建过去日期的订单。";
 "settings.v2.pastDates.title" = "允许选择过去的日期";
 "settings.v2.pastDates.subtitle" = "关闭：创建订单的日历只能选择今天及之后的日期。";
+
+/* #1706 Cài đặt › Đơn hàng: phone in order rows */
+"settings.v2.rowPhone.title" = "在订单列表中显示完整电话号码";
+"settings.v2.rowPhone.subtitle" = "关闭：号码会被部分隐藏，例如 09xxxx099。订单详情仍显示完整号码。";
+
+/* #1710 public shop page price */
+"settings.v2.publicPage" = "公开页面";
+"settings.v2.publicPage.showPrice.title" = "在店铺页面显示价格";
+"settings.v2.publicPage.showPrice.subtitle" = "关闭后，客户看到“联系”。";
+"settings.v2.publicPage.mode.header" = "计价方式";
+"settings.v2.publicPage.mode.fixed" = "按次";
+"settings.v2.publicPage.mode.fixed.subtitle" = "每次租用一个价格。";
+"settings.v2.publicPage.mode.block" = "按天数区间";
+"settings.v2.publicPage.mode.block.subtitle" = "客户选择天数，价格取自区间价目表。";
+"settings.v2.publicPage.mode.footer" = "没有这种价格的商品显示“联系”。";
+"settings.v2.publicPage.mode.unset" = "未选择：页面按现在的方式显示价格。";
+"settings.v2.publicPage.failed" = "保存失败，请重试。";
+"products.detail.blockTable" = "天数区间价目表";
+"products.detail.blockTable.day" = "%d天";
+"products.detail.blockTable.beyond" = "超过%d天";
+"products.detail.blockTable.extra" = "+%@ / 天";
+"products.detail.blockTable.hold" = "保持最后区间价格";
+"products.detail.publicPrice" = "店铺页面显示：%@";
+"products.detail.publicPrice.contact" = "联系";
+"products.detail.publicPrice.off" = "显示价格已关闭。";
+"products.detail.publicPrice.perRental" = "按次 · %@ / 次";
+"products.detail.publicPrice.block" = "按天数区间 · %@起";
+"products.detail.publicPrice.perDay" = "按天 · %@ / 天";
+"products.detail.publicPrice.noPerRental" = "店铺按次计价，此商品还没有按次价格。";
+"products.detail.publicPrice.noBlock" = "店铺按天数区间计价，此商品还没有区间价目表。";
+/* #1710 public price mode Theo ngày (DAILY) */
+"settings.v2.publicPage.mode.daily.subtitle" = "客户选择天数，价格 = 日租价 × 天数。";
+"products.detail.publicPrice.noDaily" = "店铺按天计价，此商品还没有按天价格。";

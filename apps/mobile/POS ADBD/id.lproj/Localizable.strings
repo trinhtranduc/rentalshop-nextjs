@@ -3126,3 +3126,36 @@
 "PICKUP_DATE_IN_PAST" = "Pilih tanggal pengambilan mulai hari ini. Pesanan untuk hari yang sudah lewat tidak dapat dibuat.";
 "settings.v2.pastDates.title" = "Boleh pilih tanggal lampau";
 "settings.v2.pastDates.subtitle" = "Mati: kalender pesanan hanya bisa memilih mulai hari ini.";
+
+/* #1706 Cài đặt › Đơn hàng: phone in order rows */
+"settings.v2.rowPhone.title" = "Tampilkan nomor telepon lengkap di daftar pesanan";
+"settings.v2.rowPhone.subtitle" = "Mati: nomor disamarkan, mis. 09xxxx099. Detail pesanan tetap menampilkan nomor lengkap.";
+
+/* #1710 public shop page price */
+"settings.v2.publicPage" = "Halaman publik";
+"settings.v2.publicPage.showPrice.title" = "Tampilkan harga di halaman toko";
+"settings.v2.publicPage.showPrice.subtitle" = "Jika mati, pelanggan melihat “Hubungi”.";
+"settings.v2.publicPage.mode.header" = "Cara hitung harga";
+"settings.v2.publicPage.mode.fixed" = "Per sewa";
+"settings.v2.publicPage.mode.fixed.subtitle" = "Satu harga untuk setiap sewa.";
+"settings.v2.publicPage.mode.block" = "Blok hari";
+"settings.v2.publicPage.mode.block.subtitle" = "Pelanggan memilih jumlah hari; harga dari tabel blok.";
+"settings.v2.publicPage.mode.footer" = "Produk tanpa jenis harga ini menampilkan “Hubungi”.";
+"settings.v2.publicPage.mode.unset" = "Belum dipilih: halaman menampilkan harga seperti sekarang.";
+"settings.v2.publicPage.failed" = "Gagal menyimpan. Coba lagi.";
+"products.detail.blockTable" = "Harga blok hari";
+"products.detail.blockTable.day" = "%d hari";
+"products.detail.blockTable.beyond" = "Lebih dari %d hari";
+"products.detail.blockTable.extra" = "+%@ / hari";
+"products.detail.blockTable.hold" = "Tetap harga blok terakhir";
+"products.detail.publicPrice" = "Halaman toko menampilkan: %@";
+"products.detail.publicPrice.contact" = "Hubungi";
+"products.detail.publicPrice.off" = "Tampilkan harga sedang mati.";
+"products.detail.publicPrice.perRental" = "Per sewa · %@ / sewa";
+"products.detail.publicPrice.block" = "Blok hari · mulai %@";
+"products.detail.publicPrice.perDay" = "Per hari · %@ / hari";
+"products.detail.publicPrice.noPerRental" = "Toko menghitung per sewa; produk ini belum punya harga per sewa.";
+"products.detail.publicPrice.noBlock" = "Toko menghitung per blok hari; produk ini belum punya tabel blok.";
+/* #1710 public price mode Theo ngày (DAILY) */
+"settings.v2.publicPage.mode.daily.subtitle" = "Pelanggan memilih jumlah hari; harga = harga harian × hari.";
+"products.detail.publicPrice.noDaily" = "Toko menghitung per hari; produk ini belum punya harga per hari.";

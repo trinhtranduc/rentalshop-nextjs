@@ -212,6 +212,8 @@ final class OrderRowCell: UITableViewCell {
 
     private let tagLabel = RowTagLabel.statusBadge(RowTag(text: "", colors: OrderStatusBadge.pill(for: .reserved)))
     private let nameLabel = UILabel()
+    /// #1706: the customer's phone after the name, masked unless the shop shows it full (`RowPhoneSetting`)
+    private let phoneLabel = UILabel()
     private let metaLabel = UILabel()
     private let taskLabel = UILabel()
     /// #891 (option C): "↗ 14/10/26" and "↩ 16/10/26" chips on line 3 (#1026: no colour; a sale "↗ 15/10/26")
@@ -263,12 +265,24 @@ final class OrderRowCell: UITableViewCell {
         nameLabel.textColor = DS.Color.text
         nameLabel.numberOfLines = 1
         nameLabel.lineBreakMode = .byTruncatingTail
-        nameLabel.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        // #1706: name, phone, then a spacer takes the free width, so the phone sits right after the name.
+        // A long name is cut first ("…"); the phone and the status badge stay whole.
+        nameLabel.setContentHuggingPriority(.defaultHigh, for: .horizontal)
         nameLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        phoneLabel.font = Utils.regularFont(size: 13)
+        phoneLabel.textColor = Self.metaColor
+        phoneLabel.numberOfLines = 1
+        phoneLabel.isHidden = true
+        phoneLabel.setContentHuggingPriority(.required, for: .horizontal)
+        phoneLabel.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
+        let nameSpacer = UIView()
+        nameSpacer.setContentHuggingPriority(.defaultLow - 1, for: .horizontal)
+        nameSpacer.setContentCompressionResistancePriority(.defaultLow - 1, for: .horizontal)
         tagLabel.setContentHuggingPriority(.required, for: .horizontal)
         tagLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
-        let firstLine = UIStackView(arrangedSubviews: [nameLabel, tagLabel])
+        let firstLine = UIStackView(arrangedSubviews: [nameLabel, phoneLabel, nameSpacer, tagLabel])
         firstLine.spacing = DS.Spacing.sm
+        firstLine.setCustomSpacing(6, after: nameLabel)
         firstLine.alignment = .center
 
         metaLabel.font = Utils.regularFont(size: 13)
@@ -389,6 +403,8 @@ final class OrderRowCell: UITableViewCell {
 
     private func resetForBind() {
         pillStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        phoneLabel.text = nil
+        phoneLabel.isHidden = true
         callButton.isHidden = true
         setChips([])
         qtyLabel.isHidden = true
@@ -466,6 +482,7 @@ final class OrderRowCell: UITableViewCell {
         let tag = OrdersHomeLogic.statusTag(row.status)
         tagLabel.apply(tag.text, tag.colors)
         nameLabel.text = CustomersV2Logic.itemsTitle(row)
+        nameLabel.lineBreakMode = .byTruncatingTail // item names: the start matters
         var meta = "#\(OrdersHomeLogic.shortNumber(row.orderNumber))"
         if let created = row.createdAt {
             meta += " · " + String(format: "orders.row.created".localized(), DayFormatter.dmyTime(created))
@@ -503,6 +520,7 @@ final class OrderRowCell: UITableViewCell {
         case .collect: tagLabel.apply("orders.v2.tag.collect".localized(), DS.Status.waiting) // #1231 a deposit stage to collect
         }
         setName(work.customerName)
+        setPhone(work.customerPhone)
         // #893 (owner, lean row): no "#code · tạo", no other date, no notes line; line 2 = the task's date chip,
         // "Trễ N ngày", "Chưa soạn đồ" (wrapping), and on the right "còn thu N" (else the total)
         metaLabel.isHidden = true
@@ -529,6 +547,7 @@ final class OrderRowCell: UITableViewCell {
         let tag = OrdersHomeLogic.statusTag(order, inSearch: { if case .search = context { return true }; return false }())
         tagLabel.apply(tag.text, tag.colors)
         setName(order.customerName)
+        setPhone(order.customerPhone)
         setLines(OrdersHomeLogic.rowLines(order, lateDays: lateDays))
         if order.orderType == .rent {
             // #891 (option C): two light chips; on Tất cả đơn the sorted date is bolder, and a created-date sort
@@ -589,6 +608,14 @@ final class OrderRowCell: UITableViewCell {
     private func setName(_ name: String?) {
         let trimmed = name?.trimmingCharacters(in: .whitespaces) ?? ""
         nameLabel.text = trimmed.isEmpty ? "N/A" : trimmed
+        // #1708 (owner): a long name is cut in the middle ("Nguyễn Thị Th…h Hương") so the given name at the end stays
+        nameLabel.lineBreakMode = .byTruncatingMiddle
+    }
+
+    private func setPhone(_ phone: String?) {
+        let text = OrdersHomeLogic.rowPhone(phone, showsFull: RowPhoneSetting.showsFull)
+        phoneLabel.text = text
+        phoneLabel.isHidden = text == nil
     }
 
     private func setLines(_ lines: OrderRowLines) {

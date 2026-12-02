@@ -729,7 +729,20 @@
         "previewDays": "{n} Tage",
         "lessDays": "Einen Tag weniger",
         "moreDays": "Einen Tag mehr",
-        "edit": "Preise bearbeiten"
+        "edit": "Preise bearbeiten",
+        "extraEachDay": "+{price} / Tag"
+      },
+      "publicPage": {
+        "title": "Shopseite zeigt",
+        "contact": "Kontakt",
+        "once": "Pro Miete · {price} / Miete",
+        "block": "Nach Tagesblöcken · ab {price}",
+        "daily": "Pro Tag · {price} / Tag",
+        "pricesOff": "„Preise zeigen“ ist aus.",
+        "noFixed": "Der Shop rechnet pro Miete; dieses Produkt hat keinen Mietpreis.",
+        "noDaily": "Der Shop rechnet pro Tag; dieses Produkt hat keinen Tagespreis.",
+        "noBlock": "Der Shop rechnet nach Tagesblöcken; dieses Produkt hat keine Blocktabelle.",
+        "where": "Ändern unter Einstellungen › Öffentlich & Buchung."
       }
     },
     "orders": {
@@ -889,6 +902,14 @@
     "linkTypes": {
       "website": "Webseite",
       "other": "Sonstiges"
-    }
+    },
+    "fromPrice": "ab {price}",
+    "daysLabel": "Miettage",
+    "lessDay": "Einen Tag weniger",
+    "moreDay": "Einen Tag mehr",
+    "priceForDays": "{count, plural, one {Preis für # Tag} other {Preis für # Tage}}",
+    "blockBreakdown": "Preis für {baseDays} Tage {base} + {extraDays} Zusatztage × {extra}",
+    "dailyBreakdown": "{price} / Tag × {count, plural, one {# Tag} other {# Tage}}",
+    "rentPrice": "Mietpreis"
   }
 }

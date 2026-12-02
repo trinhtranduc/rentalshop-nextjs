@@ -15,6 +15,8 @@ enum SettingsV2Item: Equatable {
     /// #1698 "Đơn hàng": the screen with "Cho đặt trùng lịch" (#518) and "Cho chọn ngày quá khứ"; last row of CỬA HÀNG for every role
     /// with a shop (the owner changes the switches, the others see them dimmed)
     case orders
+    /// #1710 "Trang công khai": "Hiện giá trên trang shop" and "Cách tính giá" (the owner changes them, the others see them dimmed)
+    case publicPage
     case categories, customers, users, export
     /// #1259 TÀI KHOẢN: Gói dịch vụ, Ngôn ngữ, Nâng cao (Thông tin ứng dụng + Xoá tài khoản)
     case plan, language, advanced
@@ -54,6 +56,7 @@ enum SettingsV2Logic {
         if ShopDepositLogic.canView(role: role) { storeItems.append(.deposit) }
         storeItems.append(.printing)
         if OrderSettingsLogic.showsRow(role: role) { storeItems.append(.orders) }
+        if PublicPriceSettingsLogic.showsRow(role: role) { storeItems.append(.publicPage) } // #1710 under Đơn hàng
         let store = SettingsV2Section(group: .store, items: storeItems)
 
         var management: [SettingsV2Item] = []

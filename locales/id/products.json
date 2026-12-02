@@ -729,7 +729,20 @@
         "previewDays": "{n} hari",
         "lessDays": "Kurangi satu hari",
         "moreDays": "Tambah satu hari",
-        "edit": "Ubah harga"
+        "edit": "Ubah harga",
+        "extraEachDay": "+{price} / hari"
+      },
+      "publicPage": {
+        "title": "Halaman toko menampilkan",
+        "contact": "Hubungi",
+        "once": "Per sewa · {price} / sewa",
+        "block": "Per blok hari · mulai {price}",
+        "daily": "Per hari · {price} / hari",
+        "pricesOff": "Tampilkan harga sedang mati.",
+        "noFixed": "Toko menghitung harga per sewa; produk ini belum punya harga per sewa.",
+        "noDaily": "Toko menghitung harga per hari; produk ini belum punya harga harian.",
+        "noBlock": "Toko menghitung harga per blok hari; produk ini belum punya tabel blok.",
+        "where": "Ubah di Pengaturan › Halaman publik & pesan."
       }
     },
     "orders": {
@@ -889,6 +902,14 @@
     "linkTypes": {
       "website": "Situs web",
       "other": "Lainnya"
-    }
+    },
+    "fromPrice": "mulai {price}",
+    "daysLabel": "Jumlah hari sewa",
+    "lessDay": "Kurangi satu hari",
+    "moreDay": "Tambah satu hari",
+    "priceForDays": "harga untuk {count} hari",
+    "blockBreakdown": "harga {baseDays} hari {base} + {extraDays} hari tambahan × {extra}",
+    "dailyBreakdown": "{price} / hari × {count} hari",
+    "rentPrice": "Harga sewa"
   }
 }

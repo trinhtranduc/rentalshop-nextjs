@@ -785,7 +785,16 @@
       "showStock": "在预订日历中显示剩余数量",
       "showStockHint": "开启后，店铺页面的预订日历会显示每天还剩几件，或已订完。关闭后日历不显示任何信息。",
       "showStockNeedsBooking": "请先开启“在线预订”：只有顾客可以预订时才会显示日历。",
-      "ownerOnly": "只有店主可以开启或关闭此功能。"
+      "ownerOnly": "只有店主可以开启或关闭此功能。",
+      "priceMode": "计价方式",
+      "priceModeFixed": "按次",
+      "priceModeFixedHint": "每次租用一个价格，不随天数变化。",
+      "priceModeDaily": "按天",
+      "priceModeDailyHint": "客户选择天数，价格 = 日租价 × 天数。",
+      "priceModeBlock": "按天数区间",
+      "priceModeBlockHint": "客户选择天数，价格取自商品的天数区间价目表。只有日租价的商品：日租价 × 天数。",
+      "priceModeHint": "没有这种价格的商品显示“联系”。",
+      "priceModeNone": "未选择：页面按现在的方式显示价格。"
     },
     "groups": {
       "shop": "店铺",

@@ -785,7 +785,16 @@
       "showStock": "Mostrar disponibilidad en el calendario de reservas",
       "showStockHint": "Activado: el calendario de reservas de tu página muestra cuántos quedan cada día, o agotado. Desactivado: el calendario no muestra nada.",
       "showStockNeedsBooking": "Activa primero «Reservas en línea»: el calendario solo aparece cuando los clientes pueden reservar.",
-      "ownerOnly": "Solo el titular de la tienda puede activar o desactivar esta opción."
+      "ownerOnly": "Solo el titular de la tienda puede activar o desactivar esta opción.",
+      "priceMode": "Forma de calcular el precio",
+      "priceModeFixed": "Por alquiler",
+      "priceModeFixedHint": "Un precio por alquiler, sin importar el número de días.",
+      "priceModeDaily": "Por día",
+      "priceModeDailyHint": "El cliente elige los días; precio = precio diario × días.",
+      "priceModeBlock": "Por bloques de días",
+      "priceModeBlockHint": "El cliente elige los días; el precio sale de la tabla de bloques de días del producto. Producto solo con precio diario: precio diario × días.",
+      "priceModeHint": "Los productos sin este tipo de precio muestran «Contacto».",
+      "priceModeNone": "Sin elegir: la página muestra los precios como ahora."
     },
     "groups": {
       "shop": "Tienda",

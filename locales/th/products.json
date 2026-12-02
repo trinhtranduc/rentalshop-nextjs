@@ -729,7 +729,20 @@
         "previewDays": "{n} วัน",
         "lessDays": "ลดหนึ่งวัน",
         "moreDays": "เพิ่มหนึ่งวัน",
-        "edit": "แก้ไขราคา"
+        "edit": "แก้ไขราคา",
+        "extraEachDay": "+{price} / วัน"
+      },
+      "publicPage": {
+        "title": "หน้าร้านแสดง",
+        "contact": "ติดต่อ",
+        "once": "ต่อครั้ง · {price} / ครั้ง",
+        "block": "ตามบล็อกวัน · เริ่ม {price}",
+        "daily": "รายวัน · {price} / วัน",
+        "pricesOff": "ปิดการแสดงราคาอยู่",
+        "noFixed": "ร้านคิดราคาต่อครั้ง แต่สินค้านี้ยังไม่มีราคาต่อครั้ง",
+        "noDaily": "ร้านคิดราคารายวัน แต่สินค้านี้ยังไม่มีราคารายวัน",
+        "noBlock": "ร้านคิดราคาตามบล็อกวัน แต่สินค้านี้ยังไม่มีตารางบล็อก",
+        "where": "เปลี่ยนได้ที่ การตั้งค่า › หน้าสาธารณะและจอง"
       }
     },
     "orders": {
@@ -889,6 +902,14 @@
     "linkTypes": {
       "website": "เว็บไซต์",
       "other": "อื่น ๆ"
-    }
+    },
+    "fromPrice": "เริ่ม {price}",
+    "daysLabel": "จำนวนวันเช่า",
+    "lessDay": "ลดหนึ่งวัน",
+    "moreDay": "เพิ่มหนึ่งวัน",
+    "priceForDays": "ราคา {count} วัน",
+    "blockBreakdown": "ราคา {baseDays} วัน {base} + เพิ่ม {extraDays} วัน × {extra}",
+    "dailyBreakdown": "{price} / วัน × {count} วัน",
+    "rentPrice": "ราคาเช่า"
   }
 }

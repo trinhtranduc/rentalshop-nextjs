@@ -173,6 +173,69 @@ enum ProductPricing {
     }
 }
 
+// MARK: - Public shop page price (#1710)
+
+/// "Trang shop đang hiện: …" on the product detail: what the public page shows for this product
+struct PublicPriceStatus: Equatable {
+    enum Tone: Equatable { case ok, warn }
+    let tone: Tone
+    /// "Theo lần · 500.000 / lần", "Theo block ngày · từ 300.000", "Theo ngày · 100.000 / ngày" or "Liên hệ"
+    let value: String
+    /// Why the page shows "Liên hệ" (warn only)
+    let hint: String?
+}
+
+enum ProductPublicPrice {
+    /// The prices the public page reads: a price of 0 is no price there (`positive` on the web)
+    static func perRental(_ product: Product) -> Double? { ProductPricing.perRental(product).flatMap { $0 > 0 ? $0 : nil } }
+    static func perDay(_ product: Product) -> Double? { ProductPricing.perDay(product).flatMap { $0 > 0 ? $0 : nil } }
+
+    /// The line for this product, or nil: settings not read yet, or prices on and no mode chosen (the page as before).
+    /// Spec #1710: off = "Liên hệ" (Đang tắt Hiện giá); FIXED = the per-rental price or "Liên hệ"; DAILY = the per-day
+    /// price or "Liên hệ" (a block table does not count); BLOCK = the block table ("từ" the first tier), else the per-day
+    /// price, else "Liên hệ".
+    static func status(_ product: Product, settings: PublicPriceSettings?,
+                       format: (Double) -> String = { MoneyFormatter.format($0) }) -> PublicPriceStatus? {
+        guard let settings else { return nil }
+        let contact = "products.detail.publicPrice.contact".localized()
+        guard settings.showPublicPrice else {
+            return PublicPriceStatus(tone: .warn, value: contact, hint: "products.detail.publicPrice.off".localized())
+        }
+        switch settings.mode {
+        case nil:
+            return nil
+        case .perRental:
+            if let price = perRental(product) {
+                return PublicPriceStatus(tone: .ok, value: String(format: "products.detail.publicPrice.perRental".localized(), format(price)), hint: nil)
+            }
+            return PublicPriceStatus(tone: .warn, value: contact, hint: "products.detail.publicPrice.noPerRental".localized())
+        case .perDay:
+            if let price = perDay(product) {
+                return PublicPriceStatus(tone: .ok, value: String(format: "products.detail.publicPrice.perDay".localized(), format(price)), hint: nil)
+            }
+            return PublicPriceStatus(tone: .warn, value: contact, hint: "products.detail.publicPrice.noDaily".localized())
+        case .block:
+            if let table = ProductPricing.block(product), let first = table.tiers.first {
+                return PublicPriceStatus(tone: .ok, value: String(format: "products.detail.publicPrice.block".localized(), format(first)), hint: nil)
+            }
+            if let price = perDay(product) {
+                return PublicPriceStatus(tone: .ok, value: String(format: "products.detail.publicPrice.perDay".localized(), format(price)), hint: nil)
+            }
+            return PublicPriceStatus(tone: .warn, value: contact, hint: "products.detail.publicPrice.noBlock".localized())
+        }
+    }
+
+    /// One row per tier of the block table: `startDay + i` days → `tiers[i]` (the all-in price for exactly those days)
+    static func tierRows(_ table: BlockTable) -> [(days: Int, price: Double)] {
+        table.tiers.enumerated().map { (table.startDay + $0.offset, $0.element) }
+    }
+
+    /// After the last tier day: "+X / ngày" (EXTRA_PER_DAY; nil price = 0) or nil = "Giữ giá khối cuối" (HOLD_LAST)
+    static func beyond(_ table: BlockTable) -> (lastDay: Int, extraPerDay: Double?) {
+        (table.lastTierDay, table.extraMode == BlockTable.holdLast ? nil : (table.extraPrice ?? 0))
+    }
+}
+
 // MARK: - Stock
 
 struct ProductStockCounts: Equatable {

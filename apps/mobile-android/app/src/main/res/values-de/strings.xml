@@ -2559,4 +2559,38 @@
     <string name="shopinfo_links_type_other">Sonstiges</string>
     <string name="settings_v2_allow_past">Vergangene Tage erlauben</string>
     <string name="settings_v2_allow_past_hint">Aus: Der Kalender für neue Bestellungen erlaubt nur Tage ab heute.</string>
+    <string name="settings_v2_show_full_phone">Vollständige Telefonnummern in Bestelllisten anzeigen</string>
+    <string name="settings_v2_show_full_phone_hint">Aus: Nummern werden verdeckt, z. B. 09xxxx099. Die Bestelldetails zeigen weiterhin die vollständige Nummer.</string>
+    <!-- #1710 Cài đặt › Trang công khai and the product detail block table / public price line -->
+    <string name="public_page_settings_row">Öffentliche Seite</string>
+    <string name="public_price_show_title">Preise auf der Shopseite zeigen</string>
+    <string name="public_price_show_hint">Aus: Kunden sehen „Kontakt“.</string>
+    <string name="public_price_mode_header">Preisberechnung</string>
+    <string name="public_price_mode_fixed">Pro Miete</string>
+    <string name="public_price_mode_fixed_hint">Ein Preis pro Miete.</string>
+    <string name="public_price_mode_block">Nach Tagesblock</string>
+    <string name="public_price_mode_block_hint">Kunden wählen die Anzahl der Tage, der Preis kommt aus der Blocktabelle.</string>
+    <string name="public_price_mode_daily_hint">Kunden wählen die Anzahl der Tage, Preis = Tagespreis × Tage.</string>
+    <string name="public_price_mode_footer">Produkte ohne diese Preisart zeigen „Kontakt“.</string>
+    <string name="public_price_mode_unset">Nicht gewählt: Die Seite zeigt Preise wie bisher.</string>
+    <string name="public_status_line">Shopseite zeigt: %1$s</string>
+    <string name="public_status_contact">Kontakt</string>
+    <string name="public_status_off">Preise sind ausgeschaltet.</string>
+    <string name="public_status_per_rental">Pro Miete · %1$s / Miete</string>
+    <string name="public_status_no_per_rental">Der Shop berechnet pro Miete, dieses Produkt hat keinen Mietpreis.</string>
+    <string name="public_status_block">Nach Tagesblock · ab %1$s</string>
+    <string name="public_status_per_day">Pro Tag · %1$s / Tag</string>
+    <string name="public_status_no_block">Der Shop berechnet nach Tagesblock, dieses Produkt hat keine Blocktabelle.</string>
+    <string name="public_status_no_daily">Der Shop berechnet pro Tag, dieses Produkt hat keinen Tagespreis.</string>
+    <string name="public_block_table_title">Tagesblock-Preise</string>
+    <string name="public_block_extra">+%1$s / Tag</string>
+    <string name="public_block_hold">Preis des letzten Blocks bleibt</string>
+    <plurals name="public_block_tier_days">
+        <item quantity="one">%d Tag</item>
+        <item quantity="other">%d Tage</item>
+    </plurals>
+    <plurals name="public_block_beyond">
+        <item quantity="one">Über %d Tag</item>
+        <item quantity="other">Über %d Tage</item>
+    </plurals>
 </resources>

@@ -2559,4 +2559,38 @@
     <string name="shopinfo_links_type_other">Autre</string>
     <string name="settings_v2_allow_past">Autoriser les dates passées</string>
     <string name="settings_v2_allow_past_hint">Désactivé : le calendrier de commande n\'autorise que les jours à partir d\'aujourd\'hui.</string>
+    <string name="settings_v2_show_full_phone">Afficher les numéros complets dans les listes de commandes</string>
+    <string name="settings_v2_show_full_phone_hint">Désactivé : les numéros sont masqués, ex. 09xxxx099. Le détail de la commande affiche toujours le numéro complet.</string>
+    <!-- #1710 Cài đặt › Trang công khai and the product detail block table / public price line -->
+    <string name="public_page_settings_row">Page publique</string>
+    <string name="public_price_show_title">Afficher les prix sur la page de la boutique</string>
+    <string name="public_price_show_hint">Désactivé : les clients voient « Contact ».</string>
+    <string name="public_price_mode_header">Calcul du prix</string>
+    <string name="public_price_mode_fixed">Par location</string>
+    <string name="public_price_mode_fixed_hint">Un prix pour chaque location.</string>
+    <string name="public_price_mode_block">Par bloc de jours</string>
+    <string name="public_price_mode_block_hint">Le client choisit le nombre de jours, le prix vient de la grille par blocs.</string>
+    <string name="public_price_mode_daily_hint">Le client choisit le nombre de jours, prix = prix par jour × jours.</string>
+    <string name="public_price_mode_footer">Les produits sans ce type de prix affichent « Contact ».</string>
+    <string name="public_price_mode_unset">Non choisi : la page affiche les prix comme aujourd\'hui.</string>
+    <string name="public_status_line">Page de la boutique : %1$s</string>
+    <string name="public_status_contact">Contact</string>
+    <string name="public_status_off">Les prix sont désactivés.</string>
+    <string name="public_status_per_rental">Par location · %1$s / location</string>
+    <string name="public_status_no_per_rental">La boutique facture par location, ce produit n\'a pas de prix par location.</string>
+    <string name="public_status_block">Par bloc de jours · dès %1$s</string>
+    <string name="public_status_per_day">Par jour · %1$s / jour</string>
+    <string name="public_status_no_block">La boutique facture par bloc de jours, ce produit n\'a pas de grille par blocs.</string>
+    <string name="public_status_no_daily">La boutique facture par jour, ce produit n\'a pas de prix par jour.</string>
+    <string name="public_block_table_title">Prix par bloc de jours</string>
+    <string name="public_block_extra">+%1$s / jour</string>
+    <string name="public_block_hold">Prix du dernier bloc conservé</string>
+    <plurals name="public_block_tier_days">
+        <item quantity="one">%d jour</item>
+        <item quantity="other">%d jours</item>
+    </plurals>
+    <plurals name="public_block_beyond">
+        <item quantity="one">Au-delà de %d jour</item>
+        <item quantity="other">Au-delà de %d jours</item>
+    </plurals>
 </resources>

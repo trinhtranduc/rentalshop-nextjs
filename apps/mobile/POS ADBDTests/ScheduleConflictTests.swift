@@ -383,3 +383,192 @@ final class PastDatesSettingTests: XCTestCase {
         }
     }
 }
+
+/// #1706 "Hiện đủ số điện thoại ở danh sách đơn": the same GET /api/settings/orders feeds it
+final class RowPhoneSettingTests: XCTestCase {
+
+    override func setUp() {
+        super.setUp()
+        PastDatesSetting.reset()
+        RowPhoneSetting.reset()
+    }
+
+    override func tearDown() {
+        PastDatesSetting.reset()
+        RowPhoneSetting.reset()
+        super.tearDown()
+    }
+
+    private func decode(_ json: String) throws -> OrderSettings? {
+        try JSONDecoder.shared.decode(V2Envelope<OrderSettings>.self, from: Data(json.utf8)).data
+    }
+
+    func testTheAnswerOfTheApiIsDecoded() throws {
+        XCTAssertEqual(try decode(#"{"success":true,"data":{"allowPastDates":false,"showFullPhone":true}}"#)?.showFullPhone, true)
+        XCTAssertEqual(try decode(#"{"success":true,"data":{"allowPastDates":true}}"#)?.showFullPhone, false, "an API before #1706: masked")
+        XCTAssertEqual(try decode(#"{"success":true,"data":{"showFullPhone":"yes"}}"#)?.showFullPhone, false, "a wrong type is off")
+    }
+
+    func testOneReadSetsBothSwitches() {
+        XCTAssertFalse(RowPhoneSetting.showsFull, "masked until read")
+        PastDatesSetting.apply(OrderSettings(allowPastDates: false, showFullPhone: true))
+        XCTAssertTrue(RowPhoneSetting.showsFull)
+        XCTAssertFalse(PastDatesSetting.isAllowed)
+        PastDatesSetting.apply(nil)
+        XCTAssertTrue(RowPhoneSetting.showsFull, "a failed read keeps what the shop said")
+    }
+
+    func testASaveInFlightIsNotOverwrittenByARead() {
+        RowPhoneSetting.store(true)
+        RowPhoneSetting.saving = true
+        PastDatesSetting.apply(OrderSettings(allowPastDates: true, showFullPhone: false))
+        XCTAssertTrue(RowPhoneSetting.showsFull)
+        XCTAssertTrue(PastDatesSetting.isAllowed, "the other switch still takes the read")
+    }
+
+    func testTheSaveSendsOnlyThatKey() {
+        let body = OrderSettingsLogic.body(showFullPhone: true)
+        XCTAssertEqual(Array(body.keys), ["showFullPhone"])
+        XCTAssertEqual(body["showFullPhone"] as? Bool, true)
+    }
+
+    func testTheTextsAreInTheApp() {
+        for key in ["settings.v2.rowPhone.title", "settings.v2.rowPhone.subtitle"] {
+            XCTAssertNotEqual(key.localized(), key, key)
+        }
+    }
+}
+
+/// #1710 Cài đặt › Trang công khai: "Hiện giá trên trang shop" and "Cách tính giá", read from the profile, saved one key at a time
+final class PublicPriceSettingTests: XCTestCase {
+
+    override func setUp() {
+        super.setUp()
+        PublicPriceSetting.reset()
+    }
+
+    override func tearDown() {
+        PublicPriceSetting.reset()
+        super.tearDown()
+    }
+
+    private func profile(_ merchant: String) throws -> PublicPriceSettings? {
+        let json = #"{"success":true,"data":{"id":5,"email":"a@b.c","role":"MERCHANT","merchant":"# + merchant + "}}"
+        return try JSONDecoder.shared.decode(V2Envelope<PublicPriceProfile>.self, from: Data(json.utf8)).data?.settings
+    }
+
+    func testTheProfileIsDecoded() throws {
+        XCTAssertEqual(try profile(#"{"id":3,"showPublicPrice":false,"publicPriceMode":"BLOCK"}"#),
+                       PublicPriceSettings(showPublicPrice: false, mode: .block))
+        XCTAssertEqual(try profile(#"{"id":3,"showPublicPrice":true,"publicPriceMode":"FIXED"}"#),
+                       PublicPriceSettings(showPublicPrice: true, mode: .perRental))
+        XCTAssertEqual(try profile(#"{"id":3,"showPublicPrice":true,"publicPriceMode":"DAILY"}"#),
+                       PublicPriceSettings(showPublicPrice: true, mode: .perDay))
+        XCTAssertEqual(try profile(#"{"id":3,"showPublicPrice":true,"publicPriceMode":null}"#), PublicPriceSettings(showPublicPrice: true, mode: nil))
+    }
+
+    func testOnlyTheExactValuesAreAMode() throws {
+        for value in ["daily", "Daily", "DAY", "PER_DAY", "fixed", "block", ""] {
+            XCTAssertNil(try profile(#"{"id":3,"publicPriceMode":""# + value + #""}"#)?.mode, "\(value) = not chosen, as the API")
+        }
+    }
+
+    func testTheThreeChoicesInTheirOrder() {
+        XCTAssertEqual(PublicPriceMode.allCases, [.perRental, .perDay, .block], "Theo lần, Theo ngày, Theo block ngày")
+        XCTAssertEqual(PublicPriceMode.allCases.map(\.rawValue), ["FIXED", "DAILY", "BLOCK"])
+    }
+
+    func testAnApiBeforeTheSettingShowsPricesWithNoModeChosen() throws {
+        XCTAssertEqual(try profile(#"{"id":3}"#), PublicPriceSettings(showPublicPrice: true, mode: nil), "missing = on, not chosen")
+        XCTAssertEqual(try profile(#"{"id":3,"showPublicPrice":"no","publicPriceMode":"WEEKLY"}"#), PublicPriceSettings(showPublicPrice: true, mode: nil),
+                       "a wrong type is on (as the API's !== false), an unknown mode is not chosen")
+        XCTAssertEqual(try profile(#"{"id":3,"publicPriceMode":7}"#)?.mode, nil)
+        XCTAssertNil(try profile("null"), "no shop (ADMIN): nothing to show")
+    }
+
+    func testTheAnswerOfTheSaveIsDecoded() throws {
+        let json = #"{"success":true,"code":"MERCHANT_INFO_UPDATED_SUCCESS","data":{"id":3,"showPublicPrice":true,"publicPriceMode":"BLOCK","allowOverlappingOrders":false}}"#
+        let shop = try JSONDecoder.shared.decode(V2Envelope<PublicPriceShop>.self, from: Data(json.utf8)).data
+        XCTAssertEqual(shop?.settings, PublicPriceSettings(showPublicPrice: true, mode: .block))
+    }
+
+    func testTheSaveSendsOnlyThatKey() {
+        let price = PublicPriceSettingsLogic.body(showPublicPrice: false)
+        XCTAssertEqual(Array(price.keys), ["showPublicPrice"])
+        XCTAssertEqual(price["showPublicPrice"] as? Bool, false)
+        let fixed = PublicPriceSettingsLogic.body(mode: .perRental)
+        XCTAssertEqual(Array(fixed.keys), ["publicPriceMode"])
+        XCTAssertEqual(fixed["publicPriceMode"] as? String, "FIXED")
+        XCTAssertEqual(PublicPriceSettingsLogic.body(mode: .block)["publicPriceMode"] as? String, "BLOCK")
+        let daily = PublicPriceSettingsLogic.body(mode: .perDay)
+        XCTAssertEqual(Array(daily.keys), ["publicPriceMode"])
+        XCTAssertEqual(daily["publicPriceMode"] as? String, "DAILY")
+    }
+
+    func testOnlyTheOwnerChangesThem() {
+        XCTAssertTrue(PublicPriceSettingsLogic.canEdit(role: .merchant))
+        for role: Role in [.outletAdmin, .outletStaff, .outletInventory, .admin] {
+            XCTAssertFalse(PublicPriceSettingsLogic.canEdit(role: role), "\(role) sees them dimmed (the API answers 403)")
+        }
+        XCTAssertFalse(PublicPriceSettingsLogic.canEdit(role: nil))
+        XCTAssertTrue(PublicPriceSettingsLogic.controlEnabled(role: .merchant, saving: false))
+        XCTAssertFalse(PublicPriceSettingsLogic.controlEnabled(role: .merchant, saving: true), "one save at a time")
+        XCTAssertFalse(PublicPriceSettingsLogic.controlEnabled(role: .outletAdmin, saving: false))
+    }
+
+    func testTheRowIsForEveryRoleWithAShop() {
+        for role: Role in [.merchant, .outletAdmin, .outletStaff, .outletInventory] {
+            XCTAssertTrue(PublicPriceSettingsLogic.showsRow(role: role), "\(role)")
+            let store = SettingsV2Logic.sections(role: role, permissions: [], hasPlan: false)[0].items
+            XCTAssertEqual(store.last, .publicPage, "under Đơn hàng: \(role)")
+            XCTAssertEqual(store.firstIndex(of: .publicPage), store.firstIndex(of: .orders).map { $0 + 1 }, "\(role)")
+        }
+        XCTAssertFalse(PublicPriceSettingsLogic.showsRow(role: .admin))
+        XCTAssertFalse(PublicPriceSettingsLogic.showsRow(role: nil))
+        XCTAssertFalse(SettingsV2Logic.sections(role: .admin, permissions: [], hasPlan: false).flatMap(\.items).contains(.publicPage))
+    }
+
+    func testTheModeChoiceShowsOnlyWhilePricesAreShown() {
+        XCTAssertTrue(PublicPriceSettingsLogic.showsModeChoice(PublicPriceSettings(showPublicPrice: true, mode: nil)))
+        XCTAssertFalse(PublicPriceSettingsLogic.showsModeChoice(PublicPriceSettings(showPublicPrice: false, mode: .block)))
+    }
+
+    func testTheFooterSaysWhatNotChosenMeans() {
+        XCTAssertEqual(PublicPriceSettingsLogic.footerKeys(mode: nil), ["settings.v2.publicPage.mode.footer", "settings.v2.publicPage.mode.unset"])
+        XCTAssertEqual(PublicPriceSettingsLogic.footerKeys(mode: .perRental), ["settings.v2.publicPage.mode.footer"])
+        XCTAssertEqual(PublicPriceSettingsLogic.footerKeys(mode: .block), ["settings.v2.publicPage.mode.footer"])
+        XCTAssertEqual(PublicPriceSettingsLogic.footerKeys(mode: .perDay), ["settings.v2.publicPage.mode.footer"])
+    }
+
+    func testTheStoreKeepsWhatTheShopSaid() {
+        XCTAssertNil(PublicPriceSetting.cached, "unknown until read: the product detail shows no line")
+        PublicPriceSetting.apply(PublicPriceSettings(showPublicPrice: true, mode: .block))
+        XCTAssertEqual(PublicPriceSetting.cached, PublicPriceSettings(showPublicPrice: true, mode: .block))
+        PublicPriceSetting.apply(nil)
+        XCTAssertEqual(PublicPriceSetting.cached?.mode, .block, "a failed read keeps what the shop said")
+    }
+
+    func testASaveInFlightIsNotOverwrittenByARead() {
+        PublicPriceSetting.store(PublicPriceSettings(showPublicPrice: true, mode: .perRental))
+        PublicPriceSetting.saving = true
+        PublicPriceSetting.apply(PublicPriceSettings(showPublicPrice: false, mode: nil))
+        XCTAssertEqual(PublicPriceSetting.cached, PublicPriceSettings(showPublicPrice: true, mode: .perRental))
+    }
+
+    func testSigningOutForgetsThem() {
+        PublicPriceSetting.store(PublicPriceSettings(showPublicPrice: false, mode: .block))
+        PublicPriceSetting.saving = true
+        PublicPriceSetting.reset()
+        XCTAssertNil(PublicPriceSetting.cached, "the next shop reads its own")
+        XCTAssertFalse(PublicPriceSetting.saving)
+    }
+
+    func testTheTextsAreInTheApp() {
+        let keys = ["settings.v2.publicPage", "settings.v2.publicPage.showPrice.title", "settings.v2.publicPage.showPrice.subtitle",
+                    "settings.v2.publicPage.mode.header", "settings.v2.publicPage.mode.fixed", "settings.v2.publicPage.mode.fixed.subtitle",
+                    "settings.v2.publicPage.mode.block", "settings.v2.publicPage.mode.block.subtitle", "settings.v2.publicPage.mode.footer",
+                    "settings.v2.publicPage.mode.unset", "settings.v2.publicPage.failed", "settings.v2.publicPage.mode.daily.subtitle",
+                    "products.price.perDay"]
+        for key in keys { XCTAssertNotEqual(key.localized(), key, key) }
+    }
+}

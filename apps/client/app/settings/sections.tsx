@@ -530,6 +530,9 @@ export function ShareLinksSection({
   );
 }
 
+/** #1710 "Cách tính giá" option → its string key under settings.web.publicPage */
+const MODE_KEY = { FIXED: 'priceModeFixed', DAILY: 'priceModeDaily', BLOCK: 'priceModeBlock' } as const;
+
 /**
  * Trang shop công khai (#1140, owner): Mã URL cửa hàng (moved from the shop form, saved through the same
  * merchant update with the other fields unchanged) + public page link, then the referral link.
@@ -543,6 +546,7 @@ export function PublicPageSection({
   showPublicPrice = true,
   canEditPrice = false,
   onPriceChanged,
+  publicPriceMode,
   showPublicStock = false,
   bookingOn = false,
   onStockChanged,
@@ -556,6 +560,8 @@ export function PublicPageSection({
   showPublicPrice?: boolean;
   canEditPrice?: boolean;
   onPriceChanged?: () => void;
+  /** #1710 Cách tính giá: null = never chosen (page as before), undefined = still loading */
+  publicPriceMode?: 'FIXED' | 'DAILY' | 'BLOCK' | null;
   /** #1646 Hiện còn / hết trên lịch đặt thuê; only works while "Nhận đặt online" is on */
   showPublicStock?: boolean;
   bookingOn?: boolean;
@@ -578,6 +584,27 @@ export function PublicPageSection({
   useEffect(() => setValue(tenantKey), [tenantKey]);
   useEffect(() => setPriceOn(showPublicPrice), [showPublicPrice]);
   useEffect(() => setStockOn(showPublicStock), [showPublicStock]);
+  const [mode, setMode] = useState(publicPriceMode);
+  const [modeSaving, setModeSaving] = useState(false);
+  const modeTitleId = useId();
+  useEffect(() => setMode(publicPriceMode), [publicPriceMode]);
+  const chooseMode = async (next: 'FIXED' | 'DAILY' | 'BLOCK') => {
+    if (!canEditPrice || next === mode) return;
+    const before = mode;
+    setMode(next);
+    setModeSaving(true);
+    try {
+      const res = await bookingRequestsApi.setPublicPriceMode(next);
+      if (!res.success) throw new Error(res.error || '');
+      toastSuccess(ts('messages.successTitle'), t('publicPage.priceMode'));
+      onPriceChanged?.();
+    } catch (error) {
+      setMode(before);
+      toastError(ts('messages.errorTitle'), error instanceof Error && error.message ? error.message : t('publicPage.priceMode'));
+    } finally {
+      setModeSaving(false);
+    }
+  };
   const togglePrice = async (next: boolean) => {
     if (!canEditPrice) return;
     setPriceOn(next);
@@ -675,6 +702,49 @@ export function PublicPageSection({
           </span>
           <Switch checked={priceOn} onChange={togglePrice} disabled={!canEditPrice || priceSaving} labelledBy={priceTitleId} describedBy={priceHintId} />
         </div>
+        {priceOn && (
+          <div
+            role="radiogroup"
+            aria-labelledby={modeTitleId}
+            className={`flex flex-col gap-2 border-l-[3px] border-ar-primary pl-3.5 ${canEditPrice ? '' : 'opacity-70'}`}
+            data-public-price-mode-setting
+          >
+            <span id={modeTitleId} className="text-xs font-bold uppercase tracking-wide text-ar-muted">
+              {t('publicPage.priceMode')}
+            </span>
+            {(['FIXED', 'DAILY', 'BLOCK'] as const).map((option) => {
+              const checked = mode === option;
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  role="radio"
+                  aria-checked={checked}
+                  disabled={!canEditPrice || modeSaving || mode === undefined}
+                  onClick={() => void chooseMode(option)}
+                  className={`flex min-h-[44px] items-start gap-3 rounded-xl border px-3 py-2.5 text-left disabled:cursor-not-allowed ${
+                    checked ? 'border-ar-primary bg-ar-primary-soft' : 'border-ar-subtle'
+                  }`}
+                  data-price-mode={option}
+                >
+                  <span
+                    aria-hidden
+                    className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${checked ? 'border-ar-primary' : 'border-ar-muted'}`}
+                  >
+                    {checked && <span className="h-2.5 w-2.5 rounded-full bg-ar-primary" />}
+                  </span>
+                  <span className="flex flex-col gap-0.5">
+                    <span className="text-[15px] font-semibold text-ar-ink">{t(`publicPage.${MODE_KEY[option]}`)}</span>
+                    <span className="text-sm text-ar-muted">{t(`publicPage.${MODE_KEY[option]}Hint`)}</span>
+                  </span>
+                </button>
+              );
+            })}
+            <span className="text-sm text-ar-muted">
+              {mode === null ? t('publicPage.priceModeNone') : t('publicPage.priceModeHint')}
+            </span>
+          </div>
+        )}
       </section>
       <section className={`${cardClass} flex flex-col gap-4 px-5 py-4 ${bookingOn ? '' : 'opacity-60'}`} data-show-public-stock-setting>
         <div className="flex min-h-[44px] items-start justify-between gap-3">

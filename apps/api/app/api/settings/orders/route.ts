@@ -7,14 +7,18 @@ import { z } from 'zod';
 import { mergeOrderSettings, readOrderSettings } from '../../../../lib/order-settings';
 
 /**
- * GET /api/settings/orders  (#1698 "Cho chọn ngày quá khứ khi tạo đơn")
- * Any signed-in role of the shop reads: { allowPastDates: boolean }. Missing settings = false (the #1684 rule stays on).
+ * GET /api/settings/orders  (#1698 "Cho chọn ngày quá khứ khi tạo đơn", #1706 "Hiện đủ số điện thoại ở danh sách đơn")
+ * Any signed-in role of the shop reads: { allowPastDates: boolean, showFullPhone: boolean }. Missing settings = false.
  *
  * PUT /api/settings/orders
  * Only the shop owner (role MERCHANT): 403 INSUFFICIENT_PERMISSIONS for every other role, nothing written.
- * Body { allowPastDates: boolean }; anything else → 400 VALIDATION_ERROR. Other keys of `Merchant.settings` are kept.
+ * Body: `allowPastDates` and/or `showFullPhone` (boolean); none of them, a wrong type or another key → 400 VALIDATION_ERROR.
+ * Only the keys sent are written: installed apps send `{ allowPastDates }` alone (#1706). Other keys of `Merchant.settings` are kept.
  */
-const putSchema = z.object({ allowPastDates: z.boolean() }).strict();
+const putSchema = z
+  .object({ allowPastDates: z.boolean().optional(), showFullPhone: z.boolean().optional() })
+  .strict()
+  .refine((body) => body.allowPastDates !== undefined || body.showFullPhone !== undefined);
 
 async function merchantOf(userId: number) {
   const dbUser = await db.users.findById(userId);
