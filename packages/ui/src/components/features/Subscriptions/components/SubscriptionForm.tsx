@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Card,
   CardHeader,
@@ -92,8 +92,9 @@ export function SubscriptionForm({
   // The edit page passes startDate/endDate/nextBillingDate; reading only currentPeriodStart/End replaced them with
   // "now" on every save without edits (#578 ADM-6).
   const initialDates = initialSubscriptionFormDates(initialData);
-  // In edit mode the stored dates are kept until the admin changes the start, the status or the plan.
-  const datesTouched = useRef(mode !== 'edit');
+  // Create mode proposes the end from the start and the plan. Edit mode saves the dates on screen (#1704), so it
+  // never moves them on its own: a status or plan change used to reset End to Start + 1 month.
+  const autoDates = mode !== 'edit';
   const [formData, setFormData] = useState<SubscriptionFormData>({
     merchantId: initialData?.merchantId || 0,
     planId: initialData?.planId || 0,
@@ -193,7 +194,7 @@ export function SubscriptionForm({
 
   // Calculate trial end date when start date or plan changes
   useEffect(() => {
-    if (!datesTouched.current) return;
+    if (!autoDates) return;
     if (selectedPlan && formData.status === 'trial' && selectedPlan.trialDays > 0) {
       const endDate = shiftShopDate(new Date(formData.startDate || formData.currentPeriodStart), { days: selectedPlan.trialDays });
       
@@ -208,7 +209,7 @@ export function SubscriptionForm({
 
   // Calculate end date for active subscriptions
   useEffect(() => {
-    if (!datesTouched.current) return;
+    if (!autoDates) return;
     if (formData.status === 'ACTIVE' && selectedPlan) {
       // Default to 1 month (Vietnam calendar month, end-of-month clamp)
       const endDate = shiftShopDate(new Date(formData.startDate || formData.currentPeriodStart), { months: 1 });
@@ -267,9 +268,6 @@ export function SubscriptionForm({
   };
 
   const handleInputChange = (field: keyof SubscriptionFormData, value: any) => {
-    if (field === 'startDate' || field === 'status' || field === 'planId') {
-      datesTouched.current = true;
-    }
     setFormData(prev => ({
       ...prev,
       [field]: value
