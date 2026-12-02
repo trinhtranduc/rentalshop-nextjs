@@ -2559,4 +2559,6 @@
     <string name="shopinfo_links_type_other">Otro</string>
     <string name="settings_v2_allow_past">Permitir fechas pasadas</string>
     <string name="settings_v2_allow_past_hint">Desactivado: el calendario del pedido solo permite días desde hoy.</string>
+    <string name="settings_v2_show_full_phone">Mostrar teléfonos completos en las listas de pedidos</string>
+    <string name="settings_v2_show_full_phone_hint">Desactivado: los números se ocultan, p. ej. 09xxxx099. El detalle del pedido sigue mostrando el número completo.</string>
 </resources>

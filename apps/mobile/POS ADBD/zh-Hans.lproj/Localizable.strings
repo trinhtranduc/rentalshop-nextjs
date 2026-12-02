@@ -3129,3 +3129,7 @@
 "PICKUP_DATE_IN_PAST" = "取货日期须为今天或之后。无法创建过去日期的订单。";
 "settings.v2.pastDates.title" = "允许选择过去的日期";
 "settings.v2.pastDates.subtitle" = "关闭：创建订单的日历只能选择今天及之后的日期。";
+
+/* #1706 Cài đặt › Đơn hàng: phone in order rows */
+"settings.v2.rowPhone.title" = "在订单列表中显示完整电话号码";
+"settings.v2.rowPhone.subtitle" = "关闭：号码会被部分隐藏，例如 09xxxx099。订单详情仍显示完整号码。";

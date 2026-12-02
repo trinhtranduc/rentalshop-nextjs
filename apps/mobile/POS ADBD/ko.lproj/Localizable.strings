@@ -3126,3 +3126,7 @@
 "PICKUP_DATE_IN_PAST" = "수령일은 오늘 이후로 선택해 주세요. 지난 날짜의 주문은 만들 수 없습니다.";
 "settings.v2.pastDates.title" = "지난 날짜 선택 허용";
 "settings.v2.pastDates.subtitle" = "끔: 주문 생성 달력에서 오늘부터만 선택할 수 있습니다.";
+
+/* #1706 Cài đặt › Đơn hàng: phone in order rows */
+"settings.v2.rowPhone.title" = "주문 목록에 전체 전화번호 표시";
+"settings.v2.rowPhone.subtitle" = "끄기: 번호가 가려집니다(예: 09xxxx099). 주문 상세에는 계속 전체 번호가 표시됩니다.";

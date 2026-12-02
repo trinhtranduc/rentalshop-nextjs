@@ -2558,4 +2558,6 @@
     <string name="shopinfo_links_type_other">その他</string>
     <string name="settings_v2_allow_past">過去の日付を許可</string>
     <string name="settings_v2_allow_past_hint">オフ：注文作成のカレンダーでは今日以降の日だけ選べます。</string>
+    <string name="settings_v2_show_full_phone">注文一覧で電話番号をすべて表示</string>
+    <string name="settings_v2_show_full_phone_hint">オフ：番号の一部が隠れます（例：09xxxx099）。注文の詳細では全桁が表示されます。</string>
 </resources>

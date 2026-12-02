@@ -3144,3 +3144,7 @@ App 會事先提醒。";
 "PICKUP_DATE_IN_PAST" = "取貨日期須為今天或之後。無法建立過去日期的訂單。";
 "settings.v2.pastDates.title" = "允許選擇過去的日期";
 "settings.v2.pastDates.subtitle" = "關閉：建立訂單的日曆只能選擇今天及之後的日期。";
+
+/* #1706 Cài đặt › Đơn hàng: phone in order rows */
+"settings.v2.rowPhone.title" = "在訂單列表中顯示完整電話號碼";
+"settings.v2.rowPhone.subtitle" = "關閉：號碼會被部分隱藏，例如 09xxxx099。訂單詳情仍顯示完整號碼。";

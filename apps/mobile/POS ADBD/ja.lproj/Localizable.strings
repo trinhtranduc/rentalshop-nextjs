@@ -3126,3 +3126,7 @@
 "PICKUP_DATE_IN_PAST" = "受け取り日は今日以降を選んでください。過去の日付の注文は作成できません。";
 "settings.v2.pastDates.title" = "過去の日付を選べるようにする";
 "settings.v2.pastDates.subtitle" = "オフ：注文作成のカレンダーでは今日以降のみ選べます。";
+
+/* #1706 Cài đặt › Đơn hàng: phone in order rows */
+"settings.v2.rowPhone.title" = "注文一覧で電話番号をすべて表示";
+"settings.v2.rowPhone.subtitle" = "オフ：番号は一部が隠されます（例：09xxxx099）。注文詳細には引き続き全桁が表示されます。";

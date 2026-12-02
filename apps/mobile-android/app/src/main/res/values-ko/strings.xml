@@ -2558,4 +2558,6 @@
     <string name="shopinfo_links_type_other">기타</string>
     <string name="settings_v2_allow_past">지난 날짜 선택 허용</string>
     <string name="settings_v2_allow_past_hint">끄면 주문 생성 달력에서 오늘부터만 선택할 수 있습니다.</string>
+    <string name="settings_v2_show_full_phone">주문 목록에 전체 전화번호 표시</string>
+    <string name="settings_v2_show_full_phone_hint">끄면 번호 일부가 가려집니다(예: 09xxxx099). 주문 상세에는 전체 번호가 표시됩니다.</string>
 </resources>

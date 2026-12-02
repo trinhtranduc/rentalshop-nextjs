@@ -3126,3 +3126,7 @@
 "PICKUP_DATE_IN_PAST" = "Choisissez une date de retrait à partir d'aujourd'hui. Impossible de créer une commande pour un jour passé.";
 "settings.v2.pastDates.title" = "Autoriser les dates passées";
 "settings.v2.pastDates.subtitle" = "Désactivé : le calendrier de commande ne propose que les jours à partir d'aujourd'hui.";
+
+/* #1706 Cài đặt › Đơn hàng: phone in order rows */
+"settings.v2.rowPhone.title" = "Afficher le numéro complet dans les listes de commandes";
+"settings.v2.rowPhone.subtitle" = "Désactivé : les numéros sont masqués, par ex. 09xxxx099. Le détail de la commande affiche toujours le numéro complet.";

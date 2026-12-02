@@ -2629,4 +2629,6 @@
     <string name="shopinfo_links_type_other">Khác</string>
     <string name="settings_v2_allow_past">Cho chọn ngày quá khứ</string>
     <string name="settings_v2_allow_past_hint">Tắt: lịch tạo đơn chỉ cho chọn từ hôm nay.</string>
+    <string name="settings_v2_show_full_phone">Hiện đủ số điện thoại ở danh sách đơn</string>
+    <string name="settings_v2_show_full_phone_hint">Tắt: số được che, ví dụ 09xxxx099. Chi tiết đơn vẫn hiện số đầy đủ.</string>
 </resources>

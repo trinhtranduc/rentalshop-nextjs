@@ -383,3 +383,58 @@ final class PastDatesSettingTests: XCTestCase {
         }
     }
 }
+
+/// #1706 "Hiện đủ số điện thoại ở danh sách đơn": the same GET /api/settings/orders feeds it
+final class RowPhoneSettingTests: XCTestCase {
+
+    override func setUp() {
+        super.setUp()
+        PastDatesSetting.reset()
+        RowPhoneSetting.reset()
+    }
+
+    override func tearDown() {
+        PastDatesSetting.reset()
+        RowPhoneSetting.reset()
+        super.tearDown()
+    }
+
+    private func decode(_ json: String) throws -> OrderSettings? {
+        try JSONDecoder.shared.decode(V2Envelope<OrderSettings>.self, from: Data(json.utf8)).data
+    }
+
+    func testTheAnswerOfTheApiIsDecoded() throws {
+        XCTAssertEqual(try decode(#"{"success":true,"data":{"allowPastDates":false,"showFullPhone":true}}"#)?.showFullPhone, true)
+        XCTAssertEqual(try decode(#"{"success":true,"data":{"allowPastDates":true}}"#)?.showFullPhone, false, "an API before #1706: masked")
+        XCTAssertEqual(try decode(#"{"success":true,"data":{"showFullPhone":"yes"}}"#)?.showFullPhone, false, "a wrong type is off")
+    }
+
+    func testOneReadSetsBothSwitches() {
+        XCTAssertFalse(RowPhoneSetting.showsFull, "masked until read")
+        PastDatesSetting.apply(OrderSettings(allowPastDates: false, showFullPhone: true))
+        XCTAssertTrue(RowPhoneSetting.showsFull)
+        XCTAssertFalse(PastDatesSetting.isAllowed)
+        PastDatesSetting.apply(nil)
+        XCTAssertTrue(RowPhoneSetting.showsFull, "a failed read keeps what the shop said")
+    }
+
+    func testASaveInFlightIsNotOverwrittenByARead() {
+        RowPhoneSetting.store(true)
+        RowPhoneSetting.saving = true
+        PastDatesSetting.apply(OrderSettings(allowPastDates: true, showFullPhone: false))
+        XCTAssertTrue(RowPhoneSetting.showsFull)
+        XCTAssertTrue(PastDatesSetting.isAllowed, "the other switch still takes the read")
+    }
+
+    func testTheSaveSendsOnlyThatKey() {
+        let body = OrderSettingsLogic.body(showFullPhone: true)
+        XCTAssertEqual(Array(body.keys), ["showFullPhone"])
+        XCTAssertEqual(body["showFullPhone"] as? Bool, true)
+    }
+
+    func testTheTextsAreInTheApp() {
+        for key in ["settings.v2.rowPhone.title", "settings.v2.rowPhone.subtitle"] {
+            XCTAssertNotEqual(key.localized(), key, key)
+        }
+    }
+}
