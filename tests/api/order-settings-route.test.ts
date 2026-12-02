@@ -53,13 +53,13 @@ describe('GET /api/settings/orders', () => {
   it('a shop that never set it: allowPastDates false', async () => {
     const res: any = await GET(req());
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ success: true, code: 'ORDER_SETTINGS_SUCCESS', data: { allowPastDates: false } });
+    expect(res.body).toMatchObject({ success: true, code: 'ORDER_SETTINGS_SUCCESS', data: { allowPastDates: false, showFullPhone: false } });
   });
 
   it.each(['MERCHANT', 'OUTLET_ADMIN', 'OUTLET_STAFF', 'OUTLET_INVENTORY'])('%s reads the stored value', async (role) => {
     ctx = as(role);
     settingsColumn = { orders: { allowPastDates: true } };
-    expect(((await GET(req())) as any).body.data).toEqual({ allowPastDates: true });
+    expect(((await GET(req())) as any).body.data).toEqual({ allowPastDates: true, showFullPhone: false });
   });
 
   it('a user with no shop: 403 NO_MERCHANT_ACCESS', async () => {
@@ -92,6 +92,36 @@ describe('PUT /api/settings/orders', () => {
     expect(((await PUT(req({ allowPastDates: false }))) as any).body.data.allowPastDates).toBe(false);
   });
 
+  // #1706 "Hiện đủ số điện thoại ở danh sách đơn"
+  it('the owner shows the full phone; allowPastDates and other keys are kept', async () => {
+    settingsColumn = { payment: { v: 1 }, orders: { allowPastDates: true } };
+    const res: any = await PUT(req({ showFullPhone: true }));
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ code: 'ORDER_SETTINGS_UPDATED', data: { allowPastDates: true, showFullPhone: true } });
+    expect(settingsColumn).toEqual({ payment: { v: 1 }, orders: { allowPastDates: true, showFullPhone: true } });
+    expect(((await GET(req())) as any).body.data).toEqual({ allowPastDates: true, showFullPhone: true });
+  });
+
+  it('an installed app saves { allowPastDates } only: the phone switch is not touched', async () => {
+    settingsColumn = { orders: { showFullPhone: true } };
+    const res: any = await PUT(req({ allowPastDates: false }));
+    expect(res.status).toBe(200);
+    expect(settingsColumn).toEqual({ orders: { showFullPhone: true, allowPastDates: false } });
+    expect(res.body.data).toEqual({ allowPastDates: false, showFullPhone: true });
+  });
+
+  it('both keys in one body', async () => {
+    const res: any = await PUT(req({ allowPastDates: true, showFullPhone: true }));
+    expect(res.body.data).toEqual({ allowPastDates: true, showFullPhone: true });
+  });
+
+  it.each(['OUTLET_ADMIN', 'OUTLET_STAFF'])('%s cannot change the phone switch', async (role) => {
+    ctx = as(role);
+    const res: any = await PUT(req({ showFullPhone: true }));
+    expect(res.status).toBe(403);
+    expect(mockDb.prisma.merchant.update).not.toHaveBeenCalled();
+  });
+
   it.each(['OUTLET_ADMIN', 'OUTLET_STAFF', 'OUTLET_INVENTORY'])('%s: 403 INSUFFICIENT_PERMISSIONS, nothing written', async (role) => {
     ctx = as(role);
     const res: any = await PUT(req({ allowPastDates: true }));
@@ -100,7 +130,10 @@ describe('PUT /api/settings/orders', () => {
     expect(mockDb.prisma.merchant.update).not.toHaveBeenCalled();
   });
 
-  it.each([[{}], [{ allowPastDates: 'yes' }], [{ allowPastDates: 1 }], [{ allowPastDates: true, extra: 1 }], [null]])('%j: 400 VALIDATION_ERROR', async (body) => {
+  it.each([
+    [{}], [{ allowPastDates: 'yes' }], [{ allowPastDates: 1 }], [{ allowPastDates: true, extra: 1 }], [null],
+    [{ showFullPhone: 'yes' }], [{ showFullPhone: null }], [{ showFullPhone: true, extra: 1 }],
+  ])('%j: 400 VALIDATION_ERROR', async (body) => {
     const res: any = await PUT(req(body));
     expect(res.status).toBe(400);
     expect(res.body.code).toBe('VALIDATION_ERROR');
