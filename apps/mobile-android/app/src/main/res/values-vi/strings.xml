@@ -2631,4 +2631,34 @@
     <string name="settings_v2_allow_past_hint">Tắt: lịch tạo đơn chỉ cho chọn từ hôm nay.</string>
     <string name="settings_v2_show_full_phone">Hiện đủ số điện thoại ở danh sách đơn</string>
     <string name="settings_v2_show_full_phone_hint">Tắt: số được che, ví dụ 09xxxx099. Chi tiết đơn vẫn hiện số đầy đủ.</string>
+    <!-- #1710 Cài đặt › Trang công khai and the product detail block table / public price line -->
+    <string name="public_page_settings_row">Trang công khai</string>
+    <string name="public_price_show_title">Hiện giá trên trang shop</string>
+    <string name="public_price_show_hint">Tắt thì khách thấy “Liên hệ”.</string>
+    <string name="public_price_mode_header">Cách tính giá</string>
+    <string name="public_price_mode_fixed">Theo lần</string>
+    <string name="public_price_mode_fixed_hint">Một giá cho mỗi lần thuê.</string>
+    <string name="public_price_mode_block">Theo block ngày</string>
+    <string name="public_price_mode_block_hint">Khách chọn số ngày, giá theo bảng block.</string>
+    <string name="public_price_mode_daily_hint">Khách chọn số ngày, giá ngày × số ngày.</string>
+    <string name="public_price_mode_footer">Sản phẩm không có kiểu giá này hiện “Liên hệ”.</string>
+    <string name="public_price_mode_unset">Chưa chọn: trang hiện giá như hiện nay.</string>
+    <string name="public_status_line">Trang shop đang hiện: %1$s</string>
+    <string name="public_status_contact">Liên hệ</string>
+    <string name="public_status_off">Đang tắt Hiện giá.</string>
+    <string name="public_status_per_rental">Theo lần · %1$s / lần</string>
+    <string name="public_status_no_per_rental">Shop tính giá theo lần, sản phẩm này chưa có giá theo lần.</string>
+    <string name="public_status_block">Theo block ngày · từ %1$s</string>
+    <string name="public_status_per_day">Theo ngày · %1$s / ngày</string>
+    <string name="public_status_no_block">Shop tính giá theo block ngày, sản phẩm này chưa có bảng block.</string>
+    <string name="public_status_no_daily">Shop tính giá theo ngày, sản phẩm này chưa có giá theo ngày.</string>
+    <string name="public_block_table_title">Bảng giá block ngày</string>
+    <string name="public_block_extra">+%1$s / ngày</string>
+    <string name="public_block_hold">Giữ giá khối cuối</string>
+    <plurals name="public_block_tier_days">
+        <item quantity="other">%d ngày</item>
+    </plurals>
+    <plurals name="public_block_beyond">
+        <item quantity="other">Quá %d ngày</item>
+    </plurals>
 </resources>

@@ -42,6 +42,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -90,7 +91,12 @@ import com.anyrent.pos.domain.products.ProductOrderRowState
 import com.anyrent.pos.domain.products.ProductOrdersChip
 import com.anyrent.pos.domain.products.ProductPricing
 import com.anyrent.pos.domain.products.ProductStock
+import com.anyrent.pos.domain.products.BlockTable
+import com.anyrent.pos.domain.products.BlockTableRows
 import com.anyrent.pos.domain.products.barcodeText
+import com.anyrent.pos.data.PublicPriceStore
+import com.anyrent.pos.domain.settings.PublicPriceLine
+import com.anyrent.pos.domain.settings.PublicPriceStatus
 import com.anyrent.pos.ui.common.AppFormSheet
 import com.anyrent.pos.ui.common.AppAlertConfirm
 import com.anyrent.pos.ui.common.AppAlertError
@@ -150,6 +156,10 @@ fun ProductDetailScreen(
     val added = stringResource(R.string.v2_added_to_cart)
     val deletedText = stringResource(R.string.v2_product_deleted)
     val viewLabel = stringResource(R.string.v2_view_image_hint)
+    // #1710: what the public shop page shows for this product, for the roles that see price fields; no line until read
+    val seesPrices = ProductAccess.showsPriceFields(PermissionManager.role)
+    val publicPrice by PublicPriceStore.settings.collectAsState()
+    LaunchedEffect(seesPrices) { if (seesPrices) PublicPriceStore.refresh() }
 
     LaunchedEffect(productId, reloadKey) {
         withContext(Dispatchers.IO) { ApiClient.get().getProduct(productId) }
@@ -256,8 +266,7 @@ fun ProductDetailScreen(
                 val tiles = listOfNotNull(
                     ProductPricing.perRental(current)?.let { stringResource(R.string.v2_price_per_rental) to it },
                     ProductPricing.perDay(current)?.let { stringResource(R.string.v2_price_per_day) to it },
-                    // #1189: the day-1 price of the day-block table
-                    ProductPricing.block(current)?.tiers?.firstOrNull()?.let { stringResource(R.string.v2_price_block) to it },
+                    // #1710: the day-block table is listed in full below, in place of its day-1 tile (#1189)
                     ProductPricing.sale(current)?.let { stringResource(R.string.v2_price_sale) to it },
                 )
                 if (tiles.isNotEmpty()) {
@@ -265,6 +274,8 @@ fun ProductDetailScreen(
                         tiles.forEach { (title, value) -> PriceTile(title, value, Modifier.weight(1f)) }
                     }
                 }
+                ProductPricing.block(current)?.let { BlockTableSection(it, Modifier.padding(top = 4.dp)) }
+                PublicPriceStatus.line(publicPrice, current, seesPrices)?.let { PublicPriceLineText(it, Modifier.padding(top = 2.dp)) }
                 if (strip.isEmpty()) {
                     val counts = ProductStock.counts(current, CurrentOutlet.id)
                     Text(
@@ -434,6 +445,63 @@ private fun PriceTile(title: String, value: Double, modifier: Modifier = Modifie
         Text(title, fontSize = DS.TextSize.Secondary, color = DS.Colors.TextMuted)
         Text(formatMoneyVnd(value), fontSize = DS.TextSize.Name, fontWeight = FontWeight.Bold, color = DS.Colors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
+}
+
+/** #1710 "BẢNG GIÁ BLOCK NGÀY": every tier "N ngày — price", then "Quá N ngày" with "+X / ngày" or "Giữ giá khối cuối" */
+@Composable
+private fun BlockTableSection(table: BlockTable, modifier: Modifier = Modifier) {
+    Column(
+        modifier.fillMaxWidth().border(1.dp, V2Colors.Line, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp)
+            .testTag("product.detail.blockTable"),
+    ) {
+        Text(
+            stringResource(R.string.public_block_table_title).uppercase(),
+            fontSize = DS.TextSize.Pill, fontWeight = FontWeight.Bold, color = DS.Colors.TextMuted, modifier = Modifier.padding(bottom = 4.dp),
+        )
+        BlockTableRows.rows(table).forEach { row ->
+            BlockTableRow(pluralStringResource(R.plurals.public_block_tier_days, row.days, row.days), formatMoneyVnd(row.price))
+        }
+        val last = BlockTableRows.lastDay(table)
+        BlockTableRow(
+            pluralStringResource(R.plurals.public_block_beyond, last, last),
+            BlockTableRows.extraPerDay(table)?.let { stringResource(R.string.public_block_extra, formatMoneyVnd(it)) }
+                ?: stringResource(R.string.public_block_hold),
+            muted = true,
+        )
+    }
+}
+
+@Composable
+private fun BlockTableRow(label: String, value: String, muted: Boolean = false) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, fontSize = DS.TextSize.Body, color = if (muted) DS.Colors.TextMuted else DS.Colors.Text, modifier = Modifier.weight(1f))
+        Text(
+            value, fontSize = DS.TextSize.Body, fontWeight = if (muted) FontWeight.Normal else FontWeight.SemiBold,
+            color = if (muted) DS.Colors.TextMuted else DS.Colors.Text,
+        )
+    }
+}
+
+/** #1710 "Trang shop đang hiện: …": green when the page shows a price, orange when it shows "Liên hệ" (with the reason) */
+@Composable
+private fun PublicPriceLineText(line: PublicPriceLine, modifier: Modifier = Modifier) {
+    val money = line.amount?.let { formatMoneyVnd(it) }.orEmpty()
+    val contact = stringResource(R.string.public_status_contact)
+    val shown = when (line.kind) {
+        PublicPriceLine.Kind.PRICES_OFF -> contact + " · " + stringResource(R.string.public_status_off)
+        PublicPriceLine.Kind.PER_RENTAL -> stringResource(R.string.public_status_per_rental, money)
+        PublicPriceLine.Kind.NO_PER_RENTAL -> contact + " · " + stringResource(R.string.public_status_no_per_rental)
+        PublicPriceLine.Kind.BLOCK -> stringResource(R.string.public_status_block, money)
+        PublicPriceLine.Kind.PER_DAY -> stringResource(R.string.public_status_per_day, money)
+        PublicPriceLine.Kind.NO_DAILY -> contact + " · " + stringResource(R.string.public_status_no_daily)
+        PublicPriceLine.Kind.NO_BLOCK -> contact + " · " + stringResource(R.string.public_status_no_block)
+    }
+    Text(
+        stringResource(R.string.public_status_line, shown),
+        fontSize = DS.TextSize.Secondary, fontWeight = FontWeight.Medium,
+        color = if (line.isWarning) V2Colors.Warn else V2Colors.Ok,
+        modifier = modifier.testTag("product.detail.publicPrice"),
+    )
 }
 
 @Composable

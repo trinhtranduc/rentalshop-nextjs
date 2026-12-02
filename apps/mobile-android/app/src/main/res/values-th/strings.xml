@@ -2560,4 +2560,34 @@
     <string name="settings_v2_allow_past_hint">ปิด: ปฏิทินสร้างออเดอร์เลือกได้ตั้งแต่วันนี้เท่านั้น</string>
     <string name="settings_v2_show_full_phone">แสดงเบอร์โทรเต็มในรายการออเดอร์</string>
     <string name="settings_v2_show_full_phone_hint">ปิด: เบอร์จะถูกซ่อนบางส่วน เช่น 09xxxx099 รายละเอียดออเดอร์ยังแสดงเบอร์เต็ม</string>
+    <!-- #1710 Cài đặt › Trang công khai and the product detail block table / public price line -->
+    <string name="public_page_settings_row">หน้าสาธารณะ</string>
+    <string name="public_price_show_title">แสดงราคาบนหน้าร้าน</string>
+    <string name="public_price_show_hint">ปิด: ลูกค้าจะเห็น “ติดต่อ”</string>
+    <string name="public_price_mode_header">วิธีคิดราคา</string>
+    <string name="public_price_mode_fixed">ต่อครั้ง</string>
+    <string name="public_price_mode_fixed_hint">ราคาเดียวต่อการเช่าแต่ละครั้ง</string>
+    <string name="public_price_mode_block">ตามบล็อกวัน</string>
+    <string name="public_price_mode_block_hint">ลูกค้าเลือกจำนวนวัน ราคาตามตารางบล็อก</string>
+    <string name="public_price_mode_daily_hint">ลูกค้าเลือกจำนวนวัน ราคา = ราคาต่อวัน × จำนวนวัน</string>
+    <string name="public_price_mode_footer">สินค้าที่ไม่มีราคาแบบนี้จะแสดง “ติดต่อ”</string>
+    <string name="public_price_mode_unset">ยังไม่เลือก: หน้าแสดงราคาเหมือนเดิม</string>
+    <string name="public_status_line">หน้าร้านแสดง: %1$s</string>
+    <string name="public_status_contact">ติดต่อ</string>
+    <string name="public_status_off">ปิดการแสดงราคาอยู่</string>
+    <string name="public_status_per_rental">ต่อครั้ง · %1$s / ครั้ง</string>
+    <string name="public_status_no_per_rental">ร้านคิดราคาต่อครั้ง สินค้านี้ยังไม่มีราคาต่อครั้ง</string>
+    <string name="public_status_block">ตามบล็อกวัน · เริ่ม %1$s</string>
+    <string name="public_status_per_day">ต่อวัน · %1$s / วัน</string>
+    <string name="public_status_no_block">ร้านคิดราคาตามบล็อกวัน สินค้านี้ยังไม่มีตารางบล็อก</string>
+    <string name="public_status_no_daily">ร้านคิดราคาต่อวัน สินค้านี้ยังไม่มีราคาต่อวัน</string>
+    <string name="public_block_table_title">ราคาตามบล็อกวัน</string>
+    <string name="public_block_extra">+%1$s / วัน</string>
+    <string name="public_block_hold">คงราคาบล็อกสุดท้าย</string>
+    <plurals name="public_block_tier_days">
+        <item quantity="other">%d วัน</item>
+    </plurals>
+    <plurals name="public_block_beyond">
+        <item quantity="other">เกิน %d วัน</item>
+    </plurals>
 </resources>

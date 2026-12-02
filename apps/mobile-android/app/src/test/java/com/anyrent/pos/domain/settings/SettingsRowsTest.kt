@@ -13,26 +13,32 @@ import org.junit.Test
 class SettingsRowsTest {
     @Test
     fun rowsByRole() {
-        // #1270 plan B: 12 rows for the owner (+ the Đơn hàng row (#1698) = 13) plus the name card and the bell; #1313: Tiền tệ moved into Thông tin cửa hàng
+        // #1270 plan B: 12 rows for the owner (+ the Đơn hàng row (#1698) + Trang công khai (#1710) = 14) plus the name card and the bell; #1313: Tiền tệ moved into Thông tin cửa hàng
         val merchant = SettingsRows.sections("MERCHANT", hasPlan = true)
         assertEquals(listOf(SettingsGroup.STORE, SettingsGroup.MANAGEMENT, SettingsGroup.ACCOUNT), merchant.map { it.group })
         assertEquals(
-            listOf(SettingsItem.STORE_INFO, SettingsItem.BANK_ACCOUNTS, SettingsItem.DEPOSIT, SettingsItem.PRINTING, SettingsItem.ORDERS),
+            listOf(
+                SettingsItem.STORE_INFO, SettingsItem.BANK_ACCOUNTS, SettingsItem.DEPOSIT, SettingsItem.PRINTING, SettingsItem.ORDERS,
+                SettingsItem.PUBLIC_PAGE,
+            ),
             merchant[0].items,
         )
         assertEquals(listOf(SettingsItem.CATEGORIES, SettingsItem.CUSTOMERS, SettingsItem.USERS, SettingsItem.EXPORT), merchant[1].items)
         assertEquals(listOf(SettingsItem.PLAN, SettingsItem.LANGUAGE, SettingsItem.WIDGET, SettingsItem.ADVANCED), merchant[2].items)
-        assertEquals(13, merchant.sumOf { it.items.size })
+        assertEquals(14, merchant.sumOf { it.items.size })
 
         // Outlet admin: bank accounts yes
         val outletAdmin = SettingsRows.sections("OUTLET_ADMIN", hasPlan = false)
-        assertEquals(listOf(SettingsItem.STORE_INFO, SettingsItem.BANK_ACCOUNTS, SettingsItem.PRINTING, SettingsItem.ORDERS), outletAdmin[0].items)
+        assertEquals(
+            listOf(SettingsItem.STORE_INFO, SettingsItem.BANK_ACCOUNTS, SettingsItem.PRINTING, SettingsItem.ORDERS, SettingsItem.PUBLIC_PAGE),
+            outletAdmin[0].items,
+        )
         assertEquals(listOf(SettingsItem.CATEGORIES, SettingsItem.CUSTOMERS, SettingsItem.USERS, SettingsItem.EXPORT), outletAdmin[1].items)
         assertEquals(listOf(SettingsItem.LANGUAGE, SettingsItem.WIDGET, SettingsItem.ADVANCED), outletAdmin[2].items)
 
         // Staff: no currency, no bank accounts; no Thu cọc (#1310)
         val staff = SettingsRows.sections("OUTLET_STAFF", hasPlan = true)
-        assertEquals(listOf(SettingsItem.STORE_INFO, SettingsItem.PRINTING, SettingsItem.ORDERS), staff[0].items)
+        assertEquals(listOf(SettingsItem.STORE_INFO, SettingsItem.PRINTING, SettingsItem.ORDERS, SettingsItem.PUBLIC_PAGE), staff[0].items)
         assertEquals(listOf(SettingsItem.CUSTOMERS), staff[1].items)
         assertEquals(SettingsItem.PLAN, staff[2].items.first())
 
@@ -52,16 +58,22 @@ class SettingsRowsTest {
         }
     }
 
-    /** #1698: one "Đơn hàng" row for every role (the overlap switch no longer sits loose in the list), last in CỬA HÀNG */
+    /**
+     * #1698: one "Đơn hàng" row for every role (the overlap switch no longer sits loose in the list); #1710: then one
+     * "Trang công khai" row for every role, last in CỬA HÀNG
+     */
     @Test
-    fun ordersRowForEveryRoleLastInTheStoreGroup() {
+    fun ordersThenPublicPageForEveryRoleLastInTheStoreGroup() {
         for (role in listOf("ADMIN", "MERCHANT", "OUTLET_ADMIN", "OUTLET_STAFF", "OUTLET_INVENTORY", null)) {
             val store = SettingsRows.sections(role, hasPlan = false).first()
             assertEquals(role, SettingsGroup.STORE, store.group)
-            assertEquals(role, SettingsItem.ORDERS, store.items.last())
-            assertEquals(role, 1, SettingsRows.sections(role, hasPlan = true).sumOf { s -> s.items.count { it == SettingsItem.ORDERS } })
+            assertEquals(role, listOf(SettingsItem.ORDERS, SettingsItem.PUBLIC_PAGE), store.items.takeLast(2))
+            for (item in listOf(SettingsItem.ORDERS, SettingsItem.PUBLIC_PAGE)) {
+                assertEquals(role, 1, SettingsRows.sections(role, hasPlan = true).sumOf { s -> s.items.count { it == item } })
+            }
         }
         assertEquals(null, SettingsRows.countPath(SettingsItem.ORDERS))
+        assertEquals(null, SettingsRows.countPath(SettingsItem.PUBLIC_PAGE))
     }
 
     @Test

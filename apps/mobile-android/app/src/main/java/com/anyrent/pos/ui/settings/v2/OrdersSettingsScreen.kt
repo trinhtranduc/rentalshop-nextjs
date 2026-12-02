@@ -143,9 +143,9 @@ internal fun OrdersSettingsScreen(onBack: () -> Unit) {
     error?.let { message -> AppAlertError(message = message, onDismiss = { error = null }) }
 }
 
-/** Title, explanation and a switch that saves at once; dimmed and not tappable for a role that cannot change it */
+/** Title, explanation and a switch that saves at once; dimmed and not tappable for a role that cannot change it (#1710 also Trang công khai) */
 @Composable
-private fun SettingSwitchRow(
+internal fun SettingSwitchRow(
     title: String, hint: String, checked: Boolean, canEdit: Boolean, saving: Boolean, tag: String, onChange: (Boolean) -> Unit,
 ) {
     Row(
