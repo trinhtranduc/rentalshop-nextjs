@@ -5,6 +5,7 @@ import { PublicShop } from './components/PublicShop';
 import { parseOutletParam } from './lib/outlet-picker';
 import { PublicShopFooter } from './components/PublicShopFooter';
 import { parseApiResponse } from '@rentalshop/utils';
+import { publicPriceModeOf } from './lib/public-price';
 import type { Product, Category } from '@rentalshop/types';
 
 interface PublicProductsPageProps {
@@ -154,6 +155,7 @@ export default async function PublicProductsPage({
           onlineBooking: merchant.onlineBooking === true,
           imageSearchAvailable: merchant.imageSearchAvailable === true,
           showPublicPrice: merchant.showPublicPrice !== false,
+          publicPriceMode: publicPriceModeOf(merchant.publicPriceMode),
           showPublicStock: merchant.showPublicStock === true,
         }}
       />

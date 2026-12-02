@@ -785,7 +785,16 @@
       "showStock": "Hiện còn / hết trên lịch đặt thuê",
       "showStockHint": "Bật thì lịch đặt thuê trên trang shop báo mỗi ngày còn mấy cái, hoặc hết. Tắt thì lịch không báo gì.",
       "showStockNeedsBooking": "Cần bật “Nhận đặt online” trước, vì lịch chỉ hiện khi khách đặt được.",
-      "ownerOnly": "Chỉ chủ shop bật / tắt được."
+      "ownerOnly": "Chỉ chủ shop bật / tắt được.",
+      "priceMode": "Cách tính giá",
+      "priceModeFixed": "Theo lần",
+      "priceModeFixedHint": "Một giá cho mỗi lần thuê, không đổi theo số ngày.",
+      "priceModeDaily": "Theo ngày",
+      "priceModeDailyHint": "Khách chọn số ngày, giá = giá theo ngày × số ngày.",
+      "priceModeBlock": "Theo block ngày",
+      "priceModeBlockHint": "Khách chọn số ngày, giá lấy từ bảng block ngày của sản phẩm. Sản phẩm chỉ có giá theo ngày: giá ngày × số ngày.",
+      "priceModeHint": "Sản phẩm không có kiểu giá này hiện “Liên hệ”.",
+      "priceModeNone": "Chưa chọn: trang hiện giá như hiện nay."
     },
     "groups": {
       "shop": "Cửa hàng",

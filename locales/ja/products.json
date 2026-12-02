@@ -729,7 +729,20 @@
         "previewDays": "{n}日",
         "lessDays": "1日減らす",
         "moreDays": "1日増やす",
-        "edit": "料金を編集"
+        "edit": "料金を編集",
+        "extraEachDay": "+{price} / 日"
+      },
+      "publicPage": {
+        "title": "ショップページの表示",
+        "contact": "お問い合わせ",
+        "once": "1回ごと · {price} / 回",
+        "block": "日数ブロック · {price}から",
+        "daily": "日額 · {price} / 日",
+        "pricesOff": "料金表示がオフです。",
+        "noFixed": "ショップは1回ごとの料金ですが、この商品には1回の料金がありません。",
+        "noDaily": "ショップは日額の料金ですが、この商品には日額がありません。",
+        "noBlock": "ショップは日数ブロックの料金ですが、この商品にはブロック表がありません。",
+        "where": "設定 › 公開ページ・予約 で変更できます。"
       }
     },
     "orders": {
@@ -889,6 +902,14 @@
     "linkTypes": {
       "website": "ウェブサイト",
       "other": "その他"
-    }
+    },
+    "fromPrice": "{price}から",
+    "daysLabel": "レンタル日数",
+    "lessDay": "1日減らす",
+    "moreDay": "1日増やす",
+    "priceForDays": "{count}日間の料金",
+    "blockBreakdown": "{baseDays}日間 {base} + 追加{extraDays}日 × {extra}",
+    "dailyBreakdown": "{price} / 日 × {count}日",
+    "rentPrice": "レンタル料金"
   }
 }

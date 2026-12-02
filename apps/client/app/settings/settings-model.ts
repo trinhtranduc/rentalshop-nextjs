@@ -143,6 +143,18 @@ export function showPublicPriceFlag(merchant: { showPublicPrice?: unknown } | nu
 }
 
 /**
+ * #1710 "Cách tính giá" of the public page: login has no `publicPriceMode`, only GET /api/users/profile does.
+ * undefined = not loaded yet (load the profile); null = loaded, the shop never chose (page as before).
+ */
+export function publicPriceModeFlag(
+  merchant: { publicPriceMode?: unknown } | null | undefined
+): 'FIXED' | 'DAILY' | 'BLOCK' | null | undefined {
+  if (!merchant || !('publicPriceMode' in merchant)) return undefined;
+  const v = merchant.publicPriceMode;
+  return v === 'FIXED' || v === 'DAILY' || v === 'BLOCK' ? v : null;
+}
+
+/**
  * #1646 "Hiện còn / hết trên lịch đặt thuê": login has no `showPublicStock`, only GET /api/users/profile does.
  * A missing key is unknown (load the profile); after load a missing key still means OFF (the default).
  */

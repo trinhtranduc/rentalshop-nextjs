@@ -785,7 +785,16 @@
       "showStock": "Afficher la disponibilité dans le calendrier de réservation",
       "showStockHint": "Activé : le calendrier de réservation de votre page boutique indique chaque jour combien il en reste, ou complet. Désactivé : le calendrier n’affiche rien.",
       "showStockNeedsBooking": "Activez d’abord « Réservation en ligne » : le calendrier n’apparaît que si les clients peuvent réserver.",
-      "ownerOnly": "Seul le propriétaire de la boutique peut activer ou désactiver cette option."
+      "ownerOnly": "Seul le propriétaire de la boutique peut activer ou désactiver cette option.",
+      "priceMode": "Mode de calcul du prix",
+      "priceModeFixed": "Par location",
+      "priceModeFixedHint": "Un seul prix par location, quel que soit le nombre de jours.",
+      "priceModeDaily": "Par jour",
+      "priceModeDailyHint": "Le client choisit le nombre de jours ; prix = prix par jour × jours.",
+      "priceModeBlock": "Par blocs de jours",
+      "priceModeBlockHint": "Le client choisit le nombre de jours ; le prix vient du tableau de blocs de jours du produit. Produit avec seulement un prix par jour : prix par jour × jours.",
+      "priceModeHint": "Les produits sans ce type de prix affichent « Contact ».",
+      "priceModeNone": "Non choisi : la page affiche les prix comme aujourd’hui."
     },
     "groups": {
       "shop": "Boutique",

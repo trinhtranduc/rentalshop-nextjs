@@ -8,6 +8,8 @@ import type { Product, Category } from '@rentalshop/types';
 import { useLocale, useTranslations } from 'next-intl';
 import { getLocalDateKey } from '@rentalshop/utils';
 import { catalogShowsPrices, formatShopMoney, productPriceLines } from '../lib/public-shop';
+import { publicPriceFor, type PublicPriceMode } from '../lib/public-price';
+import { ModeCardPrice } from './ModeCardPrice';
 import { addToRequest, emptyRequest, loadRequest, removeFromRequest, saveRequest, type BookingRequestDraft } from '../lib/booking';
 import { PublicProductSheet } from './PublicProductSheet';
 import { BookingRequestSheet } from './BookingRequestSheet';
@@ -35,6 +37,8 @@ interface PublicProductGridProps {
   imageSearchAvailable?: boolean;
   /** #1174: false → catalogue shows Liên hệ */
   showPublicPrice?: boolean;
+  /** #1710 "Cách tính giá": null = not chosen, prices as before */
+  publicPriceMode?: PublicPriceMode | null;
   /** #1646: the booking calendar shows units left under each day */
   showPublicStock?: boolean;
 }
@@ -49,7 +53,7 @@ const browserStorage = () => {
 };
 
 /** #665 — search, category chips, product cards and the detail sheet */
-export function PublicProductGrid({ products, categories, currency, phone, pagination, tenantKey, onlineBooking = false, outlets = [], imageSearchAvailable = false, showPublicPrice = true, showPublicStock = false }: PublicProductGridProps) {
+export function PublicProductGrid({ products, categories, currency, phone, pagination, tenantKey, onlineBooking = false, outlets = [], imageSearchAvailable = false, showPublicPrice = true, publicPriceMode = null, showPublicStock = false }: PublicProductGridProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -184,6 +188,7 @@ export function PublicProductGrid({ products, categories, currency, phone, pagin
             phone={phone}
             pickSignal={pickSignal}
             showPublicPrice={showPublicPrice}
+            publicPriceMode={publicPriceMode}
             onOpen={(product) => setOpened(product as unknown as Product)}
           />
         </div>
@@ -198,6 +203,7 @@ export function PublicProductGrid({ products, categories, currency, phone, pagin
           <div className="grid grid-cols-2 gap-3 pb-10 sm:gap-[18px] md:grid-cols-3 lg:grid-cols-4">
             {products.map((product) => {
               const prices = productPriceLines(product);
+              const modePrice = publicPriceFor(product, publicPriceMode);
               const image = product.images?.[0];
               return (
                 <button
@@ -216,7 +222,14 @@ export function PublicProductGrid({ products, categories, currency, phone, pagin
                   </div>
                   <div className="flex flex-col gap-1 px-2.5 pb-3 pt-2.5 sm:px-3.5 sm:pb-3.5 sm:pt-3">
                     <div className="text-sm font-bold leading-snug text-slate-900 sm:text-[15px]">{product.name}</div>
-                    {showPrices ? (
+                    {showPrices && modePrice ? (
+                      <>
+                        <ModeCardPrice price={modePrice} money={money} className="text-[15px] font-extrabold text-blue-700 sm:text-[17px]" />
+                        {prices.sale != null && (
+                          <div className="text-[13px] text-slate-600">{tp('sale', { price: money(prices.sale) })}</div>
+                        )}
+                      </>
+                    ) : showPrices ? (
                       <>
                         {prices.main && (
                           <div className="text-[15px] font-extrabold text-blue-700 sm:text-[17px]">
@@ -285,6 +298,7 @@ export function PublicProductGrid({ products, categories, currency, phone, pagin
           phone={phone}
           onClose={() => setOpened(null)}
           showPublicPrice={showPublicPrice}
+          publicPriceMode={publicPriceMode}
           booking={
             bookingOn && tenantKey
               ? {
@@ -296,6 +310,8 @@ export function PublicProductGrid({ products, categories, currency, phone, pagin
                   draft,
                   onAdd: (where, quantity) => {
                     const main = productPriceLines(opened).main;
+                    // #1710: with a chosen mode the estimate follows the shop's rule (block table, per day, per rental)
+                    const modePrice = showPublicPrice ? publicPriceFor(opened, publicPriceMode) : null;
                     updateDraft(
                       addToRequest(draft, where, {
                         productId: opened.id,
@@ -303,6 +319,7 @@ export function PublicProductGrid({ products, categories, currency, phone, pagin
                         quantity,
                         unitPrice: main?.amount ?? null,
                         perDay: main?.unit === 'day',
+                        ...(modePrice ? { price: modePrice } : {}),
                       })
                     );
                     setAdded(true);

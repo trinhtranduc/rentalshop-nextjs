@@ -785,7 +785,16 @@
       "showStock": "예약 달력에 남은 수량 표시",
       "showStockHint": "켜면 쇼핑 페이지의 예약 달력에 날짜별 남은 수량 또는 품절이 표시됩니다. 끄면 달력에 아무것도 표시되지 않습니다.",
       "showStockNeedsBooking": "먼저 “온라인 예약”을 켜세요. 고객이 예약할 수 있을 때만 달력이 표시됩니다.",
-      "ownerOnly": "가게 주인만 켜거나 끌 수 있습니다."
+      "ownerOnly": "가게 주인만 켜거나 끌 수 있습니다.",
+      "priceMode": "가격 계산 방식",
+      "priceModeFixed": "1회 기준",
+      "priceModeFixedHint": "일수와 관계없이 대여 1회에 하나의 가격.",
+      "priceModeDaily": "일 기준",
+      "priceModeDailyHint": "고객이 일수를 고르면 가격 = 일일 가격 × 일수.",
+      "priceModeBlock": "일수 블록",
+      "priceModeBlockHint": "고객이 일수를 고르면 상품의 일수 블록표에서 가격을 가져옵니다. 일일 가격만 있는 상품: 일일 가격 × 일수.",
+      "priceModeHint": "이 가격 유형이 없는 상품은 “문의”로 표시됩니다.",
+      "priceModeNone": "선택 안 함: 페이지는 지금처럼 가격을 표시합니다."
     },
     "groups": {
       "shop": "매장",

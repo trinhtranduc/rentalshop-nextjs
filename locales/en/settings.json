@@ -785,7 +785,16 @@
       "showStock": "Show availability on the booking calendar",
       "showStockHint": "On: the booking calendar on your shop page shows how many are left each day, or sold out. Off: the calendar shows nothing.",
       "showStockNeedsBooking": "Turn on “Online booking” first: the calendar only appears when guests can book.",
-      "ownerOnly": "Only the shop owner can turn this on or off."
+      "ownerOnly": "Only the shop owner can turn this on or off.",
+      "priceMode": "Pricing method",
+      "priceModeFixed": "Per rental",
+      "priceModeFixedHint": "One price per rental, whatever the number of days.",
+      "priceModeDaily": "Per day",
+      "priceModeDailyHint": "Customers pick the number of days; price = daily price × days.",
+      "priceModeBlock": "By day blocks",
+      "priceModeBlockHint": "Customers pick the number of days; the price comes from the product’s day-block table. A product with only a daily price: daily price × days.",
+      "priceModeHint": "Products without this kind of price show “Contact us”.",
+      "priceModeNone": "Not chosen: the page shows prices as it does now."
     },
     "groups": {
       "shop": "Shop",
