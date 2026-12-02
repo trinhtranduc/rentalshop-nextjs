@@ -827,8 +827,8 @@
       "rangeFull": "Certains jours de cette période sont complets. Choisissez d’autres dates.",
       "quantity": "Quantité",
       "days": "{count} jour(s)",
-      "estimate": "Estimation",
       "addToRequest": "Ajouter à la demande",
+      "addWithTotal": "Ajouter à la demande · {price}",
       "added": "Ajouté à votre demande",
       "sameRange": "Même boutique et mêmes dates que votre demande. Un changement ici s’applique à toute la demande.",
       "prevMonth": "Mois précédent",
@@ -904,12 +904,14 @@
       "other": "Autre"
     },
     "fromPrice": "à partir de {price}",
-    "daysLabel": "Jours de location",
-    "lessDay": "Un jour de moins",
-    "moreDay": "Un jour de plus",
     "priceForDays": "{count, plural, one {prix pour # jour} other {prix pour # jours}}",
     "blockBreakdown": "prix {baseDays} jours {base} + {extraDays} jours en plus × {extra}",
     "dailyBreakdown": "{price} / jour × {count, plural, one {# jour} other {# jours}}",
-    "rentPrice": "Prix de location"
+    "rentPrice": "Prix de location",
+    "firstDays": "{count, plural, =1 {/ 1 jour} other {/ # premiers jours}}",
+    "tierPrice": "{count, plural, one {# jour} other {# jours}} {price}",
+    "extraEachDay": "Chaque jour en plus : {price}",
+    "holdLast": "Au-delà de {count, plural, one {# jour} other {# jours}} : toujours {price}",
+    "pickToSeePrice": "Choisissez les jours de retrait et de retour pour voir le prix"
   }
 }

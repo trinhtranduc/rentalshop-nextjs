@@ -827,8 +827,8 @@
       "rangeFull": "В этом периоде есть занятые дни. Выберите другие даты.",
       "quantity": "Количество",
       "days": "{count, plural, one {# день} few {# дня} many {# дней} other {# дня}}",
-      "estimate": "Предварительно",
       "addToRequest": "Добавить в заявку",
+      "addWithTotal": "Добавить в заявку · {price}",
       "added": "Добавлено в заявку",
       "sameRange": "Тот же филиал и даты, что в вашей заявке. Изменение здесь применится ко всей заявке.",
       "prevMonth": "Предыдущий месяц",
@@ -904,12 +904,14 @@
       "other": "Другое"
     },
     "fromPrice": "от {price}",
-    "daysLabel": "Дней аренды",
-    "lessDay": "На день меньше",
-    "moreDay": "На день больше",
     "priceForDays": "{count, plural, one {цена за # день} few {цена за # дня} many {цена за # дней} other {цена за # дня}}",
     "blockBreakdown": "цена за {baseDays} дн. {base} + {extraDays} доп. дн. × {extra}",
     "dailyBreakdown": "{price} / день × {count} дн.",
-    "rentPrice": "Цена аренды"
+    "rentPrice": "Цена аренды",
+    "firstDays": "{count, plural, =1 {/ 1 день} one {/ первые # день} few {/ первые # дня} many {/ первые # дней} other {/ первые # дня}}",
+    "tierPrice": "{count, plural, one {# день} few {# дня} many {# дней} other {# дня}} {price}",
+    "extraEachDay": "Каждый доп. день: {price}",
+    "holdLast": "Дольше {count, plural, one {# дня} few {# дней} many {# дней} other {# дня}}: всё равно {price}",
+    "pickToSeePrice": "Выберите даты выдачи и возврата, чтобы увидеть цену"
   }
 }

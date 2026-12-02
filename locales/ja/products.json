@@ -827,8 +827,8 @@
       "rangeFull": "この期間に予約がいっぱいの日があります。別の日を選んでください。",
       "quantity": "数量",
       "days": "{count, plural, other {# 日}}",
-      "estimate": "概算",
       "addToRequest": "予約リクエストに追加",
+      "addWithTotal": "予約リクエストに追加 · {price}",
       "added": "予約リクエストに追加しました",
       "sameRange": "リクエスト全体で同じ店舗・同じ日程になります。ここで変更するとリクエスト全体に反映されます。",
       "prevMonth": "前の月",
@@ -904,12 +904,14 @@
       "other": "その他"
     },
     "fromPrice": "{price}から",
-    "daysLabel": "レンタル日数",
-    "lessDay": "1日減らす",
-    "moreDay": "1日増やす",
     "priceForDays": "{count}日間の料金",
     "blockBreakdown": "{baseDays}日間 {base} + 追加{extraDays}日 × {extra}",
     "dailyBreakdown": "{price} / 日 × {count}日",
-    "rentPrice": "レンタル料金"
+    "rentPrice": "レンタル料金",
+    "firstDays": "{count, plural, =1 {/ 1日} other {/ 最初の#日}}",
+    "tierPrice": "{count}日 {price}",
+    "extraEachDay": "追加1日ごとに {price}",
+    "holdLast": "{count}日を超えても {price}",
+    "pickToSeePrice": "受け取り日と返却日を選ぶと料金が表示されます"
   }
 }

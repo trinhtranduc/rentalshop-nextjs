@@ -827,8 +827,8 @@
       "rangeFull": "這段期間有幾天已租滿，請選其他日期。",
       "quantity": "數量",
       "days": "{count} 天",
-      "estimate": "預估",
       "addToRequest": "加入預約",
+      "addWithTotal": "加入預約 · {price}",
       "added": "已加入預約",
       "sameRange": "與現有預約同一分店與日期。在這裡變更會套用到整筆預約。",
       "prevMonth": "上個月",
@@ -904,12 +904,14 @@
       "other": "其他"
     },
     "fromPrice": "{price}起",
-    "daysLabel": "租用天數",
-    "lessDay": "減少一天",
-    "moreDay": "增加一天",
     "priceForDays": "{count}天的價格",
     "blockBreakdown": "{baseDays}天價格 {base} + 額外{extraDays}天 × {extra}",
     "dailyBreakdown": "{price} / 天 × {count}天",
-    "rentPrice": "租金"
+    "rentPrice": "租金",
+    "firstDays": "{count, plural, =1 {/ 1天} other {/ 前#天}}",
+    "tierPrice": "{count}天 {price}",
+    "extraEachDay": "每多一天 {price}",
+    "holdLast": "超過{count}天仍為 {price}",
+    "pickToSeePrice": "選擇取件日和歸還日即可查看價格"
   }
 }
