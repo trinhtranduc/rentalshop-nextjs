@@ -46,8 +46,9 @@ import kotlinx.coroutines.withContext
 
 /**
  * Cài đặt › Đơn hàng (#1698; iOS is the reference): "Cho đặt trùng lịch" (#518, saved with `PUT /api/settings/merchant`,
- * unchanged) and "Cho chọn ngày quá khứ" (`PUT /api/settings/orders`). Every role sees both; only the shop owner changes
- * them, the others see the switches dimmed. A switch saves at once and shows its new value while saving.
+ * unchanged), "Cho chọn ngày quá khứ" and "Hiện đủ số điện thoại ở danh sách đơn" (#1706; both `PUT /api/settings/orders`).
+ * Every role sees them; only the shop owner changes them, the others see the switches dimmed. A switch saves at once and
+ * shows its new value while saving.
  */
 @Composable
 internal fun OrdersSettingsScreen(onBack: () -> Unit) {
@@ -90,6 +91,24 @@ internal fun OrdersSettingsScreen(onBack: () -> Unit) {
         }
     }
 
+    // #1706: the order rows follow it as soon as it changes (optimistic); a failed save puts it back
+    val showFullPhone by OrderSettingsStore.showFullPhone.collectAsState()
+    var phonePending by remember { mutableStateOf<Boolean?>(null) }
+    fun setShowFullPhone(value: Boolean) {
+        if (phonePending != null) return
+        val previous = OrderSettingsStore.fullPhone
+        phonePending = value
+        OrderSettingsStore.setShowFullPhone(value)
+        scope.launch {
+            val result = withContext(Dispatchers.IO) { OrderSettingsApi.saveShowFullPhone(value) }
+            phonePending = null
+            result.onSuccess { OrderSettingsStore.didRead(it) }.onFailure {
+                OrderSettingsStore.setShowFullPhone(previous)
+                fail(it)
+            }
+        }
+    }
+
     DepositFullScreen(stringResource(R.string.settings_v2_group_orders), onBack = onBack) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             SettingSwitchRow(
@@ -109,6 +128,15 @@ internal fun OrdersSettingsScreen(onBack: () -> Unit) {
                 saving = pastPending != null,
                 tag = "settings.orders.allowPast",
                 onChange = ::setAllowPast,
+            )
+            SettingSwitchRow(
+                title = stringResource(R.string.settings_v2_show_full_phone),
+                hint = stringResource(R.string.settings_v2_show_full_phone_hint),
+                checked = phonePending ?: showFullPhone,
+                canEdit = canEdit,
+                saving = phonePending != null,
+                tag = "settings.orders.showFullPhone",
+                onChange = ::setShowFullPhone,
             )
         }
     }

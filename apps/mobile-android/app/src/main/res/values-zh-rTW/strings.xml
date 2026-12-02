@@ -2558,4 +2558,6 @@
     <string name="shopinfo_links_type_other">其他</string>
     <string name="settings_v2_allow_past">允許選擇過去的日期</string>
     <string name="settings_v2_allow_past_hint">關閉：建立訂單的日曆只能選擇今天及之後的日期。</string>
+    <string name="settings_v2_show_full_phone">在訂單列表中顯示完整電話號碼</string>
+    <string name="settings_v2_show_full_phone_hint">關閉：號碼部分隱藏，例如 09xxxx099。訂單詳情仍顯示完整號碼。</string>
 </resources>

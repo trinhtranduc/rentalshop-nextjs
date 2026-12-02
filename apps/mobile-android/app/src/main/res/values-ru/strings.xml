@@ -2561,4 +2561,6 @@
     <string name="shopinfo_links_type_other">Другое</string>
     <string name="settings_v2_allow_past">Разрешить прошедшие даты</string>
     <string name="settings_v2_allow_past_hint">Выкл.: в календаре создания заказа можно выбрать только дни от сегодняшнего.</string>
+    <string name="settings_v2_show_full_phone">Показывать полные номера телефонов в списках заказов</string>
+    <string name="settings_v2_show_full_phone_hint">Выкл.: номер скрыт, например 09xxxx099. В деталях заказа номер виден полностью.</string>
 </resources>

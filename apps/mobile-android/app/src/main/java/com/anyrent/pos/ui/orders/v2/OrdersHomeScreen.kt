@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.IconButton
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
@@ -99,9 +100,11 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.anyrent.pos.AnyRentApp
 import com.anyrent.pos.R
+import com.anyrent.pos.data.OrderSettingsStore
 import com.anyrent.pos.data.model.OrderSummary
 import com.anyrent.pos.domain.ShopTime
 import com.anyrent.pos.domain.orders.OrderRowDates
+import com.anyrent.pos.domain.orders.RowPhoneSetting
 import com.anyrent.pos.domain.orders.TodayWorkRow
 import com.anyrent.pos.ui.common.AppDateRangePickerSheet
 import com.anyrent.pos.ui.common.AppFormSheet
@@ -158,6 +161,8 @@ fun OrdersHomeScreen(onOpenOrder: (Int) -> Unit, onOpenBookings: () -> Unit = {}
     val texts = orderRowTexts()
 
     LaunchedEffect(Unit) { viewModel.onShown() }
+    // #1706: the rows show the phone as the shop set it (full or 09xxxx099); light cache, see OrderSettingsStore
+    LaunchedEffect(Unit) { OrderSettingsStore.refresh() }
     // After create-order success: MainTabRouter switches to this tab and asks for a reload
     LaunchedEffect(Unit) { MainTabRouter.refreshOrders.collect { viewModel.reload(keepRows = true) } }
     // #674: an order changed while this tab is on screen: quiet refresh
@@ -725,11 +730,7 @@ private fun WorkRow(
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DS.Gap.OrderRowLine)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        work.customerName?.takeIf { it.isNotBlank() } ?: "N/A",
-                        fontSize = DS.TextSize.Name, fontWeight = FontWeight.Medium, color = DS.Colors.Text,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
-                    )
+                    NameAndPhone(work.customerName?.takeIf { it.isNotBlank() } ?: "N/A", work.customerPhone)
                     Tag(tagText, tagColors, RowTagStyle.STATUS)
                 }
                 Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -852,6 +853,7 @@ internal fun NotPickedUpOrderRow(order: OrderSummary, overdueDays: Int, onClick:
     BoardRow(
         tag = stringResource(OrderStatusTag.labelRes(order.status)) to OrderStatusTag.colors(order.status),
         name = order.customerName,
+        customerPhone = order.customerPhone,
         lines = OrderRowDates.lines(OrdersBoardLogic.rowDates(order, 0), orderRowTexts()),
         chips = chipLabels().let { (p, r) -> OrdersBoardLogic.dateChips(order, null, p, r) },
         pills = if (overdueDays > 0) {
@@ -903,6 +905,7 @@ private fun OrderRow(
         tag = tagText to colors,
         extraTag = collectedBadge?.let { it to DS.Status.Done },
         name = order.customerName,
+        customerPhone = order.customerPhone,
         // #496: no product line; #891 (option C): a rent order shows the Lấy / Trả chips in place of the task line
         lines = OrderRowDates.lines(OrdersBoardLogic.rowDates(order, row.lateDays), texts),
         // #1026 (owner): a sale shows "↗ dd/mm/yy" in place of "Bán dd/mm/yy"
@@ -930,6 +933,30 @@ private fun OrderRow(
     )
 }
 
+/**
+ * #1706 line 1 of an order row: the customer name, cut with "…" when long, then the phone whole in the "#code" style
+ * (masked `09xxxx099` unless the shop shows it in full). No phone: the name alone, as before.
+ */
+@Composable
+private fun RowScope.NameAndPhone(name: String, phone: String?) {
+    val showFull by OrderSettingsStore.showFullPhone.collectAsState()
+    val shown = RowPhoneSetting.rowPhone(phone, showFull)
+    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            name,
+            fontSize = DS.TextSize.Name,
+            fontWeight = FontWeight.Medium,
+            color = DS.Colors.Text,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
+        )
+        if (shown != null) {
+            Text(shown, fontSize = 13.sp, color = OrderRowMetaColor, maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline())
+        }
+    }
+}
+
 /** Flat row (boards Main / VL-tat-ca / VL-ban / VL-tim): no card, a thin divider under it */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -938,6 +965,8 @@ private fun BoardRow(
     /** #1199: a second pill next to the status ("Đã thu 30%") */
     extraTag: Pair<String, DS.Pill>? = null,
     name: String?,
+    /** #1706 the customer's phone, shown after the name as the shop set it; null on rows that do not name the customer */
+    customerPhone: String? = null,
     lines: OrderRowDates.Lines,
     /** #891 (option C): the Lấy / Trả chips in place of the task line (rent orders) */
     chips: List<OrderRowDates.DateChip>? = null,
@@ -965,15 +994,7 @@ private fun BoardRow(
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DS.Gap.OrderRowLine)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        name?.takeIf { it.isNotBlank() } ?: "N/A",
-                        fontSize = DS.TextSize.Name,
-                        fontWeight = FontWeight.Medium,
-                        color = DS.Colors.Text,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
+                    NameAndPhone(name?.takeIf { it.isNotBlank() } ?: "N/A", customerPhone)
                     Tag(tag.first, tag.second, RowTagStyle.STATUS)
                     extraTag?.let { Tag(it.first, it.second, RowTagStyle.STATUS) }
                 }

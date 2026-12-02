@@ -2559,4 +2559,6 @@
     <string name="shopinfo_links_type_other">Autre</string>
     <string name="settings_v2_allow_past">Autoriser les dates passées</string>
     <string name="settings_v2_allow_past_hint">Désactivé : le calendrier de commande n\'autorise que les jours à partir d\'aujourd\'hui.</string>
+    <string name="settings_v2_show_full_phone">Afficher les numéros complets dans les listes de commandes</string>
+    <string name="settings_v2_show_full_phone_hint">Désactivé : les numéros sont masqués, ex. 09xxxx099. Le détail de la commande affiche toujours le numéro complet.</string>
 </resources>

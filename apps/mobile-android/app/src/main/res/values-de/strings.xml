@@ -2559,4 +2559,6 @@
     <string name="shopinfo_links_type_other">Sonstiges</string>
     <string name="settings_v2_allow_past">Vergangene Tage erlauben</string>
     <string name="settings_v2_allow_past_hint">Aus: Der Kalender für neue Bestellungen erlaubt nur Tage ab heute.</string>
+    <string name="settings_v2_show_full_phone">Vollständige Telefonnummern in Bestelllisten anzeigen</string>
+    <string name="settings_v2_show_full_phone_hint">Aus: Nummern werden verdeckt, z. B. 09xxxx099. Die Bestelldetails zeigen weiterhin die vollständige Nummer.</string>
 </resources>
