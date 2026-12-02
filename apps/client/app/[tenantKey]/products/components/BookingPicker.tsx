@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { currencyMinorUnit, publicBookingApi } from '@rentalshop/utils';
 import type { Product } from '@rentalshop/types';
 import { catalogShowsPrices, formatShopMoney, productPriceLines } from '../lib/public-shop';
-import { estimateFor, publicPriceFor, type PublicPriceMode } from '../lib/public-price';
+import { bookingPrice, estimateFor, publicPriceFor, type PublicPriceMode } from '../lib/public-price';
 import {
   calendarMonth,
   formatShortDay,
@@ -44,12 +44,28 @@ interface BookingPickerProps {
   publicPriceMode?: PublicPriceMode | null;
   /** #1646: the shop shows units left (or Hết) under each day */
   showStock?: boolean;
+  /** #1718: the picked range for the sheet's price card; null until both days are picked */
+  onRangeChange?: (range: { pickup: string; return: string } | null) => void;
 }
 
-/** #1124 mockup screen 2 — branch, month calendar, quantity, estimate, "Thêm vào yêu cầu". #1174 no Còn/Hết. */
-export function BookingPicker({ tenantKey, product, outlets, currency, todayKey, draft, onAdd, showPublicPrice, publicPriceMode = null, showStock = false }: BookingPickerProps) {
+/**
+ * #1124 mockup screen 2 — branch, month calendar, quantity, "Thêm vào yêu cầu". #1174 no Còn/Hết.
+ * #1718: the days and their price show in the sheet's card above; the button carries the total.
+ */
+export function BookingPicker({
+  tenantKey,
+  product,
+  outlets,
+  currency,
+  todayKey,
+  draft,
+  onAdd,
+  showPublicPrice,
+  publicPriceMode = null,
+  showStock = false,
+  onRangeChange,
+}: BookingPickerProps) {
   const t = useTranslations('products.public.booking');
-  const tp = useTranslations('products.public');
   const locale = useLocale();
   const accepting = outlets.filter((o) => o.acceptsOnlineBooking);
   const [outletId, setOutletId] = useState<number>(
@@ -60,6 +76,9 @@ export function BookingPicker({ tenantKey, product, outlets, currency, todayKey,
     draft.pickupDate && draft.returnDate && draft.pickupDate >= todayKey ? { pickup: draft.pickupDate, return: draft.returnDate } : { pickup: null, return: null }
   );
   const [quantity, setQuantity] = useState(1);
+  useEffect(() => {
+    onRangeChange?.(range.pickup && range.return ? { pickup: range.pickup, return: range.return } : null);
+  }, [range.pickup, range.return, onRangeChange]);
   // #1646: units left per day, by "outlet:month". A failed call leaves the month without numbers (the calendar still works).
   const [stock, setStock] = useState<Record<string, Map<string, number>>>({});
   const stockKey = `${outletId}:${month}`;
@@ -94,13 +113,9 @@ export function BookingPicker({ tenantKey, product, outlets, currency, todayKey,
   const complete = Boolean(range.pickup && range.return);
   const dayCount = complete ? nightsBetween(range.pickup!, range.return!) : 0;
   const modePrice = showPrices ? publicPriceFor(product, publicPriceMode) : null;
-  const estimate = !complete || !showPrices
-    ? null
-    : modePrice
-      ? estimateFor(modePrice, dayCount, quantity, currencyMinorUnit(currency))
-      : prices.main
-        ? quantity * (prices.main.unit === 'day' ? prices.main.amount * dayCount : prices.main.amount)
-        : null;
+  const estimate = complete
+    ? estimateFor(bookingPrice(modePrice, prices.main, showPrices), dayCount, quantity, currencyMinorUnit(currency))
+    : null;
   const sameAsDraft = draft.items.length > 0;
 
   const tap = (key: string, state: string) => {
@@ -277,31 +292,13 @@ export function BookingPicker({ tenantKey, product, outlets, currency, todayKey,
         </span>
       </div>
 
-      {complete && (
-        <div className="text-sm text-slate-700">
-          {t('days', { count: dayCount })}
-          {estimate != null && (
-            <>
-              {' · '}
-              {t('estimate')} <b className="text-slate-900">{formatShopMoney(estimate, currency, locale)}</b>
-            </>
-          )}
-          {!showPrices && (
-            <>
-              {' · '}
-              <b className="text-slate-900">{tp('priceHidden')}</b>
-            </>
-          )}
-        </div>
-      )}
-
       <button
         type="button"
         disabled={!complete || !outletId}
         onClick={() => onAdd({ outletId, pickupDate: range.pickup!, returnDate: range.return! }, quantity)}
         className="h-12 rounded-xl bg-blue-700 text-[15px] font-bold text-white disabled:opacity-40"
       >
-        {t('addToRequest')}
+        {estimate != null ? t('addWithTotal', { price: formatShopMoney(estimate, currency, locale) }) : t('addToRequest')}
       </button>
     </div>
   );

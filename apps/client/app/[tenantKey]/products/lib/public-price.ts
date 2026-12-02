@@ -1,12 +1,12 @@
 /**
  * #1710 "Cách tính giá" of the public shop page, chosen by the shop owner under "Hiện giá trên trang shop":
  * - `FIXED` (Theo lần): one price per rental; a product without one shows "Liên hệ".
- * - `DAILY` (Theo ngày): the customer picks the number of days; per-day price × days; a product without a per-day
- *   price shows "Liên hệ" (a block table does not count).
- * - `BLOCK` (Theo block ngày): the customer picks the number of days; the price comes from the product's day-block
- *   table (`calculateBlockRentDetail`, the rule order creation uses), or per day × days for a per-day-only product;
+ * - `DAILY` (Theo ngày): per-day price × days; a product without a per-day price shows "Liên hệ" (a block table
+ *   does not count).
+ * - `BLOCK` (Theo block ngày): the price comes from the product's day-block table (`calculateBlockRentDetail`, the rule order creation uses), or per day × days for a per-day-only product;
  *   a product with neither shows "Liên hệ".
  * - `null` (not chosen): the page shows prices as before #1710 (`productPriceLines`).
+ * #1718: the days are the ones the customer picks on the booking calendar (both ends counted); no stepper.
  * Also the "Trang shop đang hiện: …" line of the shop-side product detail. Pure; tested in tests/web-public-price.test.ts.
  */
 import { calculateBlockRentDetail, isValidBlockTable, type BlockExtraMode } from '@rentalshop/utils';
@@ -63,13 +63,11 @@ export interface DaysPrice {
   extraPrice: number | null;
 }
 
-/** "Số ngày thuê" stepper bounds */
-export const PUBLIC_MIN_DAYS = 1;
-export const PUBLIC_MAX_DAYS = 90;
-
-export function clampDays(days: number): number {
-  const d = Math.floor(Number(days) || PUBLIC_MIN_DAYS);
-  return Math.min(PUBLIC_MAX_DAYS, Math.max(PUBLIC_MIN_DAYS, d));
+/** #1718 card before dates: the first tier big, the other tiers, then what happens past the table */
+export interface BlockSummary {
+  first: { days: number; price: number };
+  more: { days: number; price: number }[];
+  extra: { kind: 'perDay'; price: number } | { kind: 'hold'; days: number; price: number } | null;
 }
 
 export function publicPriceModeOf(value: unknown): PublicPriceMode | null {
@@ -124,9 +122,37 @@ export function publicPriceFor(product: PriceKindsSource, mode: PublicPriceMode 
   return { kind: 'contact' };
 }
 
-/** Whether the detail sheet shows the "Số ngày thuê" stepper (only when the price depends on the days) */
-export function showsDayPicker(price: PublicPrice | null): boolean {
+/** Whether the detail sheet shows the price card (only when the price depends on the days) */
+export function dependsOnDays(price: PublicPrice | null): price is Extract<PublicPrice, { kind: 'block' | 'daily' }> {
   return price?.kind === 'block' || price?.kind === 'daily';
+}
+
+/** `tiers[i]` is the price of `startDay + i` days; fewer days than `startDay` cost the first tier */
+export function blockSummary(table: BlockTable): BlockSummary {
+  const rows = table.tiers.map((price, i) => ({ days: table.startDay + i, price }));
+  const last = rows[rows.length - 1];
+  const extra =
+    table.extraMode === 'HOLD_LAST'
+      ? { kind: 'hold' as const, days: last.days, price: last.price }
+      : table.extraPrice != null
+        ? { kind: 'perDay' as const, price: table.extraPrice }
+        : null;
+  return { first: rows[0], more: rows.slice(1), extra };
+}
+
+/**
+ * #1718 what a booking is priced by: the mode price; for a shop without a mode, its old main price (per day → daily,
+ * per rental → once, as the picker estimated before); "Liên hệ" when prices are hidden or missing.
+ */
+export function bookingPrice(
+  modePrice: PublicPrice | null,
+  main: { amount: number; unit: 'rent' | 'day' } | null | undefined,
+  showPrices: boolean
+): PublicPrice {
+  if (!showPrices) return { kind: 'contact' };
+  if (modePrice) return modePrice;
+  if (!main) return { kind: 'contact' };
+  return main.unit === 'day' ? { kind: 'daily', perDay: main.amount } : { kind: 'once', amount: main.amount };
 }
 
 /** Price of one unit for `days` days; null for "Liên hệ" */

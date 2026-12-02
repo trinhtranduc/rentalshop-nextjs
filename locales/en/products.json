@@ -827,8 +827,8 @@
       "rangeFull": "Some days in this range are fully booked. Choose other days.",
       "quantity": "Quantity",
       "days": "{count, plural, one {# day} other {# days}}",
-      "estimate": "Estimate",
       "addToRequest": "Add to request",
+      "addWithTotal": "Add to request · {price}",
       "added": "Added to your request",
       "sameRange": "Same branch and days as your request. A change here applies to the whole request.",
       "prevMonth": "Previous month",
@@ -904,12 +904,14 @@
       "other": "Other"
     },
     "fromPrice": "from {price}",
-    "daysLabel": "Rental days",
-    "lessDay": "One day less",
-    "moreDay": "One day more",
     "priceForDays": "{count, plural, one {price for # day} other {price for # days}}",
     "blockBreakdown": "{baseDays}-day price {base} + {extraDays} extra × {extra}",
     "dailyBreakdown": "{price} / day × {count, plural, one {# day} other {# days}}",
-    "rentPrice": "Rental price"
+    "rentPrice": "Rental price",
+    "firstDays": "{count, plural, =1 {/ 1 day} other {/ first # days}}",
+    "tierPrice": "{count, plural, one {# day} other {# days}} {price}",
+    "extraEachDay": "Each extra day: {price}",
+    "holdLast": "Over {count, plural, one {# day} other {# days}}: still {price}",
+    "pickToSeePrice": "Choose the pickup and return days to see the price"
   }
 }

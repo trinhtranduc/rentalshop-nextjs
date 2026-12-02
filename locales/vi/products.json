@@ -827,8 +827,8 @@
       "rangeFull": "Có ngày đã hết trong khoảng này. Chọn ngày khác.",
       "quantity": "Số lượng",
       "days": "{count} ngày",
-      "estimate": "Tạm tính",
       "addToRequest": "Thêm vào yêu cầu",
+      "addWithTotal": "Thêm vào yêu cầu · {price}",
       "added": "Đã thêm vào yêu cầu",
       "sameRange": "Cùng chi nhánh và ngày với yêu cầu đang có. Đổi ở đây sẽ áp dụng cho cả yêu cầu.",
       "prevMonth": "Tháng trước",
@@ -904,12 +904,14 @@
       "other": "Khác"
     },
     "fromPrice": "từ {price}",
-    "daysLabel": "Số ngày thuê",
-    "lessDay": "Bớt một ngày",
-    "moreDay": "Thêm một ngày",
     "priceForDays": "giá cho {count} ngày",
     "blockBreakdown": "giá {baseDays} ngày {base} + {extraDays} ngày thêm × {extra}",
     "dailyBreakdown": "{price} / ngày × {count} ngày",
-    "rentPrice": "Giá thuê"
+    "rentPrice": "Giá thuê",
+    "firstDays": "{count, plural, =1 {/ 1 ngày} other {/ # ngày đầu}}",
+    "tierPrice": "{count} ngày {price}",
+    "extraEachDay": "Mỗi ngày thêm {price}",
+    "holdLast": "Thuê quá {count} ngày vẫn tính {price}",
+    "pickToSeePrice": "Chọn ngày lấy – trả để xem giá"
   }
 }

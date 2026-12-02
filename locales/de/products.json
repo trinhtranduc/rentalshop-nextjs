@@ -827,8 +827,8 @@
       "rangeFull": "Einige Tage in diesem Zeitraum sind ausgebucht. Wählen Sie andere Tage.",
       "quantity": "Menge",
       "days": "{count, plural, one {# Tag} other {# Tage}}",
-      "estimate": "Schätzung",
       "addToRequest": "Zur Anfrage hinzufügen",
+      "addWithTotal": "Zur Anfrage hinzufügen · {price}",
       "added": "Zur Anfrage hinzugefügt",
       "sameRange": "Gleiche Filiale und Tage wie in Ihrer Anfrage. Eine Änderung hier gilt für die ganze Anfrage.",
       "prevMonth": "Vorheriger Monat",
@@ -904,12 +904,14 @@
       "other": "Sonstiges"
     },
     "fromPrice": "ab {price}",
-    "daysLabel": "Miettage",
-    "lessDay": "Einen Tag weniger",
-    "moreDay": "Einen Tag mehr",
     "priceForDays": "{count, plural, one {Preis für # Tag} other {Preis für # Tage}}",
     "blockBreakdown": "Preis für {baseDays} Tage {base} + {extraDays} Zusatztage × {extra}",
     "dailyBreakdown": "{price} / Tag × {count, plural, one {# Tag} other {# Tage}}",
-    "rentPrice": "Mietpreis"
+    "rentPrice": "Mietpreis",
+    "firstDays": "{count, plural, =1 {/ 1 Tag} other {/ erste # Tage}}",
+    "tierPrice": "{count, plural, one {# Tag} other {# Tage}} {price}",
+    "extraEachDay": "Jeder weitere Tag: {price}",
+    "holdLast": "Über {count, plural, one {# Tag} other {# Tage}}: weiterhin {price}",
+    "pickToSeePrice": "Abhol- und Rückgabetag wählen, um den Preis zu sehen"
   }
 }
