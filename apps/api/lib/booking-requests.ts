@@ -233,6 +233,69 @@ export async function loadProductDays(
 }
 
 /** Booking settings of a shop: on/off and the outlets that take requests */
+/**
+ * #1722 Units left per Vietnam day for several products at one outlet, in two queries (stock rows, overlapping rentals).
+ * Same rules as `loadProductDays`: RESERVED / PICKUPED rentals, inclusive return day, no stock row = 0.
+ */
+export async function loadProductsDays(
+  prisma: Db,
+  input: { productIds: number[]; outletId: number; fromYmd: string; toYmd: string }
+): Promise<Map<number, Array<{ date: string; available: number; booked: number }>>> {
+  const ids = [...new Set(input.productIds)];
+  const out = new Map<number, Array<{ date: string; available: number; booked: number }>>();
+  if (ids.length === 0) return out;
+  const stockRows = await prisma.outletStock.findMany({
+    where: { outletId: input.outletId, productId: { in: ids } },
+    select: { productId: true, stock: true },
+  });
+  const rangeStart = getAvailabilityCivilDayBounds(input.fromYmd)!.start;
+  const rangeEnd = getAvailabilityCivilDayBounds(input.toYmd)!.end;
+  const orders = await prisma.order.findMany({
+    where: {
+      orderType: 'RENT',
+      status: { in: ['RESERVED', 'PICKUPED'] },
+      outletId: input.outletId,
+      deletedAt: null,
+      pickupPlanAt: { lt: rangeEnd },
+      returnPlanAt: { gte: rangeStart },
+      orderItems: { some: { productId: { in: ids } } },
+    },
+    select: {
+      pickupPlanAt: true,
+      returnPlanAt: true,
+      orderItems: { where: { productId: { in: ids } }, select: { productId: true, quantity: true } },
+    },
+  });
+  const stockOf = new Map(stockRows.map((r) => [r.productId, r.stock]));
+  for (const productId of ids) {
+    const stock = stockOf.get(productId);
+    const own = orders
+      .map((o) => ({
+        pickupPlanAt: o.pickupPlanAt,
+        returnPlanAt: o.returnPlanAt,
+        quantity: (o.orderItems ?? []).filter((i) => i.productId === productId).reduce((sum, i) => sum + i.quantity, 0),
+      }))
+      .filter((o) => o.quantity > 0);
+    out.set(
+      productId,
+      stock === undefined
+        ? calendarDayAvailability({ stock: 0, orders: [], fromYmd: input.fromYmd, toYmd: input.toYmd })
+        : calendarDayAvailability({ stock, fromYmd: input.fromYmd, toYmd: input.toYmd, timeZone: AVAILABILITY_CALENDAR_TIMEZONE, orders: own })
+    );
+  }
+  return out;
+}
+
+/** #1722 The fewest units left over the days (past days count 0) and the first day with that count; null for no days */
+export function fewestLeft(days: Array<{ date: string; available: number }>, todayKey: string): { available: number; date: string } | null {
+  let best: { available: number; date: string } | null = null;
+  for (const d of publicDayStatuses(days, todayKey, { withCounts: true })) {
+    const left = d.available ?? 0;
+    if (!best || left < best.available) best = { available: left, date: d.date };
+  }
+  return best;
+}
+
 export async function loadBookingShop(prisma: Db, merchantId: number) {
   const merchant = await prisma.merchant.findUnique({
     where: { id: merchantId },

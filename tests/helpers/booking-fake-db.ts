@@ -59,18 +59,21 @@ export function fakePrisma(store: BookingStore): any {
     },
     outletStock: {
       findFirst: jest.fn(async ({ where }: any) => store.stocks.find((s) => matches(s, where)) ?? null),
+      findMany: jest.fn(async ({ where }: any = {}) => store.stocks.filter((s) => matches(s, where))),
     },
     order: {
       // Rental orders overlapping the asked window for one product: the route filters by outlet, status and
       // dates; the fixtures carry productId + quantity flat, returned in the route's select shape.
       findMany: jest.fn(async ({ where }: any) => {
+        // one product (`productId: 11`) or several (#1722: `productId: { in: [...] }`)
         const productId = where?.orderItems?.some?.productId;
+        const wanted = (id: number) => !productId || (typeof productId === 'object' ? productId.in.includes(id) : id === productId);
         return store.orders
-          .filter((o) => o.outletId === where.outletId && (!productId || o.productId === productId))
+          .filter((o) => o.outletId === where.outletId && wanted(o.productId))
           .filter((o) => (where.status?.in ?? ['RESERVED', 'PICKUPED']).includes(o.status))
           .filter((o) => !where.pickupPlanAt?.lt || o.pickupPlanAt < where.pickupPlanAt.lt)
           .filter((o) => !where.returnPlanAt?.gte || o.returnPlanAt >= where.returnPlanAt.gte)
-          .map((o) => ({ pickupPlanAt: o.pickupPlanAt, returnPlanAt: o.returnPlanAt, orderItems: [{ quantity: o.quantity }] }));
+          .map((o) => ({ pickupPlanAt: o.pickupPlanAt, returnPlanAt: o.returnPlanAt, orderItems: [{ productId: o.productId, quantity: o.quantity }] }));
       }),
       findUnique: jest.fn(async ({ where }: any) => {
         const o = store.orders.find((x) => x.id === where.id);
@@ -154,6 +157,8 @@ export const utilsMock = () => ({
     validationError: (e: any) => ({ success: false, code: 'VALIDATION_ERROR', error: e }),
   },
   handleApiError: (e: any) => ({ response: { success: false, code: 'INTERNAL', message: String(e) }, statusCode: 500 }),
+  // #1722 the tracking page shows the branch's own links (the real rules: only http(s) addresses go out)
+  parseStoredOutletLinks: require('../../packages/utils/src/core/outlet-links').parseStoredOutletLinks,
 });
 
 export function jsonRequest(url: string, body?: any, headers: Record<string, string> = {}): any {

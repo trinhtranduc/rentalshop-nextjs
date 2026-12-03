@@ -10,6 +10,7 @@ import { bookingPrice, estimateFor, publicPriceFor, type PublicPriceMode } from 
 import {
   calendarMonth,
   formatShortDay,
+  maxReturnDay,
   monthLabel,
   monthOf,
   monthRange,
@@ -191,7 +192,9 @@ export function BookingPicker({
           {grid.days.map((d) => {
             const selected = inRange(d.date);
             const edge = d.date === range.pickup || d.date === range.return;
-            const disabled = d.state === 'past';
+            // #1722 a rental lasts at most MAX_RENTAL_DAYS days (the request API's limit)
+            const tooLate = Boolean(range.pickup && !range.return && d.date > maxReturnDay(range.pickup));
+            const disabled = d.state === 'past' || tooLate;
             const left = stockLoaded && !disabled ? counts.get(d.date) : undefined;
             const level = left === undefined ? null : stockLevel(left);
             return (

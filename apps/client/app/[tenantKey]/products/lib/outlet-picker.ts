@@ -1,6 +1,6 @@
 /**
  * #1643 — pure rules of the public shop page for branches: which branch is shown, whether the picker appears,
- * whether the phone-derived Zalo button stays. No `@rentalshop/*` runtime imports (only types) so tests run under both TZ.
+ * (#1722: no Zalo button is made from the phone any more). No `@rentalshop/*` runtime imports (only types) so tests run under both TZ.
  */
 import type { OutletLink } from '@rentalshop/utils';
 
@@ -39,10 +39,6 @@ export function orderOutlets<T extends PickerOutlet>(outlets: T[]): T[] {
 
 /** The picker appears from 2 branches (the API sends only active ones) */
 export const showsOutletPicker = (outlets: PickerOutlet[]): boolean => outlets.length >= 2;
-
-/** The big "Nhắn Zalo" button (from the phone) stays only while the branch has no Zalo link of its own */
-export const showsPhoneZaloButton = (outlet: PickerOutlet | undefined): boolean =>
-  !(outlet?.links ?? []).some((l) => l.type === 'zalo');
 
 /** `/shop/products?x=1` + outlet 3 → `?x=1&outlet=3`; the main branch drops the parameter */
 export function outletSearch(currentSearch: string, outlet: { id: number; isDefault?: boolean | null }): string {
