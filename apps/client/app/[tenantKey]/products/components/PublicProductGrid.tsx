@@ -1,18 +1,38 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
-import { Search } from 'lucide-react';
+import { CalendarDays, Minus, Plus, Search, ShoppingCart } from 'lucide-react';
 import { Pagination } from '@rentalshop/ui';
 import type { Product, Category } from '@rentalshop/types';
 import { useLocale, useTranslations } from 'next-intl';
-import { getLocalDateKey } from '@rentalshop/utils';
+import { currencyMinorUnit, getLocalDateKey, publicBookingApi } from '@rentalshop/utils';
 import { catalogShowsPrices, formatShopMoney, productPriceLines } from '../lib/public-shop';
-import { publicPriceFor, type PublicPriceMode } from '../lib/public-price';
+import { bookingPrice, priceForDays, publicPriceFor, type PublicPriceMode } from '../lib/public-price';
 import { ModeCardPrice } from './ModeCardPrice';
-import { addToRequest, emptyRequest, loadRequest, removeFromRequest, saveRequest, type BookingRequestDraft } from '../lib/booking';
+import {
+  addToRequest,
+  canBook,
+  cartDays,
+  cartIsFull,
+  emptyRequest,
+  formatShortDay,
+  itemCount,
+  loadRequest,
+  MAX_CART_ITEMS,
+  MAX_ITEM_QUANTITY,
+  quantityOf,
+  saveRequest,
+  setItemQuantity,
+  stockLevel,
+  withRange,
+  type BookingRequestDraft,
+  type RequestItem,
+} from '../lib/booking';
+import { cartEstimate } from '../lib/cart';
 import { PublicProductSheet } from './PublicProductSheet';
-import { BookingRequestSheet } from './BookingRequestSheet';
+import { CartPanel, type CartStock } from './CartPanel';
+import { RentalDatesPanel } from './RentalDatesPanel';
 import type { BookingOutlet } from './BookingPicker';
 import { ImageSearchPanel } from './ImageSearchPanel';
 import { ScanSearchIcon } from './AiSearchIcon';
@@ -41,6 +61,11 @@ interface PublicProductGridProps {
   publicPriceMode?: PublicPriceMode | null;
   /** #1646: the booking calendar shows units left under each day */
   showPublicStock?: boolean;
+  /** #1722 one branch for the page: the header's choice is the cart's branch */
+  selectedOutletId?: number | null;
+  onSelectOutlet?: (outletId: number) => void;
+  /** the URL named a branch (`?outlet=`): it wins over the branch of a saved cart */
+  outletFromUrl?: boolean;
 }
 
 const SHOP_TIME_ZONE = 'Asia/Ho_Chi_Minh';
@@ -52,8 +77,31 @@ const browserStorage = () => {
   }
 };
 
-/** #665 — search, category chips, product cards and the detail sheet */
-export function PublicProductGrid({ products, categories, currency, phone, pagination, tenantKey, onlineBooking = false, outlets = [], imageSearchAvailable = false, showPublicPrice = true, publicPriceMode = null, showPublicStock = false }: PublicProductGridProps) {
+/** Where the dates panel was opened from; `add`: the product a + was tapped on before the cart had days */
+type DatesPanel = { anchored: boolean; add?: Product };
+
+/**
+ * #665 — search, category chips, product cards and the detail sheet.
+ * #1722 "Giỏ thuê": Ngày thuê bar (branch + days once for the cart), + / − on the cards with the price for those days and
+ * the units left (#1646), the cart as a bottom bar + sheet on phones and a right column from lg.
+ */
+export function PublicProductGrid({
+  products,
+  categories,
+  currency,
+  phone,
+  pagination,
+  tenantKey,
+  onlineBooking = false,
+  outlets = [],
+  imageSearchAvailable = false,
+  showPublicPrice = true,
+  publicPriceMode = null,
+  showPublicStock = false,
+  selectedOutletId = null,
+  onSelectOutlet,
+  outletFromUrl = false,
+}: PublicProductGridProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -72,15 +120,28 @@ export function PublicProductGrid({ products, categories, currency, phone, pagin
   const bookingOn = Boolean(tenantKey && onlineBooking && outlets.some((o) => o.acceptsOnlineBooking));
   const [draft, setDraft] = useState<BookingRequestDraft>(emptyRequest());
   const [reviewing, setReviewing] = useState(false);
-  const [added, setAdded] = useState(false);
+  const [notice, setNotice] = useState<'added' | 'full' | null>(null);
+  const [panel, setPanel] = useState<DatesPanel | null>(null);
   const todayKey = getLocalDateKey(new Date(), SHOP_TIME_ZONE);
+  const accepting = outlets.filter((o) => o.acceptsOnlineBooking);
+  // #1722 the cart's branch is the page's branch when it takes requests; a single accepting branch is the only choice
+  const cartOutlet = accepting.find((o) => o.id === selectedOutletId) ?? null;
+  const range = cartDays(draft);
+  const minorUnit = currencyMinorUnit(currency);
   const imageSearchOn = canSearchByImage({ tenantKey, imageSearchAvailable });
   const [pickSignal, setPickSignal] = useState(0);
   const ti = useTranslations('products.public.imageSearch');
 
-  // The request is read after mount (no localStorage on the server)
+  // The cart is read after mount (no localStorage on the server). Days before today are dropped; without `?outlet=`
+  // the page follows the branch the saved cart was made for.
   useEffect(() => {
-    if (bookingOn && tenantKey) setDraft(loadRequest(browserStorage(), tenantKey));
+    if (!bookingOn || !tenantKey) return;
+    const loaded = loadRequest(browserStorage(), tenantKey, todayKey);
+    setDraft(loaded);
+    if (!outletFromUrl && loaded.items.length > 0 && loaded.outletId && loaded.outletId !== selectedOutletId && accepting.some((o) => o.id === loaded.outletId)) {
+      onSelectOutlet?.(loaded.outletId);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bookingOn, tenantKey]);
 
   const updateDraft = (next: BookingRequestDraft) => {
@@ -89,10 +150,84 @@ export function PublicProductGrid({ products, categories, currency, phone, pagin
   };
 
   useEffect(() => {
-    if (!added) return;
-    const timer = setTimeout(() => setAdded(false), 2500);
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 2500);
     return () => clearTimeout(timer);
-  }, [added]);
+  }, [notice]);
+
+  // #1722 / #1646 units left for the cart's days: the page's products, the cart's and the open one, in one call
+  const stockIds = useMemo(() => {
+    const ids = [...(opened ? [opened.id] : []), ...draft.items.map((i) => i.productId), ...products.map((p) => p.id)];
+    return [...new Set(ids)].slice(0, 100);
+  }, [opened, draft.items, products]);
+  const rangeKey = bookingOn && showPublicStock && cartOutlet && range ? `${cartOutlet.id}:${range.pickup}:${range.return}` : null;
+  const idsKey = stockIds.join(',');
+  const [stock, setStock] = useState<{ rangeKey: string; map: CartStock } | null>(null);
+  useEffect(() => {
+    if (!rangeKey || !tenantKey || !cartOutlet || !range || stockIds.length === 0) return;
+    let cancelled = false;
+    void publicBookingApi
+      .stock(tenantKey, { outletId: cartOutlet.id, from: range.pickup, to: range.return, productIds: stockIds })
+      .then((res) => {
+        if (cancelled || !res.success || !res.data?.showStock) return;
+        setStock({ rangeKey, map: new Map(res.data.products.map((p) => [p.productId, { available: p.available, date: p.date }])) });
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rangeKey, idsKey, tenantKey]);
+  const stockMap = rangeKey && stock?.rangeKey === rangeKey ? stock.map : null;
+
+  const priceOf = (product: Product) => bookingPrice(showPrices ? publicPriceFor(product, publicPriceMode) : null, productPriceLines(product).main, showPrices);
+  const bookable = (product: Product) =>
+    bookingOn &&
+    canBook({
+      onlineBooking: true,
+      outlets,
+      hasRentPrice: productPriceLines(product).main != null || (product as { hasRentPrice?: boolean }).hasRentPrice === true,
+      showPublicPrice,
+    });
+  const itemFor = (product: Product, quantity: number): RequestItem => {
+    const main = productPriceLines(product).main;
+    // #1710: with a chosen mode the estimate follows the shop's rule (block table, per day, per rental)
+    const modePrice = showPublicPrice ? publicPriceFor(product, publicPriceMode) : null;
+    return {
+      productId: product.id,
+      name: product.name,
+      quantity,
+      unitPrice: main?.amount ?? null,
+      perDay: main?.unit === 'day',
+      ...(modePrice ? { price: modePrice } : {}),
+      image: product.images?.[0] ?? null,
+    };
+  };
+  const addItem = (base: BookingRequestDraft, product: Product, quantity: number, where: { outletId: number; pickupDate: string; returnDate: string }) => {
+    if (cartIsFull(base, product.id)) {
+      setNotice('full');
+      return base;
+    }
+    setNotice('added');
+    return addToRequest(base, where, itemFor(product, quantity));
+  };
+  // + on a card: the cart has days and a branch → one more; else the dates panel first, then this product
+  const plusOne = (product: Product) => {
+    if (!range || !cartOutlet) {
+      setPanel({ anchored: false, add: product });
+      return;
+    }
+    updateDraft(addItem(draft, product, 1, { outletId: cartOutlet.id, pickupDate: range.pickup, returnDate: range.return }));
+  };
+  const applyDates = (choice: { outletId: number; pickupDate: string; returnDate: string }) => {
+    let next = withRange(draft, choice);
+    if (panel?.add) next = addItem(next, panel.add, 1, choice);
+    updateDraft(next);
+    if (choice.outletId !== selectedOutletId) onSelectOutlet?.(choice.outletId);
+    setPanel(null);
+  };
+  const count = itemCount(draft);
+  const total = range ? cartEstimate(draft.items, range.days, minorUnit) : null;
+  const barShown = bookingOn && count > 0 && !reviewing && !panel && !opened;
 
   const updateFilters = useCallback(
     (updates: { categoryId?: number | null; search?: string; page?: number }) => {
@@ -135,9 +270,10 @@ export function PublicProductGrid({ products, categories, currency, phone, pagin
     }`;
 
   return (
-    <main className={`mx-auto w-full max-w-6xl px-4 sm:px-5 ${bookingOn && draft.items.length > 0 ? 'pb-24' : ''}`}>
-      <div className="sticky top-0 z-10 bg-slate-50 pb-2.5 pt-4">
-        <label className="flex h-[46px] items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5">
+    <main className={`mx-auto w-full max-w-6xl px-4 sm:px-5 ${barShown ? 'pb-24 lg:pb-0' : ''}`}>
+      <div className={`sticky top-0 bg-slate-50 pb-2.5 pt-4 ${panel?.anchored ? 'z-30' : 'z-10'}`}>
+        <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-2.5">
+        <label className="flex h-[46px] items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 lg:flex-1">
           <Search className="h-[18px] w-[18px] flex-none text-slate-500" aria-hidden />
           <input
             type="search"
@@ -161,6 +297,50 @@ export function PublicProductGrid({ products, categories, currency, phone, pagin
             </button>
           )}
         </label>
+        {bookingOn && (
+          <div className="relative lg:w-[340px] lg:flex-none">
+            <button
+              type="button"
+              onClick={() => setPanel({ anchored: true })}
+              data-testid="rental-dates-bar"
+              className={`flex h-[50px] w-full items-center gap-2.5 rounded-xl border-[1.5px] px-3 text-left ${
+                range ? 'border-blue-700 bg-blue-50' : 'border-slate-200 bg-white'
+              }`}
+            >
+              <CalendarDays className="h-5 w-5 flex-none text-blue-700" aria-hidden />
+              <span className="min-w-0 flex-1 leading-tight">
+                {range ? (
+                  <>
+                    <b className="block truncate text-[14px] text-slate-900">
+                      {formatShortDay(range.pickup, locale)} → {formatShortDay(range.return, locale)} · {tb('days', { count: range.days })}
+                    </b>
+                    <span className="block truncate text-[12px] text-slate-600">{cartOutlet?.name ?? tb('outletOffline')}</span>
+                  </>
+                ) : (
+                  <>
+                    <b className="block text-[14px] text-slate-900">{tb('rentalDates')}</b>
+                    <span className="block truncate text-[12px] text-slate-500">{tp('pickToSeePrice')}</span>
+                  </>
+                )}
+              </span>
+              <span className={`flex-none rounded-full px-3 py-1 text-[13px] font-bold ${range ? 'text-blue-700' : 'bg-blue-700 text-white'}`}>
+                {range ? tb('change') : tb('choose')}
+              </span>
+            </button>
+            {panel?.anchored && (
+              <RentalDatesPanel
+                anchored
+                outlets={accepting}
+                outletId={cartOutlet?.id ?? null}
+                range={{ pickup: draft.pickupDate, return: draft.returnDate }}
+                todayKey={todayKey}
+                onDone={applyDates}
+                onClose={() => setPanel(null)}
+              />
+            )}
+          </div>
+        )}
+        </div>
         {categories.length > 0 && (
           <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
             <button type="button" className={chip(!currentCategoryId)} onClick={() => updateFilters({ categoryId: null, page: 1 })}>
@@ -198,31 +378,77 @@ export function PublicProductGrid({ products, categories, currency, phone, pagin
         <div className="mb-3 mt-1.5 text-[13px] text-slate-600">{tp('count', { count: pagination.total })}</div>
       )}
 
+      <div className={bookingOn ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-5' : ''}>
+      <div className="min-w-0">
       {products.length > 0 ? (
         <>
-          <div className="grid grid-cols-2 gap-3 pb-10 sm:gap-[18px] md:grid-cols-3 lg:grid-cols-4">
+          <div className={`grid grid-cols-2 gap-3 pb-10 sm:gap-[18px] md:grid-cols-3 ${bookingOn ? '' : 'lg:grid-cols-4'}`}>
             {products.map((product) => {
               const prices = productPriceLines(product);
               const modePrice = publicPriceFor(product, publicPriceMode);
               const image = product.images?.[0];
+              const canAdd = bookable(product);
+              const qty = quantityOf(draft, product.id);
+              // #1722 with cart days: the price of one unit for those days, and the units left (#1646)
+              const forDays = canAdd && range ? priceForDays(priceOf(product), range.days, minorUnit) : null;
+              const once = canAdd && range ? priceOf(product).kind === 'once' : false;
+              const left = canAdd ? stockMap?.get(product.id) : undefined;
+              const level = left ? stockLevel(left.available) : null;
               return (
-                <button
+                <div
                   key={product.id}
-                  type="button"
-                  onClick={() => setOpened(product)}
-                  className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-left transition-shadow hover:shadow-md"
+                  className="relative flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-left transition-shadow hover:shadow-md"
+                  data-testid="public-product-card"
+                  data-product-id={product.id}
                 >
-                  <div className="relative aspect-[3/4] w-full overflow-hidden bg-slate-100">
-                    {image ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={image} alt={product.name} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
-                    ) : (
-                      <div className="absolute inset-0 flex items-center justify-center text-xs text-slate-500">{tp('noPhoto')}</div>
-                    )}
+                  <div className="relative">
+                    <button type="button" onClick={() => setOpened(product)} className="relative block aspect-[3/4] w-full overflow-hidden bg-slate-100" aria-label={product.name}>
+                      {image ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={image} alt={product.name} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+                      ) : (
+                        <span className="absolute inset-0 flex items-center justify-center text-xs text-slate-500">{tp('noPhoto')}</span>
+                      )}
+                    </button>
+                    {canAdd &&
+                      (qty > 0 ? (
+                        <span className="absolute bottom-2 right-2 inline-flex h-9 items-center rounded-full border-[1.5px] border-blue-700 bg-white text-blue-700 shadow" data-testid="card-stepper">
+                          <button type="button" aria-label={tb('lessItem', { name: product.name })} onClick={() => updateDraft(setItemQuantity(draft, product.id, qty - 1))} className="flex h-9 w-9 items-center justify-center">
+                            <Minus className="h-4 w-4" />
+                          </button>
+                          <b className="min-w-[16px] text-center text-sm text-slate-900">{qty}</b>
+                          <button
+                            type="button"
+                            aria-label={tb('moreItem', { name: product.name })}
+                            disabled={qty >= MAX_ITEM_QUANTITY}
+                            onClick={() => updateDraft(setItemQuantity(draft, product.id, qty + 1))}
+                            className="flex h-9 w-9 items-center justify-center disabled:opacity-30"
+                          >
+                            <Plus className="h-4 w-4" />
+                          </button>
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          aria-label={tb('addItem', { name: product.name })}
+                          onClick={() => plusOne(product)}
+                          data-testid="card-add"
+                          className="absolute bottom-2 right-2 flex h-9 w-9 items-center justify-center rounded-full bg-blue-700 text-white shadow"
+                        >
+                          <Plus className="h-5 w-5" />
+                        </button>
+                      ))}
                   </div>
-                  <div className="flex flex-col gap-1 px-2.5 pb-3 pt-2.5 sm:px-3.5 sm:pb-3.5 sm:pt-3">
+                  <button type="button" tabIndex={-1} onClick={() => setOpened(product)} className="flex flex-1 flex-col gap-1 px-2.5 pb-3 pt-2.5 text-left sm:px-3.5 sm:pb-3.5 sm:pt-3">
                     <div className="text-sm font-bold leading-snug text-slate-900 sm:text-[15px]">{product.name}</div>
-                    {showPrices && modePrice ? (
+                    {canAdd && range ? (
+                      <div className="text-[15px] font-extrabold leading-tight text-blue-700 sm:text-[17px]" data-testid="card-days-price">
+                        {!showPrices || !forDays ? tp('priceHidden') : money(forDays.amount)}
+                        {showPrices && forDays && (
+                          <span className="block text-[12px] font-semibold text-slate-500">{once ? tp('perRent') : tb('days', { count: range.days })}</span>
+                        )}
+                      </div>
+                    ) : showPrices && modePrice ? (
                       <>
                         <ModeCardPrice price={modePrice} money={money} className="text-[15px] font-extrabold text-blue-700 sm:text-[17px]" />
                         {prices.sale != null && (
@@ -249,8 +475,16 @@ export function PublicProductGrid({ products, categories, currency, phone, pagin
                     ) : (
                       <div className="text-[15px] font-extrabold text-blue-700 sm:text-[17px]">{tp('priceHidden')}</div>
                     )}
-                  </div>
-                </button>
+                    {left && (
+                      <div
+                        className={`text-[12px] font-bold ${level === 'full' ? 'text-red-700' : level === 'low' ? 'text-amber-700' : 'text-emerald-700'}`}
+                        data-testid="card-stock"
+                      >
+                        {left.available === 0 ? tb('fullOn', { date: formatShortDay(left.date, locale) }) : tb('left', { count: left.available })}
+                      </div>
+                    )}
+                  </button>
+                </div>
               );
             })}
           </div>
@@ -289,6 +523,24 @@ export function PublicProductGrid({ products, categories, currency, phone, pagin
           )}
         </div>
       )}
+      </div>
+      {bookingOn && tenantKey && (
+        <aside className="hidden lg:sticky lg:top-[136px] lg:block lg:max-h-[calc(100vh-152px)] lg:overflow-y-auto lg:pb-6">
+          <CartPanel
+            variant="side"
+            tenantKey={tenantKey}
+            draft={draft}
+            outlet={cartOutlet}
+            currency={currency}
+            showPublicPrice={showPublicPrice}
+            stock={stockMap}
+            onQuantity={(productId, quantity) => updateDraft(setItemQuantity(draft, productId, quantity))}
+            onChangeDates={() => setPanel({ anchored: false })}
+            onSent={() => updateDraft(emptyRequest())}
+          />
+        </aside>
+      )}
+      </div>
 
       {opened && (
         <PublicProductSheet
@@ -307,22 +559,15 @@ export function PublicProductGrid({ products, categories, currency, phone, pagin
                   showStock: showPublicStock,
                   outlets,
                   todayKey,
-                  draft,
+                  draft: { ...draft, outletId: cartOutlet?.id ?? draft.outletId },
+                  // #1722 the cart already has days and a branch: no calendar in the sheet, only "Đổi"
+                  cart: range && cartOutlet ? { outletId: cartOutlet.id, pickup: range.pickup, return: range.return } : null,
+                  inCart: quantityOf(draft, opened.id),
+                  stock: stockMap?.get(opened.id) ?? null,
+                  onChangeDates: () => setPanel({ anchored: false }),
                   onAdd: (where, quantity) => {
-                    const main = productPriceLines(opened).main;
-                    // #1710: with a chosen mode the estimate follows the shop's rule (block table, per day, per rental)
-                    const modePrice = showPublicPrice ? publicPriceFor(opened, publicPriceMode) : null;
-                    updateDraft(
-                      addToRequest(draft, where, {
-                        productId: opened.id,
-                        name: opened.name,
-                        quantity,
-                        unitPrice: main?.amount ?? null,
-                        perDay: main?.unit === 'day',
-                        ...(modePrice ? { price: modePrice } : {}),
-                      })
-                    );
-                    setAdded(true);
+                    updateDraft(addItem(draft, opened, quantity, where));
+                    if (where.outletId !== selectedOutletId) onSelectOutlet?.(where.outletId);
                   },
                 }
               : undefined
@@ -330,37 +575,67 @@ export function PublicProductGrid({ products, categories, currency, phone, pagin
         />
       )}
 
-      {bookingOn && draft.items.length > 0 && !reviewing && (
-        <div className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(12px,env(safe-area-inset-bottom))]">
+      {barShown && (
+        <div className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(12px,env(safe-area-inset-bottom))] lg:hidden">
           <button
             type="button"
             onClick={() => setReviewing(true)}
             data-testid="booking-bar"
-            className="mx-auto flex h-14 w-full max-w-lg items-center justify-between rounded-2xl bg-slate-900 px-4 text-white shadow-lg"
+            className="mx-auto flex h-14 w-full max-w-lg items-center gap-3 rounded-2xl bg-slate-900 px-4 text-left text-white shadow-lg"
           >
-            <span className="text-[15px] font-semibold">
-              {tb('requestBar', { count: draft.items.reduce((a, i) => a + i.quantity, 0) })}
+            <ShoppingCart className="h-5 w-5 flex-none" aria-hidden />
+            <span className="min-w-0 flex-1 leading-tight">
+              <span className="block text-[13px] font-semibold text-slate-200">{tb('requestBar', { count })}</span>
+              {showPrices && total != null && (
+                <b className="block text-[16px] tabular-nums" data-testid="booking-bar-total">
+                  {money(total)}
+                </b>
+              )}
             </span>
-            <span className="rounded-xl bg-blue-600 px-3 py-2 text-sm font-bold">{tb('viewRequest')}</span>
+            <span className="flex-none rounded-xl bg-blue-600 px-3 py-2 text-sm font-bold">{tb('viewRequest')}</span>
           </button>
-          {added && <p className="mx-auto mt-2 max-w-lg text-center text-[13px] font-semibold text-emerald-700">{tb('added')}</p>}
         </div>
+      )}
+      {notice && (
+        <p
+          role="status"
+          className="fixed inset-x-0 bottom-[84px] z-[70] mx-auto w-fit rounded-full bg-slate-900 px-4 py-2 text-[13px] font-semibold text-white shadow-lg lg:bottom-6 lg:left-auto lg:right-6 lg:mx-0"
+          data-testid="cart-notice"
+        >
+          {notice === 'full' ? tb('cartFull', { max: MAX_CART_ITEMS }) : tb('added')}
+        </p>
       )}
 
       {reviewing && tenantKey && (
-        <BookingRequestSheet
-          tenantKey={tenantKey}
-          draft={draft}
-          outlets={outlets}
-          currency={currency}
-          showPublicPrice={showPublicPrice}
-          onRemove={(productId) => {
-            const next = removeFromRequest(draft, productId);
-            updateDraft(next);
-            if (next.items.length === 0) setReviewing(false);
-          }}
-          onSent={() => updateDraft(emptyRequest())}
-          onClose={() => setReviewing(false)}
+        <div className="lg:hidden">
+          <CartPanel
+            variant="sheet"
+            tenantKey={tenantKey}
+            draft={draft}
+            outlet={cartOutlet}
+            currency={currency}
+            showPublicPrice={showPublicPrice}
+            stock={stockMap}
+            onQuantity={(productId, quantity) => {
+              const next = setItemQuantity(draft, productId, quantity);
+              updateDraft(next);
+              if (next.items.length === 0) setReviewing(false);
+            }}
+            onChangeDates={() => setPanel({ anchored: false })}
+            onSent={() => updateDraft(emptyRequest())}
+            onClose={() => setReviewing(false)}
+          />
+        </div>
+      )}
+
+      {panel && !panel.anchored && (
+        <RentalDatesPanel
+          outlets={accepting}
+          outletId={cartOutlet?.id ?? null}
+          range={{ pickup: draft.pickupDate, return: draft.returnDate }}
+          todayKey={todayKey}
+          onDone={applyDates}
+          onClose={() => setPanel(null)}
         />
       )}
     </main>
