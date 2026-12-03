@@ -26,6 +26,7 @@ jest.mock('../../apps/api/lib/push-notifications', () => ({ notifyOutletBookingR
 import { GET as availability } from '../../apps/api/app/api/public/[tenantKey]/availability/route';
 import { POST as createRequest } from '../../apps/api/app/api/public/[tenantKey]/booking-requests/route';
 import { GET as getByCode } from '../../apps/api/app/api/public/[tenantKey]/booking-requests/[code]/route';
+import { GET as stock } from '../../apps/api/app/api/public/[tenantKey]/stock/route';
 import { resetRateSlots } from '../../apps/api/lib/booking-requests';
 
 // 2026-10-20 10:00 in Vietnam
@@ -59,6 +60,78 @@ beforeEach(() => {
   resetRateSlots();
 });
 afterEach(() => jest.useRealTimers());
+
+describe('GET /api/public/[tenantKey]/stock (#1722)', () => {
+  const url = (q: string) => `http://x/api/public/linhphuong/stock?${q}`;
+  const seedOrders = () => {
+    // dress 11 (2 in stock): one out 21–22, the other out on the 22nd; scarf 12 (1 in stock): out on the 23rd
+    mockStore.orders.push({ id: 1, outletId: 3, productId: 11, quantity: 1, status: 'RESERVED', orderType: 'RENT', pickupPlanAt: vnDay('2026-10-21'), returnPlanAt: vnDay('2026-10-22') });
+    mockStore.orders.push({ id: 2, outletId: 3, productId: 11, quantity: 1, status: 'PICKUPED', orderType: 'RENT', pickupPlanAt: vnDay('2026-10-22'), returnPlanAt: vnDay('2026-10-22') });
+    mockStore.orders.push({ id: 3, outletId: 3, productId: 12, quantity: 1, status: 'RESERVED', orderType: 'RENT', pickupPlanAt: vnDay('2026-10-23'), returnPlanAt: vnDay('2026-10-23') });
+    mockStore.orders.push({ id: 4, outletId: 3, productId: 12, quantity: 1, status: 'CANCELLED', orderType: 'RENT', pickupPlanAt: vnDay('2026-10-20'), returnPlanAt: vnDay('2026-10-21') });
+  };
+
+  it('switch on: the fewest units left over the days and the first day with that count, per product', async () => {
+    mockStore.merchants[0].showPublicStock = true;
+    seedOrders();
+    const short: any = await stock(jsonRequest(url('outletId=3&from=2026-10-20&to=2026-10-21&productIds=11,12')), params());
+    expect(short.status).toBe(200);
+    expect(short.body.data).toEqual({
+      outletId: 3,
+      from: '2026-10-20',
+      to: '2026-10-21',
+      showStock: true,
+      products: [
+        { productId: 11, available: 1, date: '2026-10-21' },
+        { productId: 12, available: 1, date: '2026-10-20' },
+      ],
+    });
+    const long: any = await stock(jsonRequest(url('outletId=3&from=2026-10-20&to=2026-10-24&productIds=12,11')), params());
+    expect(long.body.data.products).toEqual([
+      { productId: 11, available: 0, date: '2026-10-22' },
+      { productId: 12, available: 0, date: '2026-10-23' },
+    ]);
+  });
+
+  it('days before today count 0; other shops’ and unknown products are left out', async () => {
+    mockStore.merchants[0].showPublicStock = true;
+    const res: any = await stock(jsonRequest(url('outletId=3&from=2026-10-19&to=2026-10-21&productIds=11,81,999')), params());
+    expect(res.status).toBe(200);
+    expect(res.body.data.products).toEqual([{ productId: 11, available: 0, date: '2026-10-19' }]);
+  });
+
+  it('a product without a stock row at the outlet has 0 left', async () => {
+    mockStore.merchants[0].showPublicStock = true;
+    mockStore.products.push({ id: 13, merchantId: 2, name: 'Quạt', rentPrice: 1, isActive: true, deletedAt: null });
+    const res: any = await stock(jsonRequest(url('outletId=3&from=2026-10-20&to=2026-10-21&productIds=13')), params());
+    expect(res.body.data.products).toEqual([{ productId: 13, available: 0, date: '2026-10-20' }]);
+  });
+
+  it('switch off or missing: showStock false and no counts leave the server', async () => {
+    seedOrders();
+    const missing: any = await stock(jsonRequest(url('outletId=3&from=2026-10-20&to=2026-10-21&productIds=11,12')), params());
+    expect(missing.status).toBe(200);
+    expect(missing.body.data).toEqual({ outletId: 3, from: '2026-10-20', to: '2026-10-21', showStock: false, products: [] });
+    mockStore.merchants[0].showPublicStock = false;
+    const off: any = await stock(jsonRequest(url('outletId=3&from=2026-10-20&to=2026-10-21&productIds=11,12')), params());
+    expect(JSON.stringify(off.body)).not.toContain('available');
+  });
+
+  it('403 when booking is off; 400 for an outlet without requests, a bad window, no ids or more than 100', async () => {
+    mockStore.merchants[0].showPublicStock = true;
+    const ids101 = Array.from({ length: 101 }, (_, i) => i + 1).join(',');
+    expect((await stock(jsonRequest(url('outletId=4&from=2026-10-20&to=2026-10-21&productIds=11')), params()) as any).status).toBe(400);
+    expect((await stock(jsonRequest(url('outletId=3&from=2026-10-20&to=2027-01-20&productIds=11')), params()) as any).status).toBe(400);
+    expect((await stock(jsonRequest(url('outletId=3&from=2026-10-22&to=2026-10-20&productIds=11')), params()) as any).status).toBe(400);
+    expect((await stock(jsonRequest(url('outletId=3&from=2026-10-20&to=2026-10-21&productIds=')), params()) as any).status).toBe(400);
+    expect((await stock(jsonRequest(url('outletId=3&from=2026-10-20&to=2026-10-21&productIds=abc')), params()) as any).status).toBe(400);
+    expect((await stock(jsonRequest(url(`outletId=3&from=2026-10-20&to=2026-10-21&productIds=${ids101}`)), params()) as any).status).toBe(400);
+    mockStore.merchants[0].onlineBookingEnabled = false;
+    const off: any = await stock(jsonRequest(url('outletId=3&from=2026-10-20&to=2026-10-21&productIds=11')), params());
+    expect(off.status).toBe(403);
+    expect(off.body.code).toBe('BOOKING_DISABLED');
+  });
+});
 
 describe('GET /api/public/[tenantKey]/availability', () => {
   const url = (q: string) => `http://x/api/public/linhphuong/availability?${q}`;

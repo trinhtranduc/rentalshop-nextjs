@@ -18,6 +18,13 @@ export interface PublicBookingDay {
   available?: number;
 }
 
+/** #1722 fewest units left of one product over the asked days, and the first day with that count */
+export interface PublicBookingStock {
+  productId: number;
+  available: number;
+  date: string;
+}
+
 export interface PublicBookingCreateInput {
   outletId: number;
   pickupDate: string;
@@ -78,6 +85,15 @@ export const publicBookingApi = {
   availability(tenantKey: string, q: { productId: number; outletId: number; from: string; to: string }) {
     const params = new URLSearchParams({ productId: String(q.productId), outletId: String(q.outletId), from: q.from, to: q.to });
     return call<{ days: PublicBookingDay[] }>(`${shopBase(tenantKey)}/availability?${params.toString()}`);
+  },
+
+  /**
+   * #1722 Units left of several products at one outlet over from–to (≤ 100 products, ≤ 62 days). `showStock: false` and no
+   * products when the shop does not show stock (#1646).
+   */
+  stock(tenantKey: string, q: { outletId: number; from: string; to: string; productIds: number[] }) {
+    const params = new URLSearchParams({ outletId: String(q.outletId), from: q.from, to: q.to, productIds: q.productIds.join(',') });
+    return call<{ showStock: boolean; products: PublicBookingStock[] }>(`${shopBase(tenantKey)}/stock?${params.toString()}`);
   },
 
   /** 201 {code, status, expiresAt}; 409 BOOKING_NOT_AVAILABLE {productId, date}; 429 BOOKING_RATE_LIMITED */
