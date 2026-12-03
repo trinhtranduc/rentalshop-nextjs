@@ -80,13 +80,6 @@ export function telLink(phone?: string | null): string | null {
   return `tel:${phone!.trim().startsWith('+') ? '+' : ''}${digits}`;
 }
 
-/** Zalo chat link for a Vietnamese phone (`0901…` or `84901…`), or null */
-export function zaloLink(phone?: string | null): string | null {
-  const digits = digitsOf(phone);
-  if (digits.length < 8) return null;
-  return `https://zalo.me/${digits.startsWith('84') ? `0${digits.slice(2)}` : digits}`;
-}
-
 /** Up to two initials for the logo tile: "Lan Anh Bridal" → "LA" */
 /** Catalogue amounts: missing flag (old API) keeps showing prices. */
 export function catalogShowsPrices(showPublicPrice?: boolean | null): boolean {

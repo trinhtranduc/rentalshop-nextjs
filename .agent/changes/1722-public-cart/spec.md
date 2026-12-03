@@ -39,6 +39,9 @@ page is unchanged.
     quantity. Cart line: "Còn n", and the amber note `stockShortWarn` when quantity > n. Sending stays allowed.
 12. Send errors: `PRODUCT_NOT_FOUND` → "Có món shop không còn cho thuê. Bỏ món đó rồi gửi lại."; others as today.
 13. Wording: "Giỏ thuê", "Xem giỏ", "Thêm vào giỏ", "Đã thêm vào giỏ" replace the request wording in 12 locales.
+14. No "Nhắn Zalo" made from the phone number (owner, 03/12: some shops have no Zalo). Header, product sheet (shop
+    without online booking), image search with no result and the tracking page show "Gọi" plus the links the branch
+    added (#1643: Zalo, Facebook, Instagram, web…). A branch without links shows only "Gọi".
 
 ## Out of scope
 
@@ -56,6 +59,8 @@ New `GET /api/public/[tenantKey]/stock?outletId=&from=YYYY-MM-DD&to=YYYY-MM-DD&p
   Ids of other shops, inactive or deleted products are left out. Shop switch #1646 off → `showStock: false`,
   `products: []` (no counts leave the server).
 - Two queries for the whole list (stock rows, overlapping RESERVED / PICKUPED rentals), same rules as `/availability`.
+`GET /api/public/[tenantKey]/booking-requests/[code]`: `outlet.links` added (the branch's links through
+`parseStoredOutletLinks`, same as the products route). Additive; every other field unchanged.
 No schema change. No change to other routes. Mobile apps do not call `/api/public`.
 
 ## Acceptance

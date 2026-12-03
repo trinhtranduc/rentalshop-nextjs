@@ -5,7 +5,9 @@ import { ChevronLeft, Minus, Plus } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { Product } from '@rentalshop/types';
 import { currencyMinorUnit } from '@rentalshop/utils';
-import { catalogShowsPrices, formatShopMoney, productPriceLines, telLink, zaloLink } from '../lib/public-shop';
+import { catalogShowsPrices, formatShopMoney, productPriceLines, telLink } from '../lib/public-shop';
+import type { OutletLink } from '@rentalshop/utils';
+import { ShopLinks } from './ShopLinks';
 import { blockSummary, bookingPrice, dependsOnDays, estimateFor, priceForDays, publicPriceFor, type PublicPriceMode } from '../lib/public-price';
 import { canBook, formatShortDay, MAX_ITEM_QUANTITY, nightsBetween, stockLevel, type BookingRequestDraft } from '../lib/booking';
 import { BookingPicker, type BookingOutlet } from './BookingPicker';
@@ -15,8 +17,10 @@ interface PublicProductSheetProps {
   categoryName?: string;
   currency?: string | null;
   phone?: string | null;
+  /** #1722 the branch's own links (#1643), shown instead of a Zalo button made from the phone */
+  links?: OutletLink[] | null;
   onClose: () => void;
-  /** #1124: online booking of the shop; absent or off → Gọi / Zalo only, as before */
+  /** #1124: online booking of the shop; absent or off → Gọi and the branch's links */
   booking?: {
     tenantKey: string;
     enabled: boolean;
@@ -44,7 +48,7 @@ interface PublicProductSheetProps {
  * #1718: no day stepper — the card shows the price table, then the price for the days picked on the calendar; a shop
  * that takes requests has "Đặt thuê" only (Gọi / Zalo stay in the shop header).
  */
-export function PublicProductSheet({ product, categoryName, currency, phone, onClose, booking, showPublicPrice, publicPriceMode = null }: PublicProductSheetProps) {
+export function PublicProductSheet({ product, categoryName, currency, phone, links, onClose, booking, showPublicPrice, publicPriceMode = null }: PublicProductSheetProps) {
   const t = useTranslations('products.public');
   const tb = useTranslations('products.public.booking');
   const [picking, setPicking] = useState(false);
@@ -54,7 +58,6 @@ export function PublicProductSheet({ product, categoryName, currency, phone, onC
   const images = (product.images || []).filter(Boolean);
   const [photo, setPhoto] = useState(0);
   const tel = telLink(phone);
-  const zalo = zaloLink(phone);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -319,26 +322,14 @@ export function PublicProductSheet({ product, categoryName, currency, phone, onC
               </button>
             </div>
           )}
-          {!bookable && (tel || zalo) && (
-            <div className="mt-auto flex gap-2.5 border-t border-slate-200 px-4 pb-5 pt-3 sm:px-6">
+          {!bookable && (tel || (links?.length ?? 0) > 0) && (
+            <div className="mt-auto flex flex-col gap-2.5 border-t border-slate-200 px-4 pb-5 pt-3 sm:px-6">
               {tel && (
-                <a
-                  href={tel}
-                  className="flex h-12 flex-1 items-center justify-center rounded-xl border-[1.5px] border-slate-200 text-[15px] font-bold text-slate-900"
-                >
+                <a href={tel} className="flex h-12 w-full items-center justify-center rounded-xl bg-blue-700 text-[15px] font-bold text-white">
                   {t('callShop')}
                 </a>
               )}
-              {zalo && (
-                <a
-                  href={zalo}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex h-12 flex-[2] items-center justify-center rounded-xl bg-blue-700 text-[15px] font-bold text-white"
-                >
-                  {t('askZalo')}
-                </a>
-              )}
+              <ShopLinks links={links} />
             </div>
           )}
         </div>

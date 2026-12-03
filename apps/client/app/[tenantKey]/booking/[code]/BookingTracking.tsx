@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { Check, RefreshCw } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { publicBookingApi, type PublicBookingRequest } from '@rentalshop/utils';
-import { telLink, zaloLink } from '../../products/lib/public-shop';
+import { telLink } from '../../products/lib/public-shop';
+import { ShopLinks } from '../../products/components/ShopLinks';
 import { bookingErrorKey, formatDayKey, formatShopTime, nightsBetween, trackingView } from '../../products/lib/booking';
 
 const STEP_KEY: Record<string, string> = {
@@ -44,7 +45,8 @@ export function BookingTracking({ tenantKey, code }: { tenantKey: string; code: 
   const view = request ? trackingView(request) : null;
   const phone = request?.outlet?.phone || request?.shop.phone || null;
   const tel = telLink(phone);
-  const zalo = zaloLink(phone);
+  // #1722 the branch's own links (#1643) instead of a Zalo button made from the phone; an older API sends none
+  const links = request?.outlet?.links ?? [];
   const days = request ? nightsBetween(request.pickupDate, request.returnDate) : 0;
   const tone = { ok: 'bg-emerald-50 text-emerald-800', bad: 'bg-red-50 text-red-800', wait: 'bg-amber-50 text-amber-900', muted: 'bg-slate-100 text-slate-700' };
 
@@ -122,20 +124,12 @@ export function BookingTracking({ tenantKey, code }: { tenantKey: string; code: 
               </div>
             </section>
 
-            {(tel || zalo) && (
-              <div className="flex gap-2.5">
-                {tel && (
-                  <a href={tel} className="flex h-12 flex-1 items-center justify-center rounded-xl border-[1.5px] border-slate-200 bg-white text-[15px] font-bold text-slate-900">
-                    {tp('callShop')}
-                  </a>
-                )}
-                {zalo && (
-                  <a href={zalo} target="_blank" rel="noopener noreferrer" className="flex h-12 flex-1 items-center justify-center rounded-xl border-[1.5px] border-slate-200 bg-white text-[15px] font-bold text-slate-900">
-                    {tp('zalo')}
-                  </a>
-                )}
-              </div>
+            {tel && (
+              <a href={tel} className="flex h-12 w-full items-center justify-center rounded-xl border-[1.5px] border-slate-200 bg-white text-[15px] font-bold text-slate-900">
+                {tp('callShop')}
+              </a>
             )}
+            <ShopLinks links={links} className="justify-center" />
             <p className="text-center text-[12.5px] text-slate-500">{t('saveLink')}</p>
           </>
         )}

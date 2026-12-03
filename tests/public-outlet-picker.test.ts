@@ -9,7 +9,6 @@ import {
   parseOutletParam,
   pickOutlet,
   showsOutletPicker,
-  showsPhoneZaloButton,
 } from '../apps/client/app/[tenantKey]/products/lib/outlet-picker';
 
 const A = { id: 3, name: 'Thủ Đức', isDefault: false };
@@ -54,17 +53,11 @@ describe('orderOutlets', () => {
   });
 });
 
-describe('picker and Zalo button', () => {
+describe('picker', () => {
   it('the picker needs 2 or more branches', () => {
     expect(showsOutletPicker([])).toBe(false);
     expect(showsOutletPicker([A])).toBe(false);
     expect(showsOutletPicker([A, B])).toBe(true);
-  });
-  it('the big phone Zalo button stays until the branch has a Zalo link', () => {
-    expect(showsPhoneZaloButton(undefined)).toBe(true);
-    expect(showsPhoneZaloButton({ ...A, links: null })).toBe(true);
-    expect(showsPhoneZaloButton({ ...A, links: [{ type: 'instagram', url: 'https://instagram.com/a' }] })).toBe(true);
-    expect(showsPhoneZaloButton({ ...A, links: [{ type: 'zalo', url: 'https://zalo.me/0901234567' }] })).toBe(false);
   });
 });
 

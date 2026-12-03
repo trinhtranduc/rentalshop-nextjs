@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@rentalshop/database';
-import { handleApiError, ResponseBuilder } from '@rentalshop/utils';
+import { handleApiError, parseStoredOutletLinks, ResponseBuilder } from '@rentalshop/utils';
 import { buildCorsHeaders } from '@rentalshop/utils/server';
 import { effectiveBookingStatus, maskPhone, planDayKey } from '../../../../../../lib/booking-requests';
 import { publicJson, resolveBookingShop } from '../../../../../../lib/booking-public';
@@ -31,7 +31,7 @@ export async function GET(
     if (!row || row.merchantId !== shop.id) {
       return publicJson(request, ResponseBuilder.error('BOOKING_REQUEST_NOT_FOUND'), 404);
     }
-    const outlet = await db.prisma.outlet.findUnique({ where: { id: row.outletId }, select: { id: true, name: true, phone: true, address: true } });
+    const outlet = await db.prisma.outlet.findUnique({ where: { id: row.outletId }, select: { id: true, name: true, phone: true, address: true, links: true } });
     const order = row.orderId
       ? await db.prisma.order.findUnique({ where: { id: row.orderId }, select: { id: true, orderNumber: true } })
       : null;
@@ -40,7 +40,10 @@ export async function GET(
       code: row.code,
       status: effectiveBookingStatus(row),
       shop: { name: shop.name, phone: shop.phone },
-      outlet: outlet ? { id: outlet.id, name: outlet.name, phone: outlet.phone ?? null, address: outlet.address ?? null } : null,
+      // #1722 links: the branch's own links (#1643), shown instead of a Zalo button made from the phone; only http(s) go out
+      outlet: outlet
+        ? { id: outlet.id, name: outlet.name, phone: outlet.phone ?? null, address: outlet.address ?? null, links: parseStoredOutletLinks(outlet.links) }
+        : null,
       customerName: row.customerName,
       customerPhone: maskPhone(row.customerPhone),
       pickupDate: planDayKey(new Date(row.pickupPlanAt)),

@@ -3,6 +3,7 @@
 // ============================================================================
 
 import { getApiBaseUrl } from '../config/api';
+import type { OutletLink } from '../core/outlet-links';
 
 export interface PublicBookingResult<T = unknown> {
   success: boolean;
@@ -41,7 +42,8 @@ export interface PublicBookingRequest {
   code: string;
   status: 'PENDING' | 'CONFIRMED' | 'REJECTED' | 'EXPIRED' | 'CANCELLED';
   shop: { name: string; phone?: string | null };
-  outlet: { id: number; name: string; phone: string | null; address: string | null } | null;
+  /** #1722 links: the branch's own links (#1643); absent from an API older than #1722 */
+  outlet: { id: number; name: string; phone: string | null; address: string | null; links?: OutletLink[] } | null;
   customerName: string;
   customerPhone: string;
   pickupDate: string;

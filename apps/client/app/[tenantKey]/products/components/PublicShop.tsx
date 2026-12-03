@@ -13,7 +13,7 @@ interface PublicShopProps {
   outlets: PublicOutlet[];
   /** `?outlet=` read by the server page (#1643) */
   initialOutletId: number | null;
-  grid: Omit<GridProps, 'phone' | 'outlets' | 'selectedOutletId' | 'onSelectOutlet' | 'outletFromUrl'>;
+  grid: Omit<GridProps, 'phone' | 'links' | 'outlets' | 'selectedOutletId' | 'onSelectOutlet' | 'outletFromUrl'>;
 }
 
 /**
@@ -43,6 +43,7 @@ export function PublicShop({ merchant, outlets, initialOutletId, grid }: PublicS
       <PublicProductGrid
         {...grid}
         phone={phone}
+        links={selected?.links ?? null}
         outlets={outlets as GridProps['outlets']}
         selectedOutletId={selected?.id ?? null}
         onSelectOutlet={(id) => {

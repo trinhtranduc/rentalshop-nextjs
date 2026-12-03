@@ -299,6 +299,17 @@ describe('GET /api/public/[tenantKey]/booking-requests/[code]', () => {
     expect(JSON.stringify(res.body)).not.toContain('0912345678');
   });
 
+  it("#1722 gives the branch's own links (no Zalo made from the phone); a stored non-http link is dropped", async () => {
+    const created = await create(body());
+    expect((await track(created.body.data.code)).body.data.outlet.links).toEqual([]);
+    mockStore.outlets.find((o) => o.id === 3)!.links = [
+      { type: 'facebook', url: 'https://facebook.com/thuduc' },
+      { type: 'other', url: 'javascript:alert(1)', label: 'X' },
+    ];
+    const res = await track(created.body.data.code);
+    expect(res.body.data.outlet.links).toEqual([{ type: 'facebook', url: 'https://facebook.com/thuduc' }]);
+  });
+
   it('reads EXPIRED after 24 h without a cron', async () => {
     const created = await create(body());
     jest.setSystemTime(new Date(NOW.getTime() + 24 * 3600 * 1000 + 1));

@@ -157,6 +157,8 @@ export const utilsMock = () => ({
     validationError: (e: any) => ({ success: false, code: 'VALIDATION_ERROR', error: e }),
   },
   handleApiError: (e: any) => ({ response: { success: false, code: 'INTERNAL', message: String(e) }, statusCode: 500 }),
+  // #1722 the tracking page shows the branch's own links (the real rules: only http(s) addresses go out)
+  parseStoredOutletLinks: require('../../packages/utils/src/core/outlet-links').parseStoredOutletLinks,
 });
 
 export function jsonRequest(url: string, body?: any, headers: Record<string, string> = {}): any {

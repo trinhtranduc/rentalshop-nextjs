@@ -6,7 +6,7 @@ import { CalendarDays, Minus, Plus, Search, ShoppingCart } from 'lucide-react';
 import { Pagination } from '@rentalshop/ui';
 import type { Product, Category } from '@rentalshop/types';
 import { useLocale, useTranslations } from 'next-intl';
-import { currencyMinorUnit, getLocalDateKey, publicBookingApi } from '@rentalshop/utils';
+import { currencyMinorUnit, getLocalDateKey, publicBookingApi, type OutletLink } from '@rentalshop/utils';
 import { catalogShowsPrices, formatShopMoney, productPriceLines } from '../lib/public-shop';
 import { bookingPrice, priceForDays, publicPriceFor, type PublicPriceMode } from '../lib/public-price';
 import { ModeCardPrice } from './ModeCardPrice';
@@ -43,6 +43,8 @@ interface PublicProductGridProps {
   categories: Category[];
   currency?: string | null;
   phone?: string | null;
+  /** #1643 / #1722 links of the page's branch (Zalo, Facebook…), shown where a Zalo button made from the phone was */
+  links?: OutletLink[] | null;
   pagination?: {
     total: number;
     page: number;
@@ -90,6 +92,7 @@ export function PublicProductGrid({
   categories,
   currency,
   phone,
+  links,
   pagination,
   tenantKey,
   onlineBooking = false,
@@ -366,6 +369,7 @@ export function PublicProductGrid({
             tenantKey={tenantKey}
             currency={currency}
             phone={phone}
+            links={links}
             pickSignal={pickSignal}
             showPublicPrice={showPublicPrice}
             publicPriceMode={publicPriceMode}
@@ -548,6 +552,7 @@ export function PublicProductGrid({
           categoryName={categoryName(opened)}
           currency={currency}
           phone={phone}
+          links={links}
           onClose={() => setOpened(null)}
           showPublicPrice={showPublicPrice}
           publicPriceMode={publicPriceMode}
