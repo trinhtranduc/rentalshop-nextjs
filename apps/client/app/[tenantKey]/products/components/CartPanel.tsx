@@ -144,7 +144,7 @@ export function CartPanel({ tenantKey, draft, outlet, currency, showPublicPrice,
             <div className="text-[12px] text-slate-500">
               {range && (!showPrices || unit == null ? tp('priceHidden') : once ? `${money(unit)} ${tp('perRent')}` : t('unitForDays', { price: money(unit), count: range.days }))}
               {left && (
-                <span className={`ml-1 font-bold ${level === 'full' ? 'text-red-700' : level === 'low' ? 'text-amber-700' : 'text-emerald-700'}`}>
+                <span className={`ml-1 whitespace-nowrap font-bold ${level === 'full' ? 'text-red-700' : level === 'low' ? 'text-amber-700' : 'text-emerald-700'}`}>
                   · {left.available === 0 ? t('fullOn', { date: formatShortDay(left.date, locale) }) : t('left', { count: left.available })}
                 </span>
               )}
