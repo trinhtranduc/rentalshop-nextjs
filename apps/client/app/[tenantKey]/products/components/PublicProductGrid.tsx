@@ -68,6 +68,8 @@ interface PublicProductGridProps {
   onSelectOutlet?: (outletId: number) => void;
   /** the URL named a branch (`?outlet=`): it wins over the branch of a saved cart */
   outletFromUrl?: boolean;
+  /** #1724 the list of another branch is loading: the current one is dimmed */
+  loading?: boolean;
 }
 
 const SHOP_TIME_ZONE = 'Asia/Ho_Chi_Minh';
@@ -104,6 +106,7 @@ export function PublicProductGrid({
   selectedOutletId = null,
   onSelectOutlet,
   outletFromUrl = false,
+  loading = false,
 }: PublicProductGridProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -383,7 +386,7 @@ export function PublicProductGrid({
       )}
 
       <div className={bookingOn ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-5' : ''}>
-      <div className="min-w-0">
+      <div data-testid="public-product-list" aria-busy={loading} className={`min-w-0 transition-opacity ${loading ? 'pointer-events-none opacity-50' : ''}`}>
       {products.length > 0 ? (
         <>
           <div className={`grid grid-cols-2 gap-3 pb-10 sm:gap-[18px] md:grid-cols-3 ${bookingOn ? '' : 'lg:grid-cols-4'}`}>

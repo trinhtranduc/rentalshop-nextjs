@@ -40,9 +40,22 @@ export function orderOutlets<T extends PickerOutlet>(outlets: T[]): T[] {
 /** The picker appears from 2 branches (the API sends only active ones) */
 export const showsOutletPicker = (outlets: PickerOutlet[]): boolean => outlets.length >= 2;
 
-/** `/shop/products?x=1` + outlet 3 → `?x=1&outlet=3`; the main branch drops the parameter */
+/**
+ * #1724 The branch whose products the page lists: the one the header shows, from 2 branches. One branch (or none):
+ * null, no filter, the list as before.
+ */
+export function listOutletId<T extends PickerOutlet>(outlets: T[], wantedId: number | null): number | null {
+  if (!showsOutletPicker(outlets)) return null;
+  return pickOutlet(orderOutlets(outlets), wantedId)?.id ?? null;
+}
+
+/**
+ * `/shop/products?x=1` + outlet 3 → `?x=1&outlet=3`; the main branch drops the parameter. #1724: another branch lists
+ * other products, so the page number goes (back to page 1); category and search stay.
+ */
 export function outletSearch(currentSearch: string, outlet: { id: number; isDefault?: boolean | null }): string {
   const params = new URLSearchParams(currentSearch.startsWith('?') ? currentSearch.slice(1) : currentSearch);
+  params.delete('page');
   if (outlet.isDefault === true) params.delete('outlet');
   else params.set('outlet', String(outlet.id));
   const text = params.toString();

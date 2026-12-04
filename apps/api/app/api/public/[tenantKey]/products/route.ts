@@ -119,6 +119,40 @@ export async function GET(
       productFilters.search = search;
     }
 
+    // Get outlets for this merchant (for contact information)
+    // Note: db.outlets.search expects merchantId as number (publicId) but database uses CUID
+    // We need to check if db.outlets.search handles the conversion
+    // For now, try with merchant.id (number) - if it fails, we'll handle it
+    let outletsResult: any[] = [];
+    try {
+      // db.outlets.search might not convert merchantId, so we need to handle it differently
+      // Since we can't use prisma directly, we'll use db.merchants.findById to get the merchant
+      // and then construct the query properly
+      // Actually, let's check if db.outlets.search handles merchantId conversion
+      // If not, we might need to skip outlets for now or find another way
+      const outletsSearchResult = await db.outlets.search({
+        merchantId: merchant.id, // Use publicId (number) - may need conversion in outlet.search
+        isActive: true,
+        page: 1,
+        limit: 1000 // Get all outlets
+      });
+      outletsResult = outletsSearchResult.data || [];
+    console.log('🏪 Outlets found:', outletsResult.length);
+    } catch (error) {
+      console.error('❌ Error fetching outlets:', error);
+      console.error('💡 Note: db.outlets.search may need merchant CUID instead of publicId');
+      // Don't fail the whole request if outlets fail
+      outletsResult = [];
+    }
+
+    // #1724 ?outletId=N: only the products of that branch (an OutletStock row there, stock 0 included). Only a branch
+    // listed above (active, this shop's) counts; anything else is ignored and the answer is the same as before.
+    const outletIdRaw = (searchParams.get('outletId') || '').trim();
+    const outletIdNum = /^\d{1,9}$/.test(outletIdRaw) ? Number(outletIdRaw) : 0;
+    if (outletIdNum > 0 && outletsResult.some((outlet: { id: number }) => outlet.id === outletIdNum)) {
+      productFilters.outletId = outletIdNum;
+    }
+
     // Get products
     console.log('🔍 Searching products with filters:', JSON.stringify(productFilters, null, 2));
     let productsResult;
@@ -155,32 +189,6 @@ export async function GET(
       console.error('❌ Error fetching categories:', error);
       // Don't fail the whole request if categories fail
       categoriesResult = [];
-    }
-
-    // Get outlets for this merchant (for contact information)
-    // Note: db.outlets.search expects merchantId as number (publicId) but database uses CUID
-    // We need to check if db.outlets.search handles the conversion
-    // For now, try with merchant.id (number) - if it fails, we'll handle it
-    let outletsResult: any[] = [];
-    try {
-      // db.outlets.search might not convert merchantId, so we need to handle it differently
-      // Since we can't use prisma directly, we'll use db.merchants.findById to get the merchant
-      // and then construct the query properly
-      // Actually, let's check if db.outlets.search handles merchantId conversion
-      // If not, we might need to skip outlets for now or find another way
-      const outletsSearchResult = await db.outlets.search({
-        merchantId: merchant.id, // Use publicId (number) - may need conversion in outlet.search
-        isActive: true,
-        page: 1,
-        limit: 1000 // Get all outlets
-      });
-      outletsResult = outletsSearchResult.data || [];
-    console.log('🏪 Outlets found:', outletsResult.length);
-    } catch (error) {
-      console.error('❌ Error fetching outlets:', error);
-      console.error('💡 Note: db.outlets.search may need merchant CUID instead of publicId');
-      // Don't fail the whole request if outlets fail
-      outletsResult = [];
     }
 
     // #1124 "Đặt thuê" on the shop page: the shop's switch and the outlets that take requests. Fail-closed: an
