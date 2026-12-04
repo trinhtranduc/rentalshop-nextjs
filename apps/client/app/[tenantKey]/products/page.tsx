@@ -2,7 +2,7 @@ import React from 'react';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { PublicShop } from './components/PublicShop';
-import { parseOutletParam } from './lib/outlet-picker';
+import { listOutletId, parseOutletParam } from './lib/outlet-picker';
 import { PublicShopFooter } from './components/PublicShopFooter';
 import { parseApiResponse } from '@rentalshop/utils';
 import { publicPriceModeOf } from './lib/public-price';
@@ -31,6 +31,10 @@ async function fetchPublicProducts(tenantKey: string, searchParams: any) {
     }
     if (searchParams.page) {
       queryParams.append('page', searchParams.page);
+    }
+    // #1724 the products of one branch (the API ignores an id that is not one of the shop's active branches)
+    if (searchParams.outletId) {
+      queryParams.append('outletId', String(searchParams.outletId));
     }
 
     // Build API URL - use absolute URL for server-side rendering
@@ -129,7 +133,13 @@ export default async function PublicProductsPage({
 
   // Fetch products and merchant data
   console.log('🔍 Fetching public products for tenantKey:', tenantKey);
-  const data = await fetchPublicProducts(tenantKey, resolvedSearchParams);
+  const wantedOutletId = parseOutletParam(resolvedSearchParams.outlet);
+  let data = await fetchPublicProducts(tenantKey, { ...resolvedSearchParams, outletId: wantedOutletId ?? undefined });
+  // #1724 the list follows the branch the header shows (the main branch without ?outlet=, or for an unknown id)
+  const listId = data?.outlets ? listOutletId(data.outlets, wantedOutletId) : null;
+  if (data && listId != null && listId !== wantedOutletId) {
+    data = (await fetchPublicProducts(tenantKey, { ...resolvedSearchParams, outletId: listId })) ?? data;
+  }
 
   if (!data || !data.merchant) {
     console.error('❌ No data or merchant found for tenantKey:', tenantKey);
@@ -145,7 +155,7 @@ export default async function PublicProductsPage({
       <PublicShop
         merchant={merchant}
         outlets={outlets}
-        initialOutletId={parseOutletParam(resolvedSearchParams.outlet)}
+        initialOutletId={wantedOutletId}
         grid={{
           products: products as Product[],
           categories: categories as Category[],
