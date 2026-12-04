@@ -35,12 +35,19 @@ describe('shareCard: Vietnamese shop', () => {
     expect(c.description).toBe('1.234 mẫu cho thuê tại Thủ Dầu Một, Bình Dương. Xem mẫu, chọn ngày thuê và gửi yêu cầu cho shop.');
   });
 
-  it('the first 3 products with an http(s) photo, first photo of each', () => {
+  it('candidates: the products with an http(s) photo, first photo of each, page order (the picture shows 3)', () => {
     expect(shareCard(shop()).photos).toEqual([
       { url: 'https://cdn.example.com/a.jpg', name: 'Áo dài cưới' },
       { url: 'https://cdn.example.com/b.jpg', name: 'Máy ảnh' },
       { url: 'https://cdn.example.com/d.png', name: 'Đèn' },
+      { url: 'https://cdn.example.com/e.png', name: 'Bàn' },
     ]);
+  });
+
+  it('at most 6 candidates', () => {
+    const data = shop();
+    data.products = Array.from({ length: 10 }, (_, i) => ({ name: `P${i}`, images: [`https://cdn.example.com/${i}.jpg`] }));
+    expect(shareCard(data).photos.map((p) => p.name)).toEqual(['P0', 'P1', 'P2', 'P3', 'P4', 'P5']);
   });
 
   it('booking off: no chip, "liên hệ shop"', () => {
@@ -103,6 +110,7 @@ describe('shareCard: language follows the shop country (#1648)', () => {
     expect(c.lang).toBe('ja');
     expect(c.title).toBe('Rental Shop Demo – レンタル商品を見て予約');
     expect(c.countText).toBe('レンタル商品 1,234点');
+    expect(c.description).toBe('Thủ Dầu Một, Bình Dươngのレンタル商品 1,234点。商品を見て日程を選び、予約リクエストを送れます。');
   });
 
   it('no country: Vietnamese (as emails)', () => {

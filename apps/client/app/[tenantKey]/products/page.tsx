@@ -6,6 +6,8 @@ import { listOutletId, parseOutletParam } from './lib/outlet-picker';
 import { PublicShopFooter } from './components/PublicShopFooter';
 import { parseApiResponse } from '@rentalshop/utils';
 import { publicPriceModeOf } from './lib/public-price';
+import { publicApiBase } from './lib/public-api';
+import { shareCard } from './lib/share-card';
 import type { Product, Category } from '@rentalshop/types';
 
 interface PublicProductsPageProps {
@@ -37,15 +39,8 @@ async function fetchPublicProducts(tenantKey: string, searchParams: any) {
       queryParams.append('outletId', String(searchParams.outletId));
     }
 
-    // Build API URL - use absolute URL for server-side rendering
-    // In Next.js server components, we need to use full URL or relative path
-    // Try to detect production vs development
-    const isProduction = process.env.NODE_ENV === 'production' || 
-                         process.env.NEXT_PUBLIC_APP_ENV === 'production' ||
-                         process.env.RAILWAY_ENVIRONMENT === 'production';
-    
-    const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || 
-                      (isProduction ? 'https://api.anyrent.shop' : 'https://dev-api.anyrent.shop');
+    // Absolute API URL for server-side rendering (NEXT_PUBLIC_API_URL, else production / dev)
+    const apiBaseUrl = publicApiBase();
     const endpoint = `api/public/${tenantKey}/products${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
     const url = `${apiBaseUrl}/${endpoint}`;
     
@@ -55,7 +50,6 @@ async function fetchPublicProducts(tenantKey: string, searchParams: any) {
       NEXT_PUBLIC_APP_ENV: process.env.NEXT_PUBLIC_APP_ENV,
       RAILWAY_ENVIRONMENT: process.env.RAILWAY_ENVIRONMENT,
       NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
-      isProduction,
       apiBaseUrl,
       tenantKey
     });
@@ -190,32 +184,27 @@ export async function generateMetadata({
     };
   }
 
-  const merchant = data.merchant as { name: string; description?: string; avatar?: string };
+  // #1726 the two lines a chat app shows under the share picture (opengraph-image.tsx), in the shop's language
+  const card = shareCard(data);
   const path = `/${resolvedParams.tenantKey}/products`;
-  const description =
-    merchant.description || `Browse rental products from ${merchant.name} on AnyRent.`;
-  const avatar = merchant.avatar?.trim();
-  const ogImage =
-    avatar && (avatar.startsWith('http://') || avatar.startsWith('https://'))
-      ? avatar
-      : '/anyrent-iphone-product.jpg';
+  const ogLocale = card.lang === 'vi' ? 'vi_VN' : card.lang === 'ja' ? 'ja_JP' : 'en_US';
 
   return {
-    title: `${merchant.name} - Products`,
-    description,
+    title: card.title,
+    description: card.description,
     alternates: { canonical: path },
     openGraph: {
-      title: `${merchant.name} - Products`,
-      description,
+      title: card.title,
+      description: card.description,
       url: path,
       type: 'website',
-      images: [{ url: ogImage }],
+      siteName: 'AnyRent',
+      locale: ogLocale,
     },
     twitter: {
       card: 'summary_large_image',
-      title: `${merchant.name} - Products`,
-      description,
-      images: [ogImage],
+      title: card.title,
+      description: card.description,
     },
     robots: { index: true, follow: true },
   };
