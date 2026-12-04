@@ -936,6 +936,16 @@
     "tierPrice": "{count, plural, one {# día} other {# días}} {price}",
     "extraEachDay": "Cada día extra: {price}",
     "holdLast": "Más de {count, plural, one {# día} other {# días}}: sigue siendo {price}",
-    "pickToSeePrice": "Elija las fechas de entrega y devolución para ver el precio"
+    "pickToSeePrice": "Elija las fechas de entrega y devolución para ver el precio",
+    "share": {
+      "titleTail": "Ver modelos y reservar alquiler",
+      "countOne": "{count} modelo en alquiler",
+      "countOther": "{count} modelos en alquiler",
+      "countIn": "{count} en {place}",
+      "booking": "Reserva en línea",
+      "askBooking": "Mira los modelos, elige tus fechas y envía una solicitud de reserva.",
+      "askContact": "Mira los modelos y contacta con la tienda.",
+      "cta": "Ver y reservar"
+    }
   }
 }

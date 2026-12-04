@@ -936,6 +936,16 @@
     "tierPrice": "{count, plural, one {# день} few {# дня} many {# дней} other {# дня}} {price}",
     "extraEachDay": "Каждый доп. день: {price}",
     "holdLast": "Дольше {count, plural, one {# дня} few {# дней} many {# дней} other {# дня}}: всё равно {price}",
-    "pickToSeePrice": "Выберите даты выдачи и возврата, чтобы увидеть цену"
+    "pickToSeePrice": "Выберите даты выдачи и возврата, чтобы увидеть цену",
+    "share": {
+      "titleTail": "Смотреть модели и забронировать",
+      "countOne": "Моделей в аренду: {count}",
+      "countOther": "Моделей в аренду: {count}",
+      "countIn": "{count} · {place}",
+      "booking": "Онлайн-бронирование",
+      "askBooking": "Выберите модели и даты и отправьте запрос на бронирование.",
+      "askContact": "Смотрите модели и свяжитесь с магазином.",
+      "cta": "Смотреть и бронировать"
+    }
   }
 }

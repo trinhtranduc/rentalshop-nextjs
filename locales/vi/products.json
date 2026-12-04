@@ -936,6 +936,16 @@
     "tierPrice": "{count} ngày {price}",
     "extraEachDay": "Mỗi ngày thêm {price}",
     "holdLast": "Thuê quá {count} ngày vẫn tính {price}",
-    "pickToSeePrice": "Chọn ngày lấy – trả để xem giá"
+    "pickToSeePrice": "Chọn ngày lấy – trả để xem giá",
+    "share": {
+      "titleTail": "Xem mẫu và đặt thuê",
+      "countOne": "{count} mẫu cho thuê",
+      "countOther": "{count} mẫu cho thuê",
+      "countIn": "{count} tại {place}",
+      "booking": "Đặt thuê online",
+      "askBooking": "Xem mẫu, chọn ngày thuê và gửi yêu cầu cho shop.",
+      "askContact": "Xem mẫu và liên hệ shop.",
+      "cta": "Xem mẫu và đặt thuê"
+    }
   }
 }

@@ -936,6 +936,16 @@
     "tierPrice": "{count}일 {price}",
     "extraEachDay": "추가 1일당 {price}",
     "holdLast": "{count}일을 넘어도 {price}",
-    "pickToSeePrice": "수령일과 반납일을 고르면 가격이 표시됩니다"
+    "pickToSeePrice": "수령일과 반납일을 고르면 가격이 표시됩니다",
+    "share": {
+      "titleTail": "대여 상품 보고 예약하기",
+      "countOne": "대여 상품 {count}개",
+      "countOther": "대여 상품 {count}개",
+      "countIn": "{place}의 {count}",
+      "booking": "온라인 예약",
+      "askBooking": "상품을 보고 날짜를 골라 예약 요청을 보내세요.",
+      "askContact": "상품을 보고 매장에 문의하세요.",
+      "cta": "보고 예약하기"
+    }
   }
 }

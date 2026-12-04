@@ -936,6 +936,16 @@
     "tierPrice": "{count} hari {price}",
     "extraEachDay": "Setiap hari tambahan {price}",
     "holdLast": "Lebih dari {count} hari tetap {price}",
-    "pickToSeePrice": "Pilih tanggal ambil – kembali untuk melihat harga"
+    "pickToSeePrice": "Pilih tanggal ambil – kembali untuk melihat harga",
+    "share": {
+      "titleTail": "Lihat contoh dan pesan sewa",
+      "countOne": "{count} contoh untuk disewa",
+      "countOther": "{count} contoh untuk disewa",
+      "countIn": "{count} di {place}",
+      "booking": "Pesan online",
+      "askBooking": "Lihat contoh, pilih tanggal sewa, dan kirim permintaan pemesanan.",
+      "askContact": "Lihat contoh dan hubungi toko.",
+      "cta": "Lihat dan pesan"
+    }
   }
 }

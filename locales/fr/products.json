@@ -936,6 +936,16 @@
     "tierPrice": "{count, plural, one {# jour} other {# jours}} {price}",
     "extraEachDay": "Chaque jour en plus : {price}",
     "holdLast": "Au-delà de {count, plural, one {# jour} other {# jours}} : toujours {price}",
-    "pickToSeePrice": "Choisissez les jours de retrait et de retour pour voir le prix"
+    "pickToSeePrice": "Choisissez les jours de retrait et de retour pour voir le prix",
+    "share": {
+      "titleTail": "Voir les articles et réserver",
+      "countOne": "{count} article à louer",
+      "countOther": "{count} articles à louer",
+      "countIn": "{count} à {place}",
+      "booking": "Réservation en ligne",
+      "askBooking": "Parcourez les articles, choisissez vos dates et envoyez une demande de réservation.",
+      "askContact": "Parcourez les articles et contactez la boutique.",
+      "cta": "Voir et réserver"
+    }
   }
 }
