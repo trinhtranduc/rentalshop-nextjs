@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
-import { CalendarDays, Minus, Plus, Search, ShoppingCart } from 'lucide-react';
+import { Minus, Plus, Search, ShoppingCart } from 'lucide-react';
 import { Pagination } from '@rentalshop/ui';
 import type { Product, Category } from '@rentalshop/types';
 import { useLocale, useTranslations } from 'next-intl';
@@ -82,7 +82,8 @@ const browserStorage = () => {
 };
 
 /** Where the dates panel was opened from; `add`: the product a + was tapped on before the cart had days */
-type DatesPanel = { anchored: boolean; add?: Product };
+/** #1734 dates open as a sheet/modal (cart / +), not an anchored bar next to search */
+type DatesPanel = { add?: Product };
 
 /**
  * #665 — search, category chips, product cards and the detail sheet.
@@ -219,7 +220,7 @@ export function PublicProductGrid({
   // + on a card: the cart has days and a branch → one more; else the dates panel first, then this product
   const plusOne = (product: Product) => {
     if (!range || !cartOutlet) {
-      setPanel({ anchored: false, add: product });
+      setPanel({ add: product });
       return;
     }
     updateDraft(addItem(draft, product, 1, { outletId: cartOutlet.id, pickupDate: range.pickup, returnDate: range.return }));
@@ -277,9 +278,8 @@ export function PublicProductGrid({
 
   return (
     <main className={`mx-auto w-full max-w-6xl px-4 sm:px-5 ${barShown ? 'pb-24 lg:pb-0' : ''}`}>
-      <div className={`sticky top-0 bg-slate-50 pb-2.5 pt-4 ${panel?.anchored ? 'z-30' : 'z-10'}`}>
-        <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-2.5">
-        <label className="flex h-[46px] items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 lg:flex-1">
+      <div className="sticky top-0 z-10 bg-slate-50 pb-2.5 pt-4">
+        <label className="flex h-[46px] items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5">
           <Search className="h-[18px] w-[18px] flex-none text-slate-500" aria-hidden />
           <input
             type="search"
@@ -303,50 +303,6 @@ export function PublicProductGrid({
             </button>
           )}
         </label>
-        {bookingOn && (
-          <div className="relative lg:w-[340px] lg:flex-none">
-            <button
-              type="button"
-              onClick={() => setPanel({ anchored: true })}
-              data-testid="rental-dates-bar"
-              className={`flex h-[50px] w-full items-center gap-2.5 rounded-xl border-[1.5px] px-3 text-left ${
-                range ? 'border-blue-700 bg-blue-50' : 'border-slate-200 bg-white'
-              }`}
-            >
-              <CalendarDays className="h-5 w-5 flex-none text-blue-700" aria-hidden />
-              <span className="min-w-0 flex-1 leading-tight">
-                {range ? (
-                  <>
-                    <b className="block truncate text-[14px] text-slate-900">
-                      {formatShortDay(range.pickup, locale)} → {formatShortDay(range.return, locale)} · {tb('days', { count: range.days })}
-                    </b>
-                    <span className="block truncate text-[12px] text-slate-600">{cartOutlet?.name ?? tb('outletOffline')}</span>
-                  </>
-                ) : (
-                  <>
-                    <b className="block text-[14px] text-slate-900">{tb('rentalDates')}</b>
-                    <span className="block truncate text-[12px] text-slate-500">{tp('pickToSeePrice')}</span>
-                  </>
-                )}
-              </span>
-              <span className={`flex-none rounded-full px-3 py-1 text-[13px] font-bold ${range ? 'text-blue-700' : 'bg-blue-700 text-white'}`}>
-                {range ? tb('change') : tb('choose')}
-              </span>
-            </button>
-            {panel?.anchored && (
-              <RentalDatesPanel
-                anchored
-                outlets={accepting}
-                outletId={cartOutlet?.id ?? null}
-                range={{ pickup: draft.pickupDate, return: draft.returnDate }}
-                todayKey={todayKey}
-                onDone={applyDates}
-                onClose={() => setPanel(null)}
-              />
-            )}
-          </div>
-        )}
-        </div>
         {categories.length > 0 && (
           <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
             <button type="button" className={chip(!currentCategoryId)} onClick={() => updateFilters({ categoryId: null, page: 1 })}>
@@ -532,7 +488,7 @@ export function PublicProductGrid({
       )}
       </div>
       {bookingOn && tenantKey && (
-        <aside className="hidden lg:sticky lg:top-[136px] lg:block lg:max-h-[calc(100vh-152px)] lg:overflow-y-auto lg:pb-6">
+        <aside className="hidden lg:sticky lg:top-[88px] lg:block lg:max-h-[calc(100vh-104px)] lg:overflow-y-auto lg:pb-6">
           <CartPanel
             variant="side"
             tenantKey={tenantKey}
@@ -542,7 +498,7 @@ export function PublicProductGrid({
             showPublicPrice={showPublicPrice}
             stock={stockMap}
             onQuantity={(productId, quantity) => updateDraft(setItemQuantity(draft, productId, quantity))}
-            onChangeDates={() => setPanel({ anchored: false })}
+            onChangeDates={() => setPanel({})}
             onSent={() => updateDraft(emptyRequest())}
           />
         </aside>
@@ -572,7 +528,7 @@ export function PublicProductGrid({
                   cart: range && cartOutlet ? { outletId: cartOutlet.id, pickup: range.pickup, return: range.return } : null,
                   inCart: quantityOf(draft, opened.id),
                   stock: stockMap?.get(opened.id) ?? null,
-                  onChangeDates: () => setPanel({ anchored: false }),
+                  onChangeDates: () => setPanel({}),
                   onAdd: (where, quantity) => {
                     updateDraft(addItem(draft, opened, quantity, where));
                     if (where.outletId !== selectedOutletId) onSelectOutlet?.(where.outletId);
@@ -629,14 +585,14 @@ export function PublicProductGrid({
               updateDraft(next);
               if (next.items.length === 0) setReviewing(false);
             }}
-            onChangeDates={() => setPanel({ anchored: false })}
+            onChangeDates={() => setPanel({})}
             onSent={() => updateDraft(emptyRequest())}
             onClose={() => setReviewing(false)}
           />
         </div>
       )}
 
-      {panel && !panel.anchored && (
+      {panel && (
         <RentalDatesPanel
           outlets={accepting}
           outletId={cartOutlet?.id ?? null}
