@@ -936,6 +936,16 @@
     "tierPrice": "{count, plural, one {# Tag} other {# Tage}} {price}",
     "extraEachDay": "Jeder weitere Tag: {price}",
     "holdLast": "Über {count, plural, one {# Tag} other {# Tage}}: weiterhin {price}",
-    "pickToSeePrice": "Abhol- und Rückgabetag wählen, um den Preis zu sehen"
+    "pickToSeePrice": "Abhol- und Rückgabetag wählen, um den Preis zu sehen",
+    "share": {
+      "titleTail": "Artikel ansehen und mieten",
+      "countOne": "{count} Artikel zur Miete",
+      "countOther": "{count} Artikel zur Miete",
+      "countIn": "{place}: {count}",
+      "booking": "Online buchen",
+      "askBooking": "Artikel ansehen, Mietdaten wählen und eine Buchungsanfrage senden.",
+      "askContact": "Artikel ansehen und den Shop kontaktieren.",
+      "cta": "Ansehen und mieten"
+    }
   }
 }

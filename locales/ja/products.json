@@ -936,6 +936,16 @@
     "tierPrice": "{count}日 {price}",
     "extraEachDay": "追加1日ごとに {price}",
     "holdLast": "{count}日を超えても {price}",
-    "pickToSeePrice": "受け取り日と返却日を選ぶと料金が表示されます"
+    "pickToSeePrice": "受け取り日と返却日を選ぶと料金が表示されます",
+    "share": {
+      "titleTail": "レンタル商品を見て予約",
+      "countOne": "レンタル商品 {count}点",
+      "countOther": "レンタル商品 {count}点",
+      "countIn": "{place}の{count}",
+      "booking": "オンライン予約",
+      "askBooking": "商品を見て日程を選び、予約リクエストを送れます。",
+      "askContact": "商品を見てショップに問い合わせできます。",
+      "cta": "レンタル商品を見る"
+    }
   }
 }

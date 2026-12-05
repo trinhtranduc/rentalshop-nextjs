@@ -6,6 +6,9 @@
 import { emailLanguageFor, type ShopLanguage } from '@rentalshop/constants';
 import { orderOutlets, pickOutlet, type PickerOutlet } from './outlet-picker';
 import { shopInitials } from './public-shop';
+import viProducts from '../../../../../../locales/vi/products.json';
+import enProducts from '../../../../../../locales/en/products.json';
+import jaProducts from '../../../../../../locales/ja/products.json';
 
 export interface ShareSource {
   merchant?: {
@@ -46,52 +49,23 @@ export interface ShareCard {
   description: string;
 }
 
-const TEXT: Record<ShopLanguage, {
-  numberLocale: string;
-  /** Between the count sentence and the ask */
-  stop: string;
-  titleTail: string;
-  count: (n: string, one: boolean) => string;
-  countIn: (count: string, place: string) => string;
-  booking: string;
-  askBooking: string;
-  askContact: string;
-  cta: string;
-}> = {
-  vi: {
-    numberLocale: 'vi-VN',
-    stop: '. ',
-    titleTail: 'Xem mẫu và đặt thuê',
-    count: (n) => `${n} mẫu cho thuê`,
-    countIn: (count, place) => `${count} tại ${place}`,
-    booking: 'Đặt thuê online',
-    askBooking: 'Xem mẫu, chọn ngày thuê và gửi yêu cầu cho shop.',
-    askContact: 'Xem mẫu và liên hệ shop.',
-    cta: 'Xem mẫu và đặt thuê',
-  },
-  en: {
-    numberLocale: 'en-US',
-    stop: '. ',
-    titleTail: 'Browse and book rentals',
-    count: (n, one) => `${n} ${one ? 'item' : 'items'} for rent`,
-    countIn: (count, place) => `${count} in ${place}`,
-    booking: 'Book online',
-    askBooking: 'Browse, pick your dates and send a booking request.',
-    askContact: 'Browse and contact the shop.',
-    cta: 'Browse and book',
-  },
-  ja: {
-    numberLocale: 'ja-JP',
-    stop: '。',
-    titleTail: 'レンタル商品を見て予約',
-    count: (n) => `レンタル商品 ${n}点`,
-    countIn: (count, place) => `${place}の${count}`,
-    booking: 'オンライン予約',
-    askBooking: '商品を見て日程を選び、予約リクエストを送れます。',
-    askContact: '商品を見てショップに問い合わせできます。',
-    cta: 'レンタル商品を見る',
-  },
+/** #1729 the words are in locales/<lang>/products.json → public.share (every shop language); the card uses vi / en / ja */
+const WORDS: Record<ShopLanguage, typeof enProducts.public.share> = {
+  vi: viProducts.public.share,
+  en: enProducts.public.share,
+  ja: jaProducts.public.share,
 };
+
+/** How numbers are written, and what joins the count sentence to the ask */
+const FORMAT: Record<ShopLanguage, { numberLocale: string; stop: string }> = {
+  vi: { numberLocale: 'vi-VN', stop: '. ' },
+  en: { numberLocale: 'en-US', stop: '. ' },
+  ja: { numberLocale: 'ja-JP', stop: '。' },
+};
+
+/** `{name}` placeholders of a share sentence; an unknown one stays as written */
+const fill = (template: string, values: Record<string, string>): string =>
+  template.replace(/\{(\w+)\}/g, (whole, key: string) => (key in values ? values[key] : whole));
 
 const DESCRIPTION_MAX = 300;
 export const PHOTO_CANDIDATES = 6;
@@ -124,19 +98,23 @@ export function shareCard(source: ShareSource | null | undefined): ShareCard {
   const shopName = text(data.merchant?.name);
   const known = shopName !== '';
   const lang = known ? emailLanguageFor(data.merchant) : 'vi';
-  const t = TEXT[lang];
+  const words = WORDS[lang];
+  const format = FORMAT[lang];
   const name = known ? shopName : 'AnyRent';
   const total = known ? Math.max(0, Math.floor(Number(data.pagination?.total) || 0)) : 0;
-  const countText = total > 0 ? t.count(total.toLocaleString(t.numberLocale), total === 1) : null;
+  const countText =
+    total > 0
+      ? fill(total === 1 ? words.countOne : words.countOther, { count: total.toLocaleString(format.numberLocale) })
+      : null;
   const booking = known && data.merchant?.onlineBooking === true;
   const place = known ? placeOf(data) : null;
-  const ask = booking || !known ? t.askBooking : t.askContact;
+  const ask = booking || !known ? words.askBooking : words.askContact;
 
   let description = known ? text(data.merchant?.description) : '';
   if (description.length > DESCRIPTION_MAX) description = `${description.slice(0, DESCRIPTION_MAX - 1).trimEnd()}…`;
   if (!description) {
-    const lead = countText ? (place ? t.countIn(countText, place) : countText) : '';
-    description = lead ? `${lead}${t.stop}${ask}` : ask;
+    const lead = countText ? (place ? fill(words.countIn, { count: countText, place }) : countText) : '';
+    description = lead ? `${lead}${format.stop}${ask}` : ask;
   }
 
   return {
@@ -145,10 +123,10 @@ export function shareCard(source: ShareSource | null | undefined): ShareCard {
     initials: known ? shopInitials(shopName) : 'AR',
     place,
     countText,
-    bookingText: booking ? t.booking : null,
+    bookingText: booking ? words.booking : null,
     photos: known ? photosOf(data) : [],
-    cta: t.cta,
-    title: known ? `${shopName} – ${t.titleTail}` : `AnyRent – ${t.titleTail}`,
+    cta: words.cta,
+    title: `${name} – ${words.titleTail}`,
     description,
   };
 }

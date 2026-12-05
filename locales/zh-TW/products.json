@@ -936,6 +936,16 @@
     "tierPrice": "{count}天 {price}",
     "extraEachDay": "每多一天 {price}",
     "holdLast": "超過{count}天仍為 {price}",
-    "pickToSeePrice": "選擇取件日和歸還日即可查看價格"
+    "pickToSeePrice": "選擇取件日和歸還日即可查看價格",
+    "share": {
+      "titleTail": "瀏覽商品並預約租借",
+      "countOne": "{count} 件租借商品",
+      "countOther": "{count} 件租借商品",
+      "countIn": "{place}的{count}",
+      "booking": "線上預約",
+      "askBooking": "瀏覽商品，選擇租期並送出預約請求。",
+      "askContact": "瀏覽商品並聯絡店家。",
+      "cta": "瀏覽並預約"
+    }
   }
 }

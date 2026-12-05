@@ -936,6 +936,16 @@
     "tierPrice": "{count} วัน {price}",
     "extraEachDay": "วันเพิ่มวันละ {price}",
     "holdLast": "เช่าเกิน {count} วัน ยังคิด {price}",
-    "pickToSeePrice": "เลือกวันรับ – วันคืน เพื่อดูราคา"
+    "pickToSeePrice": "เลือกวันรับ – วันคืน เพื่อดูราคา",
+    "share": {
+      "titleTail": "ดูแบบและจองเช่า",
+      "countOne": "{count} แบบให้เช่า",
+      "countOther": "{count} แบบให้เช่า",
+      "countIn": "{count} ที่ {place}",
+      "booking": "จองออนไลน์",
+      "askBooking": "ดูแบบ เลือกวันเช่า แล้วส่งคำขอจองถึงร้าน",
+      "askContact": "ดูแบบและติดต่อร้าน",
+      "cta": "ดูและจอง"
+    }
   }
 }

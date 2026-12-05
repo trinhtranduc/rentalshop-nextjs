@@ -936,6 +936,16 @@
     "tierPrice": "{count, plural, one {# day} other {# days}} {price}",
     "extraEachDay": "Each extra day: {price}",
     "holdLast": "Over {count, plural, one {# day} other {# days}}: still {price}",
-    "pickToSeePrice": "Choose the pickup and return days to see the price"
+    "pickToSeePrice": "Choose the pickup and return days to see the price",
+    "share": {
+      "titleTail": "Browse and book rentals",
+      "countOne": "{count} item for rent",
+      "countOther": "{count} items for rent",
+      "countIn": "{count} in {place}",
+      "booking": "Book online",
+      "askBooking": "Browse, pick your dates and send a booking request.",
+      "askContact": "Browse and contact the shop.",
+      "cta": "Browse and book"
+    }
   }
 }
