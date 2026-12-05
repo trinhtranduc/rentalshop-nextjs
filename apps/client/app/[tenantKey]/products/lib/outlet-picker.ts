@@ -1,6 +1,6 @@
 /**
  * #1643 — pure rules of the public shop page for branches: which branch is shown, whether the picker appears,
- * whether the phone-derived Zalo button stays. No `@rentalshop/*` runtime imports (only types) so tests run under both TZ.
+ * (#1722: no Zalo button is made from the phone any more). No `@rentalshop/*` runtime imports (only types) so tests run under both TZ.
  */
 import type { OutletLink } from '@rentalshop/utils';
 
@@ -40,13 +40,22 @@ export function orderOutlets<T extends PickerOutlet>(outlets: T[]): T[] {
 /** The picker appears from 2 branches (the API sends only active ones) */
 export const showsOutletPicker = (outlets: PickerOutlet[]): boolean => outlets.length >= 2;
 
-/** The big "Nhắn Zalo" button (from the phone) stays only while the branch has no Zalo link of its own */
-export const showsPhoneZaloButton = (outlet: PickerOutlet | undefined): boolean =>
-  !(outlet?.links ?? []).some((l) => l.type === 'zalo');
+/**
+ * #1724 The branch whose products the page lists: the one the header shows, from 2 branches. One branch (or none):
+ * null, no filter, the list as before.
+ */
+export function listOutletId<T extends PickerOutlet>(outlets: T[], wantedId: number | null): number | null {
+  if (!showsOutletPicker(outlets)) return null;
+  return pickOutlet(orderOutlets(outlets), wantedId)?.id ?? null;
+}
 
-/** `/shop/products?x=1` + outlet 3 → `?x=1&outlet=3`; the main branch drops the parameter */
+/**
+ * `/shop/products?x=1` + outlet 3 → `?x=1&outlet=3`; the main branch drops the parameter. #1724: another branch lists
+ * other products, so the page number goes (back to page 1); category and search stay.
+ */
 export function outletSearch(currentSearch: string, outlet: { id: number; isDefault?: boolean | null }): string {
   const params = new URLSearchParams(currentSearch.startsWith('?') ? currentSearch.slice(1) : currentSearch);
+  params.delete('page');
   if (outlet.isDefault === true) params.delete('outlet');
   else params.set('outlet', String(outlet.id));
   const text = params.toString();

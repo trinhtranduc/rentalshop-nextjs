@@ -177,6 +177,17 @@ export function formatShopTime(iso: string, locale: string = 'vi'): string {
 
 // ---------------------------------------------------------------------------------------------------------------
 // Request cart (one outlet and one date range for the whole request, kept in the browser per shop)
+// #1722 "Giỏ thuê": the same request, with the API's limits and quantity changes in place.
+
+/** Limits of POST /api/public/[tenantKey]/booking-requests: products per request, units per product, days per rental */
+export const MAX_CART_ITEMS = 20;
+export const MAX_ITEM_QUANTITY = 50;
+export const MAX_RENTAL_DAYS = 60;
+
+/** The last day a return may fall on for this pickup (both ends counted, like the order) */
+export function maxReturnDay(pickup: string): string {
+  return addDays(pickup, MAX_RENTAL_DAYS - 1);
+}
 
 export interface RequestItem {
   productId: number;
@@ -188,6 +199,8 @@ export interface RequestItem {
   perDay?: boolean;
   /** #1710 the shop chose "Cách tính giá": the estimate follows this (block table, per day, per rental) */
   price?: PublicPrice;
+  /** #1722 first photo, for the cart line; absent on carts saved before */
+  image?: string | null;
 }
 export interface BookingRequestDraft {
   outletId: number | null;
@@ -197,14 +210,21 @@ export interface BookingRequestDraft {
 }
 export const emptyRequest = (): BookingRequestDraft => ({ outletId: null, pickupDate: null, returnDate: null, items: [] });
 
+/** #1722 a product not in the cart cannot be added: the cart already has MAX_CART_ITEMS products */
+export function cartIsFull(draft: BookingRequestDraft, productId: number): boolean {
+  return draft.items.length >= MAX_CART_ITEMS && !draft.items.some((i) => i.productId === productId);
+}
+
+/** Adds up the same product (at most MAX_ITEM_QUANTITY); a full cart stays as it is. `where` applies to the whole request. */
 export function addToRequest(
   draft: BookingRequestDraft,
   where: { outletId: number; pickupDate: string; returnDate: string },
   item: RequestItem
 ): BookingRequestDraft {
+  if (cartIsFull(draft, item.productId)) return draft;
   const items = draft.items.some((i) => i.productId === item.productId)
-    ? draft.items.map((i) => (i.productId === item.productId ? { ...i, quantity: i.quantity + item.quantity } : i))
-    : [...draft.items, item];
+    ? draft.items.map((i) => (i.productId === item.productId ? { ...i, quantity: Math.min(MAX_ITEM_QUANTITY, i.quantity + item.quantity) } : i))
+    : [...draft.items, { ...item, quantity: Math.min(MAX_ITEM_QUANTITY, item.quantity) }];
   return { ...where, items };
 }
 
@@ -213,19 +233,56 @@ export function removeFromRequest(draft: BookingRequestDraft, productId: number)
   return items.length ? { ...draft, items } : emptyRequest();
 }
 
+/** #1722 − / + on a card or a cart line: 0 or less removes the item, at most MAX_ITEM_QUANTITY */
+export function setItemQuantity(draft: BookingRequestDraft, productId: number, quantity: number): BookingRequestDraft {
+  const q = Math.floor(Number(quantity) || 0);
+  if (q <= 0) return removeFromRequest(draft, productId);
+  return { ...draft, items: draft.items.map((i) => (i.productId === productId ? { ...i, quantity: Math.min(MAX_ITEM_QUANTITY, q) } : i)) };
+}
+
+/** #1722 the cart's branch and days, chosen once for every item; the items stay */
+export function withRange(
+  draft: BookingRequestDraft,
+  where: { outletId?: number | null; pickupDate?: string | null; returnDate?: string | null }
+): BookingRequestDraft {
+  return {
+    ...draft,
+    ...(where.outletId !== undefined ? { outletId: where.outletId } : {}),
+    ...(where.pickupDate !== undefined ? { pickupDate: where.pickupDate } : {}),
+    ...(where.returnDate !== undefined ? { returnDate: where.returnDate } : {}),
+  };
+}
+
+/** #1722 a cart opened after its pickup day: keep the items, forget the days */
+export function dropPastDates(draft: BookingRequestDraft, todayKey: string): BookingRequestDraft {
+  return draft.pickupDate && draft.pickupDate < todayKey ? { ...draft, pickupDate: null, returnDate: null } : draft;
+}
+
+/** Units in the cart ("Giỏ thuê · 8 món"), and of one product */
+export const itemCount = (draft: BookingRequestDraft) => draft.items.reduce((sum, i) => sum + i.quantity, 0);
+export const quantityOf = (draft: BookingRequestDraft, productId: number) => draft.items.find((i) => i.productId === productId)?.quantity ?? 0;
+
+/** The cart's days when both are set, else null */
+export function cartDays(draft: BookingRequestDraft): { pickup: string; return: string; days: number } | null {
+  return draft.pickupDate && draft.returnDate
+    ? { pickup: draft.pickupDate, return: draft.returnDate, days: nightsBetween(draft.pickupDate, draft.returnDate) }
+    : null;
+}
+
 type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null | undefined;
 export const requestKey = (tenantKey: string) => `anyrent.booking.${tenantKey}`;
 
-export function loadRequest(storage: StorageLike, tenantKey: string): BookingRequestDraft {
+/** The saved cart of this shop; with `todayKey`, days before today are dropped (#1722) */
+export function loadRequest(storage: StorageLike, tenantKey: string, todayKey?: string): BookingRequestDraft {
   try {
     const raw = storage?.getItem(requestKey(tenantKey));
     if (!raw) return emptyRequest();
     const v = JSON.parse(raw) as BookingRequestDraft;
     if (!v || !Array.isArray(v.items) || v.items.length === 0) return emptyRequest();
     const items = v.items.filter((i) => Number.isInteger(i?.productId) && Number.isInteger(i?.quantity) && i.quantity > 0);
-    return items.length
-      ? { outletId: v.outletId ?? null, pickupDate: v.pickupDate ?? null, returnDate: v.returnDate ?? null, items }
-      : emptyRequest();
+    if (!items.length) return emptyRequest();
+    const draft = { outletId: v.outletId ?? null, pickupDate: v.pickupDate ?? null, returnDate: v.returnDate ?? null, items };
+    return todayKey ? dropPastDates(draft, todayKey) : draft;
   } catch {
     return emptyRequest();
   }
@@ -284,6 +341,8 @@ export function bookingErrorKey(code?: string | null): string {
       return 'phoneInvalid';
     case 'BOOKING_REQUEST_NOT_FOUND':
       return 'errorNotFound';
+    case 'PRODUCT_NOT_FOUND':
+      return 'errorProductGone';
     default:
       return 'errorGeneric';
   }

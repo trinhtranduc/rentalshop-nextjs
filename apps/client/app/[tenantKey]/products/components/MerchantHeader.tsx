@@ -1,14 +1,13 @@
 'use client';
 
 import React from 'react';
-import { MessageCircle, Phone } from 'lucide-react';
+import { Phone } from 'lucide-react';
 import { LanguageSwitcher } from '@rentalshop/ui';
-import { OUTLET_LINK_BRAND_NAMES } from '@rentalshop/utils';
 import { useLocale, useTranslations } from 'next-intl';
 import { isPublicLocale } from '@rentalshop/constants';
-import { shopInitials, telLink, zaloLink } from '../lib/public-shop';
-import { showsOutletPicker, showsPhoneZaloButton, type PickerOutlet } from '../lib/outlet-picker';
-import { LinkIcon } from './LinkIcon';
+import { shopInitials, telLink } from '../lib/public-shop';
+import { showsOutletPicker, type PickerOutlet } from '../lib/outlet-picker';
+import { ShopLinks } from './ShopLinks';
 
 export type PublicOutlet = PickerOutlet;
 
@@ -29,7 +28,7 @@ interface MerchantHeaderProps {
 /** #1146: the 12 public languages; the choice (NEXT_PUBLIC_LOCALE) reloads the same shop page */
 const samePage = () => `${window.location.pathname}${window.location.search}`;
 
-/** #665 — shop name, outlet address and the Gọi / Nhắn Zalo buttons */
+/** #665 — shop name, outlet address and the Gọi button; #1643 the branch's links (#1722: no Zalo button made from the phone) */
 export function MerchantHeader({ merchant, outlets = [], selected, onSelect }: MerchantHeaderProps) {
   const t = useTranslations('products.public');
   const current = useLocale();
@@ -39,7 +38,6 @@ export function MerchantHeader({ merchant, outlets = [], selected, onSelect }: M
   const links = outlet?.links ?? [];
   const phone = outlet?.phone || merchant.phone || null;
   const tel = telLink(phone);
-  const zalo = zaloLink(phone);
   const address = [outlet?.address || merchant.address, outlet?.city].filter(Boolean).join(', ');
   const place = [outlet?.name, address].filter(Boolean).join(' · ');
 
@@ -76,46 +74,17 @@ export function MerchantHeader({ merchant, outlets = [], selected, onSelect }: M
           )}
           {place && <p className="mt-1 text-sm text-slate-600">{place}</p>}
           {merchant.description && <p className="mt-0.5 text-sm text-slate-600">{merchant.description}</p>}
-          {links.length > 0 && (
-            <ul className="m-0 mt-2.5 flex list-none flex-wrap gap-2 p-0" aria-label={t('links')} data-shop-links>
-              {links.map((link) => (
-                <li key={`${link.type}-${link.url}`}>
-                  <a
-                    href={link.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex h-[34px] items-center gap-1.5 rounded-full border-[1.5px] border-slate-200 bg-white pl-2 pr-3 text-[13px] font-semibold text-slate-900 hover:bg-slate-50"
-                  >
-                    <LinkIcon type={link.type} />
-                    {link.type === 'other' && link.label ? link.label : OUTLET_LINK_BRAND_NAMES[link.type] ?? t(`linkTypes.${link.type}`)}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
+          <ShopLinks links={links} className="mt-2.5" />
         </div>
-        {(tel || (zalo && showsPhoneZaloButton(outlet))) && (
+        {tel && (
           <div className="flex w-full gap-2.5 sm:w-auto">
-            {tel && (
-              <a
-                href={tel}
-                className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl border-[1.5px] border-slate-200 bg-white px-4 text-[15px] font-bold text-slate-900 hover:bg-slate-50 sm:flex-none"
-              >
-                <Phone className="h-[18px] w-[18px]" aria-hidden />
-                {phone}
-              </a>
-            )}
-            {zalo && showsPhoneZaloButton(outlet) && (
-              <a
-                href={zalo}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 text-[15px] font-bold text-white hover:bg-blue-800 sm:flex-none"
-              >
-                <MessageCircle className="h-[18px] w-[18px]" aria-hidden />
-                {t('zalo')}
-              </a>
-            )}
+            <a
+              href={tel}
+              className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl border-[1.5px] border-slate-200 bg-white px-4 text-[15px] font-bold text-slate-900 hover:bg-slate-50 sm:flex-none"
+            >
+              <Phone className="h-[18px] w-[18px]" aria-hidden />
+              {phone}
+            </a>
           </div>
         )}
         <div className="hidden flex-none sm:block">

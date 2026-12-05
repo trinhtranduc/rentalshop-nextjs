@@ -4,12 +4,12 @@
  */
 import { describe, expect, it } from '@jest/globals';
 import {
+  listOutletId,
   orderOutlets,
   outletSearch,
   parseOutletParam,
   pickOutlet,
   showsOutletPicker,
-  showsPhoneZaloButton,
 } from '../apps/client/app/[tenantKey]/products/lib/outlet-picker';
 
 const A = { id: 3, name: 'Thủ Đức', isDefault: false };
@@ -54,17 +54,11 @@ describe('orderOutlets', () => {
   });
 });
 
-describe('picker and Zalo button', () => {
+describe('picker', () => {
   it('the picker needs 2 or more branches', () => {
     expect(showsOutletPicker([])).toBe(false);
     expect(showsOutletPicker([A])).toBe(false);
     expect(showsOutletPicker([A, B])).toBe(true);
-  });
-  it('the big phone Zalo button stays until the branch has a Zalo link', () => {
-    expect(showsPhoneZaloButton(undefined)).toBe(true);
-    expect(showsPhoneZaloButton({ ...A, links: null })).toBe(true);
-    expect(showsPhoneZaloButton({ ...A, links: [{ type: 'instagram', url: 'https://instagram.com/a' }] })).toBe(true);
-    expect(showsPhoneZaloButton({ ...A, links: [{ type: 'zalo', url: 'https://zalo.me/0901234567' }] })).toBe(false);
   });
 });
 
@@ -72,10 +66,27 @@ describe('outletSearch (the URL after a pick)', () => {
   it('adds ?outlet= for a branch, keeps the other filters', () => {
     expect(outletSearch('', A)).toBe('?outlet=3');
     expect(outletSearch('?categoryId=2&search=ao', A)).toBe('?categoryId=2&search=ao&outlet=3');
-    expect(outletSearch('?outlet=7&page=2', A)).toBe('?outlet=3&page=2');
+    expect(outletSearch('?outlet=7&categoryId=2', A)).toBe('?outlet=3&categoryId=2');
   });
   it('the main branch drops the parameter', () => {
     expect(outletSearch('?outlet=3', B)).toBe('');
-    expect(outletSearch('?outlet=3&page=2', B)).toBe('?page=2');
+    expect(outletSearch('?outlet=3&search=ao', B)).toBe('?search=ao');
+  });
+  it('#1724 another branch lists other products: back to page 1', () => {
+    expect(outletSearch('?outlet=7&page=2', A)).toBe('?outlet=3');
+    expect(outletSearch('?outlet=3&page=3&categoryId=2', B)).toBe('?categoryId=2');
+  });
+});
+
+describe('listOutletId (#1724: the branch whose products the server page lists)', () => {
+  it('2+ branches: the branch the header shows', () => {
+    expect(listOutletId([A, B, C], 7)).toBe(7);
+    expect(listOutletId([A, B, C], null)).toBe(4);
+    expect(listOutletId([A, B, C], 99)).toBe(4);
+    expect(listOutletId([A, C], null)).toBe(3);
+  });
+  it('one branch or none: no filter (as before)', () => {
+    expect(listOutletId([A], 3)).toBeNull();
+    expect(listOutletId([], null)).toBeNull();
   });
 });

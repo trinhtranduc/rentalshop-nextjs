@@ -7,7 +7,6 @@ import {
   productPriceLines,
   shopInitials,
   telLink,
-  zaloLink,
 } from '../apps/client/app/[tenantKey]/products/lib/public-shop';
 
 describe('public shop prices (#665)', () => {
@@ -51,12 +50,9 @@ describe('public shop prices (#665)', () => {
     expect(formatShopMoney(12.5, 'USD')).toBe('$12.5');
   });
 
-  it('builds call and Zalo links, none without a phone', () => {
+  it('builds the call link, none without a phone (#1722: no Zalo link made from the phone)', () => {
     expect(telLink('0901 234 567')).toBe('tel:0901234567');
     expect(telLink('+84 901 234 567')).toBe('tel:+84901234567');
-    expect(zaloLink('0901 234 567')).toBe('https://zalo.me/0901234567');
-    expect(zaloLink('+84 901 234 567')).toBe('https://zalo.me/0901234567');
-    expect(zaloLink('')).toBeNull();
     expect(telLink(null)).toBeNull();
   });
 

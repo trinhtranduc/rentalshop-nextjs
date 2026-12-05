@@ -1,13 +1,15 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, Minus, Plus } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { Product } from '@rentalshop/types';
 import { currencyMinorUnit } from '@rentalshop/utils';
-import { catalogShowsPrices, formatShopMoney, productPriceLines, telLink, zaloLink } from '../lib/public-shop';
-import { blockSummary, bookingPrice, dependsOnDays, priceForDays, publicPriceFor, type PublicPriceMode } from '../lib/public-price';
-import { canBook, formatShortDay, nightsBetween, type BookingRequestDraft } from '../lib/booking';
+import { catalogShowsPrices, formatShopMoney, productPriceLines, telLink } from '../lib/public-shop';
+import type { OutletLink } from '@rentalshop/utils';
+import { ShopLinks } from './ShopLinks';
+import { blockSummary, bookingPrice, dependsOnDays, estimateFor, priceForDays, publicPriceFor, type PublicPriceMode } from '../lib/public-price';
+import { canBook, formatShortDay, MAX_ITEM_QUANTITY, nightsBetween, stockLevel, type BookingRequestDraft } from '../lib/booking';
 import { BookingPicker, type BookingOutlet } from './BookingPicker';
 
 interface PublicProductSheetProps {
@@ -15,8 +17,10 @@ interface PublicProductSheetProps {
   categoryName?: string;
   currency?: string | null;
   phone?: string | null;
+  /** #1722 the branch's own links (#1643), shown instead of a Zalo button made from the phone */
+  links?: OutletLink[] | null;
   onClose: () => void;
-  /** #1124: online booking of the shop; absent or off → Gọi / Zalo only, as before */
+  /** #1124: online booking of the shop; absent or off → Gọi and the branch's links */
   booking?: {
     tenantKey: string;
     enabled: boolean;
@@ -26,6 +30,13 @@ interface PublicProductSheetProps {
     todayKey: string;
     draft: BookingRequestDraft;
     onAdd: (where: { outletId: number; pickupDate: string; returnDate: string }, quantity: number) => void;
+    /** #1722 the cart's branch and days; set → no calendar here, the days come from the cart ("Đổi" changes them) */
+    cart?: { outletId: number; pickup: string; return: string } | null;
+    /** units of this product already in the cart */
+    inCart?: number;
+    /** #1646 units left for the cart's days */
+    stock?: { available: number; date: string } | null;
+    onChangeDates?: () => void;
   };
   showPublicPrice?: boolean;
   /** #1710 "Cách tính giá"; null = not chosen (price rows as before) */
@@ -37,7 +48,7 @@ interface PublicProductSheetProps {
  * #1718: no day stepper — the card shows the price table, then the price for the days picked on the calendar; a shop
  * that takes requests has "Đặt thuê" only (Gọi / Zalo stay in the shop header).
  */
-export function PublicProductSheet({ product, categoryName, currency, phone, onClose, booking, showPublicPrice, publicPriceMode = null }: PublicProductSheetProps) {
+export function PublicProductSheet({ product, categoryName, currency, phone, links, onClose, booking, showPublicPrice, publicPriceMode = null }: PublicProductSheetProps) {
   const t = useTranslations('products.public');
   const tb = useTranslations('products.public.booking');
   const [picking, setPicking] = useState(false);
@@ -47,7 +58,6 @@ export function PublicProductSheet({ product, categoryName, currency, phone, onC
   const images = (product.images || []).filter(Boolean);
   const [photo, setPhoto] = useState(0);
   const tel = telLink(phone);
-  const zalo = zaloLink(phone);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -73,7 +83,11 @@ export function PublicProductSheet({ product, categoryName, currency, phone, onC
   // #1710: the shop chose "Cách tính giá" → one price kind. #1718: the days are the ones picked on the calendar.
   const modePrice = showPrices ? publicPriceFor(product, publicPriceMode) : null;
   const [picked, setPicked] = useState<{ pickup: string; return: string } | null>(null);
-  const pickedDays = picking && picked ? nightsBetween(picked.pickup, picked.return) : null;
+  // #1722 a cart with days: those days, no calendar
+  const cart = bookable && booking?.cart ? booking.cart : null;
+  const [quantity, setQuantity] = useState(1);
+  const shown = cart ?? (picking ? picked : null);
+  const pickedDays = shown ? nightsBetween(shown.pickup, shown.return) : null;
   const pickedPrice = pickedDays != null ? bookingPrice(modePrice, prices.main, showPrices) : null;
   const forDays = pickedPrice && pickedDays != null ? priceForDays(pickedPrice, pickedDays, currencyMinorUnit(currency)) : null;
   const tableCard = pickedDays == null && dependsOnDays(modePrice) ? modePrice : null;
@@ -157,15 +171,23 @@ export function PublicProductSheet({ product, categoryName, currency, phone, onC
           <div className="flex flex-col gap-3 overflow-y-auto p-4 sm:p-6">
             {categoryName && <div className="text-[13px] text-slate-600">{categoryName}</div>}
             <h2 className="text-[21px] font-extrabold leading-tight text-slate-900">{product.name}</h2>
-            {picked && pickedDays != null ? (
+            {shown && pickedDays != null ? (
               <div className="shrink-0 rounded-[14px] border border-slate-200 p-3.5" data-testid="public-days-price">
                 <div className="flex items-center justify-between gap-3 text-sm font-semibold text-slate-700">
-                  <span data-testid="public-range">
-                    {formatShortDay(picked.pickup, locale)} → {formatShortDay(picked.return, locale)}
+                  <span>
+                    <span data-testid="public-range">
+                      {formatShortDay(shown.pickup, locale)} → {formatShortDay(shown.return, locale)}
+                    </span>
+                    {' · '}
+                    <b className="text-slate-900" data-testid="public-days">
+                      {tb('days', { count: pickedDays })}
+                    </b>
                   </span>
-                  <b className="text-slate-900" data-testid="public-days">
-                    {tb('days', { count: pickedDays })}
-                  </b>
+                  {cart && booking?.onChangeDates && (
+                    <button type="button" onClick={booking.onChangeDates} className="font-bold text-blue-700" data-testid="sheet-change-dates">
+                      {tb('change')}
+                    </button>
+                  )}
                 </div>
                 <div className="mt-1 text-[26px] font-extrabold tabular-nums text-blue-700" data-testid="public-days-amount">
                   {forDays ? money(forDays.amount) : t('priceHidden')}
@@ -210,7 +232,43 @@ export function PublicProductSheet({ product, categoryName, currency, phone, onC
                 ))}
               </div>
             )}
-            {picking && booking ? (
+            {cart ? (
+              <>
+                {product.description && <p className="whitespace-pre-line text-sm text-slate-700">{product.description}</p>}
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[13px] font-semibold text-slate-600">
+                    {tb('quantity')}
+                    {booking?.stock && (
+                      <span
+                        className={`block text-[12.5px] font-bold ${
+                          stockLevel(booking.stock.available) === 'full' ? 'text-red-700' : stockLevel(booking.stock.available) === 'low' ? 'text-amber-700' : 'text-emerald-700'
+                        }`}
+                        data-testid="sheet-stock"
+                      >
+                        {booking.stock.available === 0
+                          ? tb('fullOn', { date: formatShortDay(booking.stock.date, locale) })
+                          : tb('leftFor', {
+                              count: booking.stock.available,
+                              range: `${formatShortDay(cart.pickup, locale)} → ${formatShortDay(cart.return, locale)}`,
+                            })}
+                      </span>
+                    )}
+                    {(booking?.inCart ?? 0) > 0 && <span className="block text-[12.5px] font-normal text-slate-500">{tb('inCart', { count: booking!.inCart! })}</span>}
+                  </span>
+                  <span className="inline-flex h-10 flex-none items-center rounded-full border border-slate-300">
+                    <button type="button" aria-label="−" onClick={() => setQuantity((q) => Math.max(1, q - 1))} className="flex h-10 w-10 items-center justify-center text-blue-700">
+                      <Minus className="h-4 w-4" />
+                    </button>
+                    <b className="min-w-[24px] text-center font-medium" data-testid="sheet-qty">
+                      {quantity}
+                    </b>
+                    <button type="button" aria-label="+" onClick={() => setQuantity((q) => Math.min(MAX_ITEM_QUANTITY, q + 1))} className="flex h-10 w-10 items-center justify-center text-blue-700">
+                      <Plus className="h-4 w-4" />
+                    </button>
+                  </span>
+                </div>
+              </>
+            ) : picking && booking ? (
               <BookingPicker
                 tenantKey={booking.tenantKey}
                 product={product}
@@ -234,7 +292,25 @@ export function PublicProductSheet({ product, categoryName, currency, phone, onC
               </>
             )}
           </div>
-          {bookable && !picking && (
+          {cart && booking && (
+            <div className="mt-auto border-t border-slate-200 px-4 pb-5 pt-3 sm:px-6">
+              <button
+                type="button"
+                onClick={() => {
+                  booking.onAdd({ outletId: cart.outletId, pickupDate: cart.pickup, returnDate: cart.return }, quantity);
+                  onClose();
+                }}
+                className="flex h-12 w-full items-center justify-center rounded-xl bg-blue-700 text-[15px] font-bold text-white"
+                data-testid="sheet-add"
+              >
+                {(() => {
+                  const sum = pickedPrice && pickedDays != null ? estimateFor(pickedPrice, pickedDays, quantity, currencyMinorUnit(currency)) : null;
+                  return sum != null ? tb('addWithTotal', { price: money(sum) }) : tb('addToRequest');
+                })()}
+              </button>
+            </div>
+          )}
+          {bookable && !picking && !cart && (
             <div className="mt-auto border-t border-slate-200 px-4 pb-5 pt-3 sm:px-6">
               <button
                 type="button"
@@ -246,26 +322,14 @@ export function PublicProductSheet({ product, categoryName, currency, phone, onC
               </button>
             </div>
           )}
-          {!bookable && (tel || zalo) && (
-            <div className="mt-auto flex gap-2.5 border-t border-slate-200 px-4 pb-5 pt-3 sm:px-6">
+          {!bookable && (tel || (links?.length ?? 0) > 0) && (
+            <div className="mt-auto flex flex-col gap-2.5 border-t border-slate-200 px-4 pb-5 pt-3 sm:px-6">
               {tel && (
-                <a
-                  href={tel}
-                  className="flex h-12 flex-1 items-center justify-center rounded-xl border-[1.5px] border-slate-200 text-[15px] font-bold text-slate-900"
-                >
+                <a href={tel} className="flex h-12 w-full items-center justify-center rounded-xl bg-blue-700 text-[15px] font-bold text-white">
                   {t('callShop')}
                 </a>
               )}
-              {zalo && (
-                <a
-                  href={zalo}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex h-12 flex-[2] items-center justify-center rounded-xl bg-blue-700 text-[15px] font-bold text-white"
-                >
-                  {t('askZalo')}
-                </a>
-              )}
+              <ShopLinks links={links} />
             </div>
           )}
         </div>

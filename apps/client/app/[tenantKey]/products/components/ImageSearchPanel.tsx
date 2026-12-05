@@ -5,7 +5,9 @@ import { ImagePlus, Loader2, X } from 'lucide-react';
 import { AiSearchTile } from './AiSearchIcon';
 import { useLocale, useTranslations } from 'next-intl';
 import { publicImageSearchApi, type PublicImageSearchProduct } from '@rentalshop/utils';
-import { catalogShowsPrices, formatShopMoney, productPriceLines, telLink, zaloLink } from '../lib/public-shop';
+import { catalogShowsPrices, formatShopMoney, productPriceLines, telLink } from '../lib/public-shop';
+import type { OutletLink } from '@rentalshop/utils';
+import { ShopLinks } from './ShopLinks';
 import { publicPriceFor, type PublicPriceMode } from '../lib/public-price';
 import { ModeCardPrice } from './ModeCardPrice';
 import { checkPickedImage, downscaleForSearch, imageSearchView, similarityPercent, type ImageSearchView } from '../lib/image-search';
@@ -14,6 +16,8 @@ interface ImageSearchPanelProps {
   tenantKey: string;
   currency?: string | null;
   phone?: string | null;
+  /** #1722 the branch's own links, shown instead of a Zalo button made from the phone */
+  links?: OutletLink[] | null;
   /** Opens the product sheet (with "Đặt thuê" when the shop takes online requests) */
   onOpen: (product: PublicImageSearchProduct) => void;
   /** The camera button in the search bar asks the panel to pick a photo */
@@ -28,7 +32,7 @@ interface ImageSearchPanelProps {
  * photo (phone: camera or library), it is downscaled to 1024 px in the browser, and the shop's 10 most similar
  * products show right here with % similarity. The photo is not stored. #1174: no Còn/Hết chip.
  */
-export function ImageSearchPanel({ tenantKey, currency, phone, onOpen, pickSignal, showPublicPrice, publicPriceMode = null }: ImageSearchPanelProps) {
+export function ImageSearchPanel({ tenantKey, currency, phone, links, onOpen, pickSignal, showPublicPrice, publicPriceMode = null }: ImageSearchPanelProps) {
   const t = useTranslations('products.public.imageSearch');
   const tp = useTranslations('products.public');
   const input = useRef<HTMLInputElement>(null);
@@ -68,7 +72,6 @@ export function ImageSearchPanel({ tenantKey, currency, phone, onOpen, pickSigna
   };
 
   const tel = telLink(phone);
-  const zalo = zaloLink(phone);
 
   return (
     <section aria-label={t('title')} className="mb-4" data-testid="image-search">
@@ -133,18 +136,14 @@ export function ImageSearchPanel({ tenantKey, currency, phone, onOpen, pickSigna
               {busy && <Loader2 className="mt-2 h-5 w-5 animate-spin text-blue-700" aria-hidden />}
               {!busy && view.kind === 'error' && <p className="mt-1 text-sm text-red-700">{t(view.messageKey)}</p>}
               {!busy && view.kind === 'empty' && <p className="mt-1 text-sm text-slate-600">{t('empty')}</p>}
-              {!busy && (view.kind === 'empty' || view.kind === 'error') && (tel || zalo) && (
+              {!busy && (view.kind === 'empty' || view.kind === 'error') && (tel || (links?.length ?? 0) > 0) && (
                 <div className="mt-2 flex flex-wrap gap-2">
-                  {zalo && (
-                    <a href={zalo} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-900">
-                      {t('sendZalo')}
-                    </a>
-                  )}
                   {tel && (
                     <a href={tel} className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-900">
                       {tp('callShop')}
                     </a>
                   )}
+                  <ShopLinks links={links} />
                 </div>
               )}
             </div>
