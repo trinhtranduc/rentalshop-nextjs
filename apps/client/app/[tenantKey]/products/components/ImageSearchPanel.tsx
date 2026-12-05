@@ -1,8 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { ImagePlus, Loader2, X } from 'lucide-react';
-import { AiSearchTile } from './AiSearchIcon';
+import { Loader2, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { publicImageSearchApi, type PublicImageSearchProduct } from '@rentalshop/utils';
 import { catalogShowsPrices, formatShopMoney, productPriceLines, telLink } from '../lib/public-shop';
@@ -28,9 +27,8 @@ interface ImageSearchPanelProps {
 }
 
 /**
- * #1128 (mockup "AI tìm bằng ảnh: giới thiệu", B) — "Có ảnh mẫu? Tìm đồ giống bằng AI" above the grid: pick or drop a
- * photo (phone: camera or library), it is downscaled to 1024 px in the browser, and the shop's 10 most similar
- * products show right here with % similarity. The photo is not stored. #1174: no Còn/Hết chip.
+ * #1128 / #1734 — image search without the idle "Có ảnh mẫu?" banner (camera lives next to search).
+ * Hidden file input + results after the visitor picks a photo. The photo is not stored.
  */
 export function ImageSearchPanel({ tenantKey, currency, phone, links, onOpen, pickSignal, showPublicPrice, publicPriceMode = null }: ImageSearchPanelProps) {
   const t = useTranslations('products.public.imageSearch');
@@ -39,7 +37,6 @@ export function ImageSearchPanel({ tenantKey, currency, phone, links, onOpen, pi
   const [preview, setPreview] = useState<string | null>(null);
   const [view, setView] = useState<ImageSearchView>({ kind: 'idle' });
   const [busy, setBusy] = useState(false);
-  const [dragging, setDragging] = useState(false);
   const locale = useLocale();
   const money = (amount: number) => formatShopMoney(amount, currency, locale);
 
@@ -72,58 +69,25 @@ export function ImageSearchPanel({ tenantKey, currency, phone, links, onOpen, pi
   };
 
   const tel = telLink(phone);
+  const open = preview != null || view.kind !== 'idle' || busy;
 
   return (
-    <section aria-label={t('title')} className="mb-4" data-testid="image-search">
-      <div
-        onDragOver={(e) => {
-          e.preventDefault();
-          setDragging(true);
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setDragging(false);
-          const file = e.dataTransfer.files?.[0];
+    <section aria-label={t('title')} className={open ? 'mb-4' : undefined} data-testid="image-search">
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        data-testid="image-search-input"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
           if (file) void search(file);
         }}
-        className={`flex items-center gap-3 rounded-2xl border px-3.5 py-3 sm:gap-4 sm:px-4 ${
-          dragging ? 'border-blue-500 bg-blue-50' : 'border-blue-200 bg-gradient-to-br from-blue-50 to-cyan-50'
-        }`}
-      >
-        <AiSearchTile />
-        <div className="min-w-0 flex-1">
-          <div className="text-[15px] font-bold text-slate-900 sm:text-base">{t('title')}</div>
-          <p className="text-[13px] text-slate-600">
-            <span className="hidden sm:inline">{t('hintDesktop')}</span>
-            <span className="sm:hidden">{t('hintMobile')}</span>
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => input.current?.click()}
-          disabled={busy}
-          className="flex h-10 flex-none items-center gap-1.5 rounded-xl bg-blue-700 px-3 text-sm font-bold text-white disabled:opacity-60"
-        >
-          <ImagePlus className="h-4 w-4" aria-hidden />
-          {t('choose')}
-        </button>
-        <input
-          ref={input}
-          type="file"
-          accept="image/*"
-          className="hidden"
-          data-testid="image-search-input"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            e.target.value = '';
-            if (file) void search(file);
-          }}
-        />
-      </div>
+      />
 
-      {(preview || view.kind !== 'idle') && (
-        <div className="mt-3 rounded-2xl border-2 border-emerald-500 bg-white p-3 sm:p-4" data-testid="image-search-results">
+      {open && (
+        <div className="mt-2 rounded-2xl border-2 border-emerald-500 bg-white p-3 sm:p-4" data-testid="image-search-results">
           <div className="flex items-start gap-3">
             {preview && (
               // eslint-disable-next-line @next/next/no-img-element

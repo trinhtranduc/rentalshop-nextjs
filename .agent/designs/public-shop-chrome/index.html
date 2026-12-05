@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mockup · Trang shop công khai (#1734)</title>
+  <style>
+    :root {
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --paper: #f8fafc;
+      --white: #fff;
+      --blue: #1d4ed8;
+      --blue-soft: #eff6ff;
+      --shadow: 0 18px 50px rgba(15, 23, 42, 0.1);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 20% -10%, #dbeafe 0, transparent 45%),
+        radial-gradient(ellipse at 90% 0%, #e2e8f0 0, transparent 40%),
+        #eef2f7;
+      font: 14px/1.45 "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
+    }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    .stage { max-width: 1280px; margin: 0 auto; padding: 36px 28px 64px; }
+    .eyebrow { font-size: 11px; font-weight: 750; letter-spacing: 0.12em; text-transform: uppercase; color: var(--blue); }
+    h1 { font-size: 28px; letter-spacing: -0.04em; margin: 8px 0 8px; line-height: 1.15; }
+    .intro { max-width: 720px; color: var(--muted); margin: 0 0 10px; }
+    .rules {
+      display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 28px;
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: 999px; padding: 7px 12px; font-size: 12px; font-weight: 650;
+      border: 1px solid var(--line); background: var(--white);
+    }
+    .pill.keep { color: #166534; background: #f0fdf4; border-color: #bbf7d0; }
+    .pill.drop { color: #991b1b; background: #fef2f2; border-color: #fecaca; text-decoration: line-through; opacity: 0.85; }
+    .boards {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.72fr);
+      gap: 28px;
+      align-items: start;
+    }
+    .label { font-size: 11px; font-weight: 750; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+    .device {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .desktop { min-height: 720px; }
+    .shop-head {
+      display: flex; gap: 14px; align-items: flex-start;
+      padding: 18px 20px; border-bottom: 1px solid var(--line);
+    }
+    .avatar {
+      width: 52px; height: 52px; border-radius: 16px; flex: none;
+      background: var(--blue); color: #fff; display: grid; place-items: center;
+      font-weight: 800; font-size: 18px;
+    }
+    .shop-name { font-size: 20px; font-weight: 800; letter-spacing: -0.03em; margin: 0; }
+    .branches { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .branch {
+      border-radius: 999px; border: 1.5px solid var(--line); background: #fff;
+      padding: 5px 11px; font-size: 12px; font-weight: 650;
+    }
+    .branch.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .place { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+    .call {
+      margin-left: auto; align-self: center;
+      border: 1.5px solid var(--line); border-radius: 12px;
+      padding: 10px 14px; font-weight: 750; font-size: 13px; background: #fff;
+    }
+    .body { display: grid; grid-template-columns: minmax(0, 1fr) 300px; min-height: 600px; }
+    .main { padding: 14px 18px 24px; background: var(--paper); }
+    .search {
+      display: flex; align-items: center; gap: 10px;
+      height: 46px; padding: 0 12px 0 14px;
+      border: 1px solid var(--line); border-radius: 12px; background: #fff;
+    }
+    .search .ph { flex: 1; color: var(--muted); font-size: 14px; }
+    .cam {
+      width: 42px; height: 36px; border: 0; border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #06b6d4); color: #fff;
+      font-size: 15px; font-weight: 800;
+    }
+    .ghost-row {
+      margin-top: 10px; display: flex; gap: 8px; opacity: 0.45;
+      filter: grayscale(0.3);
+    }
+    .ghost-dates {
+      flex: 1; height: 50px; border: 1.5px dashed #94a3b8; border-radius: 12px;
+      display: flex; align-items: center; padding: 0 12px; gap: 8px;
+      color: #64748b; font-size: 12px; background: #f1f5f9;
+      text-decoration: line-through;
+    }
+    .ghost-banner {
+      margin-top: 10px; border: 1.5px dashed #93c5fd; border-radius: 16px;
+      padding: 12px 14px; background: #f0f9ff; color: #64748b; font-size: 12px;
+      display: flex; align-items: center; gap: 10px; opacity: 0.5;
+      text-decoration: line-through;
+    }
+    .ghost-banner b { color: #334155; }
+    .note-x {
+      font-size: 10px; font-weight: 800; letter-spacing: 0.06em;
+      text-transform: uppercase; color: #b91c1c; margin: 8px 0 0;
+    }
+    .chips { display: flex; gap: 8px; overflow: auto; margin: 14px 0 10px; }
+    .chip {
+      flex: none; height: 36px; padding: 0 14px; border-radius: 999px;
+      border: 1px solid var(--line); background: #fff; font-size: 13px; font-weight: 650;
+    }
+    .chip.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .count { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+    .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .card {
+      border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: #fff;
+      position: relative;
+    }
+    .photo {
+      aspect-ratio: 3/4; background: linear-gradient(145deg, #f1e7db, #dac1a4);
+      position: relative;
+    }
+    .photo.mint { background: linear-gradient(145deg, #e4eee6, #a9c8b9); }
+    .photo.rose { background: linear-gradient(145deg, #f5e7e3, #d6b2a8); }
+    .photo::before {
+      content: ""; position: absolute; inset: 18% 28% 12%;
+      border-radius: 40% 40% 12% 12%;
+      background: linear-gradient(110deg, #f7f1e6, #b7a68a 68%, #eee4d5);
+      box-shadow: inset 8px 0 10px #fff8;
+    }
+    .photo.mint::before { background: linear-gradient(100deg, #edf7ef, #5c8b79 65%, #d8eee2); }
+    .photo.rose::before { background: linear-gradient(100deg, #f7e9e8, #a95453 68%, #f6ddda); }
+    .add {
+      position: absolute; right: 8px; bottom: 8px; z-index: 1;
+      width: 36px; height: 36px; border: 0; border-radius: 999px;
+      background: var(--blue); color: #fff; font-size: 20px; line-height: 1;
+      box-shadow: 0 6px 16px rgba(29, 78, 216, 0.35);
+    }
+    .info { padding: 10px 12px 12px; }
+    .pname { font-size: 13px; font-weight: 750; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .price { margin-top: 4px; font-size: 13px; font-weight: 800; color: var(--blue); }
+    .price small { font-weight: 600; color: var(--muted); }
+    .cart {
+      border-left: 1px solid var(--line); background: #fff; padding: 16px 14px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .cart h3 { margin: 0; font-size: 15px; letter-spacing: -0.02em; }
+    .dates-box {
+      border: 1.5px solid #bfdbfe; background: var(--blue-soft); border-radius: 12px;
+      padding: 10px 12px; display: flex; align-items: center; gap: 8px;
+    }
+    .dates-box .txt { flex: 1; min-width: 0; }
+    .dates-box b { display: block; font-size: 13px; }
+    .dates-box span { display: block; font-size: 11px; color: var(--muted); }
+    .dates-box .doi { border: 0; background: transparent; color: var(--blue); font-weight: 800; font-size: 13px; }
+    .highlight {
+      outline: 2px solid #22c55e; outline-offset: 2px; border-radius: 12px;
+      position: relative;
+    }
+    .highlight::after {
+      content: "Giữ ở đây";
+      position: absolute; top: -10px; right: 8px;
+      background: #166534; color: #fff; font-size: 9px; font-weight: 800;
+      letter-spacing: 0.04em; text-transform: uppercase;
+      padding: 3px 7px; border-radius: 999px;
+    }
+    .line {
+      display: grid; grid-template-columns: 40px 1fr auto; gap: 8px; align-items: center;
+      padding: 8px 0; border-bottom: 1px solid #f1f5f9;
+    }
+    .thumb { width: 40px; height: 48px; border-radius: 8px; background: linear-gradient(145deg, #e4eee6, #a9c8b9); }
+    .ltitle { font-size: 12px; font-weight: 700; }
+    .lmeta { font-size: 11px; color: var(--muted); }
+    .send {
+      margin-top: auto; border: 0; border-radius: 12px; background: var(--ink); color: #fff;
+      font-weight: 750; padding: 12px; width: 100%;
+    }
+
+    .phone-wrap { display: flex; flex-direction: column; align-items: center; }
+    .phone {
+      width: 320px; min-height: 680px; border: 7px solid #0f172a; border-radius: 34px;
+      background: var(--paper); box-shadow: var(--shadow); overflow: hidden; position: relative;
+    }
+    .notch { height: 18px; width: 108px; margin: 0 auto; background: #0f172a; border-radius: 0 0 12px 12px; }
+    .m-head { background: #fff; border-bottom: 1px solid var(--line); padding: 12px 14px 14px; }
+    .m-name { font-size: 17px; font-weight: 800; margin: 0; }
+    .m-branches { display: flex; gap: 6px; margin-top: 8px; overflow: auto; }
+    .m-main { padding: 12px 12px 88px; }
+    .m-search {
+      display: flex; align-items: center; gap: 8px; height: 44px;
+      border: 1px solid var(--line); border-radius: 12px; background: #fff; padding: 0 10px;
+    }
+    .m-cam {
+      width: 40px; height: 34px; border: 0; border-radius: 10px; color: #fff; font-weight: 800;
+      background: linear-gradient(135deg, #2563eb, #06b6d4);
+    }
+    .m-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .m-bar {
+      position: absolute; left: 10px; right: 10px; bottom: 12px;
+      background: #0f172a; color: #fff; border-radius: 16px;
+      display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.35);
+    }
+    .m-bar b { display: block; font-size: 13px; }
+    .m-bar span { display: block; font-size: 11px; color: #94a3b8; }
+    .m-bar .go { margin-left: auto; background: var(--blue); border: 0; color: #fff; border-radius: 10px; padding: 8px 10px; font-size: 12px; font-weight: 750; }
+
+    .notes {
+      margin-top: 28px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+    }
+    .note {
+      background: #ffffffcc; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px;
+      font-size: 12px; color: var(--muted);
+    }
+    .note b { display: block; color: var(--ink); margin-bottom: 4px; font-size: 13px; }
+    .note .n { color: var(--blue); margin-right: 4px; }
+
+    @media (max-width: 1020px) {
+      .boards { grid-template-columns: 1fr; justify-items: center; }
+      .desktop { width: min(100%, 860px); }
+      .notes { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 720px) {
+      .body { grid-template-columns: 1fr; }
+      .cart { border-left: 0; border-top: 1px solid var(--line); }
+      .grid { grid-template-columns: 1fr 1fr; }
+      .stage { padding: 24px 14px 48px; }
+      h1 { font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <div class="eyebrow">Public shop · Mockup #1734</div>
+    <h1>Trang sản phẩm công khai — gọn hơn</h1>
+    <p class="intro">
+      Bỏ banner “Có ảnh mẫu?” (đã có nút camera cạnh search) và ô ngày thuê cạnh search (đã có trong giỏ).
+      Phần gạch ngang / mờ = bỏ. Phần viền xanh = giữ đúng chỗ đó.
+    </p>
+    <div class="rules">
+      <span class="pill keep">Giữ · Search + camera</span>
+      <span class="pill keep">Giữ · Ngày thuê trong giỏ (Đổi)</span>
+      <span class="pill drop">Bỏ · Banner AI mẫu</span>
+      <span class="pill drop">Bỏ · Ngày thuê cạnh search</span>
+    </div>
+
+    <section class="boards">
+      <div>
+        <div class="label">Desktop / tablet rộng</div>
+        <article class="device desktop">
+          <header class="shop-head">
+            <div class="avatar">AD</div>
+            <div style="min-width:0;flex:1">
+              <h2 class="shop-name">Áo Dài Bình Dương</h2>
+              <div class="branches">
+                <button type="button" class="branch on">Phạm Ngọc Thạch · Chính</button>
+                <button type="button" class="branch">Văn Công Khai</button>
+              </div>
+              <p class="place">41/65 hẻm 121 Phạm Ngọc Thạch, Phú Cường</p>
+            </div>
+            <button type="button" class="call">0904 661 561</button>
+          </header>
+          <div class="body">
+            <section class="main">
+              <div class="search highlight">
+                <span aria-hidden>⌕</span>
+                <span class="ph">Tìm áo dài, mã sản phẩm…</span>
+                <button type="button" class="cam" title="Tìm bằng ảnh" aria-label="Tìm bằng ảnh">▣</button>
+              </div>
+              <p class="note-x">Đã bỏ cạnh search ↓</p>
+              <div class="ghost-row">
+                <div class="ghost-dates">📅 12/12 → 14/12 · 3 ngày · Phạm Ngọc Thạch · Đổi</div>
+              </div>
+              <div class="ghost-banner">
+                <span style="font-size:22px">✨</span>
+                <div><b>Có ảnh mẫu? Tìm đồ giống bằng AI</b><br />Chọn ảnh hoặc kéo thả — bỏ vì đã có nút camera</div>
+              </div>
+
+              <div class="chips">
+                <button type="button" class="chip on">Tất cả</button>
+                <button type="button" class="chip">Áo dài</button>
+                <button type="button" class="chip">Váy cưới</button>
+                <button type="button" class="chip">Phụ kiện</button>
+              </div>
+              <div class="count">24 sản phẩm · chi nhánh Phạm Ngọc Thạch</div>
+              <div class="grid">
+                <div class="card"><div class="photo"><button type="button" class="add">+</button></div><div class="info"><div class="pname">Áo dài đỏ truyền thống</div><div class="price">350.000đ <small>/ ngày</small></div></div></div>
+                <div class="card"><div class="photo mint"><button type="button" class="add">+</button></div><div class="info"><div class="pname">Áo dài xanh ngọc</div><div class="price">420.000đ <small>/ ngày</small></div></div></div>
+                <div class="card"><div class="photo rose"><button type="button" class="add">+</button></div><div class="info"><div class="pname">Váy cưới Luna</div><div class="price">1.200.000đ <small>/ ngày</small></div></div></div>
+              </div>
+            </section>
+            <aside class="cart">
+              <h3>Giỏ thuê · 2 món</h3>
+              <div class="dates-box highlight">
+                <span aria-hidden>📅</span>
+                <div class="txt">
+                  <b>12/12 → 14/12 · 3 ngày</b>
+                  <span>Phạm Ngọc Thạch</span>
+                </div>
+                <button type="button" class="doi">Đổi</button>
+              </div>
+              <div class="line"><div class="thumb"></div><div><div class="ltitle">Áo dài đỏ</div><div class="lmeta">×1 · 350.000đ</div></div><b>350.000đ</b></div>
+              <div class="line"><div class="thumb" style="background:linear-gradient(145deg,#e4eee6,#a9c8b9)"></div><div><div class="ltitle">Áo dài xanh ngọc</div><div class="lmeta">×1 · 420.000đ</div></div><b>420.000đ</b></div>
+              <button type="button" class="send">Gửi yêu cầu · 770.000đ</button>
+            </aside>
+          </div>
+        </article>
+      </div>
+
+      <div class="phone-wrap">
+        <div class="label">Điện thoại</div>
+        <article class="phone">
+          <div class="notch"></div>
+          <div class="m-head">
+            <h2 class="m-name">Áo Dài Bình Dương</h2>
+            <div class="m-branches">
+              <button type="button" class="branch on">Phạm Ngọc Thạch</button>
+              <button type="button" class="branch">Văn Công Khai</button>
+            </div>
+            <p class="place" style="margin-top:6px">41/65 hẻm 121… · 0904 661 561</p>
+          </div>
+          <div class="m-main">
+            <div class="m-search highlight" style="outline-offset:1px">
+              <span>⌕</span>
+              <span class="ph" style="flex:1;font-size:13px;color:var(--muted)">Tìm sản phẩm…</span>
+              <button type="button" class="m-cam">▣</button>
+            </div>
+            <p class="note-x">Không còn ô ngày / banner AI dưới search</p>
+            <div class="chips" style="margin-top:10px">
+              <button type="button" class="chip on">Tất cả</button>
+              <button type="button" class="chip">Áo dài</button>
+            </div>
+            <div class="m-grid">
+              <div class="card"><div class="photo"><button type="button" class="add">+</button></div><div class="info"><div class="pname">Áo dài đỏ</div><div class="price">350.000đ</div></div></div>
+              <div class="card"><div class="photo mint"><button type="button" class="add">+</button></div><div class="info"><div class="pname">Áo dài xanh</div><div class="price">420.000đ</div></div></div>
+            </div>
+          </div>
+          <div class="m-bar">
+            <div>
+              <b>2 món · 770.000đ</b>
+              <span>12/12 → 14/12 · Đổi trong giỏ</span>
+            </div>
+            <button type="button" class="go">Xem giỏ</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="notes">
+      <div class="note"><b><span class="n">01</span> Search một hàng</b>Chỉ ô tìm + nút camera. Không ghép ngày thuê cạnh đó.</div>
+      <div class="note"><b><span class="n">02</span> AI chỉ khi cần</b>Bấm camera → chọn ảnh → hiện kết quả. Không banner giới thiệu lúc idle.</div>
+      <div class="note"><b><span class="n">03</span> Ngày trong giỏ</b>Đổi chi nhánh / ngày ở giỏ (hoặc khi bấm + lần đầu chưa có ngày).</div>
+    </section>
+  </main>
+</body>
+</html>
