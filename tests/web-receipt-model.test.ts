@@ -1,25 +1,25 @@
 /**
- * #562 shop web Hoá đơn: the lines the slip prints. Per-day lines carry the rental days, money is VND
- * ("2.600.000đ"), days are Vietnam civil days and times Vietnam time — under TZ=UTC and TZ=Asia/Ho_Chi_Minh.
+ * #562 shop web Hoá đơn: the lines the slip prints. An item shows its quantity and line total only (#1738), money is
+ * VND ("2.600.000đ"), days are Vietnam civil days and times Vietnam time — under TZ=UTC and TZ=Asia/Ho_Chi_Minh.
  */
-import { describe, expect, it, jest } from '@jest/globals';
+import { describe, expect, it } from '@jest/globals';
 
-// receipt-model takes the day-block text (#1189) from @rentalshop/utils; its barrel pulls in React files
-jest.mock('@rentalshop/utils', () => ({
-  ...(jest.requireActual('../packages/utils/src/core/block-line-text') as object),
-}));
 import {
   buildReceipt,
   formatVnd,
   formatVnDateTime,
   formatVnDay,
-  itemCalcText,
   resolvePrintNote,
   billReturnBlock,
+  type ReceiptItemInput,
   type ReceiptOrderInput,
 } from '../apps/client/app/orders/receipt/receipt-model';
 
-const VI = { perDay: '/ngày', days: '{n} ngày', perHour: '/giờ', hours: '{n} giờ' };
+// The items of order 694224 with the pricing fields the API sends; the bill reads none of them (#1738)
+const rentItems = [
+  { quantity: 1, unitPrice: 100000, totalPrice: 2600000, rentalDays: 26, pricingType: 'DAILY', productName: null, product: { name: 'Máy xay' } },
+  { quantity: 2, unitPrice: 150000, totalPrice: 300000, rentalDays: 1, pricingType: 'FIXED', productName: 'Áo dài đỏ', notes: 'size M' },
+];
 
 // Order 694224 as GET /api/orders/by-number returns it (pickup 17/10, return 11/11 VN days)
 const rent: ReceiptOrderInput = {
@@ -30,10 +30,7 @@ const rent: ReceiptOrderInput = {
   returnPlanAt: '2026-11-10T17:00:00.000Z',
   customer: { firstName: 'Agent2', lastName: 'Thử Nghiệm', phone: '0999226856' },
   outlet: { name: 'Rental Shop Demo - Main Branch', printNote: null },
-  orderItems: [
-    { quantity: 1, unitPrice: 100000, totalPrice: 2600000, rentalDays: 26, pricingType: 'DAILY', productName: null, product: { name: 'Máy xay' } },
-    { quantity: 2, unitPrice: 150000, totalPrice: 300000, rentalDays: 1, pricingType: 'FIXED', productName: 'Áo dài đỏ', notes: 'size M' },
-  ],
+  orderItems: rentItems,
   totalAmount: 2610000,
   discountType: 'percentage',
   discountValue: 10,
@@ -72,28 +69,27 @@ describe('Vietnam day and time', () => {
   });
 });
 
-describe('itemCalcText', () => {
-  it('a daily rent line carries the days (was "1 x 100,000 = 2,600,000")', () => {
-    expect(itemCalcText(rent.orderItems![0], true, VI)).toBe('1 × 100.000đ/ngày × 26 ngày = 2.600.000đ');
+describe('item lines (#1738)', () => {
+  // extra fields as the API sends them (pricingType, rentalDays…) are allowed and ignored
+  const line = (item: ReceiptItemInput & Record<string, unknown>, orderType = 'RENT') =>
+    buildReceipt({ orderType, orderNumber: '1', totalAmount: 0, orderItems: [item] }, {}).items[0];
+
+  it('a daily line: x1 and the whole total, no unit price or days (was "1 × 100.000đ/ngày × 26 ngày = …")', () => {
+    expect(line(rentItems[0])).toEqual({ index: 1, name: 'Máy xay', note: '', qty: 'x1', total: '2.600.000đ' });
   });
-  it('a daily line without rentalDays derives them from the total', () => {
-    expect(itemCalcText({ quantity: 2, unitPrice: 50000, totalPrice: 300000, pricingType: 'DAILY' }, true, VI)).toBe(
-      '2 × 50.000đ/ngày × 3 ngày = 300.000đ'
-    );
+  it('per rental, per hour and sale lines look the same', () => {
+    expect(line({ quantity: 2, unitPrice: 75000, totalPrice: 150000, pricingType: 'FIXED', productName: 'Vương miện' })).toMatchObject({ qty: 'x2', total: '150.000đ' });
+    expect(line({ quantity: 1, unitPrice: 20000, totalPrice: 60000, pricingType: 'HOURLY', productName: 'Loa' })).toMatchObject({ qty: 'x1', total: '60.000đ' });
+    expect(line({ quantity: 3, unitPrice: 10000, totalPrice: 30000, pricingType: 'DAILY', productName: 'Ly' }, 'SALE')).toMatchObject({ qty: 'x3', total: '30.000đ' });
   });
-  it('a per-rental line is quantity × price', () => {
-    expect(itemCalcText({ quantity: 1, unitPrice: 100000, totalPrice: 100000, pricingType: 'FIXED' }, true, VI)).toBe('1 × 100.000đ = 100.000đ');
-  });
-  it('an hourly line shows the hours when it is more than one', () => {
-    expect(itemCalcText({ quantity: 1, unitPrice: 20000, totalPrice: 60000, pricingType: 'HOURLY' }, true, VI)).toBe('1 × 20.000đ/giờ × 3 giờ = 60.000đ');
-  });
-  it('a sale line never shows days', () => {
-    expect(itemCalcText({ quantity: 3, unitPrice: 10000, totalPrice: 30000, pricingType: 'DAILY' }, false, VI)).toBe('3 × 10.000đ = 30.000đ');
+  it('an old line without a total is quantity × unit price; a missing quantity counts 1', () => {
+    expect(line({ quantity: 2, unitPrice: 50000, productName: 'Ghế' })).toMatchObject({ qty: 'x2', total: '100.000đ' });
+    expect(line({ unitPrice: 50000, productName: 'Ghế' })).toMatchObject({ qty: 'x1', total: '50.000đ' });
   });
 });
 
 describe('buildReceipt', () => {
-  const r = buildReceipt(rent, { merchant: { name: 'Shop', phone: '0900000000', address: '1 Lê Lợi' } }, VI);
+  const r = buildReceipt(rent, { merchant: { name: 'Shop', phone: '0900000000', address: '1 Lê Lợi' } });
 
   it('header: outlet name, then merchant phone / address when the outlet has none', () => {
     expect(r.shop).toEqual({ name: 'Rental Shop Demo - Main Branch', phone: '0900000000', address: '1 Lê Lợi' });
@@ -113,7 +109,7 @@ describe('buildReceipt', () => {
   });
 
   it('no deposit → value null ("Không cọc"); the surcharge is in the return block (#1633); "Other" collateral without details hidden', () => {
-    const x = buildReceipt({ ...rent, depositAmount: 0, securityDeposit: 0, collateralType: 'Other', collateralDetails: '', damageFee: 70000 }, {}, VI);
+    const x = buildReceipt({ ...rent, depositAmount: 0, securityDeposit: 0, collateralType: 'Other', collateralDetails: '', damageFee: 70000 }, {});
     expect(x.returnBlock).toEqual({ kind: 'return', rows: [{ key: 'surcharge', value: '70.000đ' }], result: { key: 'collect', value: '70.000đ' } });
     expect(x.rows.map((row) => [row.key, row.value])).toEqual([
       ['deposit', null],
@@ -125,8 +121,8 @@ describe('buildReceipt', () => {
 
   it('items, order note, totals with a percentage discount', () => {
     expect(r.items).toEqual([
-      { index: 1, name: 'Máy xay', note: '', calc: '1 × 100.000đ/ngày × 26 ngày = 2.600.000đ' },
-      { index: 2, name: 'Áo dài đỏ', note: 'size M', calc: '2 × 150.000đ = 300.000đ' },
+      { index: 1, name: 'Máy xay', note: '', qty: 'x1', total: '2.600.000đ' },
+      { index: 2, name: 'Áo dài đỏ', note: 'size M', qty: 'x2', total: '300.000đ' },
     ]);
     expect(r.note).toBe('Giao trước 9h');
     expect(r.subtotal).toBe('2.900.000đ');
@@ -137,19 +133,19 @@ describe('buildReceipt', () => {
   });
 
   it('amount discount has no percent; loyalty discount shown; no items → subtotal = total + discounts (#352)', () => {
-    const x = buildReceipt({ ...rent, orderItems: [], discountType: 'amount', discountValue: 50000, discountAmount: 50000, loyaltyDiscount: 10000, totalAmount: 940000 }, {}, VI);
+    const x = buildReceipt({ ...rent, orderItems: [], discountType: 'amount', discountValue: 50000, discountAmount: 50000, loyaltyDiscount: 10000, totalAmount: 940000 }, {});
     expect(x.discountPercent).toBeNull();
     expect(x.loyaltyDiscount).toBe('10.000đ');
     expect(x.subtotal).toBe('1.000.000đ');
     expect(x.total).toBe('940.000đ');
   });
 
-  it('SALE: only Ngày tạo, no print note, no days on lines', () => {
-    const x = buildReceipt({ ...rent, orderType: 'SALE', outlet: { name: 'A', printNote: 'Mang CMND' } }, {}, VI);
+  it('SALE: only Ngày tạo, no print note, quantity and total on lines', () => {
+    const x = buildReceipt({ ...rent, orderType: 'SALE', outlet: { name: 'A', printNote: 'Mang CMND' } }, {});
     expect(x.isRent).toBe(false);
     expect(x.rows).toEqual([{ key: 'createdAt', value: '06/10/2026 23:02' }]);
     expect(x.printNote).toBeNull();
-    expect(x.items[0].calc).toBe('1 × 100.000đ = 2.600.000đ');
+    expect(x.items[0]).toMatchObject({ qty: 'x1', total: '2.600.000đ' });
   });
 
   it('just-created order: flattened customer, outletName, outlet details loaded by the dialog', () => {
@@ -162,7 +158,7 @@ describe('buildReceipt', () => {
       createdAt: '2026-10-06T02:00:00.000Z',
       totalAmount: 0,
     };
-    const x = buildReceipt(created, { outlet: { name: 'Chi nhánh 1', printNote: 'Mang CCCD' }, outletDetails: { phone: '028 1234', address: '12 Hai Bà Trưng' } }, VI);
+    const x = buildReceipt(created, { outlet: { name: 'Chi nhánh 1', printNote: 'Mang CCCD' }, outletDetails: { phone: '028 1234', address: '12 Hai Bà Trưng' } });
     expect(x.shop).toEqual({ name: 'Chi nhánh 1', phone: '028 1234', address: '12 Hai Bà Trưng' });
     expect(x.customer).toEqual({ name: 'Lan', phone: '0911' });
     expect(x.printNote).toBe('Mang CCCD');
@@ -170,7 +166,7 @@ describe('buildReceipt', () => {
   });
 
   it('walk-in customer → empty name', () => {
-    expect(buildReceipt({ ...rent, customer: null, customerName: null }, {}, VI).customer.name).toBe('');
+    expect(buildReceipt({ ...rent, customer: null, customerName: null }, {}).customer.name).toBe('');
   });
 });
 
@@ -200,7 +196,7 @@ describe('staged deposit block (#1252)', () => {
   };
 
   it('lists the stages with the Vietnam day, the totals, and drops a void stage', () => {
-    const stages = buildReceipt(planned, {}, VI).stages!;
+    const stages = buildReceipt(planned, {}).stages!;
     expect(stages.items.map((s) => [s.number, s.key, s.amount, s.status, s.day, s.paid, s.isRest])).toEqual([
       [1, 'i1', '300.000đ', 'PAID', '26/10', true, false],
       [2, 'i2', '400.000đ', 'DUE_TODAY', '27/10', false, false],
@@ -210,15 +206,15 @@ describe('staged deposit block (#1252)', () => {
   });
 
   it('adds up the totals when the summary is missing', () => {
-    const stages = buildReceipt({ ...planned, installmentSummary: null }, {}, VI).stages!;
+    const stages = buildReceipt({ ...planned, installmentSummary: null }, {}).stages!;
     expect([stages.collected, stages.remaining]).toEqual(['300.000đ', '700.000đ']);
   });
 
   it('prints nothing for a one-time deposit, a sale, or an order without stages', () => {
-    expect(buildReceipt(rent, {}, VI).stages).toBeNull();
-    expect(buildReceipt({ ...planned, hasDepositPlan: false }, {}, VI).stages).toBeNull();
-    expect(buildReceipt({ ...planned, installments: [] }, {}, VI).stages).toBeNull();
-    expect(buildReceipt({ ...planned, orderType: 'SALE' }, {}, VI).stages).toBeNull();
+    expect(buildReceipt(rent, {}).stages).toBeNull();
+    expect(buildReceipt({ ...planned, hasDepositPlan: false }, {}).stages).toBeNull();
+    expect(buildReceipt({ ...planned, installments: [] }, {}).stages).toBeNull();
+    expect(buildReceipt({ ...planned, orderType: 'SALE' }, {}).stages).toBeNull();
   });
 });
 
@@ -272,8 +268,8 @@ describe('Khi nhận trả / Đã huỷ block (#1633)', () => {
   });
   it('a sale never has the block; buildReceipt carries it', () => {
     expect(lines({ orderType: 'SALE', damageFee: 50000 })).toBeNull();
-    expect(buildReceipt({ ...rent, securityDeposit: 1000000, lateFee: 100000, damageFee: 50000, status: 'RETURNED' }, {}, VI).returnBlock?.result)
+    expect(buildReceipt({ ...rent, securityDeposit: 1000000, lateFee: 100000, damageFee: 50000, status: 'RETURNED' }, {}).returnBlock?.result)
       .toEqual({ key: 'giveBack', value: '850.000đ' });
-    expect(buildReceipt(rent, {}, VI).returnBlock).toBeNull();
+    expect(buildReceipt(rent, {}).returnBlock).toBeNull();
   });
 });

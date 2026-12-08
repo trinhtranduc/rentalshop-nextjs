@@ -1,6 +1,6 @@
 # Spec — Bill chỉ in tên món, số lượng và thành tiền
 
-Issue: #1738 · Status: accepted · Intent: ./intent.md
+Issue: #1738 · Status: in-progress · Intent: ./intent.md
 
 ## Behavior
 

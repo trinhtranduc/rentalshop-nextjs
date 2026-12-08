@@ -1,6 +1,6 @@
 # Bill chỉ in tên món, số lượng và thành tiền (ẩn cách tính giá)
 
-Issue: #1738 · Author: Claude (cho chủ shop) · Status: accepted · Created: 2026-12-08
+Issue: #1738 · Author: Claude (cho chủ shop) · Status: in-progress · Created: 2026-12-08
 
 ## Problem
 

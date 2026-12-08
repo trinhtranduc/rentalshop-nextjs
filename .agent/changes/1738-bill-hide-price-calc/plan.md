@@ -1,6 +1,6 @@
 # Plan — Bill chỉ in tên món, số lượng và thành tiền
 
-Issue: #1738 · Status: accepted · Spec: ./spec.md
+Issue: #1738 · Status: in-progress · Spec: ./spec.md
 
 ## Steps
 

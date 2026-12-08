@@ -30,7 +30,7 @@ export const SLIP_CSS = `
 .rc-block{display:block}
 .rc-item{margin:0 0 5px}
 .rc-item-name{overflow-wrap:anywhere}
-.rc-calc{text-align:right;white-space:nowrap}
+.rc-qty{display:flex;justify-content:flex-end;gap:16px;white-space:nowrap}
 .rc-note{white-space:pre-wrap;overflow-wrap:anywhere}
 .rc-total{font-size:15px;font-weight:700}
 .rc-sign{display:flex;justify-content:space-between;text-align:center;margin-top:4px;min-height:22mm}
@@ -164,8 +164,10 @@ export function ReceiptSlip({
             {item.index}. {item.name}
             {item.note ? ` (${item.note})` : ''}
           </div>
-          <div className="rc-calc" style={item.calc.includes('\n') ? { whiteSpace: 'pre-line' } : undefined}>
-            {item.calc}
+          {/* #1738: only "x2" and the line total, not how the price was reached */}
+          <div className="rc-qty">
+            <span>{item.qty}</span>
+            <span>{item.total}</span>
           </div>
         </div>
       ))}

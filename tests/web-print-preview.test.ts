@@ -1,27 +1,21 @@
 /** #626 Phiếu in previews: the sample bill fills every line; dates stay on the Vietnam day. */
-import { describe, expect, it, jest } from '@jest/globals';
+import { describe, expect, it } from '@jest/globals';
 
-// receipt-model takes the day-block text (#1189) from @rentalshop/utils; its barrel pulls in React files
-jest.mock('@rentalshop/utils', () => ({
-  ...(jest.requireActual('../packages/utils/src/core/block-line-text') as object),
-}));
 import { sampleLabels, sampleReceiptOrder } from '../apps/client/app/settings/print-preview-model';
 import { buildReceipt } from '../apps/client/app/orders/receipt/receipt-model';
 import { code128Bars } from '../apps/client/app/products/labels/code128';
-
-const WORDS = { perDay: '/ngày', days: '{n} ngày', perHour: '/giờ', hours: '{n} giờ' };
 
 describe('sample bill (#626)', () => {
   it('fills shop, customer, dates, items, money and the note being typed', () => {
     const m = buildReceipt(
       sampleReceiptOrder('2026-10-31'),
       { outlet: { name: 'Chi nhánh 1', phone: '028 1234 5678', address: '12 Lê Lợi', printNote: 'Mang CCCD khi lấy đồ' } },
-      WORDS,
     );
     expect(m.isRent).toBe(true);
     expect(m.shop).toMatchObject({ name: 'Chi nhánh 1', phone: '028 1234 5678', address: '12 Lê Lợi' });
     expect(m.customer.name).toContain('Lan');
-    expect(m.items).toHaveLength(2);
+    // #1738: quantity and line total only
+    expect(m.items.map((i) => [i.qty, i.total])).toEqual([['x1', '450.000đ'], ['x1', '150.000đ']]);
     expect(m.total).toBe('540.000đ');
     expect(m.printNote).toBe('Mang CCCD khi lấy đồ');
     const rows = Object.fromEntries(m.rows.map((r) => [r.key, r.value]));
