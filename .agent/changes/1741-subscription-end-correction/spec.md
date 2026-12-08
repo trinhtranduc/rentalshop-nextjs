@@ -26,11 +26,13 @@ Base instant = the later of the stored `currentPeriodEnd` and now (the instant a
 9. The three admin callers (subscription page, subscription list, merchant page) send `correction` and show
    "End Date Corrected" on success.
 
+10. The shop's web history (Settings › Gói dịch vụ) lists a correction as "Cập nhật gói" with "đến <new end day>" (existing keys).
+
 ## Out of scope
 
 - Removing the Payment a mistaken extension recorded; the "Refund" button; add-on changes a mistaken extension made.
 - Calling App Store / Google Play / Polar.
-- The shop's own history screen (it shows the new type as a generic "updated" line).
+- A shop whose plan is already expired cannot load its history (403 from `/activities` and `/payments`, as before).
 
 ## API and data
 
@@ -40,6 +42,6 @@ Base instant = the later of the stored `currentPeriodEnd` and now (the instant a
 
 ## Acceptance
 
-- Jest: `tests/subscription-end-correction.test.ts` (pure rules + route with mocked db) green under both time zones.
+- Jest: `tests/api/subscription-end-correction.test.ts` (pure rules + route with mocked db) and `tests/web-subscription-model.test.ts` green under both time zones.
 - Admin in a headed browser: a subscription ending in the future corrected to a past day shows the new end, "Expired",
   the history line, and no new payment row.

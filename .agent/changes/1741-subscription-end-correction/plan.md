@@ -14,14 +14,15 @@ Issue: #1741 · Status: in-progress · Spec: ./spec.md
    `onConfirm` data gets `correction` (spec 8).
 5. Callers: `apps/admin/app/subscriptions/[id]/page.tsx`, `apps/admin/app/subscriptions/page.tsx`,
    `MerchantPlanManagement.tsx` + `apps/admin/app/merchants/[id]/page.tsx`; `subscriptionsApi.extend` type (spec 9).
-6. Tests: `tests/subscription-end-correction.test.ts`.
-7. `.agent/api-changes/LOG.md` row.
+6. Shop web history: `apps/client/app/settings/subscription-model.ts` case `subscription_end_corrected` (spec 10).
+7. Tests: `tests/api/subscription-end-correction.test.ts`, a case in `tests/web-subscription-model.test.ts`.
+8. `.agent/api-changes/LOG.md` row.
 
 Skills: `api-route-standard`, `timezone-dates`, `api-compat-review`.
 
 ## Verify
 
-- `cd tests && TZ=UTC npx jest subscription-end-correction subscription-dates admin-subscription` and the same with `TZ=Asia/Ho_Chi_Minh`.
+- `cd tests && TZ=UTC npx jest subscription-end-correction subscription-dates admin-subscription web-subscription-model` and the same with `TZ=Asia/Ho_Chi_Minh`.
 - `npx eslint` on changed files; `npx tsc --noEmit -p apps/api/tsconfig.json`, `-p apps/admin/tsconfig.json`, `-p packages/ui/tsconfig.json` (compare with dev baseline).
 - Admin on a local API + own DB copy, headed Chrome: correct a future end to a past day.
 
@@ -33,7 +34,8 @@ Skills: `api-route-standard`, `timezone-dates`, `api-compat-review`.
 - `packages/ui/src/components/features/Subscriptions/components/SubscriptionExtendDialogEnhanced.tsx` — UI
 - `packages/ui/src/components/features/Merchants/components/MerchantPlanManagement.tsx`, `apps/admin/app/**` — pass the flag
 - `packages/utils/src/api/subscriptions.ts` — request type
-- `tests/subscription-end-correction.test.ts`, `.agent/api-changes/LOG.md`
+- `apps/client/app/settings/subscription-model.ts` — shop history line
+- `tests/api/subscription-end-correction.test.ts`, `tests/web-subscription-model.test.ts`, `.agent/api-changes/LOG.md`
 
 ## Risks
 

@@ -47,3 +47,4 @@ The Edit page can move the end since #1704, but leaves no history line, and admi
 - 2026-12-04 — Proposed: let Custom Date pick an earlier day as "Sửa ngày hết hạn", price 0, no money, no email, a history line (Claude).
 - 2026-12-08 — Owner: "cho phép chọn lại ngày end ở quá khứ" → accepted, past days included.
 - 2026-12-08 — An explicit `correction: true` flag (not "any earlier date") so a client that sends an earlier date by mistake still gets the old error (Claude).
+- 2026-12-08 — The shop's web history shows a correction as "Cập nhật gói · đến <new end>" with existing keys, so the shop does not keep seeing only the mistaken "Gia hạn N ngày" line (Claude).
