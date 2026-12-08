@@ -231,13 +231,34 @@ final class OrderRowCell: UITableViewCell {
     private let workDueLabel = UILabel()
     private let callButton = UIButton(type: .system)
     private let chevron = UIImageView(image: DS.symbol("chevron.right", DS.Icon.sm))
+    /// #1740: "N món ⌄" (after "#code · tạo …", or in the chip lines of a Việc cần làm row) and the box it opens
+    private let itemsChip = RowItemsChip()
+    private let itemsBox = RowItemsBox()
+    private var metaLine: UIStackView?
+    private var items: [RowItem] = []
+    private var itemsOrderId: Int?
+    private var expansion: RowItemsExpansion?
+    /// A row outside a table (product detail) keeps its own open state
+    private let ownExpansion = RowItemsExpansion()
+    /// #1740: the Giao đồ / Nhận trả button of a Việc cần làm row, where the task tag was
+    private let actionButton = RowActionButton()
 
     private var phone: String?
     var onCall: ((String) -> Void)?
+    /// #1740: set before `configure`: a Việc cần làm row shows the Giao đồ / Nhận trả button only when set
+    var onQuickAction: ((RowQuickAction) -> Void)?
+    /// #1740: set before `configure` for users with orders.update: "Chưa soạn đồ" / "Sẵn sàng giao" become tappable;
+    /// the argument is the new value
+    var onToggleReady: ((Bool) -> Void)?
+    /// #1740: the ready flag just tapped, shown until the list reloads
+    var readyOverride: Bool?
+    /// #1740: false where the whole row is one button (product detail preview): no "N món" chip there
+    var showsItems = true
 
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
         backgroundColor = DS.Color.surface
+        clipsToBounds = true // #1740: the opening "N món" box stays inside its row
         let highlight = UIView()
         highlight.backgroundColor = DS.Color.divider
         selectedBackgroundView = highlight
@@ -280,7 +301,9 @@ final class OrderRowCell: UITableViewCell {
         nameSpacer.setContentCompressionResistancePriority(.defaultLow - 1, for: .horizontal)
         tagLabel.setContentHuggingPriority(.required, for: .horizontal)
         tagLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
-        let firstLine = UIStackView(arrangedSubviews: [nameLabel, phoneLabel, nameSpacer, tagLabel])
+        actionButton.isHidden = true
+        actionButton.addTarget(self, action: #selector(actionTapped), for: .touchUpInside)
+        let firstLine = UIStackView(arrangedSubviews: [nameLabel, phoneLabel, nameSpacer, tagLabel, actionButton])
         firstLine.spacing = DS.Spacing.sm
         firstLine.setCustomSpacing(6, after: nameLabel)
         firstLine.alignment = .center
@@ -288,6 +311,16 @@ final class OrderRowCell: UITableViewCell {
         metaLabel.font = Utils.regularFont(size: 13)
         metaLabel.textColor = Self.metaColor
         metaLabel.lineBreakMode = .byTruncatingTail
+        metaLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        itemsChip.isHidden = true
+        itemsChip.addTarget(self, action: #selector(itemsTapped), for: .touchUpInside)
+        let metaSpacer = UIView()
+        metaSpacer.setContentHuggingPriority(.defaultLow - 1, for: .horizontal)
+        let metaLine = UIStackView(arrangedSubviews: [metaLabel, itemsChip, metaSpacer])
+        metaLine.spacing = DS.Spacing.sm
+        metaLine.alignment = .center
+        self.metaLine = metaLine
+        itemsBox.isHidden = true
         taskLabel.font = Utils.mediumFont(size: DS.TextSize.body)
         taskLabel.textColor = DS.Color.text
         taskLabel.numberOfLines = 1
@@ -341,7 +374,7 @@ final class OrderRowCell: UITableViewCell {
         pillLine.spacing = DS.Spacing.sm
         self.pillLine = pillLine
 
-        let left = UIStackView(arrangedSubviews: [firstLine, metaLabel, thirdLine, pillLine])
+        let left = UIStackView(arrangedSubviews: [firstLine, metaLine, thirdLine, pillLine, itemsBox])
         left.axis = .vertical
         left.spacing = DS.Gap.orderRowLine // #888 owner: ~8pt between lines
         left.alignment = .fill
@@ -383,9 +416,47 @@ final class OrderRowCell: UITableViewCell {
         onCall?(phone)
     }
 
+    @objc private func actionTapped() {
+        onQuickAction?(actionButton.action)
+    }
+
+    /// #1740: opens or closes the "N món" box; the table animates the new row height
+    @objc private func itemsTapped() {
+        guard let id = itemsOrderId else { return }
+        let expansion = self.expansion ?? ownExpansion
+        expansion.toggle(id)
+        let open = expansion.isOpen(id)
+        applyItemsOpen(open, animated: true)
+    }
+
+    private func applyItemsOpen(_ open: Bool, animated: Bool = false) {
+        guard let text = RowItemsLogic.chipText(count: items.count) else { return }
+        itemsChip.configure(text: text, open: open, animated: animated)
+        if open { itemsBox.show(items) }
+        if animated {
+            animateItemsBox(itemsBox, open: open)
+        } else {
+            itemsBox.alpha = 1
+            itemsBox.isHidden = !open
+        }
+    }
+
+    /// #1740: the order's items for the chip; no chip (and no box) without items
+    private func setItems(_ items: [RowItem], orderId: Int) {
+        let items = showsItems ? items : []
+        self.items = items
+        itemsOrderId = orderId
+        itemsChip.isHidden = items.isEmpty
+        itemsBox.isHidden = true
+        guard !items.isEmpty else { return }
+        applyItemsOpen((expansion ?? ownExpansion).isOpen(orderId))
+    }
+
     // MARK: - Bind
 
-    func configure(_ row: OrdersRow, context: OrderRowContext, hidesMoney: Bool) {
+    /// #1740: `expansion` keeps the open "N món" boxes of the screen (by order id)
+    func configure(_ row: OrdersRow, context: OrderRowContext, hidesMoney: Bool, expansion: RowItemsExpansion? = nil) {
+        self.expansion = expansion
         resetForBind()
         switch row {
         case .work(let work, let kind):
@@ -402,6 +473,15 @@ final class OrderRowCell: UITableViewCell {
     }
 
     private func resetForBind() {
+        // #1740: the chip goes back after "#code · tạo …" (a Việc cần làm row moved it into its chip lines)
+        if itemsChip.superview !== metaLine { metaLine?.insertArrangedSubview(itemsChip, at: 1) }
+        items = []
+        itemsOrderId = nil
+        itemsChip.isHidden = true
+        itemsBox.isHidden = true
+        actionButton.isHidden = true
+        tagLabel.isHidden = false
+        metaLine?.isHidden = false
         pillStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         phoneLabel.text = nil
         phoneLabel.isHidden = true
@@ -411,6 +491,9 @@ final class OrderRowCell: UITableViewCell {
         metaLabel.font = Utils.regularFont(size: 13)
         metaLabel.textColor = Self.metaColor
         metaLabel.isHidden = false
+        chipStack.axis = .horizontal
+        chipStack.alignment = .center
+        chipStack.spacing = DS.Spacing.sm
         workChipLines.arrangedSubviews.forEach { $0.removeFromSuperview() }
         workChipLines.isHidden = true
         thirdLine?.alignment = .center
@@ -420,13 +503,29 @@ final class OrderRowCell: UITableViewCell {
 
     /// #893 (owner): lays the chips out in lines that fit `width` (wrap only when they do not fit)
     private func setWorkChips(_ chips: [OrdersHomeLogic.WorkChip], width: CGFloat) {
-        Self.fillChipLines(workChipLines, chips: chips, width: width)
+        Self.fillChipLines(workChipLines, chips: chips, width: width, trailing: itemsChip.isHidden ? nil : itemsChip,
+                           onToggleReady: onToggleReady)
     }
 
-    /// #893: chip lines shared by Việc cần làm and the calendar day rows
-    static func fillChipLines(_ stack: UIStackView, chips: [OrdersHomeLogic.WorkChip], width: CGFloat) {
+    /// #1740: "Chưa soạn đồ" / "Sẵn sàng giao" keep their usual look (owner 08/12) and become tappable
+    static func makeReadyToggle(_ label: InsetLabel, _ chip: OrdersHomeLogic.WorkChip, ready: Bool,
+                                onToggle: @escaping (Bool) -> Void) {
+        label.isUserInteractionEnabled = true
+        label.addGestureRecognizer(ClosureTap { onToggle(!ready) })
+        label.isAccessibilityElement = true
+        label.accessibilityLabel = chip.text
+        label.accessibilityTraits = UIAccessibilityTraitButton
+        label.accessibilityIdentifier = ready ? "order.row.ready" : "order.row.notPrepared"
+    }
+
+    /// #893: chip lines shared by Việc cần làm and the calendar day rows.
+    /// #1740: `trailing` (the "N món" chip) goes after the chips, on a new line when it does not fit; a chip with
+    /// `readyToggle` is tappable when `onToggleReady` is set
+    static func fillChipLines(_ stack: UIStackView, chips: [OrdersHomeLogic.WorkChip], width: CGFloat,
+                              trailing: UIView? = nil, onToggleReady: ((Bool) -> Void)? = nil) {
         stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         var line = UIStackView()
+        line.alignment = .center
         var used: CGFloat = 0
         for chip in chips {
             let label: InsetLabel
@@ -456,6 +555,9 @@ final class OrderRowCell: UITableViewCell {
                 label.layer.cornerRadius = 8
                 label.layer.masksToBounds = true
             }
+            if let ready = chip.readyToggle, let onToggleReady {
+                makeReadyToggle(label, chip, ready: ready, onToggle: onToggleReady)
+            }
             var size = label.intrinsicContentSize.width
             if size > width, chip.warning == nil, chip.dateKind == nil {
                 // #1243: a long stage label ("Cọc giữ chỗ trước ngày lấy một ngày · #123456") wraps in its own chip, not "…"
@@ -466,14 +568,25 @@ final class OrderRowCell: UITableViewCell {
             if used > 0 && used + 6 + size > width {
                 stack.addArrangedSubview(line)
                 line = UIStackView()
+                line.alignment = .center
                 used = 0
             }
             line.spacing = 6
             line.addArrangedSubview(label)
             used += (used > 0 ? 6 : 0) + size
         }
+        if let trailing {
+            let size = trailing.intrinsicContentSize.width
+            if used > 0 && used + 6 + size > width {
+                stack.addArrangedSubview(line)
+                line = UIStackView()
+                line.alignment = .center
+            }
+            line.spacing = 6
+            line.addArrangedSubview(trailing)
+        }
         if !line.arrangedSubviews.isEmpty { stack.addArrangedSubview(line) }
-        stack.isHidden = chips.isEmpty
+        stack.isHidden = chips.isEmpty && trailing == nil
     }
 
     /// #891 (owner): a customer's order (customer detail): the same row with the item names in place of the name
@@ -506,6 +619,23 @@ final class OrderRowCell: UITableViewCell {
         pillLine?.isHidden = true
     }
 
+    /// #1740: two dates with times and the total do not fit one line on a small iPhone: the return chip goes under
+    private func stackChipsIfNeeded(_ chips: [DateChip], total: Double) {
+        guard chips.count > 1 else { return }
+        let font = Utils.mediumFont(size: DS.TextSize.body)
+        let chipsWidth = chips.reduce(CGFloat(0)) { sum, chip in
+            sum + (chip.date as NSString).size(withAttributes: [NSAttributedString.Key.font: font]).width + 28
+        } + DS.Spacing.sm
+        let totalWidth = (MoneyFormatter.format(total) as NSString)
+            .size(withAttributes: [NSAttributedString.Key.font: Utils.mediumFont(size: DS.TextSize.name)]).width
+        let available = PadLayout.rowWidthEstimate - 2 * DS.Gap.rowHorizontal - totalWidth - DS.Spacing.sm
+        if chipsWidth > available {
+            chipStack.axis = .vertical
+            chipStack.alignment = .leading
+            chipStack.spacing = 2
+        }
+    }
+
     /// Fills the chip stack; an empty list hides it
     private func setChips(_ chips: [DateChip]) {
         chipStack.show(chips)
@@ -521,9 +651,18 @@ final class OrderRowCell: UITableViewCell {
         }
         setName(work.customerName)
         setPhone(work.customerPhone)
+        // #1740 (owner, 07/12): the task tag is the Giao đồ / Nhận trả button when the screen handles it
+        if let action = RowItemsLogic.quickAction(kind), onQuickAction != nil {
+            actionButton.configure(action)
+            actionButton.isHidden = false
+            tagLabel.isHidden = true
+        }
+        // #1740: "N món" goes into the chip lines (a deposit stage row has none)
+        setItems(kind == .collect ? [] : RowItemsLogic.items(work), orderId: work.id)
         // #893 (owner, lean row): no "#code · tạo", no other date, no notes line; line 2 = the task's date chip,
         // "Trễ N ngày", "Chưa soạn đồ" (wrapping), and on the right "còn thu N" (else the total)
         metaLabel.isHidden = true
+        metaLine?.isHidden = true
         taskLabel.isHidden = true
         chipStack.show([])
         thirdLine?.alignment = .top
@@ -533,7 +672,8 @@ final class OrderRowCell: UITableViewCell {
         let totalWidth = (totalText as NSString).size(withAttributes: [NSAttributedString.Key.font: Utils.mediumFont(size: DS.TextSize.name)]).width
         let dueWidth = (dueText as NSString?)?.size(withAttributes: [NSAttributedString.Key.font: Utils.mediumFont(size: DS.TextSize.secondary)]).width ?? 0
         let available = PadLayout.rowWidthEstimate - 2 * DS.Gap.rowHorizontal - max(totalWidth, dueWidth) - DS.Spacing.sm
-        setWorkChips(OrdersHomeLogic.workChips(work, kind: kind), width: available)
+        setWorkChips(OrdersHomeLogic.workChips(work, kind: kind, canToggleReady: onToggleReady != nil, ready: readyOverride),
+                     width: available)
         setTotal(work.totalAmount, struck: false)
         workDueLabel.text = dueText
         workDueLabel.isHidden = dueText == nil
@@ -549,6 +689,7 @@ final class OrderRowCell: UITableViewCell {
         setName(order.customerName)
         setPhone(order.customerPhone)
         setLines(OrdersHomeLogic.rowLines(order, lateDays: lateDays))
+        setItems(RowItemsLogic.items(order), orderId: order.id)
         if order.orderType == .rent {
             // #891 (option C): two light chips; on Tất cả đơn the sorted date is bolder, and a created-date sort
             // makes "tạo …" bold dark text
@@ -560,7 +701,11 @@ final class OrderRowCell: UITableViewCell {
                 metaLabel.font = Utils.mediumFont(size: 13)
                 metaLabel.textColor = DS.Color.text
             }
-            setChips(OrdersHomeLogic.dateChips(pickupPlanAt: order.pickupPlanAt, returnPlanAt: order.returnPlanAt, sortedBy: sortedBy))
+            // #1740: a handed-over / returned order shows the real day and time
+            let chips = OrdersHomeLogic.dateChips(pickupPlanAt: order.pickupPlanAt, returnPlanAt: order.returnPlanAt,
+                                                  sortedBy: sortedBy, pickedUpAt: order.pickedUpAt, returnedAt: order.returnedAt)
+            setChips(chips)
+            stackChipsIfNeeded(chips, total: order.totalAmount)
         } else if let sale = OrdersHomeLogic.saleChip(orderType: order.orderType, status: order.status, createdAt: {
             // #1041: a product's sorted list shows the day it is sorted by; every other list the created day
             guard case .sortedList(let date) = context else { return order.createdAt }
@@ -715,5 +860,240 @@ final class OrdersSectionHeaderView: UITableViewHeaderFooterView {
         titleLabel.text = title
         titleLabel.textColor = style == .late ? DS.Status.late.text : Self.titleColor
         summaryLabel.text = summary
+    }
+}
+
+// MARK: - #1740 "N món" chip and box, quick action button
+
+/// #1740: a tap recognizer that runs a closure (the tappable "Chưa soạn đồ" chip)
+final class ClosureTap: UITapGestureRecognizer {
+    private let handler: () -> Void
+
+    init(_ handler: @escaping () -> Void) {
+        self.handler = handler
+        super.init(target: nil, action: nil)
+        addTarget(self, action: #selector(fire))
+    }
+
+    @objc private func fire() { handler() }
+}
+
+/// #1740 (mockup "Bản trước · A"): the "3 món ⌄" chip of an order row: grey while closed, blue with ⌃ while open.
+/// The touch area is at least 44 pt high.
+final class RowItemsChip: UIButton {
+    static let closedFill = UIColor(hexString: "F1F5F9")
+    static let closedText = UIColor(hexString: "334155")
+    static let openFill = UIColor(hexString: "DBEAFE")
+    static let openText = UIColor(hexString: "1D4ED8")
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        contentEdgeInsets = UIEdgeInsets(top: 3, left: 8, bottom: 3, right: 8)
+        layer.cornerRadius = 7
+        layer.masksToBounds = true
+        semanticContentAttribute = .forceRightToLeft
+        imageEdgeInsets = UIEdgeInsets(top: 0, left: 4, bottom: 0, right: -4)
+        contentEdgeInsets.right += 4
+        setContentHuggingPriority(.required, for: .horizontal)
+        setContentCompressionResistancePriority(.required, for: .horizontal)
+        accessibilityIdentifier = "order.row.items"
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    /// `animated`: the fill changes with the box (a tap); a bind sets it at once
+    func configure(text: String, open: Bool, animated: Bool = false) {
+        let color = open ? Self.openText : Self.closedText
+        setAttributedTitle(NSAttributedString(string: text, attributes: [
+            NSAttributedString.Key.font: Utils.mediumFont(size: 13),
+            NSAttributedString.Key.foregroundColor: color,
+        ]), for: .normal)
+        let config = UIImage.SymbolConfiguration(pointSize: 9, weight: .bold)
+        setImage(UIImage(systemName: open ? "chevron.up" : "chevron.down", withConfiguration: config)?
+            .withTintColor(color, renderingMode: .alwaysOriginal), for: .normal)
+        let fill = open ? Self.openFill : Self.closedFill
+        if animated { UIView.animate(withDuration: 0.2) { self.backgroundColor = fill } } else { backgroundColor = fill }
+        accessibilityLabel = text
+        accessibilityValue = (open ? "orders.row.items.open" : "orders.row.items.closed").localized()
+    }
+
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+        let extra = max(0, (DS.touchTarget - bounds.height) / 2)
+        return bounds.insetBy(dx: -4, dy: -extra).contains(point)
+    }
+}
+
+/// #1740: the opened "N món" box: one line per item, "× qty" on the right, the item note in grey under the name.
+/// No price (owner, 07/12).
+final class RowItemsBox: UIView {
+    static let fill = UIColor(hexString: "F8FAFC")
+    static let border = UIColor(hexString: "E2E8F0")
+    private let stack = UIStackView()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = Self.fill
+        layer.cornerRadius = 10
+        layer.borderWidth = 1
+        layer.borderColor = Self.border.cgColor
+        clipsToBounds = true // #1740: while the box unrolls, its lines keep their size and are cut at its edge
+        stack.axis = .vertical
+        stack.spacing = 10
+        addSubview(stack)
+        stack.snp.makeConstraints { make in
+            make.top.leading.trailing.equalToSuperview().inset(UIEdgeInsets(top: 10, left: 12, bottom: 0, right: 12))
+            // below the lines' compression resistance (750): while the box is short, the lines are cut, not squeezed
+            make.bottom.equalToSuperview().inset(10).priority(749)
+        }
+        isAccessibilityElement = false
+        accessibilityIdentifier = "order.row.itemsBox"
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    func show(_ items: [RowItem]) {
+        stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        for item in items {
+            let name = UILabel()
+            name.font = Utils.regularFont(size: DS.TextSize.body)
+            name.textColor = DS.Color.text
+            name.text = item.name
+            name.lineBreakMode = .byTruncatingTail
+            name.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            let quantity = UILabel()
+            quantity.font = Utils.mediumFont(size: DS.TextSize.secondary)
+            quantity.textColor = DS.Color.text
+            quantity.text = "× \(item.quantity)"
+            quantity.setContentCompressionResistancePriority(.required, for: .horizontal)
+            quantity.setContentHuggingPriority(.required, for: .horizontal)
+            let top = UIStackView(arrangedSubviews: [name, quantity])
+            top.spacing = DS.Spacing.sm
+            top.alignment = .firstBaseline
+            let line = UIStackView(arrangedSubviews: [top])
+            line.axis = .vertical
+            line.spacing = 2
+            if let note = item.note {
+                let noteLabel = UILabel()
+                noteLabel.font = Utils.regularFont(size: 13)
+                noteLabel.textColor = OrderRowCell.metaColor
+                noteLabel.text = note
+                noteLabel.lineBreakMode = .byTruncatingTail
+                line.addArrangedSubview(noteLabel)
+            }
+            line.isAccessibilityElement = true
+            line.accessibilityLabel = [item.name, "× \(item.quantity)", item.note].compactMap { $0 }.joined(separator: ", ")
+            stack.addArrangedSubview(line)
+        }
+    }
+}
+
+/// #1740 (owner, 07/12): the "↗ Giao đồ" / "↩ Nhận trả" button where the task tag was (Việc cần làm, Lịch thuê)
+final class RowActionButton: UIButton {
+    static let returnFill = UIColor(hexString: "6D28D9")
+    private(set) var action: RowQuickAction = .handOver
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        contentEdgeInsets = UIEdgeInsets(top: 6, left: 10, bottom: 6, right: 12)
+        imageEdgeInsets = UIEdgeInsets(top: 0, left: -2, bottom: 0, right: 2)
+        layer.cornerRadius = 8
+        layer.masksToBounds = true
+        setContentHuggingPriority(.required, for: .horizontal)
+        setContentCompressionResistancePriority(.required, for: .horizontal)
+        accessibilityIdentifier = "order.row.action"
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    func configure(_ action: RowQuickAction) {
+        self.action = action
+        let title = (action == .handOver ? "Hand over items" : "Take back items").localized()
+        let font = Utils.boldFont(size: DS.TextSize.secondary)
+        setAttributedTitle(NSAttributedString(string: title, attributes: [
+            NSAttributedString.Key.font: font,
+            NSAttributedString.Key.foregroundColor: UIColor.white,
+        ]), for: .normal)
+        let symbol = action == .handOver ? "arrow.up.forward" : "arrow.uturn.backward"
+        setImage(UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(font: font))?
+            .withTintColor(.white, renderingMode: .alwaysOriginal), for: .normal)
+        backgroundColor = action == .handOver ? DS.Color.primary : Self.returnFill
+        accessibilityLabel = title
+    }
+
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+        let extra = max(0, (DS.touchTarget - bounds.height) / 2)
+        return bounds.insetBy(dx: -4, dy: -extra).contains(point)
+    }
+}
+
+extension UIView {
+    /// #1740: the table view this view sits in (the "N món" box changes the row height)
+    var enclosingTableView: UITableView? {
+        var view = superview
+        while let current = view {
+            if let table = current as? UITableView { return table }
+            view = current.superview
+        }
+        return nil
+    }
+
+    /// #1740: opens or closes a row's "N món" box in one move. The box's state changes first, so the table measures the
+    /// right height, then the row grows or shrinks with the rows below it. Opening: the box unrolls from the top (its
+    /// lines keep their size, the box clips them) and fades in. Closing: a picture of the box fades out while the row
+    /// shrinks over it (the cell clips)
+    func animateItemsBox(_ box: UIView, open: Bool) {
+        var picture: UIView?
+        if open {
+            box.alpha = 0
+            box.isHidden = false
+            // The item lines are new views: lay them out at their final place now, so only the box edge moves
+            UIView.performWithoutAnimation {
+                if let container = box.superview, box.bounds.width < 1 {
+                    box.frame = CGRect(x: 0, y: container.bounds.height, width: container.bounds.width, height: 0)
+                }
+                box.layoutIfNeeded()
+            }
+        } else if !box.isHidden, let snapshot = box.snapshotView(afterScreenUpdates: false) {
+            snapshot.frame = box.frame
+            box.superview?.addSubview(snapshot)
+            picture = snapshot
+            box.isHidden = true
+        } else {
+            box.isHidden = true
+        }
+        let table = enclosingTableView
+        UIView.animate(withDuration: 0.3, delay: 0, usingSpringWithDamping: 1, initialSpringVelocity: 0,
+                       options: [.allowUserInteraction, .beginFromCurrentState]) {
+            if open { box.alpha = 1 }
+            picture?.alpha = 0
+            if let table {
+                table.performBatchUpdates(nil)
+            } else {
+                self.window?.layoutIfNeeded()
+            }
+        } completion: { _ in
+            picture?.removeFromSuperview()
+            box.alpha = 1
+        }
+    }
+}
+
+/// #1740: the real height of each shown row, given back as its estimate: without it, opening a "N món" box makes the
+/// table re-estimate the rows above and the list jumps
+final class RowHeightCache {
+    private var heights: [IndexPath: CGFloat] = [:]
+
+    func store(_ cell: UITableViewCell, at indexPath: IndexPath) {
+        heights[indexPath] = cell.frame.height
+    }
+
+    func height(at indexPath: IndexPath, fallback: CGFloat) -> CGFloat {
+        heights[indexPath] ?? fallback
     }
 }

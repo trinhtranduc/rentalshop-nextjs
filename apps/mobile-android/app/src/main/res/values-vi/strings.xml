@@ -2661,4 +2661,18 @@
     <plurals name="public_block_beyond">
         <item quantity="other">Quá %d ngày</item>
     </plurals>
+    <!-- #1740 order rows: "N món" box, calendar week and filters -->
+    <plurals name="orders_row_items">
+        <item quantity="other">%1$d món</item>
+    </plurals>
+    <string name="orders_row_items_open">đang mở</string>
+    <string name="orders_row_items_closed">đang đóng</string>
+    <string name="calendar_v2_handed_over">Đã giao</string>
+    <string name="calendar_v2_returned">Đã trả</string>
+    <string name="calendar_v2_filter_all">Tất cả</string>
+    <string name="calendar_v2_filter_empty">Không có đơn nào trong mục này</string>
+    <string name="calendar_v2_show_month">Xem cả tháng</string>
+    <string name="calendar_v2_collapse">Thu gọn</string>
+    <string name="calendar_v2_prev_week">Tuần trước</string>
+    <string name="calendar_v2_next_week">Tuần sau</string>
 </resources>

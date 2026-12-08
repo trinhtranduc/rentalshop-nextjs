@@ -3377,3 +3377,16 @@
 /* #1710 public price mode Theo ngày (DAILY) */
 "settings.v2.publicPage.mode.daily.subtitle" = "Customers pick the days; price = day price × days.";
 "products.detail.publicPrice.noDaily" = "The shop prices per day; this product has no per-day price.";
+/* #1740 order rows: "N items" box, calendar week and filters */
+"orders.row.items" = "%d items";
+"orders.row.items.one" = "%d item";
+"orders.row.items.open" = "expanded";
+"orders.row.items.closed" = "collapsed";
+"calendar.v2.handedOver" = "Handed over";
+"calendar.v2.returned" = "Returned";
+"calendar.v2.filter.all" = "All";
+"calendar.v2.filter.empty" = "No orders here";
+"calendar.v2.showMonth" = "Show month";
+"calendar.v2.collapse" = "Collapse";
+"calendar.v2.prevWeek" = "Previous week";
+"calendar.v2.nextWeek" = "Next week";

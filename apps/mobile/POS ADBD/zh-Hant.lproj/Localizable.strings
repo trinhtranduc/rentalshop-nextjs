@@ -3177,3 +3177,16 @@ App 會事先提醒。";
 /* #1710 public price mode Theo ngày (DAILY) */
 "settings.v2.publicPage.mode.daily.subtitle" = "客戶選擇天數，價格 = 日租價 × 天數。";
 "products.detail.publicPrice.noDaily" = "店鋪按天計價，此商品還沒有按天價格。";
+/* #1740 order rows: "N items" box, calendar week and filters */
+"orders.row.items" = "%d 件";
+"orders.row.items.one" = "%d 件";
+"orders.row.items.open" = "已展開";
+"orders.row.items.closed" = "已收合";
+"calendar.v2.handedOver" = "已交付";
+"calendar.v2.returned" = "已歸還";
+"calendar.v2.filter.all" = "全部";
+"calendar.v2.filter.empty" = "這裡沒有訂單";
+"calendar.v2.showMonth" = "查看整月";
+"calendar.v2.collapse" = "收合";
+"calendar.v2.prevWeek" = "上一週";
+"calendar.v2.nextWeek" = "下一週";

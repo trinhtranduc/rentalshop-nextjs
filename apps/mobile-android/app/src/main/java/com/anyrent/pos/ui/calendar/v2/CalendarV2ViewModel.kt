@@ -8,6 +8,7 @@ import com.anyrent.pos.data.ApiClient
 import com.anyrent.pos.domain.RefreshPolicy
 import com.anyrent.pos.domain.RefreshTracker
 import com.anyrent.pos.domain.ShopTime
+import com.anyrent.pos.domain.calendar.CalendarDayFilter
 import com.anyrent.pos.domain.calendar.CalendarDayOrder
 import com.anyrent.pos.domain.calendar.CalendarDayRow
 import com.anyrent.pos.domain.calendar.CalendarLogic
@@ -37,7 +38,14 @@ data class CalendarV2State(
     val dayLoading: Boolean = true,
     val dayError: String? = null,
     val refreshing: Boolean = false,
-)
+    /** #1740 (owner, 07/12): the calendar opens as the selected day's week; "Xem cả tháng ⌄" opens the month */
+    val collapsed: Boolean = true,
+    /** #1740: the day list filter (Tất cả · Giao · Trả · Chưa soạn đồ) */
+    val filter: CalendarDayFilter = CalendarDayFilter.ALL,
+) {
+    /** #1740: the rows the filter keeps */
+    val visibleRows: List<CalendarDayRow> get() = CalendarLogic.filter(rows, filter)
+}
 
 /** Redesigned calendar (#374): month marks and the hand-overs and returns of the selected day */
 class CalendarV2ViewModel(
@@ -46,6 +54,11 @@ class CalendarV2ViewModel(
     private val now: () -> Instant = Instant::now,
     /** App-wide "orders changed" version (#674); replaceable in tests */
     changes: () -> Long = { OrdersChanged.version.value },
+    /** #1740: "Sẵn sàng giao" from a day row (the detail switch's request); replaceable in tests */
+    private val saveReady: suspend (Int, Boolean) -> Result<Unit> = { id, ready ->
+        withContext(Dispatchers.IO) { com.anyrent.pos.data.ApiParity.setReadyToDeliver(id, ready) }
+    },
+    private val notifyChanged: () -> Unit = { OrdersChanged.notifyChanged() },
 ) : ViewModel() {
     private val _state = MutableStateFlow(
         today().let { CalendarV2State(YearMonth.from(it), it.toString()) },
@@ -73,17 +86,54 @@ class CalendarV2ViewModel(
         loadDay()
     }
 
+    /** #1740: a day of the week row may sit in the next / previous month: the month counts follow it */
     fun select(key: String) {
         if (key == _state.value.selectedKey) return
-        _state.update { it.copy(selectedKey = key) }
+        val month = runCatching { YearMonth.from(LocalDate.parse(key)) }.getOrNull() ?: return
+        val monthChanged = month != _state.value.month
+        _state.update {
+            it.copy(selectedKey = key, filter = CalendarDayFilter.ALL, month = month, counts = if (monthChanged) null else it.counts)
+        }
+        if (monthChanged) loadMonth()
         loadDay()
     }
 
     fun moveMonth(delta: Long) {
         val month = _state.value.month.plusMonths(delta)
-        _state.update { it.copy(month = month, selectedKey = CalendarLogic.defaultSelection(month, todayKey), counts = null) }
+        _state.update {
+            it.copy(month = month, selectedKey = CalendarLogic.defaultSelection(month, todayKey), counts = null, filter = CalendarDayFilter.ALL)
+        }
         loadMonth()
         loadDay()
+    }
+
+    /** #1740: ‹ › move by a week while collapsed, by a month while the month shows */
+    fun move(delta: Long) {
+        if (_state.value.collapsed) select(CalendarLogic.shift(_state.value.selectedKey, 7 * delta)) else moveMonth(delta)
+    }
+
+    fun toggleCollapsed() = _state.update { it.copy(collapsed = !it.collapsed) }
+
+    fun setFilter(filter: CalendarDayFilter) = _state.update { it.copy(filter = filter) }
+
+    /**
+     * #1740: "Chưa soạn đồ" ↔ "Sẵn sàng giao" on a day row: shown at once, undone with the error ([onError]) when the
+     * save fails
+     */
+    fun setReady(orderId: Int, ready: Boolean, onError: (Throwable) -> Unit) {
+        fun apply(value: Boolean?) = _state.update { s ->
+            s.copy(rows = s.rows.map { row -> if (row.order.id == orderId) row.copy(order = row.order.copy(isReadyToDeliver = value)) else row })
+        }
+        val before = _state.value.rows.firstOrNull { it.order.id == orderId }?.order?.isReadyToDeliver
+        apply(ready)
+        viewModelScope.launch {
+            saveReady(orderId, ready)
+                .onSuccess { notifyChanged() }
+                .onFailure {
+                    apply(before)
+                    onError(it)
+                }
+        }
     }
 
     private fun loadMonth() {

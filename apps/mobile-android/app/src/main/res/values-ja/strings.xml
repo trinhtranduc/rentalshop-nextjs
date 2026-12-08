@@ -2590,4 +2590,18 @@
     <plurals name="public_block_beyond">
         <item quantity="other">%d日超</item>
     </plurals>
+    <!-- #1740 order rows: "N món" box, calendar week and filters -->
+    <plurals name="orders_row_items">
+        <item quantity="other">%1$d点</item>
+    </plurals>
+    <string name="orders_row_items_open">展開中</string>
+    <string name="orders_row_items_closed">折りたたみ中</string>
+    <string name="calendar_v2_handed_over">引き渡し済み</string>
+    <string name="calendar_v2_returned">返却済み</string>
+    <string name="calendar_v2_filter_all">すべて</string>
+    <string name="calendar_v2_filter_empty">該当する注文はありません</string>
+    <string name="calendar_v2_show_month">月全体を表示</string>
+    <string name="calendar_v2_collapse">たたむ</string>
+    <string name="calendar_v2_prev_week">前の週</string>
+    <string name="calendar_v2_next_week">次の週</string>
 </resources>

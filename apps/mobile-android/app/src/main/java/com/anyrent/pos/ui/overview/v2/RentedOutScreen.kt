@@ -93,6 +93,8 @@ fun RentedOutScreen(onOpenOrder: (Int) -> Unit, onBack: () -> Unit) {
     LaunchedEffect(Unit) { OrdersChanged.version.drop(1).collect { viewModel.onShown() } }
 
     val groups = orders?.let { RentedOutLogic.groups(it) }
+    // #1740: the rows whose "N món" box is open
+    val itemsExpansion = com.anyrent.pos.ui.orders.v2.rememberRowItemsExpansion()
     Column(Modifier.fillMaxSize().background(DS.Colors.Surface).statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 10.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
@@ -130,7 +132,7 @@ fun RentedOutScreen(onOpenOrder: (Int) -> Unit, onBack: () -> Unit) {
                         }
                         // Late days of the row tag in shop days, same as the grouping
                         items(OrdersHomeLogic.orderRows(rows, zone = RentedOutLogic.shopZone), key = { "$key-${it.key}" }) { row ->
-                            OrderListRow(row, onClick = { onOpenOrder(row.orderId) })
+                            OrderListRow(row, expansion = itemsExpansion, onClick = { onOpenOrder(row.orderId) })
                         }
                     }
                 }

@@ -2590,4 +2590,18 @@
     <plurals name="public_block_beyond">
         <item quantity="other">超過 %d 天</item>
     </plurals>
+    <!-- #1740 order rows: "N món" box, calendar week and filters -->
+    <plurals name="orders_row_items">
+        <item quantity="other">%1$d 件</item>
+    </plurals>
+    <string name="orders_row_items_open">已展開</string>
+    <string name="orders_row_items_closed">已收合</string>
+    <string name="calendar_v2_handed_over">已交付</string>
+    <string name="calendar_v2_returned">已歸還</string>
+    <string name="calendar_v2_filter_all">全部</string>
+    <string name="calendar_v2_filter_empty">這裡沒有訂單</string>
+    <string name="calendar_v2_show_month">查看整月</string>
+    <string name="calendar_v2_collapse">收合</string>
+    <string name="calendar_v2_prev_week">上一週</string>
+    <string name="calendar_v2_next_week">下一週</string>
 </resources>

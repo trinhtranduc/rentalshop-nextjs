@@ -33,9 +33,45 @@ final class OrderDetailViewController: BaseViewControler {
     private var handOverPhotoDraft: [Data] = []
     private let addPhotoPicker = OrderPhotoPicker()
 
-    init(orderId: Int) {
+    /// #1740: Giao đồ / Nhận trả tapped on a list row: the sheet opens once the order is loaded and on screen, and the
+    /// screen goes back to the list after it (confirmed or not)
+    private var startAction: OrderPrimaryAction?
+    private var startedFromRow = false
+    private var hasAppeared = false
+
+    init(orderId: Int, startAction: OrderPrimaryAction? = nil) {
         self.orderId = orderId
+        self.startAction = startAction
+        self.startedFromRow = startAction != nil
         super.init(nibName: nil, bundle: nil)
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        hasAppeared = true
+        runStartActionIfReady()
+    }
+
+    /// #1740: runs the row's action once; nothing when the order moved on meanwhile (the detail stays open)
+    private func runStartActionIfReady() {
+        guard hasAppeared, let action = startAction, let detail, presentedViewController == nil else { return }
+        startAction = nil
+        guard actions(for: detail).primary == action else {
+            startedFromRow = false
+            return
+        }
+        switch action {
+        case .handOver: handOverTapped()
+        case .takeReturn: takeReturnTapped()
+        case .none: break
+        }
+    }
+
+    /// #1740: back to the list the row was tapped on
+    private func returnToListIfStartedFromRow() {
+        guard startedFromRow else { return }
+        startedFromRow = false
+        navigationController?.popViewController(animated: true)
     }
 
     required init?(coder: NSCoder) {
@@ -163,6 +199,7 @@ final class OrderDetailViewController: BaseViewControler {
                         self.checkUnpaidAfterLoad = false
                         _ = self.presentUnpaidIfNeeded(then: nil)
                     }
+                    self.runStartActionIfReady()
                 } else if self.detail == nil {
                     self.stateView.show(.error(error?.localizedDescription.localized() ?? ""))
                 } else if let error {
@@ -1213,6 +1250,7 @@ final class OrderDetailViewController: BaseViewControler {
         sheet.onHandOver = { [weak self] papers, securityDeposit, photos in
             self?.confirmHandOver(papers: papers, securityDeposit: securityDeposit, photos: photos)
         }
+        sheet.onCancel = { [weak self] in self?.returnToListIfStartedFromRow() }
         if let presentation = sheet.sheetPresentationController {
             // #1418: the hand-over sheet opens tall, so the photo buttons and the money show together (layout A2).
             // #1419: the return sheet too when it has photos; without them it stays as it was
@@ -1266,6 +1304,7 @@ final class OrderDetailViewController: BaseViewControler {
                         OrderPhotoUploader.shared.add(orderId: self.orderId, field: .pickup, baseline: baseline, photos: photos)
                     }
                     self.didChangeOrder(viewModel.currentOrder)
+                    self.returnToListIfStartedFromRow()
                 case .failure(let error):
                     self.handOverPhotoDraft = photos
                     self.handleStatusError(error as NSError)
@@ -1283,6 +1322,7 @@ final class OrderDetailViewController: BaseViewControler {
                 switch result {
                 case .success:
                     self.didChangeOrder(viewModel.currentOrder)
+                    self.returnToListIfStartedFromRow()
                 case .failure(let error):
                     self.handleStatusError(error as NSError)
                 }

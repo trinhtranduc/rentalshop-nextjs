@@ -2697,4 +2697,19 @@
         <item quantity="one">Over %d day</item>
         <item quantity="other">Over %d days</item>
     </plurals>
+    <!-- #1740 order rows: "N món" box, calendar week and filters -->
+    <plurals name="orders_row_items">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <string name="orders_row_items_open">expanded</string>
+    <string name="orders_row_items_closed">collapsed</string>
+    <string name="calendar_v2_handed_over">Handed over</string>
+    <string name="calendar_v2_returned">Returned</string>
+    <string name="calendar_v2_filter_all">All</string>
+    <string name="calendar_v2_filter_empty">No orders here</string>
+    <string name="calendar_v2_show_month">Show month</string>
+    <string name="calendar_v2_collapse">Collapse</string>
+    <string name="calendar_v2_prev_week">Previous week</string>
+    <string name="calendar_v2_next_week">Next week</string>
 </resources>

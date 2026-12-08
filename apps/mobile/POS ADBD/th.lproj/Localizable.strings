@@ -3159,3 +3159,16 @@
 /* #1710 public price mode Theo ngày (DAILY) */
 "settings.v2.publicPage.mode.daily.subtitle" = "ลูกค้าเลือกจำนวนวัน ราคา = ราคาต่อวัน × จำนวนวัน";
 "products.detail.publicPrice.noDaily" = "ร้านคิดราคาต่อวัน สินค้านี้ยังไม่มีราคาต่อวัน";
+/* #1740 order rows: "N items" box, calendar week and filters */
+"orders.row.items" = "%d รายการ";
+"orders.row.items.one" = "%d รายการ";
+"orders.row.items.open" = "ขยายอยู่";
+"orders.row.items.closed" = "ย่ออยู่";
+"calendar.v2.handedOver" = "ส่งมอบแล้ว";
+"calendar.v2.returned" = "คืนแล้ว";
+"calendar.v2.filter.all" = "ทั้งหมด";
+"calendar.v2.filter.empty" = "ไม่มีคำสั่งในหมวดนี้";
+"calendar.v2.showMonth" = "ดูทั้งเดือน";
+"calendar.v2.collapse" = "ย่อ";
+"calendar.v2.prevWeek" = "สัปดาห์ก่อน";
+"calendar.v2.nextWeek" = "สัปดาห์ถัดไป";

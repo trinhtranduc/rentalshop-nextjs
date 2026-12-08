@@ -116,6 +116,8 @@ struct TodayWorkRow: Codable {
     /// #1378: the first item's name (no quantity) and how many items the order has, for the home-screen widget
     var firstItemName: String = ""
     var itemCount: Int = 0
+    /// #1740: the items with their note, for the "N món" box of the row; empty when the API sent only `productNames`
+    var itemLines: [WorkItemLine] = []
 
     enum CodingKeys: String, CodingKey {
         case id, orderNumber, customerName, customerPhone, pickupPlanAt, returnPlanAt
@@ -132,6 +134,8 @@ struct TodayWorkRow: Codable {
     private struct Item: Codable {
         let name: String?
         let quantity: Int?
+        /// #1740: the item note (size, alterations); outlet-operations sends it since #1419
+        var notes: String? = nil
     }
 
     init(id: Int, orderNumber: String, customerName: String? = nil, customerPhone: String? = nil,
@@ -175,6 +179,11 @@ struct TodayWorkRow: Codable {
         productNames = fromItems.isEmpty
             ? ((try? c.decode(String.self, forKey: .productNames)) ?? "")
             : fromItems.joined(separator: ", ")
+        // #1740: every item line, with its note, for the "N món" box
+        itemLines = items.compactMap { item in
+            guard let name = item.name?.trimmingCharacters(in: .whitespaces), !name.isEmpty else { return nil }
+            return WorkItemLine(name: name, quantity: item.quantity ?? 1, note: item.notes)
+        }
         // The widget's "Áo dài gấm đỏ +1": from the items when the API sent them, else from the joined names
         let names = items.compactMap { $0.name }.filter { !$0.isEmpty }
         if !names.isEmpty {
@@ -202,5 +211,16 @@ struct TodayWorkRow: Codable {
         try c.encode(refundDue, forKey: .refundDue)
         try c.encode(lateDays, forKey: .lateDays)
         try c.encode(securityDeposit, forKey: .securityDeposit)
+        // #1740: the item lines go back out as `items`, so a decoded copy keeps its "N món" box
+        if !itemLines.isEmpty {
+            try c.encode(itemLines.map { Item(name: $0.name, quantity: $0.quantity, notes: $0.note) }, forKey: .items)
+        }
     }
+}
+
+/// #1740: one item of a Việc cần làm row ("Áo dài", 2, "Size M")
+struct WorkItemLine: Equatable {
+    let name: String
+    let quantity: Int
+    let note: String?
 }

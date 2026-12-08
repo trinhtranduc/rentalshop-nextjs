@@ -548,6 +548,7 @@ final class ProductDetailViewController: BaseViewControler {
         row.tag = index
         row.addTarget(self, action: #selector(orderTapped(_:)), for: .touchUpInside)
         let cell = OrderRowCell.standalone()
+        cell.showsItems = false // #1740: the whole row is one button here; its "Xem tất cả" list has the chip
         cell.configure(.order(order, lateDays: 0),
                        context: .productOrders(quantity: ProductDetailV2Logic.quantity(of: productId, in: order)),
                        hidesMoney: OrdersHomeLogic.hidesMoney(role: User.current()?.role,

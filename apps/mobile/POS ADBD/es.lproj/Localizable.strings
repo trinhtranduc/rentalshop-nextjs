@@ -3162,3 +3162,16 @@ Abra el Calendario y lo verá.";
 /* #1710 public price mode Theo ngày (DAILY) */
 "settings.v2.publicPage.mode.daily.subtitle" = "El cliente elige los días; precio = precio por día × días.";
 "products.detail.publicPrice.noDaily" = "La tienda cobra por día; este producto no tiene precio por día.";
+/* #1740 order rows: "N items" box, calendar week and filters */
+"orders.row.items" = "%d artículos";
+"orders.row.items.one" = "%d artículo";
+"orders.row.items.open" = "desplegado";
+"orders.row.items.closed" = "plegado";
+"calendar.v2.handedOver" = "Entregado";
+"calendar.v2.returned" = "Devuelto";
+"calendar.v2.filter.all" = "Todos";
+"calendar.v2.filter.empty" = "No hay pedidos aquí";
+"calendar.v2.showMonth" = "Ver el mes";
+"calendar.v2.collapse" = "Contraer";
+"calendar.v2.prevWeek" = "Semana anterior";
+"calendar.v2.nextWeek" = "Semana siguiente";

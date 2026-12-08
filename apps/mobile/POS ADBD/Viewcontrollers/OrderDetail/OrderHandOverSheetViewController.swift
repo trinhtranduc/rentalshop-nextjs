@@ -29,6 +29,9 @@ final class OrderHandOverSheetViewController: UIViewController, UITextFieldDeleg
     var onConfirm: ((Double, Double) -> Void)?
     /// papers, security deposit (hand-over sheet), both may be empty (#427); condition photos, optional (#1418)
     var onHandOver: ((String, Double, [Data]) -> Void)?
+    /// #1740: the sheet closed without a confirm (Huỷ or a swipe down)
+    var onCancel: (() -> Void)?
+    private var confirmed = false
 
     private let mode: Mode
     private let detail: OrderDetail
@@ -397,8 +400,14 @@ final class OrderHandOverSheetViewController: UIViewController, UITextFieldDeleg
         return true
     }
 
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        if isBeingDismissed, !confirmed { onCancel?() }
+    }
+
     @objc private func confirmTapped() {
         view.endEditing(true)
+        confirmed = true
         if mode == .handOver {
             let papers = papersField.text ?? ""
             let deposit = enteredSecurityDeposit

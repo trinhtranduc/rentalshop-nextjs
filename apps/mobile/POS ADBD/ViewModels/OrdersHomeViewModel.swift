@@ -426,13 +426,18 @@ enum OrdersHomeLogic {
         var date: String? = nil
         /// #1032: "Trễ N ngày" / "Chưa soạn đồ" are drawn as a soft row warning (icon + text, no fill)
         var warning: RowWarning? = nil
-        static func == (lhs: WorkChip, rhs: WorkChip) -> Bool { lhs.text == rhs.text }
+        /// #1740: the "Chưa soạn đồ" (false) / "Sẵn sàng giao" (true) chip a tap switches; nil when it is not tappable
+        var readyToggle: Bool? = nil
+        static func == (lhs: WorkChip, rhs: WorkChip) -> Bool { lhs.text == rhs.text && lhs.readyToggle == rhs.readyToggle }
     }
 
 
     /// #893 (owner): Việc cần làm line 2: the task's own date (Lấy for a hand-over, Trả for a take-back), then
     /// "Trễ N ngày", then "Chưa soạn đồ" (hand-over rows only, never a return)
-    static func workChips(_ work: TodayWorkRow, kind: WorkKind, timeZone: TimeZone = Date.shopTimeZone) -> [WorkChip] {
+    /// #1740: `canToggleReady` (orders.update) makes "Chưa soạn đồ" tappable and adds a tappable "Sẵn sàng giao" on a
+    /// prepared hand-over; `ready` is the flag the screen shows (a just-tapped value before the list reloads)
+    static func workChips(_ work: TodayWorkRow, kind: WorkKind, canToggleReady: Bool = false, ready: Bool? = nil,
+                          timeZone: TimeZone = Date.shopTimeZone) -> [WorkChip] {
         var chips: [WorkChip] = []
         if kind == .collect {
             // #1231: "Cọc 2 · #0053", then "Trễ N ngày" when the stage is late
@@ -453,30 +458,40 @@ enum OrdersHomeLogic {
         if work.lateDays > 0 {
             chips.append(WorkChip(text: LateText.days(work.lateDays), colors: RowWarning.late.colors, warning: .late))
         }
-        if notPreparedApplies(kind: kind, isReadyToDeliver: work.isReadyToDeliver) {
+        let isReady = ready ?? work.isReadyToDeliver
+        if notPreparedApplies(kind: kind, isReadyToDeliver: isReady) {
             chips.append(WorkChip(text: "orders.v2.notPrepared".localized(), colors: RowWarning.notPrepared.colors,
-                                  warning: .notPrepared))
+                                  warning: .notPrepared, readyToggle: canToggleReady ? false : nil))
+        } else if kind == .handOver, canToggleReady {
+            chips.append(WorkChip(text: "calendar.v2.ready".localized(), colors: DS.Status.done, readyToggle: true))
         }
         return chips
     }
 
     /// #893 (owner, calendar lean row): the day task's date chip; a hand-over adds "Sẵn sàng giao" (ready) or
     /// "Chưa soạn đồ"; a return row has only its date
-    static func calendarChips(_ row: CalendarDayRow, timeZone: TimeZone = Date.shopTimeZone) -> [WorkChip] {
+    /// #1740: a hand-over already done shows the real time and no ready chip; the ready chip of a RESERVED rental is
+    /// tappable with `canToggleReady`; a cancelled order shows no ready chip
+    static func calendarChips(_ row: CalendarDayRow, canToggleReady: Bool = false,
+                              timeZone: TimeZone = Date.shopTimeZone) -> [WorkChip] {
         var chips: [WorkChip] = []
         let handOver = row.kind == .handOver
-        if let date = handOver ? row.order.pickupPlanAt : row.order.returnPlanAt {
+        let state = CalendarV2Logic.rowState(row)
+        let real = handOver && state == .handedOver ? row.order.pickedUpAt : nil
+        if let date = real ?? (handOver ? row.order.pickupPlanAt : row.order.returnPlanAt) {
             let label = (handOver ? "orders.chip.pickup" : "orders.chip.return").localized()
             let chipKind: DateChip.Kind = handOver ? .pickup : .return
-            let day = DayFormatter.dmy(date, timeZone: timeZone)
+            let day = real != nil ? DayFormatter.dmyTime(date, timeZone: timeZone) : DayFormatter.dmy(date, timeZone: timeZone)
             chips.append(WorkChip(text: label + " " + day, colors: chipKind.colors, dateKind: chipKind, date: day))
         }
-        if handOver {
+        if handOver, state == .action(.handOver) || state == .tag && !CalendarV2Logic.isClosed(row) {
+            let tappable = canToggleReady && state == .action(.handOver)
             if row.order.isReadyToDeliver == true {
-                chips.append(WorkChip(text: "calendar.v2.ready".localized(), colors: DS.Status.done))
+                chips.append(WorkChip(text: "calendar.v2.ready".localized(), colors: DS.Status.done,
+                                      readyToggle: tappable ? true : nil))
             } else {
                 chips.append(WorkChip(text: "orders.v2.notPrepared".localized(), colors: RowWarning.notPrepared.colors,
-                                      warning: .notPrepared))
+                                      warning: .notPrepared, readyToggle: tappable ? false : nil))
             }
         }
         return chips
@@ -493,12 +508,19 @@ enum OrdersHomeLogic {
     }
 
     /// #891 (option C): the date chips of a rent row; `sortedBy` (Tất cả đơn only) makes that date bold
+    /// #1740: once handed over / returned, the chip shows the real day and time ("↗ 07/12/26 09:15") in place of the
+    /// planned day; an order not handed over / not returned keeps the planned day
     static func dateChips(pickupPlanAt: Date?, returnPlanAt: Date?, sortedBy: RentOrdersFilter.SortDate?,
+                          pickedUpAt: Date? = nil, returnedAt: Date? = nil,
                           timeZone: TimeZone = Date.shopTimeZone) -> [DateChip] {
-        [pickupPlanAt.map { DateChip(kind: .pickup, label: "orders.chip.pickup".localized(),
-                                     date: DayFormatter.dmy($0, timeZone: timeZone), bold: sortedBy == .pickup) },
-         returnPlanAt.map { DateChip(kind: .return, label: "orders.chip.return".localized(),
-                                     date: DayFormatter.dmy($0, timeZone: timeZone), bold: sortedBy == .returnDate) }]
+        func text(plan: Date?, real: Date?) -> String? {
+            if let real { return DayFormatter.dmyTime(real, timeZone: timeZone) }
+            return plan.map { DayFormatter.dmy($0, timeZone: timeZone) }
+        }
+        return [text(plan: pickupPlanAt, real: pickedUpAt).map {
+                    DateChip(kind: .pickup, label: "orders.chip.pickup".localized(), date: $0, bold: sortedBy == .pickup) },
+                text(plan: returnPlanAt, real: returnedAt).map {
+                    DateChip(kind: .return, label: "orders.chip.return".localized(), date: $0, bold: sortedBy == .returnDate) }]
             .compactMap { $0 }
     }
 
@@ -972,3 +994,72 @@ final class OrdersHomeViewModel {
     }
 }
 
+
+// MARK: - #1740 "N món" on an order row, quick actions
+
+/// #1740: one line of the "N món" box: the item, its quantity and its note (size, alterations)
+struct RowItem: Equatable {
+    let name: String
+    let quantity: Int
+    let note: String?
+}
+
+/// #1740: the rows whose "N món" box is open, by order id. One per screen, so a reused cell shows its own order.
+final class RowItemsExpansion {
+    private(set) var openIds = Set<Int>()
+
+    func isOpen(_ id: Int) -> Bool { openIds.contains(id) }
+
+    func toggle(_ id: Int) {
+        if openIds.remove(id) == nil { openIds.insert(id) }
+    }
+}
+
+/// #1740: the button that replaces the task tag on Việc cần làm and Lịch thuê
+enum RowQuickAction: Equatable {
+    case handOver, takeReturn
+
+    /// The detail action it starts
+    var primary: OrderPrimaryAction { self == .handOver ? .handOver : .takeReturn }
+}
+
+enum RowItemsLogic {
+    static func items(_ order: Order) -> [RowItem] {
+        order.orderItems.map { RowItem(name: name($0.productName), quantity: max(1, $0.quantity), note: note($0.notes)) }
+    }
+
+    static func items(_ work: TodayWorkRow) -> [RowItem] {
+        work.itemLines.map { RowItem(name: name($0.name), quantity: max(1, $0.quantity), note: note($0.note)) }
+    }
+
+    static func items(_ order: CalendarDayOrder) -> [RowItem] {
+        order.orderItems.map { RowItem(name: name($0.productName), quantity: max(1, $0.quantity ?? 1), note: note($0.notes)) }
+    }
+
+    /// "3 món": counts the lines, as the share image ("Đồ thuê · 3 món"); nil when the order has no item
+    static func chipText(count: Int) -> String? {
+        count > 0 ? PluralText.format("orders.row.items", count: count, count) : nil
+    }
+
+    /// The note on one line: trimmed, line breaks become " · "; nil when empty
+    static func note(_ raw: String?) -> String? {
+        let parts = (raw ?? "").components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    static func name(_ raw: String?) -> String {
+        let trimmed = (raw ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? "—" : trimmed
+    }
+
+    /// The button of a Việc cần làm row: Giao đồ / Nhận trả; none on a deposit stage ("Thu cọc")
+    static func quickAction(_ kind: WorkKind) -> RowQuickAction? {
+        switch kind {
+        case .handOver: return .handOver
+        case .takeBack: return .takeReturn
+        case .collect: return nil
+        }
+    }
+}

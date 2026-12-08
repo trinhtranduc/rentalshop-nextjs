@@ -2590,4 +2590,18 @@
     <plurals name="public_block_beyond">
         <item quantity="other">เกิน %d วัน</item>
     </plurals>
+    <!-- #1740 order rows: "N món" box, calendar week and filters -->
+    <plurals name="orders_row_items">
+        <item quantity="other">%1$d รายการ</item>
+    </plurals>
+    <string name="orders_row_items_open">ขยายอยู่</string>
+    <string name="orders_row_items_closed">ย่ออยู่</string>
+    <string name="calendar_v2_handed_over">ส่งมอบแล้ว</string>
+    <string name="calendar_v2_returned">คืนแล้ว</string>
+    <string name="calendar_v2_filter_all">ทั้งหมด</string>
+    <string name="calendar_v2_filter_empty">ไม่มีคำสั่งในหมวดนี้</string>
+    <string name="calendar_v2_show_month">ดูทั้งเดือน</string>
+    <string name="calendar_v2_collapse">ย่อ</string>
+    <string name="calendar_v2_prev_week">สัปดาห์ก่อน</string>
+    <string name="calendar_v2_next_week">สัปดาห์ถัดไป</string>
 </resources>

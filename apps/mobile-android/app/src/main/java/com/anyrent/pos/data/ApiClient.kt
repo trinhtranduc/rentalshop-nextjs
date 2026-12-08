@@ -1625,6 +1625,7 @@ class ApiClient(
             itemsSummary = orderItemsSummary(o.optJSONArray("orderItems")),
             productQuantities = orderItemQuantities(o.optJSONArray("orderItems")),
             productTotals = orderItemTotals(o.optJSONArray("orderItems")),
+            rowItems = com.anyrent.pos.domain.orders.RowItemsLogic.fromJson(o.optJSONArray("orderItems")),
             amountDue = optionalAmount(o, "amountDue"),
             refundDue = optionalAmount(o, "refundDue"),
             // #1199: only for a client that sends `installments`; absent on an older API or an order without a plan

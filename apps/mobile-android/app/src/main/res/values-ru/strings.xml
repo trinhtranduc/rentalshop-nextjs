@@ -2599,4 +2599,21 @@
         <item quantity="many">Больше %d дней</item>
         <item quantity="other">Больше %d дня</item>
     </plurals>
+    <!-- #1740 order rows: "N món" box, calendar week and filters -->
+    <plurals name="orders_row_items">
+        <item quantity="one">Позиций: %1$d</item>
+        <item quantity="few">Позиций: %1$d</item>
+        <item quantity="many">Позиций: %1$d</item>
+        <item quantity="other">Позиций: %1$d</item>
+    </plurals>
+    <string name="orders_row_items_open">развёрнуто</string>
+    <string name="orders_row_items_closed">свёрнуто</string>
+    <string name="calendar_v2_handed_over">Выдано</string>
+    <string name="calendar_v2_returned">Возвращено</string>
+    <string name="calendar_v2_filter_all">Все</string>
+    <string name="calendar_v2_filter_empty">Здесь нет заказов</string>
+    <string name="calendar_v2_show_month">Показать месяц</string>
+    <string name="calendar_v2_collapse">Свернуть</string>
+    <string name="calendar_v2_prev_week">Предыдущая неделя</string>
+    <string name="calendar_v2_next_week">Следующая неделя</string>
 </resources>

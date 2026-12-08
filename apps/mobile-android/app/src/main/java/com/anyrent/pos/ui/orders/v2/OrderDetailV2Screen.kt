@@ -63,6 +63,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -162,6 +163,11 @@ fun OrderDetailV2Screen(
     onEditInCart: () -> Unit,
     /** #519 "Lịch sử thay đổi", with the screen subtitle "Đơn #… · <customer>" */
     onOpenHistory: (subtitle: String) -> Unit = {},
+    /**
+     * #1740: Giao đồ / Nhận trả tapped on a list row: the sheet opens once the order is loaded, and the screen goes back
+     * to the list after it (confirmed or not). Nothing happens when the order moved on meanwhile (the detail stays).
+     */
+    startAction: DetailPrimary? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -302,6 +308,14 @@ fun OrderDetailV2Screen(
     fun requestHandOver() {
         if (unpaidStages.isNotEmpty()) showUnpaid = true else sheet = DetailSheet.HAND_OVER
     }
+    // #1740: the row's action runs once; the list comes back after its sheet
+    var pendingStart by rememberSaveable { mutableStateOf(startAction?.name) }
+    var startedFromRow by rememberSaveable { mutableStateOf(startAction != null) }
+    fun returnToListIfStartedFromRow() {
+        if (!startedFromRow) return
+        startedFromRow = false
+        onBack()
+    }
     // An order with collected stages is cancelled in the sheet "Khách đã trả / Tiệm giữ lại / Hoàn cho khách"; #1491 so is a
     // RENT order without a plan that was not handed over, with its single deposit
     fun cancelCollected(): Double? = detail?.let {
@@ -332,6 +346,18 @@ fun OrderDetailV2Screen(
     val showReady = detail?.let {
         OrderDetailLogic.showsReadyToDeliver(it.summary.orderType, it.summary.status, PermissionManager.canUpdateOrders())
     } == true
+
+    LaunchedEffect(detail != null, actions?.primary) {
+        val start = pendingStart ?: return@LaunchedEffect
+        val primary = actions?.primary ?: return@LaunchedEffect
+        pendingStart = null
+        when {
+            primary.name != start -> startedFromRow = false
+            primary == DetailPrimary.HAND_OVER -> requestHandOver()
+            primary == DetailPrimary.TAKE_RETURN -> sheet = DetailSheet.RETURN
+            else -> startedFromRow = false
+        }
+    }
 
     // #1515: the sheet rows are known up front so ⋯ is hidden when nothing is left in the sheet
     val canViewHistory = remember { PermissionManager.canViewChangeHistory() }
@@ -568,10 +594,16 @@ fun OrderDetailV2Screen(
             DetailSheet.HAND_OVER -> HandOverSheet(
                 detail = detail,
                 busy = state.busy,
-                onDismiss = { if (!photoPicking) sheet = null },
+                onDismiss = {
+                    if (!photoPicking) {
+                        sheet = null
+                        returnToListIfStartedFromRow()
+                    }
+                },
                 onCancel = {
                     vm.clearPickupDraft()
                     sheet = null
+                    returnToListIfStartedFromRow()
                 },
                 photoBlock = {
                     OrderPhotoBlock(
@@ -587,7 +619,10 @@ fun OrderDetailV2Screen(
                     val fields = OrderDetailLogic.handOverFields(
                         papers, securityDeposit, detail.collateralDetails, detail.securityDeposit,
                     )
-                    vm.handOver(fields) { sheet = null }
+                    vm.handOver(fields) { ok ->
+                        sheet = null
+                        if (ok) returnToListIfStartedFromRow() else startedFromRow = false
+                    }
                 },
             )
             DetailSheet.COLLATERAL -> CollateralEditSheet(
@@ -617,13 +652,19 @@ fun OrderDetailV2Screen(
                 } else {
                     null
                 },
-                onDismiss = { sheet = null },
+                onDismiss = {
+                    sheet = null
+                    returnToListIfStartedFromRow()
+                },
                 onConfirm = { late, damage, onError ->
                     vm.takeReturn(
                         lateFee = late,
                         damageFee = damage,
                         onError = { onError(ApiErrorMessages.resolve(context, null, it.message.orEmpty())) },
-                    ) { sheet = null }
+                    ) { ok ->
+                        sheet = null
+                        if (ok) returnToListIfStartedFromRow() else startedFromRow = false
+                    }
                 },
             )
             // #477: full-screen editor of board GC-ghi-chu; same state, picker and save as the sheet it replaces
@@ -678,7 +719,7 @@ fun OrderDetailV2Screen(
         collecting?.let { stage ->
             CollectInstallmentSheet(
                 detail = detail, stage = stage, number = DepositPlanLogic.stageNumber(stages, stage.key) ?: 1,
-                onDismiss = { collecting = null; collectThenHandOver = false },
+                onDismiss = { collecting = null; collectThenHandOver = false; startedFromRow = false },
                 onCollected = {
                     collecting = null
                     val handOverNext = collectThenHandOver
@@ -695,7 +736,8 @@ fun OrderDetailV2Screen(
         }
         if (showUnpaid && unpaidStages.isNotEmpty()) {
             UnpaidStagesSheet(
-                unpaid = unpaidStages, all = stages, onDismiss = { showUnpaid = false },
+                // #1740: stages to collect first: the detail stays open (no going back to the list)
+                unpaid = unpaidStages, all = stages, onDismiss = { showUnpaid = false; startedFromRow = false },
                 onCollect = { stage -> showUnpaid = false; collectThenHandOver = true; collecting = stage },
             )
         }

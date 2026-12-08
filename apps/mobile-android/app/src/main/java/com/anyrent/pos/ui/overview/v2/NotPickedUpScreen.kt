@@ -94,6 +94,8 @@ fun NotPickedUpScreen(onOpenOrder: (Int) -> Unit, onBack: () -> Unit) {
 
     val now = Instant.now()
     val groups = orders?.let { NotPickedUpLogic.groups(it, now) }
+    // #1740: the rows whose "N món" box is open
+    val itemsExpansion = com.anyrent.pos.ui.orders.v2.rememberRowItemsExpansion()
     Column(Modifier.fillMaxSize().background(DS.Colors.Surface).statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 10.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
@@ -133,6 +135,7 @@ fun NotPickedUpScreen(onOpenOrder: (Int) -> Unit, onBack: () -> Unit) {
                             NotPickedUpOrderRow(
                                 order,
                                 overdueDays = if (overdue) NotPickedUpLogic.overdueDays(order, now) else 0,
+                                expansion = itemsExpansion,
                                 onClick = { onOpenOrder(order.id) },
                             )
                         }

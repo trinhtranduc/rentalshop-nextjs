@@ -3159,3 +3159,16 @@
 /* #1710 public price mode Theo ngày (DAILY) */
 "settings.v2.publicPage.mode.daily.subtitle" = "고객이 일수를 고르면 가격은 일일 요금 × 일수입니다.";
 "products.detail.publicPrice.noDaily" = "상점은 일당 요금인데 이 상품에는 일당 가격이 없습니다.";
+/* #1740 order rows: "N items" box, calendar week and filters */
+"orders.row.items" = "%d개 품목";
+"orders.row.items.one" = "%d개 품목";
+"orders.row.items.open" = "펼쳐짐";
+"orders.row.items.closed" = "접힘";
+"calendar.v2.handedOver" = "인도 완료";
+"calendar.v2.returned" = "반납 완료";
+"calendar.v2.filter.all" = "전체";
+"calendar.v2.filter.empty" = "해당 주문이 없습니다";
+"calendar.v2.showMonth" = "한 달 보기";
+"calendar.v2.collapse" = "접기";
+"calendar.v2.prevWeek" = "지난주";
+"calendar.v2.nextWeek" = "다음 주";
