@@ -20,6 +20,7 @@ import {
 import { API, PAYMENT_METHOD, PAYMENT_STATUS, PAYMENT_TYPE, USER_ROLE } from '@rentalshop/constants';
 import { PLATFORM_OPS_ROLES, emailLanguageFor } from '@rentalshop/constants';
 import { manualExtensionBilling } from '../../../../../lib/plan-renewal';
+import { endCorrection } from '../../../../../lib/subscription-end-correction';
 
 /**
  * POST /api/subscriptions/[id]/extend - Extend subscription
@@ -66,6 +67,11 @@ async function handleExtendSubscription(
         ResponseBuilder.error('INVALID_DATE_FORMAT'),
         { status: 400 }
       );
+    }
+
+    // #1741 the admin moves the end back, a past day included (undo a mistaken extension): no money, no email
+    if (body.correction === true) {
+      return await correctSubscriptionEnd(subscriptionId, endDate, description, user);
     }
 
     if (endDate <= new Date()) {
@@ -325,6 +331,73 @@ async function handleExtendSubscription(
     const { response, statusCode } = handleApiError(error);
     return NextResponse.json(response, { status: statusCode });
   }
+}
+
+/**
+ * #1741 `correction: true`: set the end to an earlier day (rules in lib/subscription-end-correction.ts). No Payment, no
+ * email, add-ons untouched; one `subscription_end_corrected` activity. `amount`, `method` and `sendEmail` are ignored.
+ */
+async function correctSubscriptionEnd(
+  subscriptionId: number,
+  endDate: Date,
+  note: unknown,
+  user: AuthUser
+) {
+  const subscription = await db.subscriptions.findById(subscriptionId);
+  if (!subscription) {
+    return NextResponse.json(ResponseBuilder.error('SUBSCRIPTION_NOT_FOUND'), { status: API.STATUS.NOT_FOUND });
+  }
+
+  const correction = endCorrection(subscription, endDate, new Date());
+  if (!correction.ok) {
+    return NextResponse.json(ResponseBuilder.error(correction.code), { status: 400 });
+  }
+
+  await prisma.subscription.update({ where: { id: subscriptionId }, data: correction.data });
+
+  const oldKey = correction.previousEnd ? formatDateKeyInTimeZone(correction.previousEnd, SHOP_TIMEZONE) : 'none';
+  const newKey = formatDateKeyInTimeZone(endDate, SHOP_TIMEZONE);
+  const days = correction.daysRemoved;
+  const noteText = typeof note === 'string' && note.trim() ? note.trim() : undefined;
+  await db.subscriptionActivities.create({
+    subscriptionId,
+    type: 'subscription_end_corrected',
+    description: `Subscription end date corrected from ${oldKey} to ${newKey} (${days} day${days !== 1 ? 's' : ''} earlier)`,
+    metadata: {
+      planId: subscription.planId,
+      planName: subscription.plan?.name,
+      previousEndDate: correction.previousEnd ? correction.previousEnd.toISOString() : null,
+      newEndDate: endDate.toISOString(),
+      daysRemoved: days,
+      ...(correction.data.status ? { status: correction.data.status } : {}),
+      ...(correction.data.storeBonusMs !== undefined
+        ? { previousStoreBonusMs: subscription.storeBonusMs ?? null, storeBonusMs: correction.data.storeBonusMs }
+        : {}),
+      description: noteText || 'End date correction',
+      performedBy: {
+        userId: user.id,
+        email: user.email,
+        role: user.role,
+        name: `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email
+      },
+      source: 'admin_panel',
+      severity: 'warning',
+      category: 'billing'
+    },
+    performedBy: user.id
+  });
+
+  const corrected = await db.subscriptions.update(subscriptionId, {});
+  return NextResponse.json(
+    ResponseBuilder.success('SUBSCRIPTION_END_CORRECTED', {
+      ...corrected,
+      correctionDetails: {
+        previousEndDate: correction.previousEnd ? correction.previousEnd.toISOString() : null,
+        newEndDate: endDate.toISOString(),
+        daysRemoved: days,
+      },
+    })
+  );
 }
 
 export async function POST(

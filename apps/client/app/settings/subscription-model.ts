@@ -339,6 +339,12 @@ export function activityItem(a: ActivityLike, ctx: HistoryCtx): HistoryItem | nu
       detail = joinDetail(metaStr(m, 'expiresAt') ? untilText(metaStr(m, 'expiresAt'), ctx) : '', t('subscription.method.POLAR'));
       break;
     }
+    // #1741 the admin moved the end back (a mistaken extension undone): "Cập nhật gói · đến <new end>"
+    case 'subscription_end_corrected':
+      title = t('subscription.history.updated');
+      detail = metaStr(m, 'newEndDate') ? untilText(metaStr(m, 'newEndDate'), ctx) : '';
+      tone = 'other';
+      break;
     case 'subscription_cancelled':
       title = t('subscription.history.cancelled');
       tone = 'stop';

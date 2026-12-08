@@ -171,6 +171,7 @@ export default function SubscriptionDetailPage({ params }: SubscriptionDetailPag
     method: string;
     description?: string;
     sendEmail?: boolean;
+    correction?: boolean;
   }) => {
     try {
       const { subscriptionsApi } = await import('@rentalshop/utils');
@@ -178,13 +179,18 @@ export default function SubscriptionDetailPage({ params }: SubscriptionDetailPag
         newEndDate: data.newEndDate,
         amount: data.amount, // Will be auto-calculated if not provided
         method: data.method,
-        description: data.description
+        description: data.description,
+        ...(data.correction ? { correction: true } : {})
       });
 
       if (result.success) {
         setShowExtendModal(false);
         await fetchSubscription(); // Refresh data
-        toastSuccess('Subscription Extended', 'Subscription has been extended successfully');
+        if (data.correction) {
+          toastSuccess('End Date Corrected', 'The subscription end date was moved back');
+        } else {
+          toastSuccess('Subscription Extended', 'Subscription has been extended successfully');
+        }
       } else {
         toastError('Extension Failed', result.message || 'Failed to extend subscription');
       }

@@ -229,6 +229,8 @@ export function MerchantPlanManagement({
       method: string;
       description?: string;
       sendEmail?: boolean;
+      /** #1741 the end moves back */
+      correction?: boolean;
     }
   ) => {
     // Calculate duration from newEndDate
@@ -255,7 +257,8 @@ export function MerchantPlanManagement({
       discount: 0,
       totalPrice: data.amount,
       method: data.method,
-      description: data.description
+      description: data.description,
+      ...(data.correction ? { correction: true } : {})
     };
 
     onExtend?.(extendData);
