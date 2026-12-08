@@ -22,8 +22,8 @@ export function sampleReceiptOrder(todayKey: string): ReceiptOrderInput {
     returnPlanAt: `${addDaysKey(todayKey, 3)}T18:00:00+07:00`,
     customer: { firstName: 'Nguyễn Thị', lastName: 'Lan', phone: '0901 234 567' },
     orderItems: [
-      { productName: 'Áo dài cưới đỏ – size M', quantity: 1, unitPrice: 150000, rentalDays: 3, totalPrice: 450000, pricingType: 'DAILY' },
-      { productName: 'Vương miện cô dâu', quantity: 1, unitPrice: 50000, rentalDays: 3, totalPrice: 150000, pricingType: 'DAILY' },
+      { productName: 'Áo dài cưới đỏ – size M', quantity: 1, unitPrice: 150000, totalPrice: 450000 },
+      { productName: 'Vương miện cô dâu', quantity: 1, unitPrice: 50000, totalPrice: 150000 },
     ],
     totalAmount: 540000,
     discountType: 'percentage',

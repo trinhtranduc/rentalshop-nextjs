@@ -32,11 +32,7 @@ export function BillPreview({ outlet, width, bank = null }: { outlet: ReceiptOut
   const t = useTranslations('orders.web.receipt') as unknown as Tr;
   const to = useOrderTranslations();
   const order = useSampleOrder();
-  const words = useMemo(
-    () => ({ perDay: t('units.perDay'), days: t('units.days', { n: '{n}' }), perHour: t('units.perHour'), hours: t('units.hours', { n: '{n}' }), block: t('units.block', { n: '{n}' }), blockExtra: t('units.blockExtra', { n: '{n}', m: '{m}' }) }),
-    [t],
-  );
-  const model = useMemo(() => buildReceipt(order, { outlet }, words), [order, outlet, words]);
+  const model = useMemo(() => buildReceipt(order, { outlet }), [order, outlet]);
   const collateralLabel = (type: string | null | undefined) => {
     const code = collateralKey(type);
     return code && code !== 'OTHER' ? to(`detailSettings.collateral.${code}`) : '';

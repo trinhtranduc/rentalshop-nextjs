@@ -99,7 +99,7 @@ class OrderShareModelTest {
     fun itemNotesShownAndTheOrderNoteNot() {
         val m = OrderShareModel.from(order(), shop, vi = true, zone = vn)
         assertEquals(listOf("Size M, bó eo 2 cm", null, null), m.lines.map { it.note })
-        assertEquals(ShareLine("Váy cưới đuôi cá trơn", "1 × 650.000đ", "650.000đ", "Size M, bó eo 2 cm"), m.lines[0])
+        assertEquals(ShareLine("Váy cưới đuôi cá trơn", "x1", "650.000đ", "Size M, bó eo 2 cm"), m.lines[0])
         // The order's general note is nowhere on the image
         assertFalse(m.toString().contains("Khách quen"))
     }
@@ -115,7 +115,8 @@ class OrderShareModelTest {
         // #930: no day count on an order
         assertEquals(ShareDayStrip("07/10/26", "16/10/26", null), m.dayStrip)
         assertEquals(ShareText.Res(R.string.share_items_rent, listOf(3)), m.itemsTitle)
-        assertEquals(ShareLine("Vương miện ngọc trai", "2 × 75.000đ", "150.000đ"), m.lines[2])
+        // #1738: quantity and line total only
+        assertEquals(ShareLine("Vương miện ngọc trai", "x2", "150.000đ"), m.lines[2])
         assertEquals(ShareText.Res(R.string.share_thanks, listOf("Lan Anh Bridal")), m.thanks)
         assertEquals("Order_482113.jpg", m.fileName)
         assertFalse(m.isDraft)

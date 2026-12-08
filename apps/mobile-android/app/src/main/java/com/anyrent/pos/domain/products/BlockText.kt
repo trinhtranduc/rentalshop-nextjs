@@ -59,10 +59,3 @@ fun com.anyrent.pos.data.model.OrderItem.blockDetailLines(res: Resources): Pair<
     return "$quantity × " + BlockText.summary(res, detail) to
         if (detail.extraDays > 0) BlockText.formula(res, detail, showTotal = false) else null
 }
-
-/** #1189 (iOS `OrderItem.blockLines`): the summary and, past the table, the sum of a BLOCK order line; null on any other line */
-fun com.anyrent.pos.data.model.OrderItem.blockLines(res: Resources): Pair<String, String?>? {
-    if (!pricingType.equals("BLOCK", ignoreCase = true)) return null
-    val detail = pricingSnapshot?.detail() ?: return null
-    return BlockText.summary(res, detail) to BlockText.formulaOrNull(res, detail)
-}

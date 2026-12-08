@@ -234,17 +234,6 @@ extension NSError {
     static let apiCodeKey = "apiCode"
 }
 
-// MARK: - Order lines
-
-extension OrderItem {
-    /// #1189: "Khối 3 ngày + 2 ngày thêm" and, past the table, "120.000 (3 ngày) + 2 × 20.000 = 160.000" (one unit),
-    /// from the table the order was made with; nil on a line that is not a BLOCK line
-    var blockLines: (summary: String, formula: String?)? {
-        guard pricingType?.uppercased() == "BLOCK", let detail = pricingSnapshot?.detail() else { return nil }
-        return (BlockPricing.summary(detail), detail.extraDays > 0 ? BlockPricing.formula(detail) : nil)
-    }
-}
-
 extension OrderItem {
     /// #1285 (mockup 1b, item style B): the "SL × giá" line of an order detail item and, for a day block past the table,
     /// the formula without its total ("2 × Khối 3 ngày + 2 ngày thêm" / "120.000 (3 ngày) + 2 × 20.000")

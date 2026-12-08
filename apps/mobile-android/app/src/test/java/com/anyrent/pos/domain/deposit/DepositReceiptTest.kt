@@ -5,6 +5,7 @@ import com.anyrent.pos.data.model.OrderDetail
 import com.anyrent.pos.data.model.OrderItem
 import com.anyrent.pos.data.model.OrderSummary
 import com.anyrent.pos.domain.orders.OrderShareModel
+import com.anyrent.pos.domain.orders.ShareLine
 import com.anyrent.pos.domain.orders.ShareMoney
 import com.anyrent.pos.domain.orders.ShareShop
 import com.anyrent.pos.domain.orders.ShareText
@@ -101,13 +102,11 @@ class DepositReceiptTest {
         assertTrue(stagesOf(OrderShareModel.from(order(plan, type = "SALE"), shop, vi = true, zone = vn, now = now)).isEmpty())
     }
 
+    /** #1738: a day-block line shows "x1" and its total, not the block name or the formula */
     @Test
-    fun blockLineNamesTheBlock() {
-        val item = OrderItem(id = null, productId = 1, productName = "Áo dài", quantity = 1, unitPrice = 160_000.0, totalPrice = 160_000.0)
-        val base = order(null).copy(items = listOf(item))
-        val m = OrderShareModel.from(base, shop, vi = true, zone = vn, blockFormula = { "120.000 (3 ngày) + 2 × 20.000 = 160.000" }, blockSummary = { "Khối 3 ngày + 2 ngày thêm" })
-        assertEquals("Khối 3 ngày + 2 ngày thêm", m.lines[0].quantity)
-        assertEquals("120.000 (3 ngày) + 2 × 20.000 = 160.000", m.lines[0].formula)
-        assertEquals("1 × ${OrderShareModel.money(160_000.0)}", OrderShareModel.from(base, shop, vi = true, zone = vn).lines[0].quantity)
+    fun blockLineShowsQuantityAndTotalOnly() {
+        val item = OrderItem(id = null, productId = 1, productName = "Áo dài", quantity = 1, unitPrice = 160_000.0, totalPrice = 160_000.0, pricingType = "BLOCK")
+        val m = OrderShareModel.from(order(null).copy(items = listOf(item)), shop, vi = true, zone = vn)
+        assertEquals(ShareLine("Áo dài", "x1", OrderShareModel.money(160_000.0)), m.lines[0])
     }
 }

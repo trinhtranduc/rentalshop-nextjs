@@ -1,12 +1,10 @@
 /**
- * Hoá đơn on the shop web (#562): every line the slip prints, built from the order. Pure (only the shared
- * day-block text of `@rentalshop/utils`, #1189) so it is unit-tested under TZ=UTC and TZ=Asia/Ho_Chi_Minh.
+ * Hoá đơn on the shop web (#562): every line the slip prints, built from the order. Pure, so it is unit-tested under
+ * TZ=UTC and TZ=Asia/Ho_Chi_Minh.
  *
  * Content and order follow the iOS receipt (`Order.toPrintData`, plus the thế chân / giấy tờ /
  * phụ phí rows of the iOS shared receipt). Days are Vietnam civil days, times Vietnam time.
  */
-
-import { blockLineText, blockSnapshotOf, type BlockSnapshotLike } from '@rentalshop/utils';
 
 export const RECEIPT_TIMEZONE = 'Asia/Ho_Chi_Minh';
 
@@ -23,10 +21,6 @@ export interface ReceiptItemInput {
   quantity?: number | null;
   unitPrice?: number | null;
   totalPrice?: number | null;
-  rentalDays?: number | null;
-  pricingType?: string | null;
-  /** #1189 what a BLOCK line was priced with */
-  pricingSnapshot?: BlockSnapshotLike | null;
   productName?: string | null;
   product?: { name?: string | null } | null;
   notes?: string | null;
@@ -87,17 +81,6 @@ export interface ReceiptSources {
   merchant?: { name?: string | null; phone?: string | null; address?: string | null } | null;
 }
 
-/** Unit words for the item calc, e.g. vi `{ perDay: '/ngày', days: '{n} ngày', perHour: '/giờ', hours: '{n} giờ' }`. */
-export interface ReceiptWords {
-  perDay: string;
-  days: string;
-  perHour: string;
-  hours: string;
-  /** #1189 day-block line: "Khối {n} ngày" and "Khối {n} ngày + {m} ngày thêm" (without them a BLOCK line prints as before) */
-  block?: string;
-  blockExtra?: string;
-}
-
 export type ReceiptRowKey = 'deposit' | 'securityDeposit' | 'collateral' | 'rentDate' | 'returnDate' | 'createdAt';
 
 /** #1633 labels of the "Khi nhận trả" / "Đã huỷ" block, under `web.receipt.return` */
@@ -126,11 +109,15 @@ export interface ReceiptRow {
   collateralType?: string | null;
 }
 
+/** #1738: a bill shows what each item is and costs, never how its price was reached (no unit price, days, block) */
 export interface ReceiptItemLine {
   index: number;
   name: string;
   note: string;
-  calc: string;
+  /** "x2" */
+  qty: string;
+  /** the line total, "150.000đ" */
+  total: string;
 }
 
 export interface ReceiptStage {
@@ -249,30 +236,6 @@ export function buildStages(order: ReceiptOrderInput, isRent: boolean): ReceiptS
   return { items, collected: formatVnd(collected), remaining: formatVnd(remaining) };
 }
 
-/** "1 × 100.000đ/ngày × 26 ngày = 2.600.000đ" (daily rent) or "1 × 100.000đ = 100.000đ". */
-export function itemCalcText(item: ReceiptItemInput, isRent: boolean, words: ReceiptWords): string {
-  const qty = Math.max(1, num(item.quantity) || 1);
-  const unit = num(item.unitPrice);
-  const total = item.totalPrice != null ? num(item.totalPrice) : qty * unit;
-  const pricing = text(item.pricingType).toUpperCase();
-  const ratio = unit > 0 ? Math.round(total / (qty * unit)) : 0;
-  const head = `${qty} × ${formatVnd(unit)}`;
-  const block = isRent && pricing === 'BLOCK' ? blockSnapshotOf(item.pricingSnapshot) : null;
-  if (block && words.block && words.blockExtra) {
-    const text = blockLineText(block, { block: words.block, blockExtra: words.blockExtra, days: words.days }, formatVnd);
-    // two lines: the label, then the formula (a slip is narrow)
-    return `${text.label}\n${text.formula}`;
-  }
-  if (isRent && pricing === 'DAILY') {
-    const days = Math.max(1, num(item.rentalDays) > 0 ? Math.round(num(item.rentalDays)) : ratio);
-    return `${head}${words.perDay} × ${words.days.replace('{n}', String(days))} = ${formatVnd(total)}`;
-  }
-  if (isRent && pricing === 'HOURLY' && ratio > 1) {
-    return `${head}${words.perHour} × ${words.hours.replace('{n}', String(ratio))} = ${formatVnd(total)}`;
-  }
-  return `${head} = ${formatVnd(total)}`;
-}
-
 /** Outlet note printed on RENT receipts (#347); SALE never prints it. */
 export function resolvePrintNote(order: ReceiptOrderInput, outlet?: ReceiptOutletInput | null): string | null {
   if ((order.orderType || 'RENT') !== 'RENT') return null;
@@ -288,7 +251,13 @@ function firstOf(...values: Array<string | null | undefined>): string {
   return '';
 }
 
-export function buildReceipt(order: ReceiptOrderInput, sources: ReceiptSources, words: ReceiptWords): ReceiptModel {
+/** At least 1, as the cart counts a line */
+const lineQuantity = (item: ReceiptItemInput): number => Math.max(1, num(item.quantity) || 1);
+/** The stored line total; an older line without one is quantity × unit price */
+const lineTotal = (item: ReceiptItemInput): number =>
+  item.totalPrice != null ? num(item.totalPrice) : lineQuantity(item) * num(item.unitPrice);
+
+export function buildReceipt(order: ReceiptOrderInput, sources: ReceiptSources): ReceiptModel {
   const isRent = (order.orderType || 'RENT') === 'RENT';
   const { outlet, outletDetails, merchant } = sources;
   const shop = {
@@ -325,7 +294,8 @@ export function buildReceipt(order: ReceiptOrderInput, sources: ReceiptSources, 
     index: i + 1,
     name: firstOf(item.productName, item.product?.name),
     note: text(item.notes),
-    calc: itemCalcText(item, isRent, words),
+    qty: `x${lineQuantity(item)}`,
+    total: formatVnd(lineTotal(item)),
   }));
 
   // totalAmount is stored after the discounts: it is the total, never the subtotal (#352)
@@ -333,7 +303,7 @@ export function buildReceipt(order: ReceiptOrderInput, sources: ReceiptSources, 
   const loyalty = num(order.loyaltyDiscount);
   const total = num(order.totalAmount);
   const subtotal = orderItems.length
-    ? orderItems.reduce((sum, item) => sum + (item.totalPrice != null ? num(item.totalPrice) : Math.max(1, num(item.quantity) || 1) * num(item.unitPrice)), 0)
+    ? orderItems.reduce((sum, item) => sum + lineTotal(item), 0)
     : total + discount + loyalty;
   const percent = num(order.discountValue);
 
