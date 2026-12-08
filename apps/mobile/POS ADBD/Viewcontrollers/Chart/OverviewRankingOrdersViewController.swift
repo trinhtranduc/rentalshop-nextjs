@@ -169,6 +169,9 @@ enum OverviewRankingOrdersFilter {
 }
 
 final class OverviewRankingOrdersViewController: BaseViewControler {
+    /// #1740: the rows whose "N món" box is open
+    private let itemsExpansion = RowItemsExpansion()
+    private let rowHeights = RowHeightCache()
 
     private let filter: OverviewRankingOrdersFilter
     private let startDate: Date?
@@ -1007,6 +1010,14 @@ final class OverviewRankingOrdersViewController: BaseViewControler {
 }
 
 extension OverviewRankingOrdersViewController: UITableViewDataSource, UITableViewDelegate {
+    func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath) {
+        rowHeights.store(cell, at: indexPath)
+    }
+
+    func tableView(_ tableView: UITableView, estimatedHeightForRowAt indexPath: IndexPath) -> CGFloat {
+        rowHeights.height(at: indexPath, fallback: tableView.estimatedRowHeight)
+    }
+
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         orders.count
     }
@@ -1018,7 +1029,7 @@ extension OverviewRankingOrdersViewController: UITableViewDataSource, UITableVie
             // #482: product / customer lists use the Orders tab "Tất cả" row
             // #1025: product rows bold the date they are sorted by
             rowCell.configure(row, context: filter.hasEntityHeader ? EntityOrdersLogic.rowContext(filter, sort: sort) : .search,
-                              hidesMoney: hidesMoney)
+                              hidesMoney: hidesMoney, expansion: itemsExpansion)
             return rowCell
         }
         let cell = tableView.dequeueReusableCell(withIdentifier: "SaleDetailCell", for: indexPath) as! SaleDetailCell_Option5

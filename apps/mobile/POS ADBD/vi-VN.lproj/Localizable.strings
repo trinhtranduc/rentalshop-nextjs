@@ -3375,3 +3375,16 @@
 /* #1710 public price mode Theo ngày (DAILY) */
 "settings.v2.publicPage.mode.daily.subtitle" = "Khách chọn số ngày, giá ngày × số ngày.";
 "products.detail.publicPrice.noDaily" = "Shop tính giá theo ngày, sản phẩm này chưa có giá theo ngày.";
+/* #1740 order rows: "N món" box, calendar week and filters */
+"orders.row.items" = "%d món";
+"orders.row.items.one" = "%d món";
+"orders.row.items.open" = "đang mở";
+"orders.row.items.closed" = "đang đóng";
+"calendar.v2.handedOver" = "Đã giao";
+"calendar.v2.returned" = "Đã trả";
+"calendar.v2.filter.all" = "Tất cả";
+"calendar.v2.filter.empty" = "Không có đơn nào trong mục này";
+"calendar.v2.showMonth" = "Xem cả tháng";
+"calendar.v2.collapse" = "Thu gọn";
+"calendar.v2.prevWeek" = "Tuần trước";
+"calendar.v2.nextWeek" = "Tuần sau";

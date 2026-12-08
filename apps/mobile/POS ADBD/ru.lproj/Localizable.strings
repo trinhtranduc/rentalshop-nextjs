@@ -3159,3 +3159,16 @@
 /* #1710 public price mode Theo ngày (DAILY) */
 "settings.v2.publicPage.mode.daily.subtitle" = "Клиент выбирает дни, цена = цена за день × дни.";
 "products.detail.publicPrice.noDaily" = "Магазин считает за день, у этого товара нет цены за день.";
+/* #1740 order rows: "N items" box, calendar week and filters */
+"orders.row.items" = "Позиций: %d";
+"orders.row.items.one" = "Позиций: %d";
+"orders.row.items.open" = "развёрнуто";
+"orders.row.items.closed" = "свёрнуто";
+"calendar.v2.handedOver" = "Выдано";
+"calendar.v2.returned" = "Возвращено";
+"calendar.v2.filter.all" = "Все";
+"calendar.v2.filter.empty" = "Здесь нет заказов";
+"calendar.v2.showMonth" = "Показать месяц";
+"calendar.v2.collapse" = "Свернуть";
+"calendar.v2.prevWeek" = "Предыдущая неделя";
+"calendar.v2.nextWeek" = "Следующая неделя";

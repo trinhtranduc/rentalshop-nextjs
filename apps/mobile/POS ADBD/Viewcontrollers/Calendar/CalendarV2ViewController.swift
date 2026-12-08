@@ -32,6 +32,19 @@ final class CalendarV2ViewController: BaseViewControler {
     private let headerContainer = UIView()
     private let monthLabel = V2.label(size: DS.TextSize.name, weight: .bold)
     private let gridStack = UIStackView()
+    /// #1740 (owner, 07/12): the calendar opens as the selected day's week; "Xem cả tháng ⌄" opens the month
+    private var isCollapsed = true
+    private let expandButton = UIButton(type: .system)
+    private var legendRow: UIView?
+    private var previousButton: UIButton?
+    private var nextButton: UIButton?
+    /// #1740: the day list filter (Tất cả · Giao · Trả · Chưa soạn đồ) and the open "N món" boxes
+    private var filter: CalendarDayFilter = .all
+    private let itemsExpansion = RowItemsExpansion()
+    private let rowHeights = RowHeightCache() // #1740
+
+    /// #1740: the rows the filter keeps
+    private var visibleRows: [CalendarDayRow] { CalendarV2Logic.filter(rows, by: filter) }
 
     private var todayKey: String { DayFormatter.key(Date()) }
 
@@ -98,7 +111,11 @@ final class CalendarV2ViewController: BaseViewControler {
         let title = V2.label("calendar.v2.title".localized(), size: DS.TextSize.title, weight: .bold)
         let previous = arrowButton("chevron.left", label: "calendar.v2.prevMonth".localized(), action: #selector(previousMonth))
         let next = arrowButton("chevron.right", label: "calendar.v2.nextMonth".localized(), action: #selector(nextMonth))
+        previousButton = previous
+        nextButton = next
         monthLabel.textAlignment = .center
+        monthLabel.adjustsFontSizeToFitWidth = true
+        monthLabel.minimumScaleFactor = 0.8
         monthLabel.snp.makeConstraints { make in make.width.greaterThanOrEqualTo(108) }
         let titleRow = UIStackView(arrangedSubviews: [title, UIView(), previous, monthLabel, next])
         titleRow.alignment = .center
@@ -122,8 +139,13 @@ final class CalendarV2ViewController: BaseViewControler {
         legend.spacing = DS.Spacing.lg
         let legendRow = UIStackView(arrangedSubviews: [UIView(), legend, UIView()])
         legendRow.distribution = .equalCentering
+        self.legendRow = legendRow
 
-        let calendarStack = UIStackView(arrangedSubviews: [weekdays, gridStack, legendRow])
+        expandButton.addTarget(self, action: #selector(expandTapped), for: .touchUpInside)
+        expandButton.accessibilityIdentifier = "calendar.expand"
+        expandButton.snp.makeConstraints { make in make.height.equalTo(36) }
+
+        let calendarStack = UIStackView(arrangedSubviews: [weekdays, gridStack, legendRow, expandButton])
         calendarStack.axis = .vertical
         calendarStack.spacing = 4
         calendarStack.setCustomSpacing(6, after: gridStack)
@@ -291,10 +313,19 @@ final class CalendarV2ViewController: BaseViewControler {
     }
 
     private func renderMonth() {
-        monthLabel.text = String(format: "calendar.v2.month".localized(), month, year)
+        let weekdayNames = "calendar.v2.weekdays".localized().split(separator: ",").map(String.init)
+        monthLabel.text = isCollapsed
+            ? CalendarV2Logic.weekTitle(selectedKey: selectedKey, weekdays: weekdayNames)
+            : String(format: "calendar.v2.month".localized(), month, year)
+        previousButton?.accessibilityLabel = (isCollapsed ? "calendar.v2.prevWeek" : "calendar.v2.prevMonth").localized()
+        nextButton?.accessibilityLabel = (isCollapsed ? "calendar.v2.nextWeek" : "calendar.v2.nextMonth").localized()
+        legendRow?.isHidden = isCollapsed
+        renderExpandButton()
         gridStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         let today = todayKey
-        let cells = CalendarV2Logic.monthGrid(year: year, month: month, todayKey: today)
+        let cells = isCollapsed
+            ? CalendarV2Logic.weekGrid(selectedKey: selectedKey, todayKey: today)
+            : CalendarV2Logic.monthGrid(year: year, month: month, todayKey: today)
         stride(from: 0, to: cells.count, by: 7).forEach { start in
             let week = UIStackView(arrangedSubviews: cells[start..<min(start + 7, cells.count)].map { cell in
                 let button = CalendarDayButton()
@@ -309,22 +340,102 @@ final class CalendarV2ViewController: BaseViewControler {
         view.setNeedsLayout()
     }
 
+    /// #1740: "Xem cả tháng ⌄" under the week, "Thu gọn ⌃" under the month
+    private func renderExpandButton() {
+        let color = UIColor(hexString: "475569")
+        let font = Utils.mediumFont(size: 13)
+        let title = (isCollapsed ? "calendar.v2.showMonth" : "calendar.v2.collapse").localized()
+        expandButton.setAttributedTitle(NSAttributedString(string: title + " ", attributes: [
+            NSAttributedString.Key.font: font, NSAttributedString.Key.foregroundColor: color,
+        ]), for: .normal)
+        expandButton.setImage(UIImage(systemName: isCollapsed ? "chevron.down" : "chevron.up",
+                                      withConfiguration: UIImage.SymbolConfiguration(pointSize: 10, weight: .bold))?
+            .withTintColor(color, renderingMode: .alwaysOriginal), for: .normal)
+        expandButton.semanticContentAttribute = .forceRightToLeft
+        expandButton.accessibilityLabel = title
+    }
+
     // MARK: - Actions
+
+    @objc private func expandTapped() {
+        isCollapsed.toggle()
+        renderMonth()
+        UIView.animate(withDuration: 0.2) {
+            self.view.layoutIfNeeded()
+            self.sizeHeaderToFit()
+        }
+    }
 
     @objc private func dayTapped(_ sender: CalendarDayButton) {
         guard let key = sender.key, sender.isInMonth, key != selectedKey else { return }
+        select(key)
+    }
+
+    /// #1740: a day of the week row may sit in the next / previous month: the month counts follow it
+    private func select(_ key: String) {
         selectedKey = key
+        filter = .all
+        if let p = CalendarV2Logic.parts(of: key), p.year != year || p.month != month {
+            year = p.year
+            month = p.month
+            counts = nil
+            loadMonth()
+        }
         renderMonth()
         loadDay()
     }
 
-    @objc private func previousMonth() { moveMonth(by: -1) }
-    @objc private func nextMonth() { moveMonth(by: 1) }
+    @objc private func previousMonth() {
+        if isCollapsed { select(CalendarV2Logic.shift(selectedKey, days: -7)) } else { moveMonth(by: -1) }
+    }
+
+    @objc private func nextMonth() {
+        if isCollapsed { select(CalendarV2Logic.shift(selectedKey, days: 7)) } else { moveMonth(by: 1) }
+    }
+
+    /// #1740: Giao đồ / Nhận trả on a day row: the detail opens its sheet at once and comes back here
+    private func runQuickAction(_ action: RowQuickAction, orderId: Int) {
+        OrderDetailRouter.open(orderId: orderId, from: self, startAction: action)
+    }
+
+    /// #1740: "Chưa soạn đồ" ↔ "Sẵn sàng giao" on a day row: shown at once, undone with the error when the save fails
+    private func setReady(orderId: Int, ready: Bool) {
+        func apply(_ value: Bool?) {
+            rows = rows.map { row in
+                guard row.order.id == orderId else { return row }
+                var changed = row
+                changed.order.isReadyToDeliver = value
+                return changed
+            }
+            listView.reloadData()
+        }
+        let before = rows.first { $0.order.id == orderId }?.order.isReadyToDeliver
+        apply(ready)
+        OrderService.shared.updateOrder(orderId: orderId, request: UpdateOrderRequest.updateReadyToDeliver(ready)) { [weak self] _, error in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                if let error {
+                    apply(before)
+                    UIAlertController.errorAlert(parent: self, error: error)
+                    return
+                }
+                OrdersChangeSignal.post()
+            }
+        }
+    }
+
+    @objc private func filterTapped(_ sender: UIButton) {
+        let all = CalendarDayFilter.allCases
+        guard all.indices.contains(sender.tag), filter != all[sender.tag] else { return }
+        filter = all[sender.tag]
+        listView.reloadData()
+    }
 
     private func moveMonth(by delta: Int) {
         let moved = CalendarV2Logic.addMonths(year: year, month: month, delta: delta)
         year = moved.year
         month = moved.month
+        filter = .all
         selectedKey = CalendarV2Logic.defaultSelection(year: year, month: month, todayKey: todayKey)
         counts = nil
         renderMonth()
@@ -357,23 +468,40 @@ final class CalendarV2ViewController: BaseViewControler {
 // MARK: - Table
 
 extension CalendarV2ViewController: UITableViewDataSource, UITableViewDelegate {
+    func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath) {
+        rowHeights.store(cell, at: indexPath)
+    }
+
+    func tableView(_ tableView: UITableView, estimatedHeightForRowAt indexPath: IndexPath) -> CGFloat {
+        rowHeights.height(at: indexPath, fallback: tableView.estimatedRowHeight)
+    }
+
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        dayState == .loaded && !rows.isEmpty ? rows.count : 1
+        dayState == .loaded && !visibleRows.isEmpty ? visibleRows.count : 1
     }
 
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let rows = visibleRows
         guard dayState == .loaded, !rows.isEmpty else {
             let cell = tableView.dequeueReusableCell(withIdentifier: CalendarDayStateCell.reuseId, for: indexPath) as! CalendarDayStateCell
             switch dayState {
             case .loading: cell.show(loading: true, text: nil)
             case .failed(let message):
                 cell.show(loading: false, text: (message.isEmpty ? "Something went wrong".localized() : message) + "\n" + "Retry".localized())
-            case .loaded: cell.show(loading: false, text: "calendar.v2.empty".localized())
+            case .loaded:
+                // #1740: the day has orders, only not of the chosen kind
+                cell.show(loading: false, text: (self.rows.isEmpty ? "calendar.v2.empty" : "calendar.v2.filter.empty").localized())
             }
             return cell
         }
         let cell = tableView.dequeueReusableCell(withIdentifier: CalendarDayRowCell.reuseId, for: indexPath) as! CalendarDayRowCell
-        cell.configure(rows[indexPath.row], hidesMoney: hidesMoney)
+        let row = rows[indexPath.row]
+        // #1740: the row's Giao đồ / Nhận trả (new detail only) and the tappable ready chip (orders.update)
+        cell.onQuickAction = OrderDetailRouter.usesNewDetail
+            ? { [weak self] action in self?.runQuickAction(action, orderId: row.order.id) } : nil
+        cell.onToggleReady = PermissionManager.shared.hasPermission("orders.update") && CalendarV2Logic.rowState(row) == .action(.handOver)
+            ? { [weak self] ready in self?.setReady(orderId: row.order.id, ready: ready) } : nil
+        cell.configure(row, hidesMoney: hidesMoney, expansion: itemsExpansion)
         return cell
     }
 
@@ -397,10 +525,72 @@ extension CalendarV2ViewController: UITableViewDataSource, UITableViewDelegate {
             make.leading.greaterThanOrEqualTo(title.snp.trailing).offset(DS.Spacing.sm)
             make.trailing.equalToSuperview().offset(-DS.Spacing.lg)
         }
+        // #1740: Tất cả · Giao · Trả · Chưa soạn đồ with their counts, when the day has orders
+        if dayState == .loaded, !rows.isEmpty {
+            let chips = filterChips()
+            view.addSubview(chips)
+            title.snp.remakeConstraints { make in
+                make.leading.equalToSuperview().offset(DS.Spacing.lg)
+                make.top.equalToSuperview().offset(10)
+            }
+            chips.snp.makeConstraints { make in
+                make.top.equalTo(title.snp.bottom).offset(10)
+                make.leading.trailing.equalToSuperview()
+                make.bottom.equalToSuperview().offset(-10)
+            }
+        }
         let line = V2.divider()
         view.addSubview(line)
         line.snp.makeConstraints { make in make.leading.trailing.bottom.equalToSuperview() }
         return view
+    }
+
+    /// #1740: one chip per filter, "Tất cả 5" (selected: dark fill); scrolls sideways when the words are long
+    private func filterChips() -> UIView {
+        let counts = CalendarV2Logic.filterCounts(rows)
+        let stack = UIStackView()
+        stack.spacing = DS.Spacing.sm
+        for (index, kind) in CalendarDayFilter.allCases.enumerated() {
+            let key: String
+            switch kind {
+            case .all: key = "calendar.v2.filter.all"
+            case .handOver: key = "calendar.v2.legend.handOver"
+            case .takeBack: key = "calendar.v2.legend.return"
+            case .notPrepared: key = "orders.v2.notPrepared"
+            }
+            let selected = kind == filter
+            let textColor = selected ? UIColor.white : DS.Color.text
+            let title = NSMutableAttributedString(string: key.localized() + " ", attributes: [
+                NSAttributedString.Key.font: Utils.mediumFont(size: DS.TextSize.secondary),
+                NSAttributedString.Key.foregroundColor: textColor,
+            ])
+            title.append(NSAttributedString(string: "\(counts[kind] ?? 0)", attributes: [
+                NSAttributedString.Key.font: Utils.regularFont(size: DS.TextSize.secondary),
+                NSAttributedString.Key.foregroundColor: selected ? UIColor.white.withAlphaComponent(0.8) : DS.Color.textMuted,
+            ]))
+            let button = UIButton(type: .custom)
+            button.setAttributedTitle(title, for: .normal)
+            button.contentEdgeInsets = UIEdgeInsets(top: 6, left: 12, bottom: 6, right: 12)
+            button.backgroundColor = selected ? DS.Color.text : DS.Color.surface
+            button.layer.cornerRadius = 16
+            button.layer.borderWidth = selected ? 0 : 1
+            button.layer.borderColor = UIColor(hexString: "E2E8F0").cgColor
+            button.tag = index
+            button.accessibilityTraits = selected ? UIAccessibilityTraitButton | UIAccessibilityTraitSelected : UIAccessibilityTraitButton
+            button.accessibilityIdentifier = "calendar.filter.\(index)"
+            button.addTarget(self, action: #selector(filterTapped(_:)), for: .touchUpInside)
+            button.snp.makeConstraints { make in make.height.equalTo(32) }
+            stack.addArrangedSubview(button)
+        }
+        let scroll = UIScrollView()
+        scroll.showsHorizontalScrollIndicator = false
+        scroll.addSubview(stack)
+        stack.snp.makeConstraints { make in
+            make.edges.equalToSuperview().inset(UIEdgeInsets(top: 0, left: DS.Spacing.lg, bottom: 0, right: DS.Spacing.lg))
+            make.height.equalToSuperview()
+        }
+        scroll.snp.makeConstraints { make in make.height.equalTo(32) }
+        return scroll
     }
 
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
@@ -409,6 +599,7 @@ extension CalendarV2ViewController: UITableViewDataSource, UITableViewDelegate {
             loadDay()
             return
         }
+        let rows = visibleRows
         guard dayState == .loaded, rows.indices.contains(indexPath.row) else { return }
         OrderDetailRouter.open(orderId: rows[indexPath.row].order.id, from: self)
     }
@@ -518,9 +709,33 @@ final class CalendarDayRowCell: UITableViewCell {
     private let chipLines = UIStackView()
     private let totalLabel = V2.label(size: DS.TextSize.name, weight: .medium)
     private let noteLabel = V2.label(size: DS.TextSize.secondary, weight: .bold, color: V2.danger)
+    /// #1740 (owner, 07/12): the Giao đồ / Nhận trả button where the tag was; "✓ Đã giao" / "✓ Đã trả" once done
+    private let actionButton = RowActionButton()
+    private let doneLabel = PaddedLabel()
+    /// #1740: "N món ⌄" after the chips, and the box it opens
+    private let itemsChip = RowItemsChip()
+    private let itemsBox = RowItemsBox()
+    private var items: [RowItem] = []
+    private var orderId = 0
+    private var expansion: RowItemsExpansion?
+    /// #1740: set before `configure`; nil hides the button / keeps the ready chip still
+    var onQuickAction: ((RowQuickAction) -> Void)?
+    var onToggleReady: ((Bool) -> Void)?
 
     override init(style: UITableViewCellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
+        clipsToBounds = true // #1740: the opening "N món" box stays inside its row
+        actionButton.isHidden = true
+        actionButton.addTarget(self, action: #selector(actionTapped), for: .touchUpInside)
+        doneLabel.isHidden = true
+        doneLabel.insets = UIEdgeInsets(top: 4, left: 8, bottom: 4, right: 8)
+        doneLabel.layer.cornerRadius = 7
+        doneLabel.layer.masksToBounds = true
+        doneLabel.setContentHuggingPriority(.required, for: .horizontal)
+        doneLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+        itemsChip.isHidden = true
+        itemsChip.addTarget(self, action: #selector(itemsTapped), for: .touchUpInside)
+        itemsBox.isHidden = true
         tagLabel.font = Utils.boldFont(size: DS.TextSize.pill)
         tagLabel.layer.cornerRadius = 6
         tagLabel.layer.masksToBounds = true
@@ -537,7 +752,7 @@ final class CalendarDayRowCell: UITableViewCell {
 
         // #891 (owner, mockup "Lịch"): line 1 name (one line, full width) + the day-task tag right;
         // then "#code · tạo …" and the Lấy / Trả chips on the left, total and "còn thu" on the right
-        let nameRow = UIStackView(arrangedSubviews: [nameLabel, tagLabel])
+        let nameRow = UIStackView(arrangedSubviews: [nameLabel, tagLabel, actionButton, doneLabel])
         nameRow.spacing = DS.Spacing.sm
         nameRow.alignment = .center
         chipLines.axis = .vertical
@@ -555,7 +770,7 @@ final class CalendarDayRowCell: UITableViewCell {
         let mid = UIStackView(arrangedSubviews: [left, UIView(), right])
         mid.spacing = DS.Spacing.md
         mid.alignment = .top
-        let column = UIStackView(arrangedSubviews: [nameRow, mid])
+        let column = UIStackView(arrangedSubviews: [nameRow, mid, itemsBox])
         column.axis = .vertical
         column.spacing = DS.Gap.orderRowLine
         contentView.addSubview(column)
@@ -573,20 +788,72 @@ final class CalendarDayRowCell: UITableViewCell {
         fatalError("init(coder:) has not been implemented")
     }
 
-    func configure(_ row: CalendarDayRow, hidesMoney: Bool) {
-        // #891 (owner): the day-task tag keeps its light colours (a task, not an order status)
-        let pill = row.kind == .handOver ? DS.Status.handOver : DS.Status.returning
-        tagLabel.text = row.kind == .handOver ? "Hand over".localized() : "calendar.v2.tag.return".localized()
-        tagLabel.textColor = pill.text
-        tagLabel.backgroundColor = pill.fill
+    @objc private func actionTapped() {
+        onQuickAction?(actionButton.action)
+    }
+
+    /// #1740: opens or closes the "N món" box; the table animates the new height
+    @objc private func itemsTapped() {
+        guard let expansion else { return }
+        expansion.toggle(orderId)
+        applyItemsOpen(expansion.isOpen(orderId), animated: true)
+    }
+
+    private func applyItemsOpen(_ open: Bool, animated: Bool = false) {
+        guard let text = RowItemsLogic.chipText(count: items.count) else { return }
+        itemsChip.configure(text: text, open: open, animated: animated)
+        if open { itemsBox.show(items) }
+        if animated {
+            animateItemsBox(itemsBox, open: open)
+        } else {
+            itemsBox.alpha = 1
+            itemsBox.isHidden = !open
+        }
+    }
+
+    /// #1740: the right side of line 1: the button, "✓ Đã giao" / "✓ Đã trả", or the task tag as before
+    private func applyState(_ state: CalendarRowState, kind: CalendarRowKind) {
+        tagLabel.isHidden = true
+        actionButton.isHidden = true
+        doneLabel.isHidden = true
+        switch state {
+        case .action(let action) where onQuickAction != nil:
+            actionButton.configure(action)
+            actionButton.isHidden = false
+        case .handedOver, .returned:
+            let text = "✓ " + (state == .handedOver ? "calendar.v2.handedOver" : "calendar.v2.returned").localized()
+            doneLabel.text = text
+            doneLabel.font = Utils.boldFont(size: DS.TextSize.pill)
+            doneLabel.textColor = DS.Status.done.text
+            doneLabel.backgroundColor = DS.Status.done.fill
+            doneLabel.isHidden = false
+        default:
+            // #891 (owner): the day-task tag keeps its light colours (a task, not an order status)
+            let pill = kind == .handOver ? DS.Status.handOver : DS.Status.returning
+            tagLabel.text = kind == .handOver ? "Hand over".localized() : "calendar.v2.tag.return".localized()
+            tagLabel.textColor = pill.text
+            tagLabel.backgroundColor = pill.fill
+            tagLabel.isHidden = false
+        }
+    }
+
+    func configure(_ row: CalendarDayRow, hidesMoney: Bool, expansion: RowItemsExpansion? = nil) {
+        self.expansion = expansion
+        orderId = row.order.id
+        applyState(CalendarV2Logic.rowState(row), kind: row.kind)
+        items = expansion == nil ? [] : RowItemsLogic.items(row.order)
+        itemsChip.isHidden = items.isEmpty
+        itemsBox.isHidden = true
+        if !items.isEmpty { applyItemsOpen(expansion?.isOpen(orderId) ?? false) }
         let name = row.order.customerName?.trimmingCharacters(in: .whitespaces) ?? ""
         nameLabel.text = name.isEmpty ? row.order.orderNumber : name
         let order = row.order
         // #893 (owner, lean row): no "#code · tạo", no other date; the day task's chip and ready / not prepared
         let amountWidth = ((MoneyFormatter.format(order.totalAmount)) as NSString)
             .size(withAttributes: [NSAttributedString.Key.font: Utils.mediumFont(size: DS.TextSize.name)]).width
-        OrderRowCell.fillChipLines(chipLines, chips: OrdersHomeLogic.calendarChips(row),
-                                   width: min(UIScreen.main.bounds.width, PadLayout.readableWidth) - 2 * DS.Spacing.lg - max(amountWidth, 110) - DS.Spacing.md)
+        OrderRowCell.fillChipLines(chipLines, chips: OrdersHomeLogic.calendarChips(row, canToggleReady: onToggleReady != nil),
+                                   width: min(UIScreen.main.bounds.width, PadLayout.readableWidth) - 2 * DS.Spacing.lg - max(amountWidth, 110) - DS.Spacing.md,
+                                   trailing: items.isEmpty ? nil : itemsChip, onToggleReady: onToggleReady)
         totalLabel.text = hidesMoney ? nil : MoneyFormatter.format(row.order.totalAmount)
         totalLabel.isHidden = hidesMoney
         // Board Lich: late days (+ stored fee) only; no còn thu / refund note (#893)

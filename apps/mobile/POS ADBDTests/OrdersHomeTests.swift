@@ -1677,3 +1677,159 @@ final class OrderRowPhoneTests: XCTestCase {
         XCTAssertNil(RowPhoneSetting.cached)
     }
 }
+
+/// #1740: "N món" on order rows, real times, quick actions, Lịch thuê filters and week
+final class OrderRowItemsTests: XCTestCase {
+    private let vietnam = TimeZone(identifier: "Asia/Ho_Chi_Minh")!
+    private let iso = ISO8601DateFormatter()
+
+    private func listOrder(status: String = "RESERVED", pickedUpAt: String? = nil, returnedAt: String? = nil) throws -> Order {
+        let picked = pickedUpAt.map { #","pickedUpAt":"\#($0)""# } ?? ""
+        let returned = returnedAt.map { #","returnedAt":"\#($0)""# } ?? ""
+        let json = #"{"id":7,"orderNumber":"902311","orderType":"RENT","status":"\#(status)","createdAt":"2026-12-03T03:00:00.000Z","updatedAt":"2026-12-03T03:00:00.000Z","pickupPlanAt":"2026-12-09T17:00:00.000Z","returnPlanAt":"2026-12-11T17:00:00.000Z"\#(picked)\#(returned),"customerName":"Thảo","outletId":1,"outletName":"A","customerId":1,"createdById":1,"createdByName":"B","totalAmount":3600000,"orderItems":[{"id":1,"quantity":1,"unitPrice":1,"totalPrice":1,"productName":"Áo cưới xoè ren","notes":"  Size S\n nới eo 2 cm "},{"id":2,"quantity":2,"unitPrice":1,"totalPrice":2,"productName":"Vương miện","notes":"   "}]}"#
+        return try JSONDecoder.shared.decode(Order.self, from: Data(json.utf8))
+    }
+
+    func testListOrderItemsKeepNotesOnOneLine() throws {
+        let items = RowItemsLogic.items(try listOrder())
+        XCTAssertEqual(items, [
+            RowItem(name: "Áo cưới xoè ren", quantity: 1, note: "Size S · nới eo 2 cm"),
+            RowItem(name: "Vương miện", quantity: 2, note: nil),
+        ])
+    }
+
+    func testChipCountsLinesAndHidesWithoutItems() {
+        XCTAssertNil(RowItemsLogic.chipText(count: 0))
+        XCTAssertTrue(RowItemsLogic.chipText(count: 2)?.contains("2") == true)
+    }
+
+    func testWorkRowItemsDecodeNotesAndSurviveEncoding() throws {
+        let json = #"{"id":3,"orderNumber":"903377","customerName":"Ngọc","isReadyToDeliver":false,"productNames":"x","totalAmount":2150000,"amountDue":1500000,"refundDue":0,"lateDays":0,"items":[{"name":"Áo dài trắng nữ sinh","quantity":1,"notes":"Size M · lên lai 3 cm"},{"name":"Áo cưới xoè ren","quantity":1,"notes":null}]}"#
+        let row = try JSONDecoder.shared.decode(TodayWorkRow.self, from: Data(json.utf8))
+        XCTAssertEqual(RowItemsLogic.items(row), [
+            RowItem(name: "Áo dài trắng nữ sinh", quantity: 1, note: "Size M · lên lai 3 cm"),
+            RowItem(name: "Áo cưới xoè ren", quantity: 1, note: nil),
+        ])
+        let copy = try JSONDecoder.shared.decode(TodayWorkRow.self, from: JSONEncoder().encode(row))
+        XCTAssertEqual(copy.itemLines, row.itemLines)
+        XCTAssertEqual(copy.productNames, row.productNames)
+    }
+
+    func testCalendarOrderItemsFromByDateAndOperations() throws {
+        let byDate = #"{"id":1,"orderNumber":"1","status":"PICKUPED","orderType":"RENT","totalAmount":1,"pickedUpAt":"2026-12-07T02:15:00.000Z","orderItems":[{"productName":"Vest","quantity":1,"notes":"Size L"}]}"#
+        let operations = #"{"id":2,"orderNumber":"2","totalAmount":1,"items":[{"name":"Giày","quantity":2,"notes":"Size 37"}]}"#
+        let a = try JSONDecoder.shared.decode(CalendarDayOrder.self, from: Data(byDate.utf8))
+        let b = try JSONDecoder.shared.decode(CalendarDayOrder.self, from: Data(operations.utf8))
+        XCTAssertEqual(RowItemsLogic.items(a), [RowItem(name: "Vest", quantity: 1, note: "Size L")])
+        XCTAssertEqual(RowItemsLogic.items(b), [RowItem(name: "Giày", quantity: 2, note: "Size 37")])
+        XCTAssertEqual(a.pickedUpAt, iso.date(from: "2026-12-07T02:15:00Z"))
+    }
+
+    func testDateChipsShowRealTimesOnceDone() throws {
+        let planned = try listOrder()
+        let plannedChips = OrdersHomeLogic.dateChips(pickupPlanAt: planned.pickupPlanAt, returnPlanAt: planned.returnPlanAt,
+                                                     sortedBy: nil, pickedUpAt: planned.pickedUpAt, returnedAt: planned.returnedAt,
+                                                     timeZone: vietnam)
+        XCTAssertEqual(plannedChips.map(\.date), ["10/12/26", "12/12/26"])
+        let done = try listOrder(status: "RETURNED", pickedUpAt: "2026-12-10T07:30:00.000Z", returnedAt: "2026-12-13T03:20:00.000Z")
+        let doneChips = OrdersHomeLogic.dateChips(pickupPlanAt: done.pickupPlanAt, returnPlanAt: done.returnPlanAt,
+                                                  sortedBy: nil, pickedUpAt: done.pickedUpAt, returnedAt: done.returnedAt,
+                                                  timeZone: vietnam)
+        XCTAssertEqual(doneChips.map(\.date), ["10/12/26 14:30", "13/12/26 10:20"])
+    }
+
+    func testQuickActionPerWorkKind() {
+        XCTAssertEqual(RowItemsLogic.quickAction(.handOver), .handOver)
+        XCTAssertEqual(RowItemsLogic.quickAction(.takeBack), .takeReturn)
+        XCTAssertNil(RowItemsLogic.quickAction(.collect))
+        XCTAssertEqual(RowQuickAction.takeReturn.primary, .takeReturn)
+    }
+
+    func testWorkChipsReadyToggle() {
+        let notReady = TodayWorkRow(id: 1, orderNumber: "1", pickupPlanAt: iso.date(from: "2026-12-07T02:00:00Z"))
+        let ready = TodayWorkRow(id: 2, orderNumber: "2", isReadyToDeliver: true)
+        // Without orders.update: as before, "Chưa soạn đồ" not tappable and nothing when ready
+        XCTAssertEqual(OrdersHomeLogic.workChips(notReady, kind: .handOver).last?.readyToggle, nil)
+        XCTAssertTrue(OrdersHomeLogic.workChips(ready, kind: .handOver).isEmpty)
+        // With it: "Chưa soạn đồ" taps to ready, "Sẵn sàng giao" taps back
+        XCTAssertEqual(OrdersHomeLogic.workChips(notReady, kind: .handOver, canToggleReady: true).last?.readyToggle, false)
+        XCTAssertEqual(OrdersHomeLogic.workChips(ready, kind: .handOver, canToggleReady: true).last?.readyToggle, true)
+        // The value just tapped wins until the list reloads
+        XCTAssertEqual(OrdersHomeLogic.workChips(notReady, kind: .handOver, canToggleReady: true, ready: true).last?.readyToggle, true)
+        // Never on a return
+        XCTAssertTrue(OrdersHomeLogic.workChips(TodayWorkRow(id: 3, orderNumber: "3"), kind: .takeBack, canToggleReady: true).isEmpty)
+    }
+
+    private func dayRow(_ kind: CalendarRowKind, status: String?, ready: Bool? = nil, type: String = "RENT",
+                        pickedUpAt: String? = nil) -> CalendarDayRow {
+        var order = CalendarDayOrder(id: Int.random(in: 1...999_999), orderNumber: "1", customerName: "A", status: status,
+                                     orderType: type, totalAmount: 1, orderItems: [],
+                                     pickupPlanAt: iso.date(from: "2026-12-06T17:00:00Z"))
+        order.isReadyToDeliver = ready
+        order.pickedUpAt = pickedUpAt.flatMap { iso.date(from: $0) }
+        return CalendarDayRow(kind: kind, order: order, lateDays: 0)
+    }
+
+    func testCalendarRowState() {
+        XCTAssertEqual(CalendarV2Logic.rowState(dayRow(.handOver, status: "RESERVED")), .action(.handOver))
+        XCTAssertEqual(CalendarV2Logic.rowState(dayRow(.handOver, status: "PICKUPED")), .handedOver)
+        XCTAssertEqual(CalendarV2Logic.rowState(dayRow(.takeBack, status: "PICKUPED")), .action(.takeReturn))
+        XCTAssertEqual(CalendarV2Logic.rowState(dayRow(.takeBack, status: "RETURNED")), .returned)
+        XCTAssertEqual(CalendarV2Logic.rowState(dayRow(.handOver, status: "CANCELLED")), .tag)
+        XCTAssertEqual(CalendarV2Logic.rowState(dayRow(.handOver, status: nil)), .tag)
+        XCTAssertEqual(CalendarV2Logic.rowState(dayRow(.handOver, status: "RESERVED", type: "SALE")), .tag)
+    }
+
+    func testCalendarChipsOfAHandedOverRowShowTheRealTimeAndNoReadyChip() {
+        let done = dayRow(.handOver, status: "PICKUPED", ready: true, pickedUpAt: "2026-12-07T02:15:00Z")
+        let chips = OrdersHomeLogic.calendarChips(done, canToggleReady: true, timeZone: vietnam)
+        XCTAssertEqual(chips.map(\.date), ["07/12/26 09:15"])
+        let open = OrdersHomeLogic.calendarChips(dayRow(.handOver, status: "RESERVED"), canToggleReady: true, timeZone: vietnam)
+        XCTAssertEqual(open.map(\.readyToggle), [nil, false])
+        let cancelled = OrdersHomeLogic.calendarChips(dayRow(.handOver, status: "CANCELLED"), canToggleReady: true, timeZone: vietnam)
+        XCTAssertEqual(cancelled.count, 1)
+    }
+
+    func testCalendarFilterCounts() {
+        let rows = [
+            dayRow(.handOver, status: "RESERVED"),
+            dayRow(.handOver, status: "RESERVED", ready: true),
+            dayRow(.handOver, status: "PICKUPED"),
+            dayRow(.takeBack, status: "PICKUPED"),
+            dayRow(.handOver, status: "CANCELLED"),
+        ]
+        let counts = CalendarV2Logic.filterCounts(rows)
+        XCTAssertEqual(counts[.all], 5)
+        XCTAssertEqual(counts[.handOver], 4)
+        XCTAssertEqual(counts[.takeBack], 1)
+        XCTAssertEqual(counts[.notPrepared], 1)
+        XCTAssertEqual(CalendarV2Logic.filter(rows, by: .notPrepared), [rows[0]])
+    }
+
+    func testWeekOfADayStartsOnMonday() {
+        XCTAssertEqual(CalendarV2Logic.weekKeys(of: "2026-12-08"),
+                       ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13"])
+        XCTAssertEqual(CalendarV2Logic.weekKeys(of: "2026-12-13").first, "2026-12-07") // Sunday ends the week
+        let grid = CalendarV2Logic.weekGrid(selectedKey: "2026-12-31", todayKey: "2026-12-31")
+        XCTAssertEqual(grid.map(\.day), [28, 29, 30, 31, 1, 2, 3])
+        XCTAssertTrue(grid.allSatisfy(\.inMonth)) // every day of the week row is tappable
+        XCTAssertEqual(grid.filter(\.isToday).map(\.key), ["2026-12-31"])
+    }
+
+    func testWeekTitle() {
+        let days = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
+        XCTAssertEqual(CalendarV2Logic.weekTitle(selectedKey: "2026-12-08", weekdays: days), "T2 07 – CN 13/12/2026")
+        XCTAssertEqual(CalendarV2Logic.weekTitle(selectedKey: "2026-12-02", weekdays: days), "T2 30/11 – CN 06/12/2026")
+        XCTAssertEqual(CalendarV2Logic.weekTitle(selectedKey: "2026-12-31", weekdays: days), "T2 28/12/2026 – CN 03/01/2027")
+    }
+
+    func testExpansionTogglesByOrderId() {
+        let expansion = RowItemsExpansion()
+        XCTAssertFalse(expansion.isOpen(7))
+        expansion.toggle(7)
+        XCTAssertTrue(expansion.isOpen(7))
+        XCTAssertFalse(expansion.isOpen(8))
+        expansion.toggle(7)
+        XCTAssertFalse(expansion.isOpen(7))
+    }
+}

@@ -3162,3 +3162,16 @@
 /* #1710 public price mode Theo ngày (DAILY) */
 "settings.v2.publicPage.mode.daily.subtitle" = "客户选择天数，价格 = 日租价 × 天数。";
 "products.detail.publicPrice.noDaily" = "店铺按天计价，此商品还没有按天价格。";
+/* #1740 order rows: "N items" box, calendar week and filters */
+"orders.row.items" = "%d 件";
+"orders.row.items.one" = "%d 件";
+"orders.row.items.open" = "已展开";
+"orders.row.items.closed" = "已收起";
+"calendar.v2.handedOver" = "已交付";
+"calendar.v2.returned" = "已归还";
+"calendar.v2.filter.all" = "全部";
+"calendar.v2.filter.empty" = "这里没有订单";
+"calendar.v2.showMonth" = "查看整月";
+"calendar.v2.collapse" = "收起";
+"calendar.v2.prevWeek" = "上一周";
+"calendar.v2.nextWeek" = "下一周";

@@ -80,6 +80,9 @@ enum NotPickedUpLogic {
 }
 
 final class RentedOutOrdersViewController: BaseViewControler {
+    /// #1740: the rows whose "N món" box is open
+    private let itemsExpansion = RowItemsExpansion()
+    private let rowHeights = RowHeightCache()
     /// What the screen lists: rentals out now (#484) or rentals not picked up yet (#496)
     enum Mode: Equatable {
         case rentedOut(startsAtLate: Bool)
@@ -331,6 +334,14 @@ final class RentedOutOrdersViewController: BaseViewControler {
 }
 
 extension RentedOutOrdersViewController: UITableViewDataSource, UITableViewDelegate {
+    func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath) {
+        rowHeights.store(cell, at: indexPath)
+    }
+
+    func tableView(_ tableView: UITableView, estimatedHeightForRowAt indexPath: IndexPath) -> CGFloat {
+        rowHeights.height(at: indexPath, fallback: tableView.estimatedRowHeight)
+    }
+
     func numberOfSections(in tableView: UITableView) -> Int {
         sections.count
     }
@@ -343,7 +354,7 @@ extension RentedOutOrdersViewController: UITableViewDataSource, UITableViewDeleg
         let cell = tableView.dequeueReusableCell(withIdentifier: OrderRowCell.reuseId, for: indexPath) as! OrderRowCell
         let order = sections[indexPath.section].orders[indexPath.row]
         let row = OrdersHomeLogic.orderRows([order], timeZone: Date.shopTimeZone)[0]
-        cell.configure(row, context: mode == .notPickedUp ? .notPickedUp : .list, hidesMoney: hidesMoney)
+        cell.configure(row, context: mode == .notPickedUp ? .notPickedUp : .list, hidesMoney: hidesMoney, expansion: itemsExpansion)
         return cell
     }
 
