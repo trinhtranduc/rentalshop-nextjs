@@ -234,6 +234,13 @@ describe('history (spec 8–10)', () => {
       { type: 'subscription_extended', metadata: { extensionDays: 30, newEndDate: '2026-12-19T17:00:00Z', amount: 199000, method: 'TRANSFER' }, ...at('2026-11-19T03:00:00Z') },
       ctx,
     )!;
+    // #1741 the admin moved the end back: a plain "updated" line with the new end, no money
+    const fix = activityItem(
+      { type: 'subscription_end_corrected', metadata: { previousEndDate: '2027-04-11T16:59:59.999Z', newEndDate: '2026-12-01T16:59:59.999Z', daysRemoved: 131 }, ...at('2026-12-08T03:00:00Z') },
+      ctx,
+    )!;
+    expect(fix.title).toBe('Cập nhật gói');
+    expect(fix.detail).toBe('đến T3 01/12/2026');
     expect(ext.detail).toBe('đến CN 20/12/2026 · 199.000 ₫ · Chuyển khoản');
   });
   it('the row day is the Vietnam civil day of the instant', () => {
