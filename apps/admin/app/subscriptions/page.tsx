@@ -302,6 +302,7 @@ export default function SubscriptionsPage() {
     method: string;
     description?: string;
     sendEmail?: boolean;
+    correction?: boolean;
   }) => {
     try {
       setSubmitting(true);
@@ -309,15 +310,20 @@ export default function SubscriptionsPage() {
         newEndDate: data.newEndDate,
         amount: data.amount,
         method: data.method,
-        description: data.description
+        description: data.description,
+        ...(data.correction ? { correction: true } : {})
       });
 
       if (result.success) {
         await refetch(); // Refresh data
-        toastSuccess(
-          'Subscription Extended',
-          'Subscription has been extended successfully'
-        );
+        if (data.correction) {
+          toastSuccess('End Date Corrected', 'The subscription end date was moved back');
+        } else {
+          toastSuccess(
+            'Subscription Extended',
+            'Subscription has been extended successfully'
+          );
+        }
       }
       // Error automatically handled by useGlobalErrorHandler
     } catch (error) {

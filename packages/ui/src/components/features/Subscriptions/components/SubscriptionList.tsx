@@ -47,6 +47,8 @@ interface SubscriptionListProps {
     method: string;
     description?: string;
     sendEmail?: boolean;
+    /** #1741 the end moves back */
+    correction?: boolean;
   }) => void;
   onCancel?: (subscription: Subscription, reason: string) => void;
   onSuspend?: (subscription: Subscription, reason: string) => void;

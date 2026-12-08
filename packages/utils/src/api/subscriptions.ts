@@ -219,6 +219,8 @@ export const subscriptionsApi = {
     method: string;
     description?: string;
     sendEmail?: boolean; // Optional: default true
+    /** #1741 move the end back (a past day included): no payment, no email */
+    correction?: boolean;
   }): Promise<ApiResponse<Subscription>> {
     const response = await authenticatedFetch(apiUrls.subscriptions.extend(id), {
       method: 'POST',
