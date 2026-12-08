@@ -64,6 +64,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import android.widget.Toast
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -149,7 +153,12 @@ private val ChipStatuses = listOf(null, "RESERVED", "PICKUPED", "RETURNED", "CAN
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
-fun OrdersHomeScreen(onOpenOrder: (Int) -> Unit, onOpenBookings: () -> Unit = {}) {
+fun OrdersHomeScreen(
+    onOpenOrder: (Int) -> Unit,
+    onOpenBookings: () -> Unit = {},
+    /** #1740: Giao đồ / Nhận trả on a Việc cần làm row: the new detail opens its sheet at once; null keeps the tag */
+    onStartAction: ((Int, com.anyrent.pos.domain.orders.RowQuickAction) -> Unit)? = null,
+) {
     val app = LocalContext.current.applicationContext as AnyRentApp
     val viewModel: OrdersHomeViewModel = viewModel(
         factory = remember { OrdersHomeViewModel.Factory(app.container.todayWorkRepository) },
@@ -163,6 +172,29 @@ fun OrdersHomeScreen(onOpenOrder: (Int) -> Unit, onOpenBookings: () -> Unit = {}
     var rentSegment by rememberSaveable { mutableStateOf(OrdersSegment.TODAY) }
     val listState = rememberLazyListState()
     val texts = orderRowTexts()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    // #1740: "Sẵn sàng giao" just tapped on a row, shown until the reloaded list says the same
+    val readyOverrides = remember { androidx.compose.runtime.mutableStateMapOf<Int, Boolean>() }
+    // #1740: the rows whose "N món" box is open (one state per order: a tap recomposes only that row)
+    val itemsExpansion = rememberRowItemsExpansion()
+    val canToggleReady = remember { com.anyrent.pos.data.PermissionManager.canUpdateOrders() }
+    LaunchedEffect(state.sections) {
+        val server = state.sections.flatMap { it.rows }.filterIsInstance<OrdersRow.Work>()
+            .filter { it.kind == WorkKind.HAND_OVER }.associate { it.row.id to it.row.isReadyToDeliver }
+        readyOverrides.keys.toList().forEach { id -> if (server[id] == null || server[id] == readyOverrides[id]) readyOverrides.remove(id) }
+    }
+    // #1740: "Chưa soạn đồ" ↔ "Sẵn sàng giao" from a row: the detail switch's request, shown at once, undone with the error
+    val setReady: (Int, Boolean) -> Unit = { orderId, ready ->
+        readyOverrides[orderId] = ready
+        scope.launch {
+            val result = withContext(Dispatchers.IO) { com.anyrent.pos.data.ApiParity.setReadyToDeliver(orderId, ready) }
+            result.onSuccess { OrdersChanged.notifyChanged() }
+                .onFailure {
+                    readyOverrides.remove(orderId)
+                    Toast.makeText(context, com.anyrent.pos.domain.error.AppError.from(it).message, Toast.LENGTH_SHORT).show()
+                }
+        }
+    }
 
     LaunchedEffect(Unit) { viewModel.onShown() }
     // #1706: the rows show the phone as the shop set it (full or 09xxxx099); light cache, see OrderSettingsStore
@@ -344,6 +376,15 @@ fun OrdersHomeScreen(onOpenOrder: (Int) -> Unit, onOpenBookings: () -> Unit = {}
                                     texts = texts,
                                     onClick = { onOpenOrder(row.orderId) },
                                     onCall = call,
+                                    // #1740: not in a search list (iOS)
+                                    onQuickAction = onStartAction?.takeIf { !state.isSearching }?.let { start -> { action -> start(row.orderId, action) } },
+                                    onToggleReady = if (canToggleReady && !state.isSearching && row.kind == WorkKind.HAND_OVER) {
+                                        { ready -> setReady(row.orderId, ready) }
+                                    } else {
+                                        null
+                                    },
+                                    readyOverride = readyOverrides[row.orderId],
+                                    expansion = itemsExpansion,
                                 )
                                 is OrdersRow.Order -> OrderRow(
                                     row,
@@ -355,6 +396,7 @@ fun OrdersHomeScreen(onOpenOrder: (Int) -> Unit, onOpenBookings: () -> Unit = {}
                                     texts = texts,
                                     // #888 "Tất cả đơn": Lấy · Trả with the sorted date marked
                                     rentSortedBy = state.filter.sortDate.takeIf { !state.isSearching && state.segment == OrdersSegment.RENT },
+                                    expansion = itemsExpansion,
                                     onClick = { onOpenOrder(row.orderId) },
                                 )
                             }
@@ -705,6 +747,14 @@ private fun WorkRow(
     texts: OrderRowDates.Texts,
     onClick: () -> Unit,
     onCall: (String) -> Unit,
+    /** #1740: Giao đồ / Nhận trả in place of the tag (the new detail runs it); null keeps the tag */
+    onQuickAction: ((com.anyrent.pos.domain.orders.RowQuickAction) -> Unit)? = null,
+    /** #1740: orders.update: "Chưa soạn đồ" / "Sẵn sàng giao" become tappable; the argument is the new value */
+    onToggleReady: ((Boolean) -> Unit)? = null,
+    /** #1740: the ready flag just tapped, shown until the list reloads */
+    readyOverride: Boolean? = null,
+    /** #1740: the screen's open "N món" boxes */
+    expansion: RowItemsExpansion? = null,
 ) {
     // #893 (owner, lean row): line 1 name + the light task tag; line 2 the task's date chip, "Trễ N ngày",
     // "Chưa soạn đồ" (wrap only when they do not fit), right "còn thu N" (bold) or the total
@@ -726,63 +776,87 @@ private fun WorkRow(
     // #1231: a deposit stage row shows its amount once (the total), no "còn thu" line under it
     val due = if (kind == WorkKind.COLLECT) null else OrdersBoardLogic.workDue(work)
     val phone = OrdersBoardLogic.workCallPhone(work, isLate)
+    // #1740 (owner, 07/12): the task tag is the Giao đồ / Nhận trả button when the screen handles it
+    val quickAction = OrdersBoardLogic.quickAction(kind)?.takeIf { onQuickAction != null }
+    // #1740: "N món" in the chip lines (a deposit stage row has none)
+    val items = if (kind == WorkKind.COLLECT) emptyList() else work.itemLines
+    var itemsOpen by rememberItemsOpen(work.id, expansion)
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = DS.Gap.RowHorizontal, vertical = DS.Gap.OrderRowPadding),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DS.Gap.OrderRowLine)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NameAndPhone(work.customerName?.takeIf { it.isNotBlank() } ?: "N/A", work.customerPhone)
-                    Tag(tagText, tagColors, RowTagStyle.STATUS)
-                }
-                Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        OrdersBoardLogic.workChips(work, kind).forEach { chip ->
-                            // #1008 (owner): the date chip shows its icon then the date
-                            val (text, warning) = when (chip.kind) {
-                                OrdersBoardLogic.WorkChipKind.PICKUP -> {
-                                    DateChip(OrderRowDates.ChipKind.PICKUP, chip.date.orEmpty(), "$pickupLabel ${chip.date}", DS.TextSize.Secondary, FontWeight.Medium)
+            Column(Modifier.weight(1f)) {
+                Column(verticalArrangement = Arrangement.spacedBy(DS.Gap.OrderRowLine)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        NameAndPhone(work.customerName?.takeIf { it.isNotBlank() } ?: "N/A", work.customerPhone)
+                        if (quickAction != null && onQuickAction != null) {
+                            RowActionButton(quickAction) { onQuickAction(quickAction) }
+                        } else {
+                            Tag(tagText, tagColors, RowTagStyle.STATUS)
+                        }
+                    }
+                    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            OrdersBoardLogic.workChips(work, kind, canToggleReady = onToggleReady != null, ready = readyOverride).forEach { chip ->
+                                // #1740: the tappable "Chưa soạn đồ" / "Sẵn sàng giao"
+                                val toggle = chip.readyToggle
+                                if (toggle != null && onToggleReady != null) {
+                                    ReadyToggleChip(toggle, onToggleReady)
                                     return@forEach
                                 }
-                                OrdersBoardLogic.WorkChipKind.RETURN -> {
-                                    DateChip(OrderRowDates.ChipKind.RETURN, chip.date.orEmpty(), "$returnLabel ${chip.date}", DS.TextSize.Secondary, FontWeight.Medium)
-                                    return@forEach
+                                // #1008 (owner): the date chip shows its icon then the date
+                                val (text, warning) = when (chip.kind) {
+                                    OrdersBoardLogic.WorkChipKind.PICKUP -> {
+                                        DateChip(OrderRowDates.ChipKind.PICKUP, chip.date.orEmpty(), "$pickupLabel ${chip.date}", DS.TextSize.Secondary, FontWeight.Medium)
+                                        return@forEach
+                                    }
+                                    OrdersBoardLogic.WorkChipKind.RETURN -> {
+                                        DateChip(OrderRowDates.ChipKind.RETURN, chip.date.orEmpty(), "$returnLabel ${chip.date}", DS.TextSize.Secondary, FontWeight.Medium)
+                                        return@forEach
+                                    }
+                                    // #1032 (owner): icon + coloured text, no box
+                                    OrdersBoardLogic.WorkChipKind.LATE -> pluralStringResource(R.plurals.orders_late_days, chip.days, chip.days) to RowWarning.LATE
+                                    OrdersBoardLogic.WorkChipKind.NOT_PREPARED -> notPrepared to RowWarning.NOT_PREPARED
+                                    // #1740: only with a toggle (handled above)
+                                    OrdersBoardLogic.WorkChipKind.READY -> return@forEach
+                                    // #1231: a deposit stage reads "Cọc 2 · #0053" in plain text
+                                    OrdersBoardLogic.WorkChipKind.STAGE -> {
+                                        Text(
+                                            stringResource(R.string.overview_installments_row, chip.label.orEmpty(), chip.code.orEmpty()),
+                                            fontSize = DS.TextSize.Secondary, fontWeight = FontWeight.Medium, color = DS.Colors.Text,
+                                        )
+                                        return@forEach
+                                    }
                                 }
-                                // #1032 (owner): icon + coloured text, no box
-                                OrdersBoardLogic.WorkChipKind.LATE -> pluralStringResource(R.plurals.orders_late_days, chip.days, chip.days) to RowWarning.LATE
-                                OrdersBoardLogic.WorkChipKind.NOT_PREPARED -> notPrepared to RowWarning.NOT_PREPARED
-                                // #1231: a deposit stage reads "Cọc 2 · #0053" in plain text
-                                OrdersBoardLogic.WorkChipKind.STAGE -> {
-                                    Text(
-                                        stringResource(R.string.overview_installments_row, chip.label.orEmpty(), chip.code.orEmpty()),
-                                        fontSize = DS.TextSize.Secondary, fontWeight = FontWeight.Medium, color = DS.Colors.Text,
-                                    )
-                                    return@forEach
-                                }
+                                RowWarningText(text, warning)
                             }
-                            RowWarningText(text, warning)
+                            // #1740: "N món" after the chips, on a new line when it does not fit
+                            if (items.isNotEmpty()) {
+                                RowItemsChip(items.size, itemsOpen) { itemsOpen = !itemsOpen }
+                            }
                         }
-                    }
-                    // Owner: the total (bold) always; "còn thu N" smaller under it when something is due
-                    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            formatMoneyVnd(work.totalAmount), fontSize = DS.TextSize.Name, fontWeight = RowMoneyText.totalWeight,
-                            color = DS.Colors.Text, maxLines = 1,
-                        )
-                        due?.let {
+                        // Owner: the total (bold) always; "còn thu N" smaller under it when something is due
+                        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                stringResource(R.string.orders_v2_pay_due, formatMoneyVnd(it)),
-                                fontSize = DS.TextSize.Secondary, fontWeight = FontWeight.Medium, color = DS.Status.Waiting.text, maxLines = 1,
+                                formatMoneyVnd(work.totalAmount), fontSize = DS.TextSize.Name, fontWeight = RowMoneyText.totalWeight,
+                                color = DS.Colors.Text, maxLines = 1,
                             )
+                            due?.let {
+                                Text(
+                                    stringResource(R.string.orders_v2_pay_due, formatMoneyVnd(it)),
+                                    fontSize = DS.TextSize.Secondary, fontWeight = FontWeight.Medium, color = DS.Status.Waiting.text, maxLines = 1,
+                                )
+                            }
                         }
                     }
                 }
+                RowItemsBoxIfOpen(items, itemsOpen, DS.Gap.OrderRowLine)
             }
             if (phone != null) {
                 IconButton(onClick = { onCall(phone) }) { Icon(Icons.Outlined.Phone, contentDescription = stringResource(R.string.call_customer)) }
@@ -797,21 +871,22 @@ private fun WorkRow(
  * "Bán · Hoàn thành" and the date line follows the status.
  */
 @Composable
-internal fun OrderBoardRow(row: OrdersRow.Order, onClick: () -> Unit) {
-    OrderRow(row, RowContext.SEARCH, orderRowTexts(), onClick = onClick)
+internal fun OrderBoardRow(row: OrdersRow.Order, expansion: RowItemsExpansion? = null, onClick: () -> Unit) {
+    OrderRow(row, RowContext.SEARCH, orderRowTexts(), expansion = expansion, onClick = onClick)
 }
 
 /** The Orders tab "Tất cả" row (list context) for the orders by product / customer screens (#482) */
 @Composable
-internal fun OrderListRow(row: OrdersRow.Order, sortedBy: SortDate? = null, onClick: () -> Unit) {
+internal fun OrderListRow(row: OrdersRow.Order, sortedBy: SortDate? = null, expansion: RowItemsExpansion? = null, onClick: () -> Unit) {
     // #1025: a product's orders bold the date they are sorted by; the rest of the list row is unchanged
-    OrderRow(row, RowContext.LIST, orderRowTexts(), boldDate = sortedBy, saleSortedBy = sortedBy, onClick = onClick)
+    OrderRow(row, RowContext.LIST, orderRowTexts(), boldDate = sortedBy, saleSortedBy = sortedBy, expansion = expansion, onClick = onClick)
 }
 
 /** #891 (owner): product detail → its orders: the order row plus "× qty" of this product; no pay line, no late chip */
 @Composable
 internal fun ProductOrderRow(order: OrderSummary, qty: Int, onClick: () -> Unit) {
-    OrderRow(OrdersRow.Order(order, 0), RowContext.PRODUCT, orderRowTexts(), qty = qty, onClick = onClick)
+    // #1740: the whole preview row is one button; its "Xem tất cả" list has the "N món" chip
+    OrderRow(OrdersRow.Order(order, 0), RowContext.PRODUCT, orderRowTexts(), qty = qty, showsItems = false, onClick = onClick)
 }
 
 /** #891 (owner): customer detail → its orders: the order row with the item names as line 1 (iOS configure(customerOrder:)) */
@@ -853,7 +928,7 @@ internal fun CustomerOrderListRow(row: com.anyrent.pos.domain.customers.Customer
  * has passed ([overdueDays] > 0) and "còn thu N" in amber under the total when something is due.
  */
 @Composable
-internal fun NotPickedUpOrderRow(order: OrderSummary, overdueDays: Int, onClick: () -> Unit) {
+internal fun NotPickedUpOrderRow(order: OrderSummary, overdueDays: Int, expansion: RowItemsExpansion? = null, onClick: () -> Unit) {
     val due = order.amountDue?.takeIf { it > 0 }
     BoardRow(
         tag = stringResource(OrderStatusTag.labelRes(order.status)) to OrderStatusTag.colors(order.status),
@@ -870,6 +945,9 @@ internal fun NotPickedUpOrderRow(order: OrderSummary, overdueDays: Int, onClick:
         struck = false,
         pay = due?.let { stringResource(R.string.orders_v2_pay_due, formatMoneyVnd(it)) to DueAmber },
         phone = null,
+        items = order.rowItems,
+        itemsOrderId = order.id,
+        expansion = expansion,
         onClick = onClick,
         onCall = {},
     )
@@ -889,6 +967,9 @@ private fun OrderRow(
     /** #1041: a product's sorted list; a sale row shows the day it is sorted by (other lists: the created day) */
     saleSortedBy: SortDate? = null,
     qty: Int? = null,
+    /** #1740: false where the whole row is one button (product detail preview): no "N món" chip there */
+    showsItems: Boolean = true,
+    expansion: RowItemsExpansion? = null,
     onClick: () -> Unit,
 ) {
     val order = row.order
@@ -933,6 +1014,9 @@ private fun OrderRow(
             null -> null
         },
         phone = null,
+        items = if (showsItems) order.rowItems else emptyList(),
+        itemsOrderId = order.id,
+        expansion = expansion,
         onClick = onClick,
         onCall = {},
     )
@@ -1000,9 +1084,14 @@ private fun BoardRow(
     struck: Boolean,
     pay: Pair<String, Color>?,
     phone: String?,
+    /** #1740: the order's items for "N món ⌄" after "#code · tạo …"; empty hides the chip */
+    items: List<com.anyrent.pos.domain.orders.RowItem> = emptyList(),
+    itemsOrderId: Int = 0,
+    expansion: RowItemsExpansion? = null,
     onClick: () -> Unit,
     onCall: (String) -> Unit,
 ) {
+    var itemsOpen by rememberItemsOpen(itemsOrderId, expansion)
     // #888 (owner, mockup v5): line 1 name (one line, full width) + status badge right; line 2 "#code · tạo …";
     // line 3 dates / task + total right; line 4 notes + pay line right. 8dp between lines, 16dp top/bottom.
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
@@ -1011,50 +1100,58 @@ private fun BoardRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DS.Gap.OrderRowLine)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NameAndPhone(name?.takeIf { it.isNotBlank() } ?: "N/A", customerPhone, itemNames = nameIsItems)
-                    Tag(tag.first, tag.second, RowTagStyle.STATUS)
-                    extraTag?.let { Tag(it.first, it.second, RowTagStyle.STATUS) }
-                }
-                Text(
-                    lines.meta, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    color = if (metaBold) DS.Colors.Text else OrderRowMetaColor,
-                    fontWeight = if (metaBold) FontWeight.Medium else FontWeight.Normal,
-                )
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.weight(1f)) {
-                        when {
-                            !chips.isNullOrEmpty() -> DateChipsRow(chips)
-                            lines.task != null -> Text(lines.task, fontSize = DS.TextSize.Body, fontWeight = FontWeight.Medium, color = DS.Colors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                    if (qty != null) {
-                        Text(
-                            "× $qty", fontSize = DS.TextSize.Secondary, color = Color(0xFF334155), maxLines = 1,
-                            modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Color(0xFFF1F5F9)).padding(horizontal = 7.dp, vertical = 2.dp),
-                        )
-                    }
-                    if (total != null) {
-                        Text(
-                            total,
-                            fontSize = DS.TextSize.Name,
-                            fontWeight = RowMoneyText.totalWeight,
-                            color = if (struck) DS.Colors.TextMuted else DS.Colors.Text,
-                            textDecoration = if (struck) TextDecoration.LineThrough else null,
-                            maxLines = 1,
-                        )
-                    }
-                }
-                val payShown = pay?.takeIf { total != null }
-                if (pills.isNotEmpty() || payShown != null) {
+            Column(Modifier.weight(1f)) {
+                Column(verticalArrangement = Arrangement.spacedBy(DS.Gap.OrderRowLine)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
-                            pills.forEach { (text, warning) -> RowWarningText(text, warning) }
+                        NameAndPhone(name?.takeIf { it.isNotBlank() } ?: "N/A", customerPhone, itemNames = nameIsItems)
+                        Tag(tag.first, tag.second, RowTagStyle.STATUS)
+                        extraTag?.let { Tag(it.first, it.second, RowTagStyle.STATUS) }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            lines.meta, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            color = if (metaBold) DS.Colors.Text else OrderRowMetaColor,
+                            fontWeight = if (metaBold) FontWeight.Medium else FontWeight.Normal,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        // #1740: "N món ⌄" opens the items with their notes under the row
+                        if (items.isNotEmpty()) RowItemsChip(items.size, itemsOpen) { itemsOpen = !itemsOpen }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.weight(1f)) {
+                            when {
+                                !chips.isNullOrEmpty() -> DateChipsRow(chips)
+                                lines.task != null -> Text(lines.task, fontSize = DS.TextSize.Body, fontWeight = FontWeight.Medium, color = DS.Colors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
                         }
-                        payShown?.let { Text(it.first, fontSize = DS.TextSize.Secondary, fontWeight = RowMoneyText.payWeight, color = it.second, maxLines = 1) }
+                        if (qty != null) {
+                            Text(
+                                "× $qty", fontSize = DS.TextSize.Secondary, color = Color(0xFF334155), maxLines = 1,
+                                modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Color(0xFFF1F5F9)).padding(horizontal = 7.dp, vertical = 2.dp),
+                            )
+                        }
+                        if (total != null) {
+                            Text(
+                                total,
+                                fontSize = DS.TextSize.Name,
+                                fontWeight = RowMoneyText.totalWeight,
+                                color = if (struck) DS.Colors.TextMuted else DS.Colors.Text,
+                                textDecoration = if (struck) TextDecoration.LineThrough else null,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                    val payShown = pay?.takeIf { total != null }
+                    if (pills.isNotEmpty() || payShown != null) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
+                                pills.forEach { (text, warning) -> RowWarningText(text, warning) }
+                            }
+                            payShown?.let { Text(it.first, fontSize = DS.TextSize.Secondary, fontWeight = RowMoneyText.payWeight, color = it.second, maxLines = 1) }
+                        }
                     }
                 }
+                RowItemsBoxIfOpen(items, itemsOpen, DS.Gap.OrderRowLine)
             }
             if (phone != null) {
                 val label = stringResource(R.string.call_customer)
@@ -1083,8 +1180,10 @@ internal fun OrderRowDateLines(lines: OrderRowDates.Lines) {
 
 /** #891 (option C): the "↗ dd/mm/yy" / "↩ dd/mm/yy" (#1026 sale "↗ dd/mm/yy") chips, no colour; the sorted date only bolder (iOS DateChipStack) */
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 internal fun DateChipsRow(chips: List<OrderRowDates.DateChip>) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    // #1740: two dates with times and the total do not fit one line on a small phone: the return chip goes under
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
         chips.forEach { chip ->
             // #893 (owner on device): the sorted chip is bold (icon and date), the other regular
             val weight = if (chip.bold) DateChipText.sortedWeight else DateChipText.otherWeight

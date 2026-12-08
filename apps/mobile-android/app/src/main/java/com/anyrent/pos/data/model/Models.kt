@@ -135,6 +135,8 @@ data class OrderSummary(
     val installmentPercentCollected: Double? = null,
     val hasDepositPlan: Boolean? = null,
     val cancelKeptAmount: Double? = null,
+    /** #1740: the list's `orderItems` with their note, for the "N món" box of the row */
+    val rowItems: List<com.anyrent.pos.domain.orders.RowItem> = emptyList(),
 )
 
 data class OrderItem(

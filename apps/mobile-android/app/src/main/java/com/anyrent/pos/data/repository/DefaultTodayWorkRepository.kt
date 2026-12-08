@@ -5,6 +5,7 @@ import com.anyrent.pos.data.ApiClient
 import com.anyrent.pos.domain.deposit.InstallmentReminderRow
 import com.anyrent.pos.domain.orders.TodayWork
 import com.anyrent.pos.domain.orders.TodayWorkRepository
+import com.anyrent.pos.domain.orders.RowItemsLogic
 import com.anyrent.pos.domain.orders.TodayWorkRow
 import com.anyrent.pos.domain.overview.OverviewLogic
 import kotlinx.coroutines.CoroutineDispatcher
@@ -105,5 +106,7 @@ private fun todayWorkRowFromJson(o: JSONObject): TodayWorkRow {
         lateDays = o.optInt("lateDays", 0),
         firstItemName = itemNames.firstOrNull().orEmpty(),
         itemCount = itemNames.size,
+        // #1740: every item line, with its note, for the "N món" box
+        itemLines = RowItemsLogic.fromJson(items, skipNameless = true),
     )
 }

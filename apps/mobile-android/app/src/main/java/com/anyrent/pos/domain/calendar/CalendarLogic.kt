@@ -36,6 +36,10 @@ data class CalendarDayOrder(
     val isReadyToDeliver: Boolean? = null,
     /** #938: days past the return day, sent by outlet-operations `overdueReturns` (by-date leaves it out) */
     val lateDays: Int? = null,
+    /** #1740: the items with their note, for the "N món" box (by-date `orderItems`, outlet-operations `items`) */
+    val items: List<com.anyrent.pos.domain.orders.RowItem> = emptyList(),
+    /** #1740: the real hand-over time ("✓ Đã giao", "↗ 07/12/26 09:15"); by-date sends it */
+    val pickedUpAt: Instant? = null,
 )
 
 /** Note under a day row's total (board Lich, #390) */
@@ -58,6 +62,17 @@ data class CalendarCell(val key: String, val day: Int, val inMonth: Boolean, val
 enum class CalendarRowKind { HAND_OVER, TAKE_BACK }
 
 data class CalendarDayRow(val kind: CalendarRowKind, val order: CalendarDayOrder, val lateDays: Int)
+
+/** #1740 (owner, 07/12): the right side of a day row: the Giao đồ / Nhận trả button, "✓ Đã giao" / "✓ Đã trả", or the old tag */
+sealed interface CalendarRowState {
+    data class Action(val action: com.anyrent.pos.domain.orders.RowQuickAction) : CalendarRowState
+    data object HandedOver : CalendarRowState
+    data object Returned : CalendarRowState
+    data object Tag : CalendarRowState
+}
+
+/** #1740: the chips under the day header: Tất cả · Giao · Trả · Chưa soạn đồ */
+enum class CalendarDayFilter { ALL, HAND_OVER, TAKE_BACK, NOT_PREPARED }
 
 /** Pure logic of the redesigned calendar; days are `yyyy-MM-dd` keys in the shop zone (#602) */
 object CalendarLogic {
@@ -153,16 +168,104 @@ object CalendarLogic {
     /** #893 (owner, calendar lean row): kinds of the chips on line 2 */
     enum class RowChipKind { PICKUP, RETURN, READY, NOT_PREPARED }
 
-    data class RowChip(val kind: RowChipKind, val date: String? = null)
+    /** #1740: [tappable] READY / NOT_PREPARED chip switches "Sẵn sàng giao" (orders.update, an open hand-over) */
+    data class RowChip(val kind: RowChipKind, val date: String? = null, val tappable: Boolean = false)
 
-    /** #893: the day task's date chip; a hand-over adds "Sẵn sàng giao" (ready) or "Chưa soạn đồ" (iOS calendarChips) */
-    fun rowChips(row: CalendarDayRow, zone: java.time.ZoneId = com.anyrent.pos.domain.ShopTime.zone): List<RowChip> = buildList {
+    /**
+     * #893: the day task's date chip; a hand-over adds "Sẵn sàng giao" (ready) or "Chưa soạn đồ" (iOS calendarChips).
+     * #1740: a hand-over already done shows the real time and no ready chip; the ready chip of a RESERVED rental is
+     * tappable with [canToggleReady]; a cancelled order shows no ready chip.
+     */
+    fun rowChips(
+        row: CalendarDayRow,
+        canToggleReady: Boolean = false,
+        zone: java.time.ZoneId = com.anyrent.pos.domain.ShopTime.zone,
+    ): List<RowChip> = buildList {
         val handOver = row.kind == CalendarRowKind.HAND_OVER
-        (if (handOver) row.order.pickupPlanAt else row.order.returnPlanAt)?.let {
-            add(RowChip(if (handOver) RowChipKind.PICKUP else RowChipKind.RETURN, com.anyrent.pos.domain.DayText.dmy(it, zone)))
+        val state = rowState(row)
+        val real = if (handOver && state == CalendarRowState.HandedOver) row.order.pickedUpAt else null
+        val date = real ?: if (handOver) row.order.pickupPlanAt else row.order.returnPlanAt
+        date?.let {
+            val text = if (real != null) com.anyrent.pos.domain.DayText.dmyTime(it, zone) else com.anyrent.pos.domain.DayText.dmy(it, zone)
+            add(RowChip(if (handOver) RowChipKind.PICKUP else RowChipKind.RETURN, text))
         }
-        if (handOver) add(RowChip(if (row.order.isReadyToDeliver == true) RowChipKind.READY else RowChipKind.NOT_PREPARED))
+        val openHandOver = state == CalendarRowState.Action(com.anyrent.pos.domain.orders.RowQuickAction.HAND_OVER)
+        if (handOver && (openHandOver || state == CalendarRowState.Tag && !isClosed(row))) {
+            val tappable = canToggleReady && openHandOver
+            add(RowChip(if (row.order.isReadyToDeliver == true) RowChipKind.READY else RowChipKind.NOT_PREPARED, tappable = tappable))
+        }
     }
+
+    /**
+     * #1740: a sale or a cancelled order keeps the tag; a RENT row shows the button while its task is open, then
+     * "✓ Đã giao" / "✓ Đã trả" (an older API without `status` keeps the tag)
+     */
+    fun rowState(row: CalendarDayRow): CalendarRowState {
+        if (row.order.orderType.equals("SALE", ignoreCase = true)) return CalendarRowState.Tag
+        val status = row.order.status?.uppercase()
+        return when (row.kind) {
+            CalendarRowKind.HAND_OVER -> when (status) {
+                "RESERVED" -> CalendarRowState.Action(com.anyrent.pos.domain.orders.RowQuickAction.HAND_OVER)
+                "PICKUPED", "RETURNED", "COMPLETED" -> CalendarRowState.HandedOver
+                else -> CalendarRowState.Tag
+            }
+            CalendarRowKind.TAKE_BACK -> when (status) {
+                "PICKUPED" -> CalendarRowState.Action(com.anyrent.pos.domain.orders.RowQuickAction.TAKE_RETURN)
+                "RETURNED", "COMPLETED" -> CalendarRowState.Returned
+                else -> CalendarRowState.Tag
+            }
+        }
+    }
+
+    /** Cancelled (or finished) orders: no ready chip, not "Chưa soạn đồ" */
+    fun isClosed(row: CalendarDayRow): Boolean =
+        row.order.status?.uppercase() in setOf("CANCELLED", "RETURNED", "COMPLETED", "PICKUPED")
+
+    /** "Chưa soạn đồ": a hand-over still to do whose items are not prepared */
+    fun isNotPrepared(row: CalendarDayRow): Boolean =
+        row.kind == CalendarRowKind.HAND_OVER && !isClosed(row) && row.order.isReadyToDeliver != true
+
+    fun matches(row: CalendarDayRow, filter: CalendarDayFilter): Boolean = when (filter) {
+        CalendarDayFilter.ALL -> true
+        CalendarDayFilter.HAND_OVER -> row.kind == CalendarRowKind.HAND_OVER
+        CalendarDayFilter.TAKE_BACK -> row.kind == CalendarRowKind.TAKE_BACK
+        CalendarDayFilter.NOT_PREPARED -> isNotPrepared(row)
+    }
+
+    fun filter(rows: List<CalendarDayRow>, filter: CalendarDayFilter): List<CalendarDayRow> = rows.filter { matches(it, filter) }
+
+    /** The number on each chip */
+    fun filterCounts(rows: List<CalendarDayRow>): Map<CalendarDayFilter, Int> =
+        CalendarDayFilter.entries.associateWith { f -> rows.count { matches(it, f) } }
+
+    /** #1740: the Monday-first week holding [key] (7 `yyyy-MM-dd` keys) */
+    fun weekKeys(key: String): List<String> {
+        val date = runCatching { LocalDate.parse(key) }.getOrNull() ?: return emptyList()
+        val monday = date.minusDays((date.dayOfWeek.value - DayOfWeek.MONDAY.value).toLong())
+        return (0L until 7L).map { monday.plusDays(it).toString() }
+    }
+
+    /** #1740: the collapsed calendar: one week, every day tappable (days of the next month too) */
+    fun weekGrid(selectedKey: String, todayKey: String): List<CalendarCell> =
+        weekKeys(selectedKey).map { key -> CalendarCell(key, LocalDate.parse(key).dayOfMonth, inMonth = true, isToday = key == todayKey) }
+
+    /** #1740: "T2 07 – CN 13/12/2026"; "T2 30/11 – CN 06/12/2026" over two months; the year twice over two years */
+    fun weekTitle(selectedKey: String, weekdays: List<String>): String {
+        val keys = weekKeys(selectedKey)
+        if (keys.size != 7 || weekdays.size != 7) return selectedKey
+        val first = LocalDate.parse(keys.first())
+        val last = LocalDate.parse(keys.last())
+        val start = when {
+            first.year != last.year -> "%s %02d/%02d/%04d".format(weekdays[0], first.dayOfMonth, first.monthValue, first.year)
+            first.monthValue != last.monthValue -> "%s %02d/%02d".format(weekdays[0], first.dayOfMonth, first.monthValue)
+            else -> "%s %02d".format(weekdays[0], first.dayOfMonth)
+        }
+        val end = "%s %02d/%02d/%04d".format(weekdays[6], last.dayOfMonth, last.monthValue, last.year)
+        return "$start – $end"
+    }
+
+    /** #1740: the day [days] after [key] */
+    fun shift(key: String, days: Long): String = LocalDate.parse(key).plusDays(days).toString()
 
     private fun instant(value: String?): Instant? = value?.let { runCatching { Instant.parse(it) }.getOrNull() }
 
@@ -198,6 +301,8 @@ object CalendarLogic {
                 returnPlanAt = instant(text("returnPlanAt")),
                 isReadyToDeliver = if (o.has("isReadyToDeliver") && !o.isNull("isReadyToDeliver")) o.optBoolean("isReadyToDeliver") else null,
                 lateDays = if (o.has("lateDays") && !o.isNull("lateDays")) o.optInt("lateDays") else null,
+                items = com.anyrent.pos.domain.orders.RowItemsLogic.fromJson(items),
+                pickedUpAt = instant(text("pickedUpAt")),
             )
         }
     }

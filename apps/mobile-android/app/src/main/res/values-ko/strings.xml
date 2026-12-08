@@ -2590,4 +2590,18 @@
     <plurals name="public_block_beyond">
         <item quantity="other">%d일 초과</item>
     </plurals>
+    <!-- #1740 order rows: "N món" box, calendar week and filters -->
+    <plurals name="orders_row_items">
+        <item quantity="other">%1$d개 품목</item>
+    </plurals>
+    <string name="orders_row_items_open">펼쳐짐</string>
+    <string name="orders_row_items_closed">접힘</string>
+    <string name="calendar_v2_handed_over">인도 완료</string>
+    <string name="calendar_v2_returned">반납 완료</string>
+    <string name="calendar_v2_filter_all">전체</string>
+    <string name="calendar_v2_filter_empty">해당 주문이 없습니다</string>
+    <string name="calendar_v2_show_month">한 달 보기</string>
+    <string name="calendar_v2_collapse">접기</string>
+    <string name="calendar_v2_prev_week">지난주</string>
+    <string name="calendar_v2_next_week">다음 주</string>
 </resources>

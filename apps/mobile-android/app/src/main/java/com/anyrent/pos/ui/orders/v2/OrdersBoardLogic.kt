@@ -176,25 +176,39 @@ object OrdersBoardLogic {
         late = lateDays > 0,
     )
 
-    /** #893 (owner): kinds of the chips on line 2 of a lean Việc cần làm row */
-    enum class WorkChipKind { PICKUP, RETURN, LATE, NOT_PREPARED, STAGE }
+    /** #893 (owner): kinds of the chips on line 2 of a lean Việc cần làm row; #1740 READY = "Sẵn sàng giao" */
+    enum class WorkChipKind { PICKUP, RETURN, LATE, NOT_PREPARED, STAGE, READY }
 
-    /** #893: one chip; [date] for PICKUP / RETURN, [days] for LATE, [label] + [code] for STAGE (#1231 "Cọc 2 · #0053") */
+    /**
+     * #893: one chip; [date] for PICKUP / RETURN, [days] for LATE, [label] + [code] for STAGE (#1231 "Cọc 2 · #0053").
+     * #1740: [readyToggle] is the ready flag a tap switches ("Chưa soạn đồ" false, "Sẵn sàng giao" true); null when the
+     * chip is not tappable.
+     */
     data class WorkChip(
         val kind: WorkChipKind, val date: String? = null, val days: Int = 0,
-        val label: String? = null, val code: String? = null,
+        val label: String? = null, val code: String? = null, val readyToggle: Boolean? = null,
     )
 
     /** #1032 (owner): "Trễ N ngày" / "Chưa soạn đồ" are soft row warnings (icon + text, no box); dates are not */
     fun warning(kind: WorkChipKind): RowWarning? = when (kind) {
         WorkChipKind.LATE -> RowWarning.LATE
         WorkChipKind.NOT_PREPARED -> RowWarning.NOT_PREPARED
-        WorkChipKind.PICKUP, WorkChipKind.RETURN, WorkChipKind.STAGE -> null
+        WorkChipKind.PICKUP, WorkChipKind.RETURN, WorkChipKind.STAGE, WorkChipKind.READY -> null
     }
 
 
-    /** #893 (owner): the task's own date (Lấy for a hand-over, Trả for a take-back), "Trễ N ngày", "Chưa soạn đồ" */
-    fun workChips(work: TodayWorkRow, kind: WorkKind, zone: java.time.ZoneId = ShopTime.zone): List<WorkChip> = buildList {
+    /**
+     * #893 (owner): the task's own date (Lấy for a hand-over, Trả for a take-back), "Trễ N ngày", "Chưa soạn đồ".
+     * #1740: [canToggleReady] (orders.update) makes "Chưa soạn đồ" tappable and adds a tappable "Sẵn sàng giao" on a
+     * prepared hand-over; [ready] is the flag the screen shows (a just-tapped value before the list reloads).
+     */
+    fun workChips(
+        work: TodayWorkRow,
+        kind: WorkKind,
+        canToggleReady: Boolean = false,
+        ready: Boolean? = null,
+        zone: java.time.ZoneId = ShopTime.zone,
+    ): List<WorkChip> = buildList {
         if (kind == WorkKind.COLLECT) {
             // #1231: "Cọc 2 · #0053", then "Trễ N ngày" when the stage is late
             add(WorkChip(WorkChipKind.STAGE, label = work.stageLabel.orEmpty(), code = shortNumber(work.orderNumber)))
@@ -206,7 +220,19 @@ object OrdersBoardLogic {
             add(WorkChip(if (handOver) WorkChipKind.PICKUP else WorkChipKind.RETURN, date = OrderRowDates.dmy(it, zone)))
         }
         if (work.lateDays > 0) add(WorkChip(WorkChipKind.LATE, days = work.lateDays))
-        if (notPreparedApplies(kind, work.isReadyToDeliver)) add(WorkChip(WorkChipKind.NOT_PREPARED))
+        val isReady = ready ?: work.isReadyToDeliver
+        if (notPreparedApplies(kind, isReady)) {
+            add(WorkChip(WorkChipKind.NOT_PREPARED, readyToggle = if (canToggleReady) false else null))
+        } else if (kind == WorkKind.HAND_OVER && canToggleReady) {
+            add(WorkChip(WorkChipKind.READY, readyToggle = true))
+        }
+    }
+
+    /** #1740: the button of a Việc cần làm row: Giao đồ / Nhận trả; none on a deposit stage ("Thu cọc") */
+    fun quickAction(kind: WorkKind): com.anyrent.pos.domain.orders.RowQuickAction? = when (kind) {
+        WorkKind.HAND_OVER -> com.anyrent.pos.domain.orders.RowQuickAction.HAND_OVER
+        WorkKind.TAKE_BACK -> com.anyrent.pos.domain.orders.RowQuickAction.TAKE_RETURN
+        WorkKind.COLLECT -> null
     }
 
     /** #893 (owner): "Chưa soạn đồ" only on a hand-over (RESERVED, waiting to be picked up) not prepared */
@@ -215,13 +241,27 @@ object OrdersBoardLogic {
     /** #893 (owner): "còn thu N" under the total of a Việc cần làm row; null when nothing is due */
     fun workDue(work: TodayWorkRow): Double? = work.amountDue.takeIf { it > 0 }
 
-    /** #891 (option C): the chips of a rent row; [sortedBy] (Tất cả đơn only) makes that date bold */
-    fun dateChips(order: OrderSummary, sortedBy: SortDate?, pickupLabel: String = "Lấy", returnLabel: String = "Trả"): List<OrderRowDates.DateChip> =
-        OrderRowDates.chips(
-            OrdersHomeLogic.parseInstant(order.pickupPlanAt), OrdersHomeLogic.parseInstant(order.returnPlanAt),
-            boldPickup = sortedBy == SortDate.PICKUP, boldReturn = sortedBy == SortDate.RETURN,
-            pickupLabel = pickupLabel, returnLabel = returnLabel,
+    /**
+     * #891 (option C): the chips of a rent row; [sortedBy] (Tất cả đơn only) makes that date bold.
+     * #1740: once handed over / returned, the chip shows the real day and time ("↗ 07/12/26 09:15") in place of the
+     * planned day; an order not handed over / not returned keeps the planned day.
+     */
+    fun dateChips(
+        order: OrderSummary, sortedBy: SortDate?, pickupLabel: String = "Lấy", returnLabel: String = "Trả",
+        zone: ZoneId = ShopTime.zone,
+    ): List<OrderRowDates.DateChip> {
+        fun text(plan: String?, real: String?): String? =
+            OrdersHomeLogic.parseInstant(real)?.let { com.anyrent.pos.domain.DayText.dmyTime(it, zone) }
+                ?: OrdersHomeLogic.parseInstant(plan)?.let { OrderRowDates.dmy(it, zone) }
+        return listOfNotNull(
+            text(order.pickupPlanAt, order.pickedUpAt)?.let {
+                OrderRowDates.DateChip(OrderRowDates.ChipKind.PICKUP, pickupLabel, it, sortedBy == SortDate.PICKUP)
+            },
+            text(order.returnPlanAt, order.returnedAt)?.let {
+                OrderRowDates.DateChip(OrderRowDates.ChipKind.RETURN, returnLabel, it, sortedBy == SortDate.RETURN)
+            },
         )
+    }
 
     /**
      * #1041: the "↗ dd/mm/yy" chip of a sale row; in a product's sorted list ([sortedBy]) the pickup day when sorted

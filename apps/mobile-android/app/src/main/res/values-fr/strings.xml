@@ -2593,4 +2593,19 @@
         <item quantity="one">Au-delà de %d jour</item>
         <item quantity="other">Au-delà de %d jours</item>
     </plurals>
+    <!-- #1740 order rows: "N món" box, calendar week and filters -->
+    <plurals name="orders_row_items">
+        <item quantity="one">%1$d article</item>
+        <item quantity="other">%1$d articles</item>
+    </plurals>
+    <string name="orders_row_items_open">déplié</string>
+    <string name="orders_row_items_closed">replié</string>
+    <string name="calendar_v2_handed_over">Remis</string>
+    <string name="calendar_v2_returned">Rendu</string>
+    <string name="calendar_v2_filter_all">Tous</string>
+    <string name="calendar_v2_filter_empty">Aucune commande ici</string>
+    <string name="calendar_v2_show_month">Voir le mois</string>
+    <string name="calendar_v2_collapse">Réduire</string>
+    <string name="calendar_v2_prev_week">Semaine précédente</string>
+    <string name="calendar_v2_next_week">Semaine suivante</string>
 </resources>

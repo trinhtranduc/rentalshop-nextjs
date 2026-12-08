@@ -23,6 +23,8 @@ data class TodayWorkRow(
     /** #1381 the widget's "Áo dài gấm đỏ +1": the first item name (no quantity) and how many item lines the order has */
     val firstItemName: String = "",
     val itemCount: Int = 0,
+    /** #1740: the items with their note, for the "N món" box of the row; empty when the API sent only `productNames` */
+    val itemLines: List<RowItem> = emptyList(),
 )
 
 data class TodayWork(

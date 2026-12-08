@@ -288,6 +288,8 @@ fun OrdersScreen(
     var sortByPickup by remember { mutableStateOf(!isSnapshotList) }
     val scope = rememberCoroutineScope()
     val orderListState = rememberLazyListState()
+    // #1740: the rows whose "N món" box is open
+    val itemsExpansion = com.anyrent.pos.ui.orders.v2.rememberRowItemsExpansion()
     val context = androidx.compose.ui.platform.LocalContext.current
     val isSaleTab = orderType.equals("SALE", ignoreCase = true)
     val features by FeatureFlags.enabled.collectAsState()
@@ -551,7 +553,7 @@ fun OrdersScreen(
                         }
                         if (boardRows) {
                             items(OrdersHomeLogic.orderRows(sortedOrders), key = { it.key }) { row ->
-                                OrderBoardRow(row, onClick = { onOpenOrder(row.orderId) })
+                                OrderBoardRow(row, expansion = itemsExpansion, onClick = { onOpenOrder(row.orderId) })
                             }
                         } else items(sortedOrders, key = { it.id }) { order ->
                             OrderListCard(

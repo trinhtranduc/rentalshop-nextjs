@@ -2593,4 +2593,19 @@
         <item quantity="one">Más de %d día</item>
         <item quantity="other">Más de %d días</item>
     </plurals>
+    <!-- #1740 order rows: "N món" box, calendar week and filters -->
+    <plurals name="orders_row_items">
+        <item quantity="one">%1$d artículo</item>
+        <item quantity="other">%1$d artículos</item>
+    </plurals>
+    <string name="orders_row_items_open">desplegado</string>
+    <string name="orders_row_items_closed">plegado</string>
+    <string name="calendar_v2_handed_over">Entregado</string>
+    <string name="calendar_v2_returned">Devuelto</string>
+    <string name="calendar_v2_filter_all">Todos</string>
+    <string name="calendar_v2_filter_empty">No hay pedidos aquí</string>
+    <string name="calendar_v2_show_month">Ver el mes</string>
+    <string name="calendar_v2_collapse">Contraer</string>
+    <string name="calendar_v2_prev_week">Semana anterior</string>
+    <string name="calendar_v2_next_week">Semana siguiente</string>
 </resources>

@@ -2590,4 +2590,18 @@
     <plurals name="public_block_beyond">
         <item quantity="other">Lebih dari %d hari</item>
     </plurals>
+    <!-- #1740 order rows: "N món" box, calendar week and filters -->
+    <plurals name="orders_row_items">
+        <item quantity="other">%1$d barang</item>
+    </plurals>
+    <string name="orders_row_items_open">terbuka</string>
+    <string name="orders_row_items_closed">tertutup</string>
+    <string name="calendar_v2_handed_over">Sudah diserahkan</string>
+    <string name="calendar_v2_returned">Sudah dikembalikan</string>
+    <string name="calendar_v2_filter_all">Semua</string>
+    <string name="calendar_v2_filter_empty">Tidak ada pesanan di sini</string>
+    <string name="calendar_v2_show_month">Lihat sebulan</string>
+    <string name="calendar_v2_collapse">Ciutkan</string>
+    <string name="calendar_v2_prev_week">Minggu sebelumnya</string>
+    <string name="calendar_v2_next_week">Minggu berikutnya</string>
 </resources>
