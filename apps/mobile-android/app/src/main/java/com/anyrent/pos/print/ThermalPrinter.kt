@@ -1,6 +1,5 @@
 package com.anyrent.pos.print
 
-import com.anyrent.pos.domain.products.blockLines
 import com.anyrent.pos.domain.deposit.DepositReceipt
 import com.anyrent.pos.domain.orders.ShareText
 import com.anyrent.pos.domain.ShopTime
@@ -258,16 +257,9 @@ object ThermalPrinter {
                 val name = item.productName ?: "#${item.productId}"
                 val withNote = item.note?.takeIf { it.isNotBlank() }?.let { "$name ($it)" } ?: name
                 text("${index + 1}. $withNote")
-                // #1189: a day-block line shows how its price was reached (iOS prints summary + ": " + formula)
-                if (summary.orderType.equals("RENT", ignoreCase = true)) {
-                    com.anyrent.pos.AnyRentApp.instance?.resources?.let { res -> item.blockLines(res) }?.let { (head, formula) ->
-                        text("   " + (formula?.let { "$head: $it" } ?: head))
-                    }
-                }
+                // #1738: quantity and line total only, never how the price was reached
                 alignRight()
-                text(
-                    "${money.format(item.quantity)} x ${money.format(item.unitPrice)} = ${money.format(item.totalPrice)}",
-                )
+                text(BillItemLine.text(item.quantity, money.format(item.totalPrice)))
                 alignLeft()
             }
 

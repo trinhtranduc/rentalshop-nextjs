@@ -36,8 +36,8 @@ data class ShareShop(
 data class ShareDayStrip(val pickup: String, val returnDay: String, val days: Int?)
 
 /** [note]: the item's own note under its price line (#930); the order's general note is [OrderShareModel.orderNote] (#1354) */
-/** [formula] (#1189): the sum of a day-block line, "120.000 (3 ngày) + 2 × 20.000 = 160.000", under its price line */
-data class ShareLine(val name: String, val quantity: String, val total: String, val note: String? = null, val formula: String? = null)
+/** [quantity] (#1738): "x2" only, never the unit price, the days or the day-block formula */
+data class ShareLine(val name: String, val quantity: String, val total: String, val note: String? = null)
 
 data class ShareRow(val label: ShareText, val value: String)
 
@@ -256,10 +256,6 @@ data class OrderShareModel(
             printBankQr: Boolean = false,
             bankAccount: OutletBankAccount? = null,
             zone: ZoneId = ShopTime.zone,
-            /** #1189: the sum of a day-block order line (null = none); the caller owns the strings */
-            blockFormula: (com.anyrent.pos.data.model.OrderItem) -> String? = { null },
-            /** #1252: "Khối 3 ngày + 2 ngày thêm" of a day-block order line (null = none) */
-            blockSummary: (com.anyrent.pos.data.model.OrderItem) -> String? = { null },
             now: Instant = Instant.now(),
             currency: com.anyrent.pos.domain.money.ShopCurrency = com.anyrent.pos.domain.money.ShopMoney.current,
             /** #1354 the shop's "Hiện ghi chú đơn trên ảnh chia sẻ"; missing = off */
@@ -352,14 +348,7 @@ data class OrderShareModel(
                 itemsTitle = itemsTitle(isRent, order.items.size),
                 lines = order.items.map { item ->
                     val itemName = item.productName?.takeIf { it.isNotBlank() && !it.equals("null", true) } ?: "—"
-                    // #1252: a day-block line says which block it is, as the order detail does
-                    val block = if (isRent) blockSummary(item) else null
-                    val price = "${item.quantity} × ${money(item.unitPrice, currency)}"
-                    ShareLine(
-                        itemName, block?.let { if (item.quantity > 1) "$it · $price" else it } ?: price, money(item.totalPrice, currency),
-                        item.note?.trim()?.takeIf { it.isNotEmpty() },
-                        formula = if (isRent) blockFormula(item) else null,
-                    )
+                    ShareLine(itemName, "x${item.quantity}", money(item.totalPrice, currency), item.note?.trim()?.takeIf { it.isNotEmpty() })
                 },
                 money = entries,
                 note = null,
@@ -388,9 +377,6 @@ data class OrderShareModel(
             vi: Boolean,
             now: Instant = Instant.now(),
             zone: ZoneId = ShopTime.zone,
-            /** #1189: the sum of a day-block cart line (null = none) */
-            blockFormula: (CartLine) -> String? = { null },
-            blockSummary: (CartLine) -> String? = { null },
             currency: com.anyrent.pos.domain.money.ShopCurrency = com.anyrent.pos.domain.money.ShopMoney.current,
         ): OrderShareModel {
             val today = now.atZone(zone)
@@ -443,12 +429,7 @@ data class OrderShareModel(
                 customerPhone = customer?.phone?.trim()?.takeIf { it.isNotEmpty() },
                 dayStrip = strip,
                 itemsTitle = itemsTitle(!isSale, lines.size),
-                lines = lines.map {
-                    val price = "${it.quantity} × ${money(it.unitPrice, currency)}"
-                    val block = if (isSale) null else blockSummary(it)
-                    ShareLine(it.product.name, block?.let { b -> if (it.quantity > 1) "$b · $price" else b } ?: price, money(it.lineTotal, currency),
-                        formula = if (isSale) null else blockFormula(it))
-                },
+                lines = lines.map { ShareLine(it.product.name, "x${it.quantity}", money(it.lineTotal, currency)) },
                 money = entries,
                 note = ShareText.Res(R.string.share_draft_note),
                 qr = null,
