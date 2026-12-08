@@ -1482,14 +1482,9 @@ extension Order {
                 data.append("\(index + 1). \(item.productName.formatStringOriginalCharacter())\n".data(using: .utf8)!)
             }
             
-            // #1189: a day-block line shows how its price was reached
-            if let block = item.blockLines {
-                let text = block.formula.map { block.summary + ": " + $0 } ?? block.summary
-                data.append("   \(text.formatStringOriginalCharacter())\n".data(using: .utf8)!)
-            }
-            // Right alignment for price
+            // #1738: quantity and line total only, never how the price was reached
             data.append(PrinterCommand.selectAlignment(PrinterCommand.Alignment.right.rawValue))
-            data.append("\(item.quantity) x \(item.unitPrice.formatStringInCommon()) = \(item.totalPrice.formatStringInCommon())\n".data(using: .utf8)!)
+            data.append("\(BillItemLine.text(quantity: item.quantity, total: item.totalPrice.formatStringInCommon()))\n".data(using: .utf8)!)
             data.append(PrinterCommand.selectAlignment(PrinterCommand.Alignment.left.rawValue))
         }
         
@@ -1583,6 +1578,14 @@ extension Order {
         data.append(PrinterCommand.cutPaper())
         
         return data
+    }
+}
+
+/// #1738: an item's price line on the paper bill, "x2" then the line total in a 13-character column (at least 2 spaces
+/// between), so the "x" lines up: "x1      650,000", "x1  125,000,000". Android `BillItemLine` prints the same.
+enum BillItemLine {
+    static func text(quantity: Int, total: String) -> String {
+        "x\(quantity)" + String(repeating: " ", count: max(2, 13 - total.count)) + total
     }
 }
 

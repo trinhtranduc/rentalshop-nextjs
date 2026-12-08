@@ -155,7 +155,8 @@ final class OrderShareImageTests: XCTestCase {
     func testItemLinesAndMoneyFormat() {
         let rent = model(Self.rent())
         XCTAssertEqual(rent.itemsHeader, "Đồ thuê · 3 món")
-        XCTAssertEqual(rent.lines[2], OrderShareModel.Line(name: "Vương miện ngọc trai", detail: "2 × 75.000đ",
+        // #1738: quantity and line total only
+        XCTAssertEqual(rent.lines[2], OrderShareModel.Line(name: "Vương miện ngọc trai", detail: "x2",
                                                            amount: "150.000đ", note: nil))
         XCTAssertEqual(OrderShareModel.money(1_150_000), "1.150.000đ")
         XCTAssertEqual(OrderShareModel.money(0), "0đ")
@@ -368,8 +369,7 @@ final class OrderShareImageTests: XCTestCase {
     /// Rental with a day-block line (3 days + 2 extra) and, when `plan`, three deposit stages (collected, today, rest)
     static func stagedRent(plan: Bool) -> OrderShareSource {
         var source = rent()
-        source.items = [.init(name: "Váy cưới đuôi cá trơn", quantity: 1, total: 160_000, note: "Size M",
-                              formula: "120.000 (3 ngày) + 2 × 20.000 = 160.000", blockSummary: "Khối 3 ngày + 2 ngày thêm"),
+        source.items = [.init(name: "Váy cưới đuôi cá trơn", quantity: 1, total: 160_000, note: "Size M"),
                         .init(name: "Vương miện ngọc trai", quantity: 2, total: 150_000)]
         source.total = 310_000
         source.deposit = 93_000
@@ -477,16 +477,18 @@ final class OrderShareImageTests: XCTestCase {
         XCTAssertEqual(plan.stages.map(\.detail), ["50% đơn · hạn 04/10 · Chưa thu"])
     }
 
-    func testBlockLineNamesTheBlock() {
+    /// #1738: a line shows "x{quantity}" and its total, never the unit price, the days or the day-block formula
+    func testItemLineShowsQuantityAndTotalOnly() {
         var source = Self.rent()
-        source.items = [.init(name: "Áo dài", quantity: 1, total: 160_000, formula: "120.000 (3 ngày) + 2 × 20.000 = 160.000",
-                              blockSummary: "Khối 3 ngày + 2 ngày thêm")]
-        let line = model(source).lines[0]
-        XCTAssertEqual(line.detail, "Khối 3 ngày + 2 ngày thêm")
-        XCTAssertEqual(line.formula, "120.000 (3 ngày) + 2 × 20.000 = 160.000")
-        XCTAssertEqual(line.amount, OrderShareModel.money(160_000))
-        source.items[0].blockSummary = nil
-        XCTAssertEqual(model(source).lines[0].detail, "1 × " + OrderShareModel.money(160_000))
+        source.items = [.init(name: "Áo dài", quantity: 1, total: 160_000), .init(name: "Vương miện", quantity: 2, total: 150_000)]
+        XCTAssertEqual(model(source).lines, [
+            OrderShareModel.Line(name: "Áo dài", detail: "x1", amount: OrderShareModel.money(160_000), note: nil),
+            OrderShareModel.Line(name: "Vương miện", detail: "x2", amount: OrderShareModel.money(150_000), note: nil),
+        ])
+        source.isDraft = true
+        XCTAssertEqual(model(source).lines.map(\.detail), ["x1", "x2"], "the draft image too")
+        source.orderType = .sale
+        XCTAssertEqual(model(source).lines.map(\.detail), ["x1", "x2"], "and a sale")
     }
 
     // MARK: - #1252 printed bill
@@ -511,6 +513,22 @@ final class OrderShareImageTests: XCTestCase {
         let off = try printOrder(plan: false).toPrintData()
         XCTAssertEqual(none, off, "no plan: the bill is what it was")
         XCTAssertFalse(String(decoding: none, as: UTF8.self).contains("Giu cho"))
+    }
+
+    /// #1738: the paper bill prints "x1" and the line total, not "1 x 1,000,000 = 1,000,000"
+    func testBillPrintsQuantityAndTotalOnly() throws {
+        let bill = String(decoding: try printOrder(plan: nil).toPrintData(), as: UTF8.self)
+        let total = (1_000_000.0).formatStringInCommon()
+        XCTAssertTrue(bill.contains(BillItemLine.text(quantity: 1, total: total) + "\n"), bill)
+        XCTAssertFalse(bill.contains("1 x "), bill)
+        XCTAssertFalse(bill.contains(" = \(total)"), bill)
+    }
+
+    func testBillItemLineKeepsTheXInOneColumn() {
+        XCTAssertEqual(BillItemLine.text(quantity: 1, total: "650,000"), "x1      650,000")
+        XCTAssertEqual(BillItemLine.text(quantity: 2, total: "150,000"), "x2      150,000")
+        XCTAssertEqual(BillItemLine.text(quantity: 1, total: "125,000,000"), "x1  125,000,000")
+        XCTAssertEqual(BillItemLine.text(quantity: 10, total: "1,250,000,000"), "x10  1,250,000,000", "at least 2 spaces")
     }
 }
 
