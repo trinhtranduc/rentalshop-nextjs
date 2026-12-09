@@ -326,7 +326,8 @@
     "tabs": {
       "label": "Produk",
       "all": "Semua produk",
-      "categories": "Kategori"
+      "categories": "Kategori",
+      "value": "Nilai stok"
     },
     "search": {
       "label": "Cari produk",
@@ -788,6 +789,33 @@
       "hidden": "Tidak tampil",
       "shown": "Tampil",
       "totalStock": "Total stok"
+    },
+    "value": {
+      "scope": "Sejak awal · hanya pesanan yang sudah diambil",
+      "allBranches": "Semua cabang",
+      "products": "Produk",
+      "count": "{products, number} produk · {units, number} unit",
+      "costTotal": "Total modal",
+      "missingCost": "{count, number} produk belum ada harga modal, tidak dihitung",
+      "earned": "Pendapatan sewa",
+      "earnedNote": "Tanpa uang muka, jaminan, dan biaya",
+      "noCostTitle": "Belum ada produk dengan harga modal",
+      "noCostBody": "Buka produk › Ubah › Harga modal untuk mengisinya. Total modal akan muncul di sini.",
+      "col": {
+        "product": "Produk",
+        "units": "Unit",
+        "cost": "Modal per unit",
+        "costTotal": "Total modal",
+        "earned": "Pendapatan sewa"
+      },
+      "noCost": "belum diisi",
+      "total": "Total",
+      "empty": "Belum ada produk",
+      "loadFailed": "Gagal memuat nilai stok.",
+      "detailTitle": "Nilai stok",
+      "unitsTimesCost": "{units, number} × {cost}",
+      "detailNoCost": "belum ada harga modal",
+      "detailNote": "Sejak awal, hanya pesanan yang sudah diambil"
     }
   },
   "public": {

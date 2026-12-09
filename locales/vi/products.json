@@ -326,7 +326,8 @@
     "tabs": {
       "label": "Sản phẩm",
       "all": "Tất cả sản phẩm",
-      "categories": "Danh mục"
+      "categories": "Danh mục",
+      "value": "Vốn hàng"
     },
     "search": {
       "label": "Tìm sản phẩm",
@@ -788,6 +789,33 @@
       "hidden": "Chưa hiện",
       "shown": "Hiện",
       "totalStock": "Tổng tồn"
+    },
+    "value": {
+      "scope": "Từ trước tới nay · đơn đã giao đồ",
+      "allBranches": "Tất cả chi nhánh",
+      "products": "Sản phẩm",
+      "count": "{products, number} mẫu · {units, number} cái",
+      "costTotal": "Tổng vốn",
+      "missingCost": "{count, number} mẫu chưa nhập giá vốn, chưa cộng vào",
+      "earned": "Đã cho thuê được",
+      "earnedNote": "Không tính cọc, thế chân, phụ thu",
+      "noCostTitle": "Chưa có sản phẩm nào có giá vốn",
+      "noCostBody": "Mở sản phẩm › Sửa › Giá vốn để nhập. Tổng vốn sẽ hiện ở đây.",
+      "col": {
+        "product": "Sản phẩm",
+        "units": "Số cái",
+        "cost": "Giá vốn 1 cái",
+        "costTotal": "Tổng vốn",
+        "earned": "Đã cho thuê được"
+      },
+      "noCost": "chưa nhập",
+      "total": "Tổng",
+      "empty": "Chưa có sản phẩm nào",
+      "loadFailed": "Không tải được Vốn hàng.",
+      "detailTitle": "Vốn hàng",
+      "unitsTimesCost": "{units, number} cái × {cost}",
+      "detailNoCost": "chưa nhập giá vốn",
+      "detailNote": "Từ trước tới nay, đơn đã giao đồ"
     }
   },
   "public": {

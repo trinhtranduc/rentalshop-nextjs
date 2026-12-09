@@ -194,6 +194,21 @@ export const analyticsApi = {
   },
 
   /**
+   * #1745 Vốn hàng: products, units, cost total (cost × units) and money earned from handed-over rentals.
+   * `outletId` narrows an owner to one branch (a branch manager is scoped by the API); `productId` gives one row.
+   * The answer is parsed by the caller (`apps/client/app/products/value/value-model.ts`).
+   */
+  async getStockValue(query: { outletId?: number | null; productId?: number | null; page?: number; limit?: number } = {}): Promise<ApiResponse<unknown>> {
+    const params = new URLSearchParams();
+    params.append('page', String(query.page ?? 1));
+    params.append('limit', String(query.limit ?? 50));
+    if (query.outletId) params.append('outletIds', String(query.outletId));
+    if (query.productId) params.append('productId', String(query.productId));
+    const response = await authenticatedFetch(`${apiUrls.analytics.stockValue}?${params.toString()}`);
+    return await parseApiResponse<unknown>(response);
+  },
+
+  /**
    * Get inventory analytics
    */
   async getInventoryAnalytics(filters: AnalyticsFilters): Promise<ApiResponse<any>> {

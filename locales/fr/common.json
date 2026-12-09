@@ -284,6 +284,7 @@
       "edit": "Modifier",
       "import": "Importer depuis un fichier",
       "labels": "Impression d'étiquettes",
+      "value": "Valeur du stock",
       "orders": "Commandes",
       "permissions": "Autorisations",
       "rolePermissions": "Droits par rôle",

@@ -3172,3 +3172,24 @@
 "calendar.v2.collapse" = "Einklappen";
 "calendar.v2.prevWeek" = "Vorherige Woche";
 "calendar.v2.nextWeek" = "Nächste Woche";
+
+/* #1745 Vốn hàng (stock value) */
+"settings.v2.stockValue" = "Warenwert";
+"stockValue.title" = "Warenwert";
+"stockValue.allBranches" = "Alle Filialen";
+"stockValue.count" = "%d Produkte · %d Stück";
+"stockValue.costTotal" = "Gesamtkosten";
+"stockValue.missingCost" = "%d Produkte ohne Einkaufspreis, nicht mitgezählt";
+"stockValue.earned" = "Mit Vermietung eingenommen";
+"stockValue.earned.note" = "Seit Beginn · nur abgeholte Aufträge · ohne Anzahlung, Kaution und Gebühren";
+"stockValue.noCost.title" = "Noch kein Produkt hat einen Einkaufspreis";
+"stockValue.noCost.body" = "Produkt öffnen › Bearbeiten › Einkaufspreis eintragen. Die Gesamtkosten erscheinen dann hier.";
+"stockValue.list.products" = "Produkte";
+"stockValue.list.money" = "Kosten · Eingenommen";
+"stockValue.row.units" = "%d × %@";
+"stockValue.row.noCost" = "%d Stück · kein Einkaufspreis";
+"stockValue.row.earned" = "Eingenommen %@";
+"stockValue.detail.noCost" = "kein Einkaufspreis";
+"stockValue.detail.note" = "Seit Beginn, nur abgeholte Aufträge";
+"stockValue.empty" = "Noch keine Produkte";
+"stockValue.error" = "Warenwert konnte nicht geladen werden. Zum Aktualisieren nach unten ziehen.";

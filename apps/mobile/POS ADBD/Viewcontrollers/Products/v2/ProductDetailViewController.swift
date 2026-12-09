@@ -43,6 +43,12 @@ final class ProductDetailViewController: BaseViewControler {
     private let publicPriceHint = V2.label(size: DS.TextSize.secondary, lines: 0)
     private let publicPriceDot = V2.label("●", size: DS.TextSize.pill)
     private let stockLabel = V2.label(size: DS.TextSize.secondary, color: DS.Color.textMuted, lines: 0)
+    /// #1745 Vốn hàng: "Tổng vốn (n cái × giá vốn)" and "Đã cho thuê được" under the stock line (owner, branch manager)
+    private let valueBox = UIStackView()
+    private let valueCostTitle = V2.label("stockValue.costTotal".localized(), size: DS.TextSize.secondary, color: DS.Color.text)
+    private let valueCostDetail = V2.label(size: 12, color: DS.Color.textMuted)
+    private let valueCost = V2.label(size: DS.TextSize.secondary, weight: .semibold, color: DS.Color.text)
+    private let valueEarned = V2.label(size: DS.TextSize.secondary, weight: .bold, color: V2.ok)
     /// #1346: OUTLET_STAFF has no edit form, so the greyed "Hiện ở chi nhánh" line lives here (board B5b)
     private let listingLabel = V2.label(size: DS.TextSize.secondary, color: DS.Color.textMuted, lines: 0)
     private let stripRow = UIStackView()
@@ -189,7 +195,8 @@ final class ProductDetailViewController: BaseViewControler {
         stripRow.spacing = 4
         stripCaption.isHidden = true
         buildPriceExtras()
-        let info = UIStackView(arrangedSubviews: [nameLabel, metaLabel, tiles, blockBox, publicPriceBox, stockLabel, listingLabel, stripRow, stripCaption])
+        buildValueBox()
+        let info = UIStackView(arrangedSubviews: [nameLabel, metaLabel, tiles, blockBox, publicPriceBox, stockLabel, valueBox, listingLabel, stripRow, stripCaption])
         info.axis = .vertical
         info.spacing = 6
         info.setCustomSpacing(10, after: metaLabel)
@@ -197,6 +204,7 @@ final class ProductDetailViewController: BaseViewControler {
         info.setCustomSpacing(10, after: blockBox)
         info.setCustomSpacing(10, after: publicPriceBox)
         info.setCustomSpacing(8, after: stockLabel)
+        info.setCustomSpacing(8, after: valueBox)
         tiles.axis = .horizontal
         tiles.distribution = .fillEqually
         tiles.spacing = 8
@@ -275,6 +283,63 @@ final class ProductDetailViewController: BaseViewControler {
         button.accessibilityLabel = label
         button.addTarget(self, action: action, for: .touchUpInside)
         return button
+    }
+
+    /// #1745: box with two lines and a note, hidden until the API answers with this product
+    private func buildValueBox() {
+        func line(_ left: [UIView], _ right: UILabel) -> UIStackView {
+            right.textAlignment = .right
+            right.setContentCompressionResistancePriority(.required, for: .horizontal)
+            right.setContentHuggingPriority(.required, for: .horizontal)
+            let leftStack = UIStackView(arrangedSubviews: left)
+            leftStack.spacing = 6
+            leftStack.alignment = .firstBaseline
+            let row = UIStackView(arrangedSubviews: [leftStack, UIView(), right])
+            row.alignment = .firstBaseline
+            row.spacing = 8
+            return row
+        }
+        let earnedTitle = V2.label("stockValue.earned".localized(), size: DS.TextSize.secondary, color: DS.Color.text)
+        let note = V2.label("stockValue.detail.note".localized(), size: 12, color: DS.Color.textMuted, lines: 0)
+        valueCostDetail.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        [line([valueCostTitle, valueCostDetail], valueCost), line([earnedTitle], valueEarned), note].forEach(valueBox.addArrangedSubview)
+        valueBox.axis = .vertical
+        valueBox.spacing = 4
+        valueBox.isLayoutMarginsRelativeArrangement = true
+        valueBox.layoutMargins = UIEdgeInsets(top: 8, left: 12, bottom: 8, right: 12)
+        valueBox.backgroundColor = V2.sectionFill
+        valueBox.layer.cornerRadius = DS.Radius.card
+        valueBox.layer.borderWidth = 1
+        valueBox.layer.borderColor = DS.Color.border.cgColor
+        valueBox.accessibilityIdentifier = "product.stockValue"
+        valueBox.isHidden = true
+    }
+
+    /// The row of this product from GET /api/analytics/stock-value, same outlet as the stock line (StockValueLogic)
+    private func loadValue(token: Int) {
+        let role = ProductAccess.currentRole
+        guard StockValueLogic.isVisible(role: role), productId > 0 else { return }
+        let outletId = StockValueLogic.detailOutletId(role: role, workingOutletId: CurrentOutlet.shared.id, product: product)
+        AnalyticsAPIService.shared.loadStockValue(outletId: outletId, productId: productId, page: 1, limit: 1) { [weak self] page, _ in
+            DispatchQueue.main.async {
+                guard let self, token == self.generation else { return }
+                self.renderValue(page?.items.first)
+            }
+        }
+    }
+
+    private func renderValue(_ item: StockValueItem?) {
+        guard let item else {
+            valueBox.isHidden = true
+            return
+        }
+        let cost = StockValueLogic.detailCost(item)
+        valueCostDetail.text = cost.detail
+        valueCostDetail.isHidden = cost.detail == nil
+        valueCost.text = cost.value
+        valueCost.textColor = cost.missing ? V2.warn : DS.Color.text
+        valueEarned.text = MoneyFormatter.format(item.rentEarned)
+        valueBox.isHidden = false
     }
 
     // MARK: - Render
@@ -574,6 +639,8 @@ final class ProductDetailViewController: BaseViewControler {
                 guard let self, token == self.generation, let latest else { return }
                 self.product = latest
                 self.render()
+                // #1745 after the product: the box follows the outlet of its stock line
+                self.loadValue(token: token)
             }
         }
         loadStrip(productId: id, token: token)

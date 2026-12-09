@@ -2608,4 +2608,23 @@
     <string name="calendar_v2_collapse">Réduire</string>
     <string name="calendar_v2_prev_week">Semaine précédente</string>
     <string name="calendar_v2_next_week">Semaine suivante</string>
+    <!-- #1745 Vốn hàng (stock value) -->
+    <string name="stock_value_title">Valeur du stock</string>
+    <string name="stock_value_all_branches">Toutes les boutiques</string>
+    <string name="stock_value_count">%1$d produits · %2$d pièces</string>
+    <string name="stock_value_cost_total">Coût total</string>
+    <string name="stock_value_missing_cost">%d produits sans prix de revient, non comptés</string>
+    <string name="stock_value_earned">Gagné en location</string>
+    <string name="stock_value_earned_note">Depuis le début · commandes retirées seulement · sans acompte, caution ni frais</string>
+    <string name="stock_value_no_cost_title">Aucun produit n’a encore de prix de revient</string>
+    <string name="stock_value_no_cost_body">Ouvrez un produit › Modifier › Prix de revient pour le saisir. Le coût total s’affichera ici.</string>
+    <string name="stock_value_list_products">Produits</string>
+    <string name="stock_value_list_money">Coût · Gagné</string>
+    <string name="stock_value_row_units">%1$d × %2$s</string>
+    <string name="stock_value_row_no_cost">%d pièces · sans prix de revient</string>
+    <string name="stock_value_row_earned">Gagné %s</string>
+    <string name="stock_value_detail_no_cost">sans prix de revient</string>
+    <string name="stock_value_detail_note">Depuis le début, commandes retirées seulement</string>
+    <string name="stock_value_empty">Aucun produit pour l’instant</string>
+    <string name="stock_value_error">Impossible de charger la valeur du stock. Tirez vers le bas pour réessayer.</string>
 </resources>

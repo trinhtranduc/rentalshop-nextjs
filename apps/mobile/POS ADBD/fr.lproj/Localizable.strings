@@ -3172,3 +3172,24 @@
 "calendar.v2.collapse" = "Réduire";
 "calendar.v2.prevWeek" = "Semaine précédente";
 "calendar.v2.nextWeek" = "Semaine suivante";
+
+/* #1745 Vốn hàng (stock value) */
+"settings.v2.stockValue" = "Valeur du stock";
+"stockValue.title" = "Valeur du stock";
+"stockValue.allBranches" = "Toutes les boutiques";
+"stockValue.count" = "%d produits · %d pièces";
+"stockValue.costTotal" = "Coût total";
+"stockValue.missingCost" = "%d produits sans prix de revient, non comptés";
+"stockValue.earned" = "Gagné en location";
+"stockValue.earned.note" = "Depuis le début · commandes retirées seulement · sans acompte, caution ni frais";
+"stockValue.noCost.title" = "Aucun produit n’a encore de prix de revient";
+"stockValue.noCost.body" = "Ouvrez un produit › Modifier › Prix de revient pour le saisir. Le coût total s’affichera ici.";
+"stockValue.list.products" = "Produits";
+"stockValue.list.money" = "Coût · Gagné";
+"stockValue.row.units" = "%d × %@";
+"stockValue.row.noCost" = "%d pièces · sans prix de revient";
+"stockValue.row.earned" = "Gagné %@";
+"stockValue.detail.noCost" = "sans prix de revient";
+"stockValue.detail.note" = "Depuis le début, commandes retirées seulement";
+"stockValue.empty" = "Aucun produit pour l’instant";
+"stockValue.error" = "Impossible de charger la valeur du stock. Tirez vers le bas pour réessayer.";

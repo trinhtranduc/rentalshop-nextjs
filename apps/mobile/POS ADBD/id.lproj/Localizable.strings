@@ -3172,3 +3172,24 @@
 "calendar.v2.collapse" = "Ciutkan";
 "calendar.v2.prevWeek" = "Minggu sebelumnya";
 "calendar.v2.nextWeek" = "Minggu berikutnya";
+
+/* #1745 Vốn hàng (stock value) */
+"settings.v2.stockValue" = "Nilai stok";
+"stockValue.title" = "Nilai stok";
+"stockValue.allBranches" = "Semua cabang";
+"stockValue.count" = "%d produk · %d unit";
+"stockValue.costTotal" = "Total modal";
+"stockValue.missingCost" = "%d produk belum ada harga modal, tidak dihitung";
+"stockValue.earned" = "Pendapatan sewa";
+"stockValue.earned.note" = "Sejak awal · hanya pesanan yang sudah diambil · tanpa uang muka, jaminan, dan biaya";
+"stockValue.noCost.title" = "Belum ada produk dengan harga modal";
+"stockValue.noCost.body" = "Buka produk › Ubah › Harga modal untuk mengisinya. Total modal akan muncul di sini.";
+"stockValue.list.products" = "Produk";
+"stockValue.list.money" = "Modal · Pendapatan";
+"stockValue.row.units" = "%d × %@";
+"stockValue.row.noCost" = "%d unit · belum ada harga modal";
+"stockValue.row.earned" = "Pendapatan %@";
+"stockValue.detail.noCost" = "belum ada harga modal";
+"stockValue.detail.note" = "Sejak awal, hanya pesanan yang sudah diambil";
+"stockValue.empty" = "Belum ada produk";
+"stockValue.error" = "Gagal memuat nilai stok. Tarik ke bawah untuk mencoba lagi.";

@@ -161,6 +161,8 @@ object Routes {
     const val Customers = "customers"
     const val Users = "users"
     const val Export = "export"
+    // #1745 Vốn hàng (Cài đặt › Quản lý)
+    const val StockValue = "stock-value"
     const val Printer = "printer"
     const val BankAccounts = "bank-accounts"
     const val AppInfo = "app-info"
@@ -811,6 +813,12 @@ fun AnyRentNavHost(
                 v2 = MobileFeature.NEW_SETTINGS in features,
             )
         }
+        composable(Routes.StockValue) {
+            com.anyrent.pos.ui.settings.v2.StockValueScreen(
+                onOpenProduct = { id -> rootNavController.navigate(Routes.productDetailV2(id)) },
+                onBack = { rootNavController.popBackStack() },
+            )
+        }
         composable(Routes.Export) {
             val features by FeatureFlags.enabled.collectAsState()
             ExportAuthScreen(onBack = { rootNavController.popBackStack() }, v2 = MobileFeature.NEW_SETTINGS in features)
@@ -1145,6 +1153,7 @@ private fun MainTabs(
                         onOpenAttendance = { rootNavController.navigate(Routes.Attendance) { launchSingleTop = true } },
                         onOpenMyShifts = { rootNavController.navigate(Routes.MyShifts) },
                         onOpenSubscription = { rootNavController.navigate(Routes.Subscription) { launchSingleTop = true } },
+                        onOpenStockValue = { rootNavController.navigate(Routes.StockValue) { launchSingleTop = true } },
                         onOpenHome = {
                             tabNav.navigate(MainTab.Home.route) {
                                 popUpTo(tabNav.graph.findStartDestination().id) { saveState = true }

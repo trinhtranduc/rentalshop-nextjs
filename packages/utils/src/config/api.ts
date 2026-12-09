@@ -215,6 +215,8 @@ export interface ApiUrls {
     recentOrders: string;
     recentActivities: string;
     inventory: string;
+    /** #1745 Vốn hàng: units, cost total and money earned from handed-over rentals */
+    stockValue: string;
     outletPerformance: string;
     seasonalTrends: string;
     export: string;
@@ -804,6 +806,7 @@ function createApiUrls(): ApiUrls {
       recentOrders: `${base}/api/analytics/recent-orders`,
       recentActivities: `${base}/api/analytics/recent-activities`,
       inventory: `${base}/api/analytics/inventory`,
+      stockValue: `${base}/api/analytics/stock-value`,
       outletPerformance: `${base}/api/analytics/outlet-performance`,
       seasonalTrends: `${base}/api/analytics/seasonal-trends`,
       export: `${base}/api/analytics/export`,

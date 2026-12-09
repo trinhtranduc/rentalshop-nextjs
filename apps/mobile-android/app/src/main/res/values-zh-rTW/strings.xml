@@ -2604,4 +2604,23 @@
     <string name="calendar_v2_collapse">收合</string>
     <string name="calendar_v2_prev_week">上一週</string>
     <string name="calendar_v2_next_week">下一週</string>
+    <!-- #1745 Vốn hàng (stock value) -->
+    <string name="stock_value_title">庫存價值</string>
+    <string name="stock_value_all_branches">全部分店</string>
+    <string name="stock_value_count">%1$d 個商品 · %2$d 件</string>
+    <string name="stock_value_cost_total">成本合計</string>
+    <string name="stock_value_missing_cost">%d 個商品未填成本價，未計入</string>
+    <string name="stock_value_earned">租借收入</string>
+    <string name="stock_value_earned_note">自開始以來 · 僅已交付的訂單 · 不含訂金、押金和附加費</string>
+    <string name="stock_value_no_cost_title">還沒有商品填寫成本價</string>
+    <string name="stock_value_no_cost_body">打開商品 › 編輯 › 成本價 進行填寫。成本合計會顯示在這裡。</string>
+    <string name="stock_value_list_products">商品</string>
+    <string name="stock_value_list_money">成本 · 收入</string>
+    <string name="stock_value_row_units">%1$d 件 × %2$s</string>
+    <string name="stock_value_row_no_cost">%d 件 · 未填成本價</string>
+    <string name="stock_value_row_earned">收入 %s</string>
+    <string name="stock_value_detail_no_cost">未填成本價</string>
+    <string name="stock_value_detail_note">自開始以來，僅已交付的訂單</string>
+    <string name="stock_value_empty">還沒有商品</string>
+    <string name="stock_value_error">無法載入庫存價值。下拉重試。</string>
 </resources>

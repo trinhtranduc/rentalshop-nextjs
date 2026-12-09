@@ -2604,4 +2604,23 @@
     <string name="calendar_v2_collapse">たたむ</string>
     <string name="calendar_v2_prev_week">前の週</string>
     <string name="calendar_v2_next_week">次の週</string>
+    <!-- #1745 Vốn hàng (stock value) -->
+    <string name="stock_value_title">在庫価値</string>
+    <string name="stock_value_all_branches">すべての店舗</string>
+    <string name="stock_value_count">%1$d商品 · %2$d点</string>
+    <string name="stock_value_cost_total">原価合計</string>
+    <string name="stock_value_missing_cost">原価未入力の%d商品は含まれていません</string>
+    <string name="stock_value_earned">レンタル収入</string>
+    <string name="stock_value_earned_note">開始以来 · 受け渡し済みの注文のみ · 前金・保証金・追加料金は含みません</string>
+    <string name="stock_value_no_cost_title">原価が入力された商品はまだありません</string>
+    <string name="stock_value_no_cost_body">商品 › 編集 › 原価 で入力してください。原価合計がここに表示されます。</string>
+    <string name="stock_value_list_products">商品</string>
+    <string name="stock_value_list_money">原価 · 収入</string>
+    <string name="stock_value_row_units">%1$d点 × %2$s</string>
+    <string name="stock_value_row_no_cost">%d点 · 原価未入力</string>
+    <string name="stock_value_row_earned">収入 %s</string>
+    <string name="stock_value_detail_no_cost">原価未入力</string>
+    <string name="stock_value_detail_note">開始以来、受け渡し済みの注文のみ</string>
+    <string name="stock_value_empty">商品はまだありません</string>
+    <string name="stock_value_error">在庫価値を読み込めませんでした。下に引いて再試行してください。</string>
 </resources>

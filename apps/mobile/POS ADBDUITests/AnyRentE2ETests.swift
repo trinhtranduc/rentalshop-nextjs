@@ -6117,6 +6117,54 @@ final class AnyRentE2ETests: XCTestCase {
         app.buttons["widget.guide.ok"].tap()
     }
 
+    /// #1745 Vốn hàng: Cài đặt › Quản lý row (owner, branch manager), the summary and the list, the branch picker,
+    /// then the box on Chi tiết sản phẩm. Staff have no row.
+    func test7rStockValue() throws {
+        try e2e.start()
+        e2e.tapTab(["Settings", "Cài đặt", "Setting"], index: nil)
+        sleep(2)
+        let row = app.staticTexts.matching(NSPredicate(format: "label IN %@", ["Stock value", "Vốn hàng"])).firstMatch
+        if e2e.role == "staff" {
+            for _ in 0..<4 { app.swipeUp() }
+            XCTAssertFalse(row.exists, "staff have no Vốn hàng row")
+            e2e.shot("95-stock-value-staff-no-row")
+            return
+        }
+        XCTAssertTrue(e2e.scrollTo(row), "the Vốn hàng row in Cài đặt › Quản lý")
+        e2e.shot("95-stock-value-row")
+        row.tap()
+        let cost = app.staticTexts["stockValue.costTotal"]
+        XCTAssertTrue(cost.waitForExistence(timeout: 15), "the summary card")
+        sleep(1)
+        e2e.shot("96-stock-value")
+        let branch = app.buttons["stockValue.branch"]
+        if branch.exists && branch.isHittable {
+            branch.tap()
+            sleep(1)
+            e2e.shot("97-stock-value-branches")
+            // The menu lists "Tất cả chi nhánh" then each branch: pick the first branch
+            let items = app.collectionViews.buttons
+            if items.count > 1 { items.element(boundBy: 1).tap() } else { e2e.note("branch menu items not found") }
+            sleep(2)
+            XCTAssertTrue(cost.waitForExistence(timeout: 10), "the summary of one branch")
+            e2e.shot("98-stock-value-one-branch")
+        } else {
+            e2e.note("no branch picker (one branch or branch manager)")
+        }
+        for _ in 0..<6 { app.swipeUp() }
+        sleep(1)
+        e2e.shot("99-stock-value-bottom")
+        for _ in 0..<6 { app.swipeDown() }
+        let firstRow = app.cells.matching(NSPredicate(format: "identifier BEGINSWITH 'stockValue.row.'")).firstMatch
+        XCTAssertTrue(firstRow.waitForExistence(timeout: 5), "a product row")
+        firstRow.tap()
+        let box = app.otherElements["product.stockValue"]
+        XCTAssertTrue(box.waitForExistence(timeout: 15), "the Vốn hàng box on Chi tiết sản phẩm")
+        _ = e2e.scrollTo(box, maxSwipes: 3)
+        sleep(1)
+        e2e.shot("100-product-stock-value")
+    }
+
     func test9SettingsLogout() throws {
         try e2e.start()
         e2e.tapTab(["Settings", "Cài đặt", "Setting"], index: nil)
