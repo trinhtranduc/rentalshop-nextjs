@@ -3297,7 +3297,7 @@
 "authv2.country.empty" = "No matching country";
 
 /* #1612 AI weekly summary on Tổng quan (floating button and sheet) */
-"weeklySummary.title" = "Weekly summary";
+"weeklySummary.title" = "Summary";
 "weeklySummary.wholeShop" = "Whole shop";
 "weeklySummary.unread" = "New summary";
 "weeklySummary.loading" = "AI is reading last week's figures…";
@@ -3433,3 +3433,11 @@
 "order.settle.refundAmount" = "Refund %@";
 "order.settle.collectAmount" = "Collect %@";
 "order.settle.collectShort" = "Collect";
+
+/* #1619 AI summary: Tuần | Tháng tabs, last month */
+"weeklySummary.tabWeek" = "Week";
+"weeklySummary.tabMonth" = "Month";
+"weeklySummary.loadingMonth" = "AI is reading last month’s figures…";
+"weeklySummary.actionsMonth" = "To do this month";
+"weeklySummary.noOrdersMonth" = "Last month had no orders, so there is nothing to summarize yet.";
+"weeklySummary.lastYear" = "Same month last year";

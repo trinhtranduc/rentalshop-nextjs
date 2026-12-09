@@ -4,6 +4,7 @@
 //
 //  #1612 AI summary of last week on Tổng quan (mockup variant D): the floating "✦ Tóm tắt tuần" button with its red
 //  dot, and the sheet it opens (loading, the three groups, no orders, error with Retry). Rules in `WeeklySummaryLogic`.
+//  #1619 the button reads "✦ Tóm tắt"; the sheet has "Tuần | Tháng" tabs when the API answers last month.
 //
 
 import UIKit
@@ -35,8 +36,8 @@ private enum WSColor {
 
 // MARK: - Button
 
-/// "✦ Tóm tắt tuần": small blue pill at the end of the Tổng quan title row (#1618, was floating bottom right);
-/// red dot while last week's summary is unopened
+/// "✦ Tóm tắt": small blue pill at the end of the Tổng quan title row (#1618, was floating bottom right);
+/// red dot while last week's or (#1619) last month's summary is unopened
 final class WeeklySummaryButton: UIControl {
     private let dot = UIView()
     private let sparkle = OVFont.label("✦", DS.TextSize.secondary, .bold, color: .white)
@@ -142,18 +143,33 @@ final class WeeklySummaryButton: UIControl {
 
 /// The summary sheet. It shows the summary the overview already has, else asks the API to write it (POST) with a
 /// spinner; NO_ORDERS shows the empty state, a failure "Chưa tạo được tóm tắt." with Retry.
+/// #1619 "Tuần | Tháng" tabs under the title when the API answered last month (else the week alone, as #1612). Each
+/// tab does the above for its period when it is shown; one write in flight per period.
 final class WeeklySummarySheet: UIViewController {
-    /// The API's answer (the overview drops the red dot)
-    var onUpdate: ((WeeklySummaryData) -> Void)?
+    /// The API's answer of a period (the overview drops the red dot)
+    var onUpdate: ((WeeklySummaryPeriod, WeeklySummaryData) -> Void)?
 
-    private var data: WeeklySummaryData?
+    private let tabs: [WeeklySummaryPeriod]
+    /// The tab on screen
+    private var period: WeeklySummaryPeriod
+    private var answers: [WeeklySummaryPeriod: WeeklySummaryData] = [:]
+    /// Periods with a POST in flight
+    private var writing: Set<WeeklySummaryPeriod> = []
+    /// Periods whose shown summary was already asked again (quiet POST: the stored one)
+    private var refreshed: Set<WeeklySummaryPeriod> = []
+    private var data: WeeklySummaryData? { answers[period] }
     private let subtitle = OVFont.label(nil, DS.TextSize.secondary, color: OVColor.muted, lines: 0)
+    private var segmented: V2Segmented?
     private let host = UIView()
     private var shown: UIView?
     private var locale: Locale { OrdersHomeLogic.appLocale }
 
-    init(data: WeeklySummaryData?) {
-        self.data = data
+    init(week: WeeklySummaryData?, month: WeeklySummaryData?) {
+        let month = WeeklySummaryLogic.monthOnly(month)
+        tabs = WeeklySummaryLogic.tabs(month: month)
+        period = WeeklySummaryLogic.initialTab(week: week, month: month)
+        answers[.week] = week
+        answers[.month] = month
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -206,8 +222,24 @@ final class WeeklySummarySheet: UIViewController {
             make.leading.equalTo(view.safeAreaLayoutGuide).offset(18)
             make.trailing.equalTo(view.safeAreaLayoutGuide).offset(-8)
         }
+        var above: UIView = header
+        if tabs.count > 1 {
+            // #1619 "Tuần | Tháng", the pill toggle of the V2 screens
+            let control = V2Segmented(titles: tabs.map { $0 == .month ? "weeklySummary.tabMonth".localized() : "weeklySummary.tabWeek".localized() })
+            control.setSegmentIdentifiers(tabs.map { "weeklySummary.tab.\($0.rawValue)" })
+            control.accessibilityIdentifier = "weeklySummary.tabs"
+            control.select(tabs.firstIndex(of: period) ?? 0)
+            control.addTarget(self, action: #selector(tabChanged), for: .valueChanged)
+            view.addSubview(control)
+            control.snp.makeConstraints { make in
+                make.top.equalTo(header.snp.bottom).offset(8)
+                make.leading.trailing.equalTo(view.safeAreaLayoutGuide).inset(18)
+            }
+            segmented = control
+            above = control
+        }
         rule.snp.makeConstraints { make in
-            make.top.equalTo(header.snp.bottom).offset(4)
+            make.top.equalTo(above.snp.bottom).offset(tabs.count > 1 ? 12 : 4)
             make.leading.trailing.equalToSuperview()
             make.height.equalTo(1)
         }
@@ -216,12 +248,25 @@ final class WeeklySummarySheet: UIViewController {
             make.leading.trailing.bottom.equalToSuperview()
         }
 
+        showPeriod()
+    }
+
+    /// The tab's summary (asked again quietly once), the spinner of its write in flight, or a new write
+    private func showPeriod() {
         if Self.hasSummary(data) {
             showSummary()
-            write(quiet: true)
+            if !refreshed.contains(period) { write(period, quiet: true) }
+        } else if writing.contains(period) {
+            show(loadingView(), fullSubtitle: false)
         } else {
-            write(quiet: false)
+            write(period, quiet: false)
         }
+    }
+
+    @objc private func tabChanged() {
+        guard let segmented, tabs.indices.contains(segmented.selectedIndex) else { return }
+        period = tabs[segmented.selectedIndex]
+        showPeriod()
     }
 
     private static func hasSummary(_ data: WeeklySummaryData?) -> Bool {
@@ -233,32 +278,40 @@ final class WeeklySummarySheet: UIViewController {
 
     // MARK: Data
 
-    /// POST: the stored summary, or written now. `quiet` keeps what is on screen and ignores a failure.
-    private func write(quiet: Bool) {
+    /// POST of `period`: the stored summary, or written now. `quiet` keeps what is on screen and ignores a failure.
+    /// One write in flight per period; its answer shows only while its tab is on screen.
+    private func write(_ period: WeeklySummaryPeriod, quiet: Bool) {
+        guard !writing.contains(period) else { return }
+        writing.insert(period)
+        refreshed.insert(period)
         if !quiet { show(loadingView(), fullSubtitle: false) }
         let onUpdate = self.onUpdate
-        TabsV2APIService.shared.weeklySummary(write: true) { [weak self] answer, _ in
+        TabsV2APIService.shared.weeklySummary(write: true, period: period) { [weak self] answer, _ in
+            // #1619 a month tab answered with a week (API without #1619) is a failure
+            let answer = WeeklySummaryLogic.matches(answer, period: period) ? answer : nil
             // Even when the sheet was closed while the AI wrote: the overview drops the dot
-            if let answer, Self.hasSummary(answer) { onUpdate?(answer) }
+            if let answer, Self.hasSummary(answer) { onUpdate?(period, answer) }
             guard let self else { return }
+            self.writing.remove(period)
+            let onScreen = period == self.period
             if let answer, Self.hasSummary(answer) {
-                guard answer != self.data || !quiet else { return }
-                self.data = answer
-                self.showSummary()
-            } else if !quiet {
+                let changed = answer != self.answers[period]
+                self.answers[period] = answer
+                if onScreen, changed || !quiet { self.showSummary() }
+            } else if !quiet, onScreen {
                 self.show(self.errorView(), fullSubtitle: false)
             }
         }
     }
 
-    @objc private func retryTapped() { write(quiet: false) }
+    @objc private func retryTapped() { write(period, quiet: false) }
 
     // MARK: States
 
     private func show(_ content: UIView, fullSubtitle: Bool) {
         subtitle.text = fullSubtitle
-            ? WeeklySummaryLogic.subtitle(data, wholeShop: "weeklySummary.wholeShop".localized(), locale: locale)
-            : WeeklySummaryLogic.weekRange(data?.week, locale: locale)
+            ? WeeklySummaryLogic.subtitle(data, wholeShop: "weeklySummary.wholeShop".localized(), locale: locale, period: period)
+            : WeeklySummaryLogic.periodLabel(data, period: period, locale: locale)
         subtitle.isHidden = subtitle.text?.isEmpty ?? true
         shown?.removeFromSuperview()
         shown = content
@@ -300,7 +353,8 @@ final class WeeklySummarySheet: UIViewController {
         let spinner = UIActivityIndicatorView(activityIndicatorStyle: .large)
         spinner.color = WSColor.ai
         spinner.startAnimating()
-        return centered([spinner, centeredText("weeklySummary.loading".localized()),
+        let text = period == .month ? "weeklySummary.loadingMonth" : "weeklySummary.loading"
+        return centered([spinner, centeredText(text.localized()),
                          centeredText("weeklySummary.loadingHint".localized(), size: DS.TextSize.secondary, color: OVColor.muted)],
                         identifier: "weeklySummary.loading")
     }
@@ -308,7 +362,8 @@ final class WeeklySummarySheet: UIViewController {
     private func noOrdersView() -> UIView {
         let icon = OVFont.label("🗓️", 34)
         icon.isAccessibilityElement = false
-        return centered([icon, centeredText("weeklySummary.noOrders".localized())], identifier: "weeklySummary.noOrders")
+        let text = period == .month ? "weeklySummary.noOrdersMonth" : "weeklySummary.noOrders"
+        return centered([icon, centeredText(text.localized())], identifier: "weeklySummary.noOrders")
     }
 
     private func errorView() -> UIView {
@@ -399,13 +454,14 @@ final class WeeklySummarySheet: UIViewController {
         return label
     }
 
-    /// "NÊN LÀM TUẦN NÀY" + the small "AI" tag
+    /// "NÊN LÀM TUẦN NÀY" (#1619 "NÊN LÀM THÁNG NÀY") + the small "AI" tag
     private func actionsLabel() -> UIView {
         let label = UILabel()
         label.adjustsFontForContentSizeCategory = true
         label.numberOfLines = 0
+        let key = period == .month ? "weeklySummary.actionsMonth" : "weeklySummary.actions"
         label.attributedText = NSAttributedString(
-            string: "weeklySummary.actions".localized().uppercased(with: locale),
+            string: key.localized().uppercased(with: locale),
             attributes: [.font: OVFont.make(DS.TextSize.pill, .bold), .foregroundColor: OVColor.muted, .kern: 0.6])
         label.accessibilityTraits = UIAccessibilityTraitHeader
         let tag = PaddedTagLabel()
@@ -470,6 +526,8 @@ final class WeeklySummarySheet: UIViewController {
     private enum Part {
         case value(String)
         case change(WeeklySummaryChange?)
+        /// Regular text (#1619 the names in the last-year row)
+        case text(String, UIColor)
     }
 
     /// Grey tile: label (small, grey) over the value with its change
@@ -508,6 +566,9 @@ final class WeeklySummarySheet: UIViewController {
                 guard let change else { continue }
                 text.append(NSAttributedString(string: " " + change.text, attributes: [
                     .font: OVFont.make(DS.TextSize.pill, .bold), .foregroundColor: change.good ? WSColor.good : WSColor.bad]))
+            case .text(let string, let color):
+                text.append(NSAttributedString(string: string, attributes: [
+                    .font: OVFont.make(DS.TextSize.secondary), .foregroundColor: color]))
             }
         }
         return text
@@ -545,6 +606,7 @@ final class WeeklySummarySheet: UIViewController {
             tile("overview.dash.kpi.outstanding".localized(), [.value(money(revenue?.outstanding))]),
             tile("Late + damage fees".localized(), [.value(money(revenue?.fees))]), // #1433 "Phí trễ + phụ phí"
         ]))
+        if let lastYear = WeeklySummaryLogic.lastYear(numbers) { views.append(lastYearRow(lastYear)) }
         let branches = numbers.branches ?? []
         if !branches.isEmpty {
             let list = UIStackView(arrangedSubviews: branches.map(branchRow))
@@ -554,6 +616,34 @@ final class WeeklySummarySheet: UIViewController {
         }
         if let line = aiNote(note) { views.append(line) }
         return views
+    }
+
+    /// #1619 grey row: "Cùng tháng năm ngoái" over "Giá trị đơn mới ▲12% · Đơn mới ▲5%" (a change that rounds to 0: "0%")
+    private func lastYearRow(_ row: WeeklySummaryLastYear) -> UIView {
+        func badge(_ change: WeeklySummaryChange?) -> Part {
+            guard let change else { return .text(" 0%", OVColor.muted) }
+            return .change(change)
+        }
+        let name = OVFont.label("weeklySummary.lastYear".localized(), DS.TextSize.pill, color: OVColor.muted, lines: 0)
+        let value = UILabel()
+        value.adjustsFontForContentSizeCategory = true
+        value.numberOfLines = 0
+        value.attributedText = attributed([
+            .text("overview.dash.kpi.orderValue".localized(), OVColor.ink), badge(row.orderValue),
+            .text("  ·  " + "overview.dash.detail.newOrders".localized(), OVColor.ink), badge(row.newOrders),
+        ])
+        let stack = UIStackView(arrangedSubviews: [name, value])
+        stack.axis = .vertical
+        stack.spacing = 2
+        let box = UIView()
+        box.backgroundColor = WSColor.band
+        box.layer.cornerRadius = 8
+        box.addSubview(stack)
+        stack.snp.makeConstraints { make in make.edges.equalToSuperview().inset(UIEdgeInsets(top: 7, left: 10, bottom: 7, right: 10)) }
+        box.isAccessibilityElement = true
+        box.accessibilityLabel = "\(name.text ?? ""), \(value.attributedText?.string ?? "")"
+        box.accessibilityIdentifier = "weeklySummary.lastYear"
+        return box
     }
 
     /// Branch name, "21 đơn" under it; its new order value and change on the right
@@ -600,7 +690,8 @@ final class WeeklySummarySheet: UIViewController {
                  [.value("\(late)"), .change(WeeklySummaryLogic.countChange(rentals?.late, upIsGood: false)),
                   .value(" · \(WeeklySummaryLogic.count(rentals?.notPickedUp))")]),
         ]))
-        let bars = WeeklySummaryLogic.bars(orders?.byDay, locale: locale)
+        // #1619 no per-day bars for a month
+        let bars = period == .week ? WeeklySummaryLogic.bars(orders?.byDay, locale: locale) : []
         if !bars.isEmpty { views.append(barsView(bars)) }
         if let line = aiNote(note) { views.append(line) }
         return views

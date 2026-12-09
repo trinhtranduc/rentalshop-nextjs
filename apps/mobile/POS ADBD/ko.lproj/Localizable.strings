@@ -3079,7 +3079,7 @@
 "authv2.country.empty" = "일치하는 국가가 없습니다";
 
 /* #1612 AI weekly summary on Tổng quan (floating button and sheet) */
-"weeklySummary.title" = "주간 요약";
+"weeklySummary.title" = "요약";
 "weeklySummary.wholeShop" = "매장 전체";
 "weeklySummary.unread" = "새 요약";
 "weeklySummary.loading" = "AI가 지난주 수치를 읽고 있습니다…";
@@ -3215,3 +3215,11 @@
 "order.settle.refundAmount" = "%@ 환불";
 "order.settle.collectAmount" = "%@ 수납";
 "order.settle.collectShort" = "수납";
+
+/* #1619 AI summary: Tuần | Tháng tabs, last month */
+"weeklySummary.tabWeek" = "주간";
+"weeklySummary.tabMonth" = "월간";
+"weeklySummary.loadingMonth" = "AI가 지난달 수치를 읽고 있어요…";
+"weeklySummary.actionsMonth" = "이번 달 할 일";
+"weeklySummary.noOrdersMonth" = "지난달에는 주문이 없어 요약할 내용이 없어요.";
+"weeklySummary.lastYear" = "작년 같은 달";

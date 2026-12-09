@@ -3,6 +3,8 @@ import XCTest
 
 /// #1612 AI weekly summary on Tổng quan: tolerant decoding of GET / POST /api/analytics/weekly-summary, the button and
 /// its red dot, growth arrows and colours (late returns flipped), day labels in the shop zone, bars, hot item count.
+/// #1619 last month: the `period` query, the Tuần | Tháng tabs (only for a month answer), the dot over both, the tab
+/// the sheet opens on, the month title, the last-year row.
 final class WeeklySummaryTests: XCTestCase {
     private let vi = Locale(identifier: "vi-VN")
     private let en = Locale(identifier: "en")
@@ -197,6 +199,156 @@ final class WeeklySummaryTests: XCTestCase {
                        "/api/analytics/weekly-summary?timeZone=Asia/Ho_Chi_Minh")
         XCTAssertEqual(TabsV2APIService.weeklySummaryPath(timeZone: "Etc/GMT+7"),
                        "/api/analytics/weekly-summary?timeZone=Etc/GMT%2B7")
+    }
+
+    func testMonthPathAddsThePeriodAndTheWeekKeepsItsURL() {
+        XCTAssertEqual(TabsV2APIService.weeklySummaryPath(timeZone: "Asia/Ho_Chi_Minh", period: .week),
+                       "/api/analytics/weekly-summary?timeZone=Asia/Ho_Chi_Minh", "the week: the URL of #1612")
+        XCTAssertEqual(TabsV2APIService.weeklySummaryPath(timeZone: "Asia/Ho_Chi_Minh", period: .month),
+                       "/api/analytics/weekly-summary?timeZone=Asia/Ho_Chi_Minh&period=month")
+    }
+
+    // MARK: Month (#1619)
+
+    private static let monthJSON = """
+    {"success":true,"code":"AI_WEEKLY_SUMMARY_SUCCESS","data":{
+      "available": true,
+      "period": "MONTH",
+      "range": { "start": "2026-11-01", "end": "2026-11-30" },
+      "nextStart": "2026-12-01",
+      "week": { "start": "2026-11-01", "end": "2026-11-30" },
+      "nextWeekStart": "2026-12-01",
+      "status": "READY",
+      "branchName": null,
+      "summary": {
+        "generatedAt": "2026-12-09T03:05:00.000Z",
+        "language": "vi",
+        "numbers": {
+          "week": { "start": "2026-11-01", "end": "2026-11-30" },
+          "lastYear": {
+            "range": { "start": "2025-11-01", "end": "2025-11-30" },
+            "orderValue": { "current": 72000000, "previous": 60000000, "growth": 20 },
+            "collected": { "current": 65000000, "previous": 58000000, "growth": 12.07 },
+            "newOrders": { "current": 150, "previous": 160, "growth": -6.25 }
+          },
+          "revenue": { "orderValue": { "current": 72000000, "previous": 68000000, "growth": 5.88 } },
+          "orders": { "new": { "current": 150, "previous": 140, "growth": 7.14 },
+                      "byDay": [ { "date": "2026-11-01", "count": 5 }, { "date": "2026-11-02", "count": 4 } ] }
+        },
+        "content": { "summary": "Hai câu.", "actions": ["Một", "Hai", "Ba"] }
+      }
+    }}
+    """
+
+    private func summary(_ status: String?, available: Bool? = true, period: String? = nil) -> WeeklySummaryData {
+        WeeklySummaryData(available: available, week: nil, nextWeekStart: nil, status: status, branchName: nil, summary: nil,
+                          period: period)
+    }
+
+    func testDecodesTheMonthAnswer() throws {
+        let data = try decode(Self.monthJSON)
+        XCTAssertEqual(data.period, "MONTH")
+        XCTAssertEqual(data.range, WeeklySummaryData.Week(start: "2026-11-01", end: "2026-11-30"))
+        XCTAssertEqual(data.nextStart, "2026-12-01")
+        let lastYear = try XCTUnwrap(data.summary?.numbers?.lastYear)
+        XCTAssertEqual(lastYear.range, WeeklySummaryData.Week(start: "2025-11-01", end: "2025-11-30"))
+        XCTAssertEqual(lastYear.orderValue?.previous, 60_000_000)
+        XCTAssertEqual(lastYear.newOrders?.growth, -6.25)
+        XCTAssertNotNil(WeeklySummaryLogic.monthOnly(data))
+        // The week answer has no lastYear, and an API without #1619 no period / range / nextStart
+        let week = try decode(Self.readyJSON)
+        XCTAssertNil(week.summary?.numbers?.lastYear)
+        XCTAssertNil(week.period)
+        XCTAssertNil(week.range)
+        XCTAssertNil(week.nextStart)
+    }
+
+    /// An API without #1619 ignores `?period=month` and answers the week: no Tháng tab, the week alone as in #1612
+    func testMonthTabOnlyWhenTheAnswerIsAMonth() {
+        let week = summary("READY", period: "WEEK")
+        for oldAnswer in [summary("NONE"), summary("NONE", period: "WEEK"), summary("NONE", period: "week")] {
+            XCTAssertNil(WeeklySummaryLogic.monthOnly(oldAnswer))
+            XCTAssertEqual(WeeklySummaryLogic.tabs(month: oldAnswer), [.week], "no tab control")
+            XCTAssertFalse(WeeklySummaryLogic.showsDot(week: week, month: oldAnswer), "a week answer is not an unread month")
+            XCTAssertEqual(WeeklySummaryLogic.initialTab(week: week, month: oldAnswer), .week)
+            XCTAssertFalse(WeeklySummaryLogic.matches(oldAnswer, period: .month), "a month POST answered with a week fails")
+        }
+        XCTAssertEqual(WeeklySummaryLogic.tabs(month: nil), [.week], "month GET failed")
+        let month = summary("READY", period: "MONTH")
+        XCTAssertEqual(WeeklySummaryLogic.tabs(month: month), [.week, .month])
+        XCTAssertEqual(WeeklySummaryLogic.tabs(month: summary("READY", period: "month")), [.week, .month])
+        XCTAssertTrue(WeeklySummaryLogic.matches(month, period: .month))
+        XCTAssertTrue(WeeklySummaryLogic.matches(summary("READY"), period: .week), "the week of an API without #1619")
+        XCTAssertFalse(WeeklySummaryLogic.matches(nil, period: .week))
+    }
+
+    func testDotOverWeekAndMonth() {
+        func dot(_ week: String?, _ month: String?, available: Bool = true) -> Bool {
+            WeeklySummaryLogic.showsDot(week: summary(week, available: available),
+                                        month: summary(month, available: available, period: "MONTH"))
+        }
+        XCTAssertTrue(dot("NONE", "READY"), "last week not opened")
+        XCTAssertTrue(dot("READY", "NONE"), "last month not opened")
+        XCTAssertTrue(dot("NO_ORDERS", "NONE"))
+        XCTAssertTrue(dot("NONE", "NONE"))
+        XCTAssertFalse(dot("READY", "READY"), "both opened")
+        XCTAssertFalse(dot("NO_ORDERS", "NO_ORDERS"))
+        XCTAssertFalse(dot("NONE", "NONE", available: false), "no AI on the server")
+        XCTAssertTrue(WeeklySummaryLogic.showsDot(week: summary("NONE"), month: nil), "month GET failed: the week still counts")
+        XCTAssertFalse(WeeklySummaryLogic.showsDot(week: nil, month: nil))
+        XCTAssertTrue(WeeklySummaryLogic.showsButton(week: summary("READY"), month: nil))
+        XCTAssertTrue(WeeklySummaryLogic.showsButton(week: nil, month: summary("READY", period: "MONTH")))
+        XCTAssertFalse(WeeklySummaryLogic.showsButton(week: summary("NONE", available: false),
+                                                      month: summary("NONE", available: false, period: "MONTH")))
+    }
+
+    func testOpensOnMonthOnlyWhenTheMonthIsNotOpened() {
+        func tab(_ week: String?, _ month: String?) -> WeeklySummaryPeriod {
+            WeeklySummaryLogic.initialTab(week: summary(week), month: summary(month, period: "MONTH"))
+        }
+        XCTAssertEqual(tab("READY", "NONE"), .month)
+        XCTAssertEqual(tab("NONE", "NONE"), .month, "both new: the month first")
+        XCTAssertEqual(tab("NONE", "READY"), .week)
+        XCTAssertEqual(tab("READY", "READY"), .week)
+        XCTAssertEqual(tab("READY", "NO_ORDERS"), .week)
+        XCTAssertEqual(WeeklySummaryLogic.initialTab(week: summary("NONE"), month: nil), .week)
+    }
+
+    func testMonthLabelSubtitleAndFooter() throws {
+        XCTAssertEqual(WeeklySummaryLogic.monthLabel("2026-11-01", locale: vi, timeZone: shop), "Tháng 11 năm 2026")
+        XCTAssertEqual(WeeklySummaryLogic.monthLabel("2026-11-01", locale: en, timeZone: shop), "November 2026")
+        XCTAssertEqual(WeeklySummaryLogic.monthLabel("oops", locale: vi, timeZone: shop), "oops")
+        let data = try decode(Self.monthJSON)
+        XCTAssertEqual(WeeklySummaryLogic.periodLabel(data, period: .month, locale: vi, timeZone: shop), "Tháng 11 năm 2026")
+        XCTAssertEqual(WeeklySummaryLogic.subtitle(data, wholeShop: "Cả shop", locale: vi, timeZone: shop, period: .month),
+                       "Cả shop · Tháng 11 năm 2026")
+        XCTAssertEqual(WeeklySummaryLogic.periodLabel(nil, period: .month, locale: vi, timeZone: shop), "")
+        // The week tab keeps its days
+        let week = try decode(Self.readyJSON)
+        XCTAssertEqual(WeeklySummaryLogic.periodLabel(week, period: .week, locale: vi, timeZone: shop), "T2 09/11 – CN 15/11")
+        // 03:05 UTC is 10:05 in Vietnam; the next one on the 1st of next month (`nextStart`)
+        let parts = try XCTUnwrap(WeeklySummaryLogic.writtenParts(data, locale: vi, timeZone: shop))
+        XCTAssertEqual(parts.written, "T4 09/12 10:05")
+        XCTAssertEqual(parts.next, "T3 01/12")
+        // The month label is a shop month whatever the phone zone
+        let saved = NSTimeZone.default
+        defer { NSTimeZone.default = saved }
+        for id in ["UTC", "America/Los_Angeles", "Pacific/Kiritimati"] {
+            NSTimeZone.default = TimeZone(identifier: id)!
+            XCTAssertEqual(WeeklySummaryLogic.monthLabel("2026-11-01", locale: vi), "Tháng 11 năm 2026", id)
+            XCTAssertEqual(WeeklySummaryLogic.monthLabel("2026-11-30", locale: en), "November 2026", id)
+        }
+    }
+
+    func testLastYearRowOnlyWithLastYear() throws {
+        let data = try decode(Self.monthJSON)
+        let row = try XCTUnwrap(WeeklySummaryLogic.lastYear(data.summary?.numbers))
+        XCTAssertEqual(row.orderValue, WeeklySummaryChange(text: "▲20%", good: true))
+        XCTAssertEqual(row.newOrders, WeeklySummaryChange(text: "▼6%", good: false))
+        XCTAssertNil(WeeklySummaryLogic.lastYear(try decode(Self.readyJSON).summary?.numbers), "the week: no row")
+        let noLastYear = WeeklySummaryData.Numbers(revenue: nil, branches: nil, orders: nil, rentals: nil, products: nil, customers: nil)
+        XCTAssertNil(WeeklySummaryLogic.lastYear(noLastYear), "no orders in the same month last year: no row")
+        XCTAssertNil(WeeklySummaryLogic.lastYear(nil))
     }
 
     /// #1618 (owner): the ✦ pops with a quarter turn and rests; the loop ends where a 4-point star looks like the start

@@ -3082,7 +3082,7 @@
 "authv2.country.empty" = "没有匹配的国家/地区";
 
 /* #1612 AI weekly summary on Tổng quan (floating button and sheet) */
-"weeklySummary.title" = "每周摘要";
+"weeklySummary.title" = "摘要";
 "weeklySummary.wholeShop" = "整个店铺";
 "weeklySummary.unread" = "新的摘要";
 "weeklySummary.loading" = "AI 正在读取上周的数据…";
@@ -3218,3 +3218,11 @@
 "order.settle.refundAmount" = "退款 %@";
 "order.settle.collectAmount" = "收款 %@";
 "order.settle.collectShort" = "收款";
+
+/* #1619 AI summary: Tuần | Tháng tabs, last month */
+"weeklySummary.tabWeek" = "周";
+"weeklySummary.tabMonth" = "月";
+"weeklySummary.loadingMonth" = "AI 正在读取上个月的数据…";
+"weeklySummary.actionsMonth" = "本月建议";
+"weeklySummary.noOrdersMonth" = "上个月没有订单，暂时没有可总结的内容。";
+"weeklySummary.lastYear" = "去年同月";

@@ -3079,7 +3079,7 @@
 "authv2.country.empty" = "Подходящая страна не найдена";
 
 /* #1612 AI weekly summary on Tổng quan (floating button and sheet) */
-"weeklySummary.title" = "Сводка за неделю";
+"weeklySummary.title" = "Сводка";
 "weeklySummary.wholeShop" = "Весь магазин";
 "weeklySummary.unread" = "Новая сводка";
 "weeklySummary.loading" = "ИИ читает цифры прошлой недели…";
@@ -3215,3 +3215,11 @@
 "order.settle.refundAmount" = "Вернуть %@";
 "order.settle.collectAmount" = "Получить %@";
 "order.settle.collectShort" = "Получить оплату";
+
+/* #1619 AI summary: Tuần | Tháng tabs, last month */
+"weeklySummary.tabWeek" = "Неделя";
+"weeklySummary.tabMonth" = "Месяц";
+"weeklySummary.loadingMonth" = "ИИ читает цифры прошлого месяца…";
+"weeklySummary.actionsMonth" = "Что сделать в этом месяце";
+"weeklySummary.noOrdersMonth" = "В прошлом месяце не было заказов, поэтому подводить итоги пока нечего.";
+"weeklySummary.lastYear" = "Тот же месяц прошлого года";

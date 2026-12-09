@@ -3295,7 +3295,7 @@
 "authv2.country.empty" = "Không có quốc gia phù hợp";
 
 /* #1612 AI weekly summary on Tổng quan (floating button and sheet) */
-"weeklySummary.title" = "Tóm tắt tuần";
+"weeklySummary.title" = "Tóm tắt";
 "weeklySummary.wholeShop" = "Cả shop";
 "weeklySummary.unread" = "Có bản tóm tắt mới";
 "weeklySummary.loading" = "AI đang đọc số liệu tuần trước…";
@@ -3431,3 +3431,11 @@
 "order.settle.refundAmount" = "Hoàn tiền %@";
 "order.settle.collectAmount" = "Thu tiền %@";
 "order.settle.collectShort" = "Thu tiền";
+
+/* #1619 AI summary: Tuần | Tháng tabs, last month */
+"weeklySummary.tabWeek" = "Tuần";
+"weeklySummary.tabMonth" = "Tháng";
+"weeklySummary.loadingMonth" = "AI đang đọc số liệu tháng trước…";
+"weeklySummary.actionsMonth" = "Nên làm tháng này";
+"weeklySummary.noOrdersMonth" = "Tháng trước chưa có đơn nào, nên chưa có gì để tóm tắt.";
+"weeklySummary.lastYear" = "Cùng tháng năm ngoái";
