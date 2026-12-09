@@ -3193,3 +3193,21 @@
 "stockValue.detail.note" = "Seit Beginn, nur abgeholte Aufträge";
 "stockValue.empty" = "Noch keine Produkte";
 "stockValue.error" = "Warenwert konnte nicht geladen werden. Zum Aktualisieren nach unten ziehen.";
+/* #1744 Nhận đồ trước, trả tiền sau */
+"order.receive.complete" = "Alle Teile zurück";
+"order.receive.noteOptional" = "Notiz (optional)";
+"order.receive.noteMissing" = "Was fehlt? (Pflicht)";
+"order.receive.noteRequired" = "Notieren, was fehlt, um die Teile zuerst anzunehmen";
+"order.receive.later" = "Teile annehmen, später abrechnen";
+"order.receive.done" = "Teile angenommen";
+"order.receive.waiting" = "Teile angenommen · Abrechnung offen";
+"order.received.complete" = "Vollständig";
+"order.received.missing" = "Teile fehlen";
+"order.header.step.itemsReceived" = "Teile zurück";
+"order.settle" = "Abrechnen";
+"order.settle.giveBack" = "Bei Abrechnung: zurückgeben";
+"order.settle.collect" = "Bei Abrechnung: nachkassieren";
+"orders.v2.section.received" = "Teile zurück · abzurechnen";
+"orders.v2.tag.settle" = "Abrechnen";
+"orders.v2.pay.giveBack" = "zurück %@";
+"orders.v2.status.itemsReceived" = "Teile zurück";

@@ -3193,3 +3193,21 @@
 "stockValue.detail.note" = "ตั้งแต่เริ่มต้น เฉพาะออเดอร์ที่ส่งมอบแล้ว";
 "stockValue.empty" = "ยังไม่มีสินค้า";
 "stockValue.error" = "โหลดมูลค่าสินค้าไม่ได้ ดึงลงเพื่อลองอีกครั้ง";
+/* #1744 Nhận đồ trước, trả tiền sau */
+"order.receive.complete" = "ได้ของคืนครบ";
+"order.receive.noteOptional" = "หมายเหตุ (ไม่บังคับ)";
+"order.receive.noteMissing" = "ขาดอะไร? (บังคับ)";
+"order.receive.noteRequired" = "เขียนสิ่งที่ขาดเพื่อรับของก่อน";
+"order.receive.later" = "รับของ ชำระทีหลัง";
+"order.receive.done" = "รับของแล้ว";
+"order.receive.waiting" = "รับของแล้ว · รอชำระ";
+"order.received.complete" = "ครบ";
+"order.received.missing" = "ของขาด";
+"order.header.step.itemsReceived" = "รับของแล้ว";
+"order.settle" = "ชำระเงิน";
+"order.settle.giveBack" = "ตอนชำระ: คืนลูกค้า";
+"order.settle.collect" = "ตอนชำระ: เก็บเพิ่ม";
+"orders.v2.section.received" = "รับของแล้ว · รอชำระ";
+"orders.v2.tag.settle" = "ชำระเงิน";
+"orders.v2.pay.giveBack" = "คืน %@";
+"orders.v2.status.itemsReceived" = "รับของแล้ว";

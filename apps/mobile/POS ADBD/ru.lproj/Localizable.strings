@@ -3193,3 +3193,21 @@
 "stockValue.detail.note" = "С начала работы, только выданные заказы";
 "stockValue.empty" = "Товаров пока нет";
 "stockValue.error" = "Не удалось загрузить стоимость товара. Потяните вниз, чтобы повторить.";
+/* #1744 Nhận đồ trước, trả tiền sau */
+"order.receive.complete" = "Всё возвращено";
+"order.receive.noteOptional" = "Заметка (необязательно)";
+"order.receive.noteMissing" = "Чего не хватает? (обязательно)";
+"order.receive.noteRequired" = "Укажите, чего не хватает, чтобы сначала принять вещи";
+"order.receive.later" = "Принять вещи, рассчитать позже";
+"order.receive.done" = "Вещи приняты";
+"order.receive.waiting" = "Вещи приняты · ждёт расчёта";
+"order.received.complete" = "Всё на месте";
+"order.received.missing" = "Не хватает вещей";
+"order.header.step.itemsReceived" = "Вещи приняты";
+"order.settle" = "Рассчитать";
+"order.settle.giveBack" = "При расчёте: вернуть";
+"order.settle.collect" = "При расчёте: доплата";
+"orders.v2.section.received" = "Вещи приняты · к расчёту";
+"orders.v2.tag.settle" = "Расчёт";
+"orders.v2.pay.giveBack" = "вернуть %@";
+"orders.v2.status.itemsReceived" = "Вещи приняты";

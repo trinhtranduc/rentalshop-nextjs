@@ -1735,6 +1735,174 @@ final class AnyRentE2ETests: XCTestCase {
         e2e.note("DEPOSIT OVER RENT DONE order #\(number)")
     }
 
+    /// #1744 "Nhận đồ trước, trả tiền sau". Orders made by the API run (owner shop, VND): E2E_RECEIVE_ORDER due back today
+    /// (still out), E2E_LATE_ORDER late (still out), E2E_SETTLE_ORDER received complete ("Bẩn vạt váy"), E2E_MISSING_ORDER
+    /// received with something missing ("Thiếu cà vạt"). Screenshots of every case for the owner.
+    func test5qReturnItemsPayLater() throws {
+        try e2e.requireFlag("newOrders")
+        try e2e.requireFlag("newOrderDetail")
+        try e2e.requireRole("merchant")
+        let env = ProcessInfo.processInfo.environment
+        guard let receive = env["E2E_RECEIVE_ORDER"], let late = env["E2E_LATE_ORDER"],
+              let settle = env["E2E_SETTLE_ORDER"], let missing = env["E2E_MISSING_ORDER"] else {
+            throw XCTSkip("E2E_RECEIVE_ORDER / E2E_LATE_ORDER / E2E_SETTLE_ORDER / E2E_MISSING_ORDER not set")
+        }
+        try e2e.start()
+        let cancel = e2e.button(["Cancel", "Huỷ", "Hủy"])
+        // The number pad has no return key: end editing with the note field's Xong (the settle sheet has none: the
+        // buttons sit above the keyboard there)
+        func hideKeyboard() {
+            let field = app.textFields["order.return.note"]
+            if field.exists && field.isHittable { field.tap(); field.typeText("\n") }
+            sleep(1)
+        }
+        func search(_ number: String) {
+            let field = e2e.ordersSearchField
+            if !field.waitForExistence(timeout: 3) {
+                e2e.tapTab(["My Order", "Đơn hàng"], index: 1)
+                sleep(1)
+                e2e.tapIfExists(e2e.button(["All orders", "Tất cả đơn"]), timeout: 5)
+                sleep(1)
+            }
+            field.tap()
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 12) + number)
+            sleep(3)
+            let row = app.cells.firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 8), "order \(number) in the list")
+            e2e.tapRow(row)
+            XCTAssertTrue(e2e.orderMoreButton.waitForExistence(timeout: 10))
+            sleep(2)
+        }
+
+        // Case 8 (before): Việc cần làm — received orders have their own group, not in Trễ hạn
+        e2e.tapTab(["My Order", "Đơn hàng"], index: 1)
+        sleep(2)
+        e2e.tapIfExists(e2e.button(["To do", "Việc cần làm"]), timeout: 5)
+        sleep(3)
+        e2e.shot("1744-01-todo")
+        e2e.soft(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] 'ĐÃ NHẬN ĐỒ' OR label BEGINSWITH[c] 'ITEMS BACK'")).firstMatch.exists,
+                 "Việc cần làm shows the received group")
+
+        // Case 3 and 4: something missing — the note is required before "Nhận đồ, trả sau"
+        e2e.tapIfExists(e2e.button(["All orders", "Tất cả đơn"]), timeout: 5)
+        sleep(2)
+        search(late)
+        e2e.shot("1744-02-detail-late")
+        let takeBack = e2e.element(labelBeginsWith: ["Take back", "Nhận trả"], type: .button)
+        XCTAssertTrue(takeBack.waitForExistence(timeout: 8), "late rental offers Nhận trả")
+        takeBack.tap()
+        let complete = app.buttons["order.return.complete"]
+        XCTAssertTrue(complete.waitForExistence(timeout: 8), "the return sheet has Đã nhận đủ đồ")
+        sleep(1)
+        e2e.shot("1744-03-sheet-default")
+        complete.tap()
+        sleep(1)
+        let later = app.buttons["order.return.later"]
+        e2e.soft(!later.isEnabled, "unticked with no note: Nhận đồ, trả sau is disabled")
+        e2e.soft(app.staticTexts["order.return.noteHint"].exists, "unticked with no note: the red hint shows")
+        e2e.shot("1744-04-sheet-missing-no-note")
+        let note = app.textFields["order.return.note"]
+        note.tap()
+        note.typeText("Thiếu khăn voan")
+        hideKeyboard()
+        sleep(1)
+        e2e.soft(later.isEnabled, "with a note: Nhận đồ, trả sau works")
+        e2e.shot("1744-05-sheet-missing-with-note")
+        e2e.tapIfExists(cancel, timeout: 3)
+        sleep(2)
+        e2e.goBack()
+
+        // Case 1 and 2: all back, a note and a surcharge, then "Nhận đồ, trả sau"
+        search(receive)
+        e2e.shot("1744-06-detail-before")
+        XCTAssertTrue(takeBack.waitForExistence(timeout: 8))
+        takeBack.tap()
+        XCTAssertTrue(complete.waitForExistence(timeout: 8))
+        note.tap()
+        note.typeText("Bẩn vạt váy")
+        let surcharge = app.textFields["order.return.surcharge"]
+        surcharge.tap()
+        surcharge.typeText("150000")
+        hideKeyboard()
+        sleep(1)
+        e2e.shot("1744-07-sheet-note-surcharge")
+        later.tap()
+        sleep(3)
+        e2e.dismissAlerts()
+        let settleButton = app.buttons["order.detail.settle"]
+        e2e.soft(settleButton.waitForExistence(timeout: 10), "after Nhận đồ, trả sau the bottom button is Trả tiền")
+        e2e.soft(app.otherElements["order.detail.itemsReceived"].exists || app.staticTexts["order.detail.itemsReceived.state"].exists,
+                 "the detail shows Đã nhận đồ · chờ trả tiền")
+        e2e.shot("1744-08-detail-received")
+        app.swipeUp()
+        sleep(1)
+        e2e.shot("1744-09-detail-received-money")
+        app.swipeDown()
+        sleep(1)
+        e2e.orderMoreButton.tap()
+        sleep(2)
+        e2e.soft(!app.staticTexts.matching(NSPredicate(format: "label IN %@", ["Huỷ đơn", "Hủy đơn", "Cancel order"])).firstMatch.exists,
+                 "the ⋯ sheet of a received order has no Huỷ đơn")
+        e2e.shot("1744-10-more-sheet")
+        let close = app.buttons.matching(NSPredicate(format: "label IN %@ OR identifier IN %@", ["Đóng", "Close"], ["sheet.close", "close"])).firstMatch
+        if close.exists && close.isHittable { close.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.06)).tap() }
+        sleep(1)
+        e2e.goBack()
+
+        // Case 4: received with something missing
+        search(missing)
+        e2e.shot("1744-11-detail-missing")
+        e2e.goBack()
+
+        // Tất cả đơn › chip Đã nhận đồ
+        let chip = app.buttons["orders.chip.itemsReceived"]
+        let cancelSearch = e2e.button(["Cancel", "Huỷ", "Hủy"])
+        e2e.tapIfExists(cancelSearch, timeout: 2)
+        sleep(1)
+        if chip.waitForExistence(timeout: 5) {
+            chip.tap()
+            sleep(3)
+            e2e.shot("1744-12-all-orders-received")
+        } else {
+            e2e.soft(false, "Tất cả đơn has the chip Đã nhận đồ")
+        }
+
+        // Việc cần làm after the receive
+        e2e.tapIfExists(e2e.button(["To do", "Việc cần làm"]), timeout: 5)
+        sleep(3)
+        e2e.shot("1744-13-todo-after")
+
+        // Case 5: settle the money later ("Trả tiền"), surcharge 150.000 → Trả khách 850.000
+        e2e.tapIfExists(e2e.button(["All orders", "Tất cả đơn"]), timeout: 5)
+        sleep(2)
+        search(settle)
+        e2e.shot("1744-14-detail-settle")
+        XCTAssertTrue(settleButton.waitForExistence(timeout: 8), "a received order offers Trả tiền")
+        settleButton.tap()
+        XCTAssertTrue(app.otherElements["order.return.received"].waitForExistence(timeout: 8) || app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '✓'")).firstMatch.exists,
+                      "the settle sheet shows the received line")
+        e2e.soft(!complete.exists, "the settle sheet has no tick")
+        sleep(1)
+        e2e.shot("1744-15-settle-sheet")
+        surcharge.tap()
+        surcharge.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 10) + "1200000")
+        hideKeyboard()
+        sleep(1)
+        e2e.shot("1744-16-settle-collect-more")
+        surcharge.tap()
+        surcharge.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 10) + "150000")
+        hideKeyboard()
+        sleep(1)
+        let giveBack = e2e.element(labelBeginsWith: ["Give back", "Trả khách"], type: .button)
+        e2e.soft(giveBack.exists && giveBack.label.filter(\.isNumber).contains("850000"), "150.000 surcharge gives back 850.000")
+        e2e.shot("1744-17-settle-give-back")
+        giveBack.tap()
+        sleep(3)
+        e2e.dismissAlerts()
+        e2e.shot("1744-18-returned")
+        e2e.note("RETURN ITEMS PAY LATER DONE")
+    }
+
     func test0AuthFlows() throws {
         try e2e.requireFlag("newAuth")
         app.launch()

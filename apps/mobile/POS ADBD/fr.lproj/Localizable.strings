@@ -3193,3 +3193,21 @@
 "stockValue.detail.note" = "Depuis le début, commandes retirées seulement";
 "stockValue.empty" = "Aucun produit pour l’instant";
 "stockValue.error" = "Impossible de charger la valeur du stock. Tirez vers le bas pour réessayer.";
+/* #1744 Nhận đồ trước, trả tiền sau */
+"order.receive.complete" = "Tout est rendu";
+"order.receive.noteOptional" = "Note (facultatif)";
+"order.receive.noteMissing" = "Qu’est-ce qui manque ? (obligatoire)";
+"order.receive.noteRequired" = "Indiquez ce qui manque pour reprendre les articles d’abord";
+"order.receive.later" = "Reprendre, régler plus tard";
+"order.receive.done" = "Articles repris";
+"order.receive.waiting" = "Articles repris · à régler";
+"order.received.complete" = "Complet";
+"order.received.missing" = "Articles manquants";
+"order.header.step.itemsReceived" = "Articles rendus";
+"order.settle" = "Régler";
+"order.settle.giveBack" = "Au règlement : rendre";
+"order.settle.collect" = "Au règlement : encaisser";
+"orders.v2.section.received" = "Articles rendus · à régler";
+"orders.v2.tag.settle" = "Régler";
+"orders.v2.pay.giveBack" = "rendre %@";
+"orders.v2.status.itemsReceived" = "Articles rendus";

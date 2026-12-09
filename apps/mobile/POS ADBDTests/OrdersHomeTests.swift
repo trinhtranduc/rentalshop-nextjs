@@ -49,6 +49,50 @@ final class OrdersHomeTests: XCTestCase {
         }
     }
 
+    /// #1744: rows the API (with the items-received token) sends in `itemsReceived` form their own group after Trễ hạn,
+    /// with the Trả tiền action; an older API without the key leaves the sections as before
+    func testItemsReceivedGroupFollowsLateWithSettleRows() throws {
+        let received = """
+        {"id":7,"orderNumber":"889797","customerName":"Ngọc","isReadyToDeliver":false,"productNames":"Vest",
+         "totalAmount":500000,"amountDue":0,"refundDue":1000000,"lateDays":0,
+         "itemsReceivedAt":"2026-10-04T05:26:00.000Z","itemsReceivedByName":"Lan","itemsComplete":false,"returnNotes":"Thiếu cà vạt"}
+        """
+        let work = try decodeWork("""
+        {"date":"2026-10-04",
+         "pickupsToday":{"count":1,"orders":[\(row(1))]},
+         "returnsToday":{"count":0,"orders":[]},
+         "overdueReturns":{"count":1,"orders":[\(row(2, lateDays: 1))]},
+         "noShows":{"count":0,"orders":[]},
+         "itemsReceived":{"count":1,"orders":[\(received)]}}
+        """)
+        let sections = OrdersHomeLogic.todaySections(from: work)
+        XCTAssertEqual(sections.map(\.kind), [.late, .received, .today])
+        XCTAssertEqual(sections[1].rows.map(\.orderId), [7])
+        guard case .work(let first, let kind) = sections[1].rows[0] else { return XCTFail("expected a work row") }
+        XCTAssertEqual(kind, .settle)
+        XCTAssertEqual(first.itemsReceivedByName, "Lan")
+        XCTAssertEqual(first.itemsComplete, false)
+        XCTAssertEqual(first.returnNotes, "Thiếu cà vạt")
+        XCTAssertEqual(ItemsReceivedLogic.state(complete: first.itemsComplete, note: first.returnNotes),
+                       "\("order.received.missing".localized()) · Thiếu cà vạt")
+
+        let older = try decodeWork("""
+        {"pickupsToday":{"count":0,"orders":[]},"returnsToday":{"count":0,"orders":[]},
+         "overdueReturns":{"count":1,"orders":[\(row(2, lateDays: 1))]},"noShows":{"count":0,"orders":[]}}
+        """)
+        XCTAssertEqual(OrdersHomeLogic.todaySections(from: older).map(\.kind), [.late])
+    }
+
+    /// #1744: items back stops lateness (on this phone too), whatever the return day
+    func testItemsReceivedStopsLateDays() {
+        let now = iso.date(from: "2026-10-04T05:00:00Z")!
+        let past = iso.date(from: "2026-10-01T05:00:00Z")!
+        XCTAssertEqual(OrdersHomeLogic.lateDays(orderType: .rent, status: .pickuped, pickupPlanAt: past, returnPlanAt: past,
+                                                itemsReceivedAt: now, now: now, timeZone: vietnam), 0)
+        XCTAssertEqual(OrdersHomeLogic.lateDays(orderType: .rent, status: .pickuped, pickupPlanAt: past, returnPlanAt: past,
+                                                itemsReceivedAt: nil, now: now, timeZone: vietnam), 3)
+    }
+
     func testOlderApiWithoutTomorrowHidesTheGroup() throws {
         let work = try decodeWork("""
         {"pickupsToday":{"count":0,"orders":[]},"returnsToday":{"count":1,"orders":[\(row(5))]},
