@@ -326,8 +326,7 @@
     "tabs": {
       "label": "商品",
       "all": "すべての商品",
-      "categories": "カテゴリ",
-      "value": "在庫価値"
+      "categories": "カテゴリ"
     },
     "search": {
       "label": "商品を検索",
@@ -792,30 +791,14 @@
     },
     "value": {
       "scope": "開始以来 · 受け渡し済みの注文のみ",
-      "allBranches": "すべての店舗",
-      "products": "商品",
-      "count": "{products, number}商品 · {units, number}点",
+      "productsTitle": "商品数",
+      "productCount": "{count, number}商品",
+      "unitCount": "{count, number}点",
       "costTotal": "原価合計",
-      "missingCost": "原価未入力の{count, number}商品は含まれていません",
+      "missingChip": "原価未入力 {count, number}商品",
       "earned": "レンタル収入",
       "earnedNote": "前金・保証金・追加料金は含みません",
-      "noCostTitle": "原価が入力された商品はまだありません",
-      "noCostBody": "商品 › 編集 › 原価 で入力してください。原価合計がここに表示されます。",
-      "col": {
-        "product": "商品",
-        "units": "点数",
-        "cost": "1点の原価",
-        "costTotal": "原価合計",
-        "earned": "レンタル収入"
-      },
-      "noCost": "未入力",
-      "total": "合計",
-      "empty": "商品はまだありません",
-      "loadFailed": "在庫価値を読み込めませんでした。",
-      "detailTitle": "在庫価値",
-      "unitsTimesCost": "{units, number}点 × {cost}",
-      "detailNoCost": "原価未入力",
-      "detailNote": "開始以来、受け渡し済みの注文のみ"
+      "noCostTitle": "原価が入力された商品はまだありません"
     }
   },
   "public": {

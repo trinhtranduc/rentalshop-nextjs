@@ -463,12 +463,11 @@ final class OverviewV2ViewController: BaseViewControler {
     }
 
     @objc private func tileTapped(_ sender: OverviewTileView) {
-        guard let report, !loading else { return }
-        let tile = OverviewDashLogic.tiles(report: report, now: now).first { $0.kind == sender.kind }
+        guard let report, !loading, let kind = sender.kind else { return }
+        let tile = OverviewDashLogic.tiles(report: report, now: now).first { $0.kind == kind }
         let valueText = tile.map { OverviewDashLogic.tileText($0, vietnamese: vietnamese, compact: false) } ?? "—"
-        let sheet = OverviewDetailSheet(OverviewDetailContent(kind: sender.kind, periodTitle: periodTitle(), valueText: valueText,
+        let sheet = OverviewDetailSheet(OverviewDetailContent(kind: kind, periodTitle: periodTitle(), valueText: valueText,
                                                               report: report, now: now))
-        let kind = sender.kind
         sheet.onOpenOrders = { [weak self] in self?.openOrders(for: kind) }
         sheet.overrideUserInterfaceStyle = overrideUserInterfaceStyle
         sheet.modalPresentationStyle = .pageSheet

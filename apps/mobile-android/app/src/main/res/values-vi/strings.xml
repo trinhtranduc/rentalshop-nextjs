@@ -2682,11 +2682,8 @@
     <string name="calendar_v2_prev_week">Tuần trước</string>
     <string name="calendar_v2_next_week">Tuần sau</string>
     <!-- #1745 Vốn hàng (stock value) -->
-    <string name="stock_value_title">Vốn hàng</string>
     <string name="stock_value_all_branches">Tất cả chi nhánh</string>
-    <string name="stock_value_count">%1$d mẫu · %2$d cái</string>
     <string name="stock_value_cost_total">Tổng vốn</string>
-    <string name="stock_value_missing_cost">%d mẫu chưa nhập giá vốn, chưa cộng vào</string>
     <string name="stock_value_earned">Đã cho thuê được</string>
     <string name="stock_value_earned_note">Từ trước tới nay · đơn đã giao đồ · không tính cọc, thế chân, phụ thu</string>
     <string name="stock_value_no_cost_title">Chưa có sản phẩm nào có giá vốn</string>
@@ -2696,10 +2693,11 @@
     <string name="stock_value_row_units">%1$d cái × %2$s</string>
     <string name="stock_value_row_no_cost">%d cái · chưa nhập giá vốn</string>
     <string name="stock_value_row_earned">Thu %s</string>
-    <string name="stock_value_detail_no_cost">chưa nhập giá vốn</string>
-    <string name="stock_value_detail_note">Từ trước tới nay, đơn đã giao đồ</string>
     <string name="stock_value_empty">Chưa có sản phẩm nào</string>
     <string name="stock_value_error">Không tải được Vốn hàng. Kéo xuống để thử lại.</string>
+    <string name="stock_value_products">%d mẫu</string>
+    <string name="stock_value_products_title">Số mẫu</string>
+    <string name="stock_value_missing_chip">%d mẫu chưa có giá vốn</string>
     <!-- #1744 take the items back now, settle the money later -->
     <string name="order_receive_complete">Đã nhận đủ đồ</string>
     <string name="order_receive_note_optional">Ghi chú (không bắt buộc)</string>

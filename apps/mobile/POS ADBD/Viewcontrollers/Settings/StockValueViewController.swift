@@ -2,7 +2,7 @@
 //  StockValueViewController.swift
 //  POS ADBD
 //
-//  #1745 Vốn hàng (Cài đặt › Quản lý): the summary (products · units, cost total, missing costs, money earned from
+//  #1745 Vốn hàng, titled "Sản phẩm" since #1756 (Cài đặt › Quản lý › Sản phẩm): the summary (products · units, cost total, missing costs, money earned from
 //  rentals) and one row per product, cost total high first. An owner with 2+ branches picks "Tất cả chi nhánh" or one.
 //  Tapping a row opens Chi tiết sản phẩm. Rules: StockValueLogic; data: GET /api/analytics/stock-value.
 //
@@ -34,7 +34,7 @@ final class StockValueViewController: BaseViewControler, UITableViewDataSource, 
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = DS.Color.surface
-        setupCustomNavigationBar(title: "stockValue.title".localized(), hideBackButton: false)
+        setupCustomNavigationBar(title: "stockValue.list.products".localized(), hideBackButton: false)
         table.dataSource = self
         table.delegate = self
         table.backgroundColor = DS.Color.surface
@@ -171,19 +171,14 @@ final class StockValueViewController: BaseViewControler, UITableViewDataSource, 
 
 // MARK: - Cells
 
-/// Branch pill (owner with 2+ branches) and the summary card; the orange box when no product has a cost
+/// Branch pill (owner with 2+ branches), then the summary as the Tổng quan tiles (#1756): "Số mẫu" and "Tổng vốn" side
+/// by side, "Đã cho thuê được" on the next row; the orange box when no product has a cost
 final class StockValueSummaryCell: UITableViewCell {
     static let reuseId = "StockValueSummaryCell"
 
     private let stack = UIStackView()
     private let branchButton = UIButton(type: .system)
-    private let countLabel = V2.label(nil, size: DS.TextSize.secondary, weight: .bold, color: DS.Color.text)
-    private let costTitle = V2.label("stockValue.costTotal".localized(), size: 13, color: DS.Color.textMuted)
-    private let costValue = V2.label(nil, size: DS.TextSize.title, weight: .bold, color: DS.Color.text)
-    private let missingLabel = V2.label(nil, size: 13, weight: .semibold, color: V2.warn, lines: 0)
-    private let earnedTitle = V2.label("stockValue.earned".localized(), size: 13, color: DS.Color.textMuted)
-    private let earnedValue = V2.label(nil, size: DS.TextSize.title, weight: .bold, color: V2.ok)
-    private let noteLabel = V2.label("stockValue.earned.note".localized(), size: 12, color: DS.Color.textMuted, lines: 0)
+    private let tiles = UIStackView()
     private let noCost = CartOverlapViews.notice("stockValue.noCost.body".localized(), style: .warning,
                                                  title: "stockValue.noCost.title".localized())
 
@@ -204,25 +199,14 @@ final class StockValueSummaryCell: UITableViewCell {
         branchButton.accessibilityIdentifier = "stockValue.branch"
         let branchRow = UIStackView(arrangedSubviews: [branchButton, UIView()])
 
-        let card = UIStackView(arrangedSubviews: [countLabel, costTitle, costValue, missingLabel, earnedTitle, earnedValue, noteLabel])
-        card.axis = .vertical
-        card.spacing = 2
-        card.setCustomSpacing(10, after: countLabel)
-        card.setCustomSpacing(10, after: missingLabel)
-        card.setCustomSpacing(10, after: costValue)
-        card.isLayoutMarginsRelativeArrangement = true
-        card.layoutMargins = UIEdgeInsets(top: 12, left: 14, bottom: 12, right: 14)
-        card.backgroundColor = V2.sectionFill
-        card.layer.cornerRadius = 14
-        card.layer.borderWidth = 1
-        card.layer.borderColor = DS.Color.border.cgColor
-        card.accessibilityIdentifier = "stockValue.summary"
-        costValue.accessibilityIdentifier = "stockValue.costTotal"
-        earnedValue.accessibilityIdentifier = "stockValue.earned"
+        // Same grid as Tổng quan: 10 pt between tiles and rows
+        tiles.axis = .vertical
+        tiles.spacing = 10
+        tiles.accessibilityIdentifier = "stockValue.summary"
 
         stack.axis = .vertical
         stack.spacing = 10
-        [branchRow, card, noCost].forEach(stack.addArrangedSubview)
+        [branchRow, tiles, noCost].forEach(stack.addArrangedSubview)
         contentView.addSubview(stack)
         stack.snp.makeConstraints { make in
             make.top.equalToSuperview().offset(DS.Spacing.md)
@@ -237,17 +221,24 @@ final class StockValueSummaryCell: UITableViewCell {
         branchButton.superview?.isHidden = branch == nil
         branchButton.setTitle(branch?.title, for: .normal)
         branchButton.menu = branch?.menu
-        countLabel.text = StockValueLogic.countLine(summary)
-        costValue.text = StockValueLogic.costTotalText(summary)
-        missingLabel.text = StockValueLogic.missingLine(summary)
-        missingLabel.isHidden = missingLabel.text == nil
-        card(spacingAfterCost: missingLabel.isHidden ? 10 : 2)
-        earnedValue.text = MoneyFormatter.format(summary.rentEarned)
-        noCost.isHidden = !StockValueLogic.lacksEveryCost(summary)
-    }
 
-    private func card(spacingAfterCost: CGFloat) {
-        (costValue.superview as? UIStackView)?.setCustomSpacing(spacingAfterCost, after: costValue)
+        let products = StockValueLogic.productsTile(summary)
+        let count = OverviewTileView(title: "stockValue.productsTitle".localized(), valueText: products.value, note: products.note)
+        count.accessibilityIdentifier = "stockValue.count"
+        let cost = OverviewTileView(title: "stockValue.costTotal".localized(), valueText: StockValueLogic.costTotalText(summary),
+                                    chips: [StockValueLogic.missingChip(summary)].compactMap { $0 })
+        cost.accessibilityIdentifier = "stockValue.costTotal"
+        let earned = OverviewTileView(title: "stockValue.earned".localized(), valueText: MoneyFormatter.format(summary.rentEarned),
+                                      valueColor: OVColor.green, note: "stockValue.earned.note".localized())
+        earned.accessibilityIdentifier = "stockValue.earned"
+
+        let top = UIStackView(arrangedSubviews: [count, cost])
+        top.distribution = .fillEqually
+        top.alignment = .fill
+        top.spacing = 10
+        tiles.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        [top, earned].forEach(tiles.addArrangedSubview)
+        noCost.isHidden = !StockValueLogic.lacksEveryCost(summary)
     }
 }
 

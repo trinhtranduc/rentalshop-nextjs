@@ -2611,11 +2611,8 @@
     <string name="calendar_v2_prev_week">สัปดาห์ก่อน</string>
     <string name="calendar_v2_next_week">สัปดาห์ถัดไป</string>
     <!-- #1745 Vốn hàng (stock value) -->
-    <string name="stock_value_title">มูลค่าสินค้า</string>
     <string name="stock_value_all_branches">ทุกสาขา</string>
-    <string name="stock_value_count">%1$d รายการ · %2$d ชิ้น</string>
     <string name="stock_value_cost_total">ต้นทุนรวม</string>
-    <string name="stock_value_missing_cost">%d รายการยังไม่มีราคาทุน ไม่ได้นับรวม</string>
     <string name="stock_value_earned">รายได้จากการเช่า</string>
     <string name="stock_value_earned_note">ตั้งแต่เริ่มต้น · เฉพาะออเดอร์ที่ส่งมอบแล้ว · ไม่รวมมัดจำ ของค้ำประกัน และค่าธรรมเนียม</string>
     <string name="stock_value_no_cost_title">ยังไม่มีสินค้าที่ใส่ราคาทุน</string>
@@ -2625,10 +2622,11 @@
     <string name="stock_value_row_units">%1$d ชิ้น × %2$s</string>
     <string name="stock_value_row_no_cost">%d ชิ้น · ยังไม่มีราคาทุน</string>
     <string name="stock_value_row_earned">รายได้ %s</string>
-    <string name="stock_value_detail_no_cost">ยังไม่มีราคาทุน</string>
-    <string name="stock_value_detail_note">ตั้งแต่เริ่มต้น เฉพาะออเดอร์ที่ส่งมอบแล้ว</string>
     <string name="stock_value_empty">ยังไม่มีสินค้า</string>
     <string name="stock_value_error">โหลดมูลค่าสินค้าไม่ได้ ดึงลงเพื่อลองอีกครั้ง</string>
+    <string name="stock_value_products">%d รายการ</string>
+    <string name="stock_value_products_title">จำนวนสินค้า</string>
+    <string name="stock_value_missing_chip">%d รายการยังไม่มีราคาทุน</string>
     <!-- #1744 take the items back now, settle the money later -->
     <string name="order_receive_complete">ได้ของคืนครบ</string>
     <string name="order_receive_note_optional">หมายเหตุ (ไม่บังคับ)</string>

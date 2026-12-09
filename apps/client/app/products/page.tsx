@@ -19,7 +19,8 @@ import { Modal } from '../orders/create/parts';
 import { ProductsTable, SelectionBar } from './list/parts';
 import { CategoryFilter } from './list/CategoryFilter';
 import { ProductsTabs } from './list/ProductsTabs';
-import { stockValueVisible } from './value/value-model';
+import { StockValueTiles } from './list/StockValueTiles';
+import { stockValueOutletId, stockValueVisible } from './list/stock-value-model';
 import { BARCODE_ICON } from './labels/LabelSheet';
 import {
   EMPTY_SELECTION,
@@ -388,13 +389,10 @@ export default function ProductsPage() {
         </div>
       </div>
 
-      <ProductsTabs
-        current="all"
-        allCount={catalogTotal}
-        categoryCount={categories.total}
-        showValue={stockValueVisible((user as unknown as { role?: string } | null)?.role)}
-        t={t}
-      />
+      <ProductsTabs allCount={catalogTotal} categoryCount={categories.total} t={t} />
+
+      {/* #1756 stock value (was the Vốn hàng tab): owner and branch manager, the branch of the list */}
+      {stockValueVisible(role) && <StockValueTiles outletId={stockValueOutletId(role, query.outletId)} t={t} money={money} />}
 
       <section className={`${cardClass} overflow-hidden`}>
         {selectable && selCount > 0 && (

@@ -960,14 +960,13 @@ extension AnalyticsAPIService {
     static let shared = AnalyticsAPIService()
 }
 
-// MARK: - #1745 Vốn hàng
+// MARK: - #1745 Vốn hàng (Cài đặt › Quản lý › Sản phẩm since #1756)
 extension AnalyticsAPIService {
     /// `outletId`: one branch of the owner (nil = the whole shop; outlet users are scoped by the API).
-    /// `productId`: that product only (the product detail box).
-    func loadStockValue(outletId: Int?, productId: Int? = nil, page: Int = 1, limit: Int = StockValueLogic.pageSize,
+    func loadStockValue(outletId: Int?, page: Int = 1, limit: Int = StockValueLogic.pageSize,
                         completion: @escaping (StockValuePage?, NSError?) -> Void) {
         let fullURL = APIEndpoint.currentBaseURL + APIEndpoint.Path.stockValue
-        let params = StockValueLogic.parameters(outletId: outletId, productId: productId, page: page, limit: limit)
+        let params = StockValueLogic.parameters(outletId: outletId, page: page, limit: limit)
         AuthSession.shared.request(fullURL, method: .get, parameters: params, headers: BaseService.jsonHeader)
             .responseData { response in
                 switch response.result {

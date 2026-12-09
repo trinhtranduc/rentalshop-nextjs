@@ -21,7 +21,6 @@ import {
   type TopCustomerLike,
   type ChartMode,
   futureInstallmentsTotal,
-  type ChipTone,
   type DetailKind,
   type SeriesPointLike,
   type Tile,
@@ -30,12 +29,14 @@ import {
   type TodayWork,
   type TopProductLike,
 } from '../overview-model';
+import { cardClass, ChipPill, tileClass, tileFootClass, tileLabelClass, tileValueClass } from './StatTile';
 
 /** `t` from `useTranslations('dashboard')`. */
 export type T = (key: string, values?: Record<string, string | number>) => string;
 export type Money = (amount: number | null | undefined) => string;
 
-export const cardClass = 'rounded-2xl border border-ar-line bg-ar-surface shadow-ar';
+// The tile card lives in StatTile.tsx (#1756 Vốn hàng reuses it); exported here for the other Tổng quan parts
+export { cardClass };
 const h2Class = 'm-0 text-base font-semibold text-ar-ink';
 
 /** Diagonal hatch for "upcoming / expected" marks. */
@@ -76,19 +77,8 @@ export const TILE_LABEL: Record<DetailKind, string> = {
   collateral: 'home.kpi.collateral',
 };
 
-const CHIP_CLASS: Record<ChipTone, string> = {
-  up: 'bg-ar-done-bg text-ar-done',
-  down: 'bg-ar-late-bg text-ar-late',
-  warn: 'bg-ar-unprepared-bg text-ar-unprepared',
-  info: 'bg-ar-reserved-bg text-ar-reserved',
-};
-
 export function Chip({ chip, t }: { chip: TileChip; t: T }) {
-  return (
-    <span className={`inline-flex whitespace-nowrap rounded-full px-2 py-[3px] text-xs font-semibold ${CHIP_CLASS[chip.tone]}`}>
-      {t(chip.key, chip.values)}
-    </span>
-  );
+  return <ChipPill tone={chip.tone}>{t(chip.key, chip.values)}</ChipPill>;
 }
 
 export const tileValue = (tile: Tile, money: Money) =>
@@ -131,9 +121,9 @@ export function KpiTiles({
             aria-label={t('home.tiles.open', { label, value })}
             onClick={() => onOpen(tile.kind)}
             disabled={loading}
-            className={`${cardClass} flex min-w-0 flex-col gap-2.5 px-[18px] pb-4 pt-[18px] text-left text-ar-ink hover:border-ar-line-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ar-primary disabled:cursor-default`}
+            className={`${cardClass} ${tileClass} hover:border-ar-line-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ar-primary disabled:cursor-default`}
           >
-            <span className="flex w-full items-center justify-between text-sm text-ar-ink-2">
+            <span className={tileLabelClass}>
               {label}
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-ar-muted">
                 <path d="M9 6l6 6-6 6" />
@@ -142,7 +132,7 @@ export function KpiTiles({
             {loading ? (
               <Skeleton className="h-8 w-40" />
             ) : (
-              <span className="truncate text-[26px] font-bold leading-8 tracking-[-0.01em] tabular-nums">{value}</span>
+              <span className={tileValueClass}>{value}</span>
             )}
             {!loading && tile.kind === 'collected' && forecast && (
               <span className="flex w-full flex-col gap-1.5">
@@ -167,7 +157,7 @@ export function KpiTiles({
                 </span>
               </span>
             )}
-            <span className="flex min-h-[28px] w-full items-center justify-between gap-2">
+            <span className={tileFootClass}>
               {loading ? (
                 <Skeleton className="h-5 w-20" />
               ) : tile.chip || tile.count ? (

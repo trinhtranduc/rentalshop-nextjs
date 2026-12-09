@@ -7,10 +7,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -56,6 +59,7 @@ import com.anyrent.pos.R
 import com.anyrent.pos.data.ApiClient
 import com.anyrent.pos.data.CurrentOutlet
 import com.anyrent.pos.data.SessionStore
+import com.anyrent.pos.domain.overview.OverviewChipTone
 import com.anyrent.pos.domain.products.StockValueItem
 import com.anyrent.pos.domain.products.StockValueLogic
 import com.anyrent.pos.domain.products.StockValuePage
@@ -65,6 +69,8 @@ import com.anyrent.pos.ui.common.formatMoneyVnd
 import com.anyrent.pos.ui.home.v2.ProductThumb
 import com.anyrent.pos.ui.home.v2.SectionBand
 import com.anyrent.pos.ui.home.v2.V2Colors
+import com.anyrent.pos.ui.overview.v2.OV
+import com.anyrent.pos.ui.overview.v2.OVTile
 import com.anyrent.pos.ui.theme.DS
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -76,14 +82,14 @@ private val NoticeText = Color(0xFF9A3412)
 private val NoticeIcon = Color(0xFFC2410C)
 
 /** One page of `GET /api/analytics/stock-value` */
-internal fun loadStockValue(outletId: Int?, productId: Int? = null, page: Int = 1, limit: Int = StockValueLogic.PAGE_SIZE): Result<StockValuePage> =
+internal fun loadStockValue(outletId: Int?, page: Int = 1, limit: Int = StockValueLogic.PAGE_SIZE): Result<StockValuePage> =
     runCatching {
-        val json = ApiClient.get().authedGet(StockValueLogic.path(outletId, productId, page, limit))
+        val json = ApiClient.get().authedGet(StockValueLogic.path(outletId, page, limit))
         StockValueLogic.parse(json.optJSONObject("data") ?: org.json.JSONObject())
     }
 
 /**
- * #1745 Vốn hàng (Cài đặt › Quản lý): the summary (products · units, cost total, missing costs, money earned from
+ * #1745 Vốn hàng, titled "Sản phẩm" since #1756 (Cài đặt › Quản lý › Sản phẩm): the summary (products · units, cost total, missing costs, money earned from
  * rentals) and one row per product, cost total high first. An owner with 2+ branches picks "Tất cả chi nhánh" or one.
  * Tapping a row opens Chi tiết sản phẩm. Same screen as iOS `StockValueViewController`.
  */
@@ -137,7 +143,7 @@ fun StockValueScreen(onOpenProduct: (Int) -> Unit, onBack: () -> Unit) {
                 AppIcon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, contentDescription = stringResource(R.string.back), size = DS.Icon.Lg, tint = DS.Colors.Text)
             }
             Text(
-                stringResource(R.string.stock_value_title),
+                stringResource(R.string.stock_value_list_products), // #1756 "Sản phẩm" (was Vốn hàng)
                 fontSize = 20.sp, fontWeight = FontWeight.Bold, color = DS.Colors.Text,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
@@ -190,38 +196,42 @@ fun StockValueScreen(onOpenProduct: (Int) -> Unit, onBack: () -> Unit) {
 
 internal class BranchPick(val selected: Int?, val outlets: List<Pair<Int, String>>, val onPick: (Int?) -> Unit)
 
+/**
+ * Branch picker, then the summary as the Tổng quan tiles (#1756, `OVTile`): "Số mẫu" and "Tổng vốn" side by side,
+ * "Đã cho thuê được" on the next row; the orange box when no product has a cost. Same as iOS `StockValueSummaryCell`.
+ */
 @Composable
 private fun SummaryBlock(summary: StockValueSummary, branch: BranchPick?) {
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (branch != null) BranchButton(branch)
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .background(V2Colors.Section, RoundedCornerShape(14.dp))
-                .border(1.dp, DS.Colors.Border, RoundedCornerShape(14.dp))
-                .padding(horizontal = 14.dp, vertical = 12.dp)
-                .testTag("stockValue.summary"),
-        ) {
-            Text(
-                stringResource(R.string.stock_value_count, summary.productCount, summary.unitCount),
-                fontSize = DS.TextSize.Secondary, fontWeight = FontWeight.Bold, color = DS.Colors.Text,
-            )
-            Spacer(Modifier.size(10.dp))
-            Text(stringResource(R.string.stock_value_cost_total), fontSize = 13.sp, color = DS.Colors.TextMuted)
-            Text(
-                if (StockValueLogic.lacksEveryCost(summary)) "—" else formatMoneyVnd(summary.costTotal),
-                fontSize = 22.sp, fontWeight = FontWeight.Bold, color = DS.Colors.Text, modifier = Modifier.testTag("stockValue.costTotal"),
-            )
-            StockValueLogic.missingCount(summary)?.let {
-                Text(stringResource(R.string.stock_value_missing_cost, it), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = V2Colors.Warn)
+        Column(Modifier.fillMaxWidth().testTag("stockValue.summary"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                val productsTitle = stringResource(R.string.stock_value_products_title)
+                val products = stringResource(R.string.stock_value_products, summary.productCount)
+                val units = stringResource(R.string.v2_calendar_quantity, summary.unitCount)
+                OVTile(
+                    productsTitle, products, loading = false, forecast = null, forecastText = null, pills = emptyList(),
+                    description = listOf(productsTitle, products, units).joinToString(", "),
+                    modifier = Modifier.weight(1f).fillMaxHeight().testTag("stockValue.count"), note = units,
+                )
+                val costTitle = stringResource(R.string.stock_value_cost_total)
+                val cost = if (StockValueLogic.lacksEveryCost(summary)) "—" else formatMoneyVnd(summary.costTotal)
+                val chip = StockValueLogic.missingCount(summary)?.let { stringResource(R.string.stock_value_missing_chip, it) }
+                OVTile(
+                    costTitle, cost, loading = false, forecast = null, forecastText = null,
+                    pills = listOfNotNull(chip?.let { it to OverviewChipTone.WARN }),
+                    description = listOfNotNull(costTitle, cost, chip).joinToString(", "),
+                    modifier = Modifier.weight(1f).fillMaxHeight().testTag("stockValue.costTotal"),
+                )
             }
-            Spacer(Modifier.size(10.dp))
-            Text(stringResource(R.string.stock_value_earned), fontSize = 13.sp, color = DS.Colors.TextMuted)
-            Text(
-                formatMoneyVnd(summary.rentEarned),
-                fontSize = 22.sp, fontWeight = FontWeight.Bold, color = V2Colors.Ok, modifier = Modifier.testTag("stockValue.earned"),
+            val earnedTitle = stringResource(R.string.stock_value_earned)
+            val earned = formatMoneyVnd(summary.rentEarned)
+            val earnedNote = stringResource(R.string.stock_value_earned_note)
+            OVTile(
+                earnedTitle, earned, loading = false, forecast = null, forecastText = null, pills = emptyList(),
+                description = listOf(earnedTitle, earned, earnedNote).joinToString(", "),
+                modifier = Modifier.fillMaxWidth().testTag("stockValue.earned"), valueColor = OV.Green, note = earnedNote,
             )
-            Text(stringResource(R.string.stock_value_earned_note), fontSize = 12.sp, color = DS.Colors.TextMuted)
         }
         if (StockValueLogic.lacksEveryCost(summary)) NoCostNotice()
     }
@@ -305,45 +315,5 @@ private fun StockValueRow(item: StockValueItem, onClick: () -> Unit) {
 private fun StateText(text: String) {
     Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
         Text(text, fontSize = DS.TextSize.Body, color = DS.Colors.TextMuted, textAlign = TextAlign.Center)
-    }
-}
-
-/**
- * #1745 product detail box: "Tổng vốn (n cái × giá vốn)" and "Đã cho thuê được", under the stock line, for the owner
- * and the branch manager; nothing until the API answers with this product.
- */
-@Composable
-fun ProductStockValueBox(item: StockValueItem, modifier: Modifier = Modifier) {
-    Column(
-        modifier
-            .fillMaxWidth()
-            .background(V2Colors.Section, RoundedCornerShape(10.dp))
-            .border(1.dp, DS.Colors.Border, RoundedCornerShape(10.dp))
-            .padding(horizontal = 12.dp, vertical = 8.dp)
-            .testTag("product.stockValue"),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(R.string.stock_value_cost_total), fontSize = DS.TextSize.Secondary, color = DS.Colors.Text)
-            val cost = item.costPrice
-            if (cost != null) {
-                Text(
-                    stringResource(R.string.stock_value_row_units, item.units, formatMoneyVnd(cost)),
-                    fontSize = 12.sp, color = DS.Colors.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
-                )
-            } else {
-                Spacer(Modifier.weight(1f))
-            }
-            Text(
-                item.costTotal?.let { formatMoneyVnd(it) } ?: stringResource(R.string.stock_value_detail_no_cost),
-                fontSize = DS.TextSize.Secondary, fontWeight = FontWeight.SemiBold,
-                color = if (item.costTotal == null) V2Colors.Warn else DS.Colors.Text,
-            )
-        }
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(stringResource(R.string.stock_value_earned), fontSize = DS.TextSize.Secondary, color = DS.Colors.Text, modifier = Modifier.weight(1f))
-            Text(formatMoneyVnd(item.rentEarned), fontSize = DS.TextSize.Secondary, fontWeight = FontWeight.Bold, color = V2Colors.Ok)
-        }
-        Text(stringResource(R.string.stock_value_detail_note), fontSize = 12.sp, color = DS.Colors.TextMuted)
     }
 }

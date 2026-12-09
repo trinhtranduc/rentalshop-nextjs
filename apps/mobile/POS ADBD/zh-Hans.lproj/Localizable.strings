@@ -3177,12 +3177,8 @@
 "calendar.v2.nextWeek" = "下一周";
 
 /* #1745 Vốn hàng (stock value) */
-"settings.v2.stockValue" = "库存价值";
-"stockValue.title" = "库存价值";
 "stockValue.allBranches" = "全部门店";
-"stockValue.count" = "%d 个商品 · %d 件";
 "stockValue.costTotal" = "成本合计";
-"stockValue.missingCost" = "%d 个商品未填成本价，未计入";
 "stockValue.earned" = "租赁收入";
 "stockValue.earned.note" = "自开始以来 · 仅已交付的订单 · 不含定金、押金和附加费";
 "stockValue.noCost.title" = "还没有商品填写成本价";
@@ -3192,10 +3188,11 @@
 "stockValue.row.units" = "%d 件 × %@";
 "stockValue.row.noCost" = "%d 件 · 未填成本价";
 "stockValue.row.earned" = "收入 %@";
-"stockValue.detail.noCost" = "未填成本价";
-"stockValue.detail.note" = "自开始以来，仅已交付的订单";
 "stockValue.empty" = "还没有商品";
 "stockValue.error" = "无法加载库存价值。下拉重试。";
+"stockValue.products" = "%d 个商品";
+"stockValue.productsTitle" = "商品数";
+"stockValue.missingChip" = "%d 个商品未填成本价";
 /* #1744 Nhận đồ trước, trả tiền sau */
 "order.receive.complete" = "已收齐";
 "order.receive.noteOptional" = "备注（可选）";

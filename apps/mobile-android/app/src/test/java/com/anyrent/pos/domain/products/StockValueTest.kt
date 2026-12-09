@@ -1,7 +1,5 @@
 package com.anyrent.pos.domain.products
 
-import com.anyrent.pos.data.model.Product
-import com.anyrent.pos.data.model.ProductOutletStock
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -29,22 +27,9 @@ class StockValueTest {
     @Test
     fun path() {
         assertEquals("/api/analytics/stock-value?page=1&limit=50", StockValueLogic.path(null))
-        assertEquals("/api/analytics/stock-value?page=1&limit=1&outletIds=2&productId=11", StockValueLogic.path(2, productId = 11, limit = 1))
+        // #1756: product detail has no Vốn hàng box, so the screen never asks for one product
+        assertEquals("/api/analytics/stock-value?page=1&limit=1&outletIds=2", StockValueLogic.path(2, limit = 1))
         assertEquals("/api/analytics/stock-value?page=3&limit=50&outletIds=4", StockValueLogic.path(4, page = 3))
-    }
-
-    @Test
-    fun detailBoxFollowsTheStockLine() {
-        val product = Product(
-            id = 11, name = "Váy cưới", barcode = null, rentPrice = 0.0, salePrice = null, stock = 2, available = 1, renting = 1,
-            categoryId = null, categoryName = null, imageUrl = null, outletStock = listOf(ProductOutletStock(2, 2, 1, 1)),
-        )
-        // Merchant: its working branch when the product has a row there (as ProductStock.counts), else the whole shop
-        assertEquals(2, StockValueLogic.detailOutletId("MERCHANT", 2, product))
-        assertNull(StockValueLogic.detailOutletId("MERCHANT", 4, product))
-        assertNull(StockValueLogic.detailOutletId("MERCHANT", null, product))
-        // Outlet users: the API scopes them
-        assertNull(StockValueLogic.detailOutletId("OUTLET_ADMIN", 2, product))
     }
 
     @Test

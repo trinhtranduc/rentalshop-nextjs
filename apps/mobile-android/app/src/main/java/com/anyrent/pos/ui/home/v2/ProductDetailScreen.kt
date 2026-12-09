@@ -140,8 +140,6 @@ fun ProductDetailScreen(
     var ordersTotal by remember { mutableIntStateOf(0) }
     var strip by remember { mutableStateOf<List<FreeStripDay>>(emptyList()) }
     var stripStock by remember { mutableStateOf<Int?>(null) }
-    // #1745 Vốn hàng box (owner, branch manager): this product's row, same outlet as the stock line
-    var stockValue by remember { mutableStateOf<com.anyrent.pos.domain.products.StockValueItem?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var reloadKey by remember { mutableIntStateOf(0) }
     var showEdit by remember { mutableStateOf(false) }
@@ -167,14 +165,6 @@ fun ProductDetailScreen(
         withContext(Dispatchers.IO) { ApiClient.get().getProduct(productId) }
             .onSuccess { product = it; error = null }
             .onFailure { if (product == null) error = it.message }
-        val role = com.anyrent.pos.data.SessionStore.role
-        product?.let { loaded ->
-            if (com.anyrent.pos.domain.products.StockValueLogic.isVisible(role)) {
-                val outlet = com.anyrent.pos.domain.products.StockValueLogic.detailOutletId(role, CurrentOutlet.id, loaded)
-                withContext(Dispatchers.IO) { com.anyrent.pos.ui.settings.v2.loadStockValue(outlet, productId = productId, limit = 1) }
-                    .onSuccess { stockValue = it.items.firstOrNull() }
-            }
-        }
         val todayKey = dayKey(Instant.now())
         val keys = ProductDetailLogic.weekKeys(todayKey, ProductDetailLogic.DETAIL_STRIP_DAYS)
         withContext(Dispatchers.IO) { ProductsV2Api.availabilityCalendar(productId, keys.first(), keys.last(), CurrentOutlet.id) }
@@ -296,7 +286,6 @@ fun ProductDetailScreen(
                     FreeStrip(strip, onOpenCalendar = { onOpenCalendar(current.id) }, modifier = Modifier.padding(top = 4.dp))
                     Text(stringResource(R.string.v2_detail_strip_caption, stripStock ?: 0), fontSize = DS.TextSize.Secondary, color = DS.Colors.TextMuted)
                 }
-                stockValue?.let { com.anyrent.pos.ui.settings.v2.ProductStockValueBox(it, Modifier.padding(top = 4.dp)) }
                 // #1346: OUTLET_STAFF has no edit form, so the greyed "Hiện ở chi nhánh" line lives here (board B5b); only
                 // when the product has rows at two or more branches (as the web)
                 val ownBranch = CurrentOutlet.id

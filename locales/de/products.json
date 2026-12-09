@@ -326,8 +326,7 @@
     "tabs": {
       "label": "Artikel",
       "all": "Alle Artikel",
-      "categories": "Kategorien",
-      "value": "Warenwert"
+      "categories": "Kategorien"
     },
     "search": {
       "label": "Artikel suchen",
@@ -792,30 +791,14 @@
     },
     "value": {
       "scope": "Seit Beginn · nur abgeholte Aufträge",
-      "allBranches": "Alle Filialen",
-      "products": "Produkte",
-      "count": "{products, number} Produkte · {units, number} Stück",
+      "productsTitle": "Anzahl Produkte",
+      "productCount": "{count, number} Produkte",
+      "unitCount": "{count, number} Stück",
       "costTotal": "Gesamtkosten",
-      "missingCost": "{count, number} Produkte ohne Einkaufspreis, nicht mitgezählt",
+      "missingChip": "{count, number} ohne Einkaufspreis",
       "earned": "Mit Vermietung eingenommen",
       "earnedNote": "Ohne Anzahlung, Kaution und Gebühren",
-      "noCostTitle": "Noch kein Produkt hat einen Einkaufspreis",
-      "noCostBody": "Produkt öffnen › Bearbeiten › Einkaufspreis eintragen. Die Gesamtkosten erscheinen dann hier.",
-      "col": {
-        "product": "Produkt",
-        "units": "Stück",
-        "cost": "Einkaufspreis pro Stück",
-        "costTotal": "Gesamtkosten",
-        "earned": "Mit Vermietung eingenommen"
-      },
-      "noCost": "nicht eingetragen",
-      "total": "Summe",
-      "empty": "Noch keine Produkte",
-      "loadFailed": "Warenwert konnte nicht geladen werden.",
-      "detailTitle": "Warenwert",
-      "unitsTimesCost": "{units, number} × {cost}",
-      "detailNoCost": "kein Einkaufspreis",
-      "detailNote": "Seit Beginn, nur abgeholte Aufträge"
+      "noCostTitle": "Noch kein Produkt hat einen Einkaufspreis"
     }
   },
   "public": {

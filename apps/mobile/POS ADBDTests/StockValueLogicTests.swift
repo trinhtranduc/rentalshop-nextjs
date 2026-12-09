@@ -2,7 +2,7 @@
 //  StockValueLogicTests.swift
 //  POS ADBDTests
 //
-//  #1745 Vốn hàng: who sees it, the query, the texts of the summary, the rows and the product detail box.
+//  #1745 Vốn hàng (Cài đặt › Quản lý › Sản phẩm since #1756): who sees it, the query, the tile texts and the rows.
 //  Example shop (mockup): 3 products · 17 units · cost 38.000.000 (1 missing) · earned 34.000.000.
 //
 
@@ -28,42 +28,36 @@ final class StockValueLogicTests: XCTestCase {
     }
 
     func testParameters() {
-        let all = StockValueLogic.parameters(outletId: nil, productId: nil, page: 1)
+        let all = StockValueLogic.parameters(outletId: nil, page: 1)
         XCTAssertEqual(all["page"] as? Int, 1)
         XCTAssertEqual(all["limit"] as? Int, 50)
         XCTAssertNil(all["outletIds"])
-        XCTAssertNil(all["productId"])
-        let one = StockValueLogic.parameters(outletId: 2, productId: 11, page: 1, limit: 1)
+        XCTAssertNil(all["productId"], "#1756 no product detail box, so no productId")
+        let one = StockValueLogic.parameters(outletId: 2, page: 2)
         XCTAssertEqual(one["outletIds"] as? String, "2")
-        XCTAssertEqual(one["productId"] as? Int, 11)
-        XCTAssertEqual(one["limit"] as? Int, 1)
-    }
-
-    func testDetailBoxFollowsTheStockLine() {
-        var product = Product()
-        product.outletStock = [ProductOutletStock(outletId: 2, stock: 2, renting: 1, available: 1)]
-        // Merchant: its working branch when the product has a row there (as ProductStock.counts), else the whole shop
-        XCTAssertEqual(StockValueLogic.detailOutletId(role: .merchant, workingOutletId: 2, product: product), 2)
-        XCTAssertNil(StockValueLogic.detailOutletId(role: .merchant, workingOutletId: 4, product: product))
-        XCTAssertNil(StockValueLogic.detailOutletId(role: .merchant, workingOutletId: nil, product: product))
-        // Outlet users: the API scopes them
-        XCTAssertNil(StockValueLogic.detailOutletId(role: .outletAdmin, workingOutletId: 2, product: product))
+        XCTAssertEqual(one["page"] as? Int, 2)
     }
 
     func testSummaryTexts() {
-        XCTAssertEqual(StockValueLogic.countLine(summary), String(format: "stockValue.count".localized(), 3, 17))
+        // #1756 tiles: "Số mẫu" = "3 mẫu" over "17 cái"; Tổng vốn with the orange chip "1 mẫu chưa có giá vốn"
+        let products = StockValueLogic.productsTile(summary)
+        XCTAssertEqual(products.value, String(format: "stockValue.products".localized(), 3))
+        XCTAssertEqual(products.note, String(format: "products.calendar.qty".localized(), 17))
+        XCTAssertNotEqual("stockValue.products".localized(), "stockValue.products", "the key is in Localizable.strings")
+        XCTAssertNotEqual("stockValue.missingChip".localized(), "stockValue.missingChip", "the key is in Localizable.strings")
         XCTAssertEqual(StockValueLogic.costTotalText(summary), MoneyFormatter.format(38_000_000))
-        XCTAssertEqual(StockValueLogic.missingLine(summary), String(format: "stockValue.missingCost".localized(), 1))
+        XCTAssertEqual(StockValueLogic.missingChip(summary), OverviewTileChip(tone: .warn, key: "stockValue.missingChip", count: 1))
+        XCTAssertEqual(StockValueLogic.missingChip(summary)?.text, String(format: "stockValue.missingChip".localized(), 1))
         XCTAssertFalse(StockValueLogic.lacksEveryCost(summary))
 
         let full = StockValueSummary(productCount: 2, unitCount: 12, costTotal: 38_000_000, missingCostCount: 0, rentEarned: 30_000_000)
-        XCTAssertNil(StockValueLogic.missingLine(full))
+        XCTAssertNil(StockValueLogic.missingChip(full))
 
-        // No product has a cost: "—", no missing line, the box that says how to enter one
+        // No product has a cost: "—", no chip, the box that says how to enter one
         let none = StockValueSummary(productCount: 2, unitCount: 7, costTotal: 0, missingCostCount: 2, rentEarned: 7_500_000)
         XCTAssertTrue(StockValueLogic.lacksEveryCost(none))
         XCTAssertEqual(StockValueLogic.costTotalText(none), "—")
-        XCTAssertNil(StockValueLogic.missingLine(none))
+        XCTAssertNil(StockValueLogic.missingChip(none))
 
         // An empty shop is not "every cost missing"
         XCTAssertFalse(StockValueLogic.lacksEveryCost(StockValueSummary()))
@@ -80,17 +74,6 @@ final class StockValueLogicTests: XCTestCase {
         XCTAssertEqual(noCost.text, String(format: "stockValue.row.noCost".localized(), 5))
         XCTAssertTrue(noCost.missing)
         XCTAssertEqual(StockValueLogic.rowCost(vest), "—")
-    }
-
-    func testDetailBoxTexts() {
-        let cost = StockValueLogic.detailCost(dress)
-        XCTAssertEqual(cost.detail, String(format: "stockValue.row.units".localized(), 2, MoneyFormatter.format(15_000_000)))
-        XCTAssertEqual(cost.value, MoneyFormatter.format(30_000_000))
-        XCTAssertFalse(cost.missing)
-        let missing = StockValueLogic.detailCost(vest)
-        XCTAssertNil(missing.detail)
-        XCTAssertEqual(missing.value, "stockValue.detail.noCost".localized())
-        XCTAssertTrue(missing.missing)
     }
 
     func testPaging() {
@@ -112,11 +95,11 @@ final class StockValueLogicTests: XCTestCase {
     }
 
     func testEveryKeyIsTranslated() {
-        for key in ["settings.v2.stockValue", "stockValue.title", "stockValue.allBranches", "stockValue.count", "stockValue.costTotal",
-                    "stockValue.missingCost", "stockValue.earned", "stockValue.earned.note", "stockValue.noCost.title",
+        // #1756: "stockValue.list.products" is also the Settings row and the screen title ("Sản phẩm")
+        for key in ["stockValue.allBranches", "stockValue.productsTitle", "stockValue.products", "products.calendar.qty", "stockValue.costTotal",
+                    "stockValue.missingChip", "stockValue.earned", "stockValue.earned.note", "stockValue.noCost.title",
                     "stockValue.noCost.body", "stockValue.list.products", "stockValue.list.money", "stockValue.row.units",
-                    "stockValue.row.noCost", "stockValue.row.earned", "stockValue.detail.noCost", "stockValue.detail.note",
-                    "stockValue.empty", "stockValue.error"] {
+                    "stockValue.row.noCost", "stockValue.row.earned", "stockValue.empty", "stockValue.error"] {
             XCTAssertNotEqual(key.localized(), key, key)
         }
     }

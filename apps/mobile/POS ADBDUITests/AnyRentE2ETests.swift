@@ -6435,24 +6435,32 @@ final class AnyRentE2ETests: XCTestCase {
         app.buttons["widget.guide.ok"].tap()
     }
 
-    /// #1745 Vốn hàng: Cài đặt › Quản lý row (owner, branch manager), the summary and the list, the branch picker,
-    /// then the box on Chi tiết sản phẩm. Staff have no row.
+    /// #1745 Vốn hàng, named "Sản phẩm" since #1756: Cài đặt › Quản lý row (owner, branch manager), the tiles and the
+    /// list, the branch picker, then Chi tiết sản phẩm without a Vốn hàng box (#1756). Staff have no row.
     func test7rStockValue() throws {
         try e2e.start()
         e2e.tapTab(["Settings", "Cài đặt", "Setting"], index: nil)
         sleep(2)
-        let row = app.staticTexts.matching(NSPredicate(format: "label IN %@", ["Stock value", "Vốn hàng"])).firstMatch
+        let row = app.staticTexts.matching(NSPredicate(format: "label IN %@", ["Products", "Sản phẩm"])).firstMatch
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label IN %@", ["Stock value", "Vốn hàng"])).firstMatch.exists,
+                       "#1756 no Vốn hàng row any more")
         if e2e.role == "staff" {
             for _ in 0..<4 { app.swipeUp() }
-            XCTAssertFalse(row.exists, "staff have no Vốn hàng row")
+            XCTAssertFalse(row.exists, "staff have no Sản phẩm (stock value) row")
             e2e.shot("95-stock-value-staff-no-row")
             return
         }
-        XCTAssertTrue(e2e.scrollTo(row), "the Vốn hàng row in Cài đặt › Quản lý")
+        XCTAssertTrue(e2e.scrollTo(row), "the Sản phẩm row in Cài đặt › Quản lý")
         e2e.shot("95-stock-value-row")
         row.tap()
-        let cost = app.staticTexts["stockValue.costTotal"]
-        XCTAssertTrue(cost.waitForExistence(timeout: 15), "the summary card")
+        // #1756 the summary is three Tổng quan tiles (Sản phẩm, Tổng vốn, Đã cho thuê được)
+        let cost = app.descendants(matching: .any)["stockValue.costTotal"]
+        XCTAssertTrue(cost.waitForExistence(timeout: 15), "the Tổng vốn tile")
+        for id in ["stockValue.count", "stockValue.earned"] {
+            XCTAssertTrue(app.descendants(matching: .any)[id].exists, "the \(id) tile")
+            e2e.note("TILE \(id) | \(app.descendants(matching: .any)[id].label)")
+        }
+        e2e.note("TILE stockValue.costTotal | \(cost.label)")
         sleep(1)
         e2e.shot("96-stock-value")
         let branch = app.buttons["stockValue.branch"]
@@ -6476,11 +6484,16 @@ final class AnyRentE2ETests: XCTestCase {
         let firstRow = app.cells.matching(NSPredicate(format: "identifier BEGINSWITH 'stockValue.row.'")).firstMatch
         XCTAssertTrue(firstRow.waitForExistence(timeout: 5), "a product row")
         firstRow.tap()
-        let box = app.otherElements["product.stockValue"]
-        XCTAssertTrue(box.waitForExistence(timeout: 15), "the Vốn hàng box on Chi tiết sản phẩm")
-        _ = e2e.scrollTo(box, maxSwipes: 3)
+        // #1756 Chi tiết sản phẩm has no Vốn hàng box any more
+        XCTAssertTrue(app.descendants(matching: .any)["product.detail.calendar"].waitForExistence(timeout: 15), "Chi tiết sản phẩm")
+        sleep(2)
+        XCTAssertFalse(app.descendants(matching: .any)["product.stockValue"].exists, "no Vốn hàng box on Chi tiết sản phẩm")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label IN %@", ["Earned from rentals", "Đã cho thuê được"])).firstMatch.exists,
+                       "no Đã cho thuê được line on Chi tiết sản phẩm")
+        e2e.shot("100-product-detail-no-stock-value")
+        app.swipeUp()
         sleep(1)
-        e2e.shot("100-product-stock-value")
+        e2e.shot("101-product-detail-no-stock-value-lower")
     }
 
     func test9SettingsLogout() throws {

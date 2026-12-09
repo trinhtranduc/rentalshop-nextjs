@@ -1,6 +1,5 @@
 package com.anyrent.pos.domain.products
 
-import com.anyrent.pos.data.model.Product
 import com.anyrent.pos.domain.outlet.CurrentOutletLogic
 import org.json.JSONObject
 
@@ -42,30 +41,22 @@ data class StockValuePage(
 object StockValueLogic {
     const val PAGE_SIZE = 50
 
-    /** The Cài đặt › Quản lý row and the product detail box: owner and branch manager only */
+    /** The Cài đặt › Quản lý row ("Sản phẩm" since #1756): owner and branch manager only */
     fun isVisible(role: String?): Boolean = role == "MERCHANT" || role == "OUTLET_ADMIN"
 
     /** Branch picker on the screen: an owner with two or more active branches (same rule as the Home header) */
     fun canPickBranch(role: String?, activeCount: Int): Boolean = CurrentOutletLogic.canSwitch(role, activeCount)
 
-    fun path(outletId: Int?, productId: Int? = null, page: Int = 1, limit: Int = PAGE_SIZE): String = buildString {
+    fun path(outletId: Int?, page: Int = 1, limit: Int = PAGE_SIZE): String = buildString {
         append("/api/analytics/stock-value?page=").append(page).append("&limit=").append(limit)
         if (outletId != null) append("&outletIds=").append(outletId)
-        if (productId != null) append("&productId=").append(productId)
     }
-
-    /**
-     * The product detail box uses the outlet of the stock line above it (`ProductStock.counts`): a merchant's working
-     * branch when the product has a row there, else the whole shop. Outlet users are scoped by the API.
-     */
-    fun detailOutletId(role: String?, workingOutletId: Int?, product: Product): Int? =
-        workingOutletId?.takeIf { id -> role == "MERCHANT" && product.outletStock.any { it.outletId == id } }
 
     /** Every listed product lacks a cost: the total is "—" and the screen shows how to enter one */
     fun lacksEveryCost(summary: StockValueSummary): Boolean =
         summary.productCount > 0 && summary.missingCostCount >= summary.productCount
 
-    /** "n mẫu chưa nhập giá vốn, chưa cộng vào" when some (not all) products lack a cost; null otherwise */
+    /** The Tổng vốn tile chip "n mẫu chưa có giá vốn" (#1756) when some (not all) products lack a cost; null otherwise */
     fun missingCount(summary: StockValueSummary): Int? =
         summary.missingCostCount.takeIf { it > 0 && !lacksEveryCost(summary) }
 

@@ -3174,12 +3174,8 @@
 "calendar.v2.nextWeek" = "Следующая неделя";
 
 /* #1745 Vốn hàng (stock value) */
-"settings.v2.stockValue" = "Стоимость товара";
-"stockValue.title" = "Стоимость товара";
 "stockValue.allBranches" = "Все филиалы";
-"stockValue.count" = "Товаров: %d · штук: %d";
 "stockValue.costTotal" = "Общая себестоимость";
-"stockValue.missingCost" = "Без себестоимости: %d товаров, не учтены";
 "stockValue.earned" = "Заработано на аренде";
 "stockValue.earned.note" = "С начала работы · только выданные заказы · без предоплаты, залога и доплат";
 "stockValue.noCost.title" = "Ни у одного товара ещё нет себестоимости";
@@ -3189,10 +3185,11 @@
 "stockValue.row.units" = "%d шт. × %@";
 "stockValue.row.noCost" = "%d шт. · нет себестоимости";
 "stockValue.row.earned" = "Заработано %@";
-"stockValue.detail.noCost" = "нет себестоимости";
-"stockValue.detail.note" = "С начала работы, только выданные заказы";
 "stockValue.empty" = "Товаров пока нет";
 "stockValue.error" = "Не удалось загрузить стоимость товара. Потяните вниз, чтобы повторить.";
+"stockValue.products" = "Товаров: %d";
+"stockValue.productsTitle" = "Количество товаров";
+"stockValue.missingChip" = "Без себестоимости: %d";
 /* #1744 Nhận đồ trước, trả tiền sau */
 "order.receive.complete" = "Всё возвращено";
 "order.receive.noteOptional" = "Заметка (необязательно)";

@@ -326,8 +326,7 @@
     "tabs": {
       "label": "상품",
       "all": "전체 상품",
-      "categories": "카테고리",
-      "value": "재고 가치"
+      "categories": "카테고리"
     },
     "search": {
       "label": "상품 검색",
@@ -792,30 +791,14 @@
     },
     "value": {
       "scope": "시작 이후 · 인도된 주문만",
-      "allBranches": "전체 지점",
-      "products": "상품",
-      "count": "상품 {products, number}개 · {units, number}점",
+      "productsTitle": "상품 수",
+      "productCount": "상품 {count, number}개",
+      "unitCount": "{count, number}점",
       "costTotal": "총 원가",
-      "missingCost": "원가가 없는 상품 {count, number}개는 합계에 포함되지 않음",
+      "missingChip": "원가 미입력 {count, number}개",
       "earned": "대여 수익",
       "earnedNote": "선금, 보증금, 추가 요금 제외",
-      "noCostTitle": "원가가 입력된 상품이 아직 없습니다",
-      "noCostBody": "상품 › 편집 › 원가에서 입력하세요. 총 원가가 여기에 표시됩니다.",
-      "col": {
-        "product": "상품",
-        "units": "수량",
-        "cost": "1점 원가",
-        "costTotal": "총 원가",
-        "earned": "대여 수익"
-      },
-      "noCost": "미입력",
-      "total": "합계",
-      "empty": "아직 상품이 없습니다",
-      "loadFailed": "재고 가치를 불러오지 못했습니다.",
-      "detailTitle": "재고 가치",
-      "unitsTimesCost": "{units, number}점 × {cost}",
-      "detailNoCost": "원가 미입력",
-      "detailNote": "시작 이후, 인도된 주문만"
+      "noCostTitle": "원가가 입력된 상품이 아직 없습니다"
     }
   },
   "public": {
