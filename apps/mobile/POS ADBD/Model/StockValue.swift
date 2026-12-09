@@ -78,8 +78,10 @@ enum StockValueLogic {
 
     // MARK: Texts
 
-    static func countLine(_ summary: StockValueSummary) -> String {
-        String(format: "stockValue.count".localized(), summary.productCount, summary.unitCount)
+    /// #1756 "Sản phẩm" tile: "30 mẫu", with "849 cái" under it
+    static func productsTile(_ summary: StockValueSummary) -> (value: String, note: String) {
+        (String(format: "stockValue.products".localized(), summary.productCount),
+         String(format: "products.calendar.qty".localized(), summary.unitCount))
     }
 
     /// Every listed product lacks a cost: the total is "—" and the screen shows how to enter one
@@ -91,10 +93,11 @@ enum StockValueLogic {
         lacksEveryCost(summary) ? "—" : MoneyFormatter.format(summary.costTotal)
     }
 
-    /// "n mẫu chưa nhập giá vốn, chưa cộng vào" when some (not all) products lack a cost
-    static func missingLine(_ summary: StockValueSummary) -> String? {
+    /// #1756 The orange chip of the Tổng vốn tile, "n mẫu chưa có giá vốn", when some (not all) products lack a cost.
+    /// When none has a cost the value is "—" and the notice under the tiles says how to enter one.
+    static func missingChip(_ summary: StockValueSummary) -> OverviewTileChip? {
         guard summary.missingCostCount > 0, !lacksEveryCost(summary) else { return nil }
-        return String(format: "stockValue.missingCost".localized(), summary.missingCostCount)
+        return OverviewTileChip(tone: .warn, key: "stockValue.missingChip", count: summary.missingCostCount)
     }
 
     static func rowSubtitle(_ item: StockValueItem) -> (text: String, missing: Bool) {

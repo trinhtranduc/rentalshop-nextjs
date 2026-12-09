@@ -3193,6 +3193,8 @@
 "stockValue.detail.note" = "Depuis le début, commandes retirées seulement";
 "stockValue.empty" = "Aucun produit pour l’instant";
 "stockValue.error" = "Impossible de charger la valeur du stock. Tirez vers le bas pour réessayer.";
+"stockValue.products" = "%d produits";
+"stockValue.missingChip" = "%d sans prix de revient";
 /* #1744 Nhận đồ trước, trả tiền sau */
 "order.receive.complete" = "Tout est rendu";
 "order.receive.noteOptional" = "Note (facultatif)";

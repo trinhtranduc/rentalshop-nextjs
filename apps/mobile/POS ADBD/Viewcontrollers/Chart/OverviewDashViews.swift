@@ -330,27 +330,13 @@ final class OverviewForecastBar: UIView {
 }
 
 final class OverviewTileView: UIControl {
-    let kind: OverviewTileKind
+    /// The Tổng quan tile it shows; nil on a number-only tile (Vốn hàng, #1756) that opens nothing
+    let kind: OverviewTileKind?
 
     init(tile: OverviewTile, valueText: String, forecast: OverviewForecast?, forecastText: String?, loading: Bool) {
         kind = tile.kind
         super.init(frame: .zero)
-        backgroundColor = OVColor.surface
-        layer.cornerRadius = 14
-        layer.borderWidth = 1
-        layer.borderColor = OVColor.line.resolvedColor(with: traitCollection).cgColor
-
-        let title = OVFont.label(tile.kind.title, DS.TextSize.secondary, color: OVColor.ink2)
-        title.adjustsFontSizeToFitWidth = true
-        title.minimumScaleFactor = 0.8
-        let value = OVFont.label(loading ? "…" : valueText, DS.TextSize.amount, .bold, digits: true)
-        value.adjustsFontSizeToFitWidth = true
-        value.minimumScaleFactor = 0.6
-        let column = UIStackView(arrangedSubviews: [title, value])
-        column.axis = .vertical
-        column.spacing = 6
-        column.alignment = .fill
-        column.isUserInteractionEnabled = false
+        let column = layOut(title: tile.kind.title, valueText: loading ? "…" : valueText, valueColor: OVColor.ink)
 
         if !loading, let forecast, let forecastText {
             let bar = OverviewForecastBar()
@@ -361,25 +347,66 @@ final class OverviewTileView: UIControl {
             column.addArrangedSubview(note)
             column.setCustomSpacing(4, after: bar)
         }
-        let pills = loading ? [] : [tile.chip, tile.count].compactMap { $0 }.map { OverviewPillLabel($0) }
-        if !pills.isEmpty {
-            let row = UIStackView(arrangedSubviews: pills + [UIView()])
-            row.alignment = .center
-            row.spacing = 6
-            column.addArrangedSubview(row)
-        }
-        addSubview(column)
-        column.snp.makeConstraints { make in
-            make.top.leading.trailing.equalToSuperview().inset(12)
-            make.bottom.lessThanOrEqualToSuperview().inset(12)
-        }
-        snp.makeConstraints { make in make.height.greaterThanOrEqualTo(108) }
+        addPills(loading ? [] : [tile.chip, tile.count].compactMap { $0 }, to: column)
 
         isAccessibilityElement = true
         accessibilityTraits = UIAccessibilityTraitButton
         accessibilityLabel = [tile.kind.title, loading ? nil : valueText, forecastText, tile.chip?.text, loading ? nil : tile.count?.text]
             .compactMap { $0 }.joined(separator: ", ")
         accessibilityHint = "overview.dash.openDetail".localized()
+    }
+
+    /// #1756 A number-only tile with the same look (Vốn hàng): title, value, an optional note line under the value,
+    /// then the chips. Not tappable; VoiceOver reads it as one text.
+    init(title: String, valueText: String, valueColor: UIColor = OVColor.ink, note: String? = nil, chips: [OverviewTileChip] = []) {
+        kind = nil
+        super.init(frame: .zero)
+        let column = layOut(title: title, valueText: valueText, valueColor: valueColor)
+        if let note {
+            column.addArrangedSubview(OVFont.label(note, DS.TextSize.pill, color: OVColor.muted, lines: 0))
+        }
+        addPills(chips, to: column)
+
+        isUserInteractionEnabled = false
+        isAccessibilityElement = true
+        accessibilityTraits = UIAccessibilityTraitStaticText
+        accessibilityLabel = ([title, valueText, note].compactMap { $0 } + chips.map(\.text)).joined(separator: ", ")
+    }
+
+    /// Surface, line border, 14 pt corners; the title over the value in a column pinned 12 pt inside
+    private func layOut(title text: String, valueText: String, valueColor: UIColor) -> UIStackView {
+        backgroundColor = OVColor.surface
+        layer.cornerRadius = 14
+        layer.borderWidth = 1
+        layer.borderColor = OVColor.line.resolvedColor(with: traitCollection).cgColor
+
+        let title = OVFont.label(text, DS.TextSize.secondary, color: OVColor.ink2)
+        title.adjustsFontSizeToFitWidth = true
+        title.minimumScaleFactor = 0.8
+        let value = OVFont.label(valueText, DS.TextSize.amount, .bold, color: valueColor, digits: true)
+        value.adjustsFontSizeToFitWidth = true
+        value.minimumScaleFactor = 0.6
+        let column = UIStackView(arrangedSubviews: [title, value])
+        column.axis = .vertical
+        column.spacing = 6
+        column.alignment = .fill
+        column.isUserInteractionEnabled = false
+        addSubview(column)
+        column.snp.makeConstraints { make in
+            make.top.leading.trailing.equalToSuperview().inset(12)
+            make.bottom.lessThanOrEqualToSuperview().inset(12)
+        }
+        snp.makeConstraints { make in make.height.greaterThanOrEqualTo(108) }
+        return column
+    }
+
+    /// Chips in a row at the bottom of the column, left aligned
+    private func addPills(_ chips: [OverviewTileChip], to column: UIStackView) {
+        guard !chips.isEmpty else { return }
+        let row = UIStackView(arrangedSubviews: chips.map { OverviewPillLabel($0) } + [UIView()])
+        row.alignment = .center
+        row.spacing = 6
+        column.addArrangedSubview(row)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }

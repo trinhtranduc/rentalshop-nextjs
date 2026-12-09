@@ -51,19 +51,25 @@ final class StockValueLogicTests: XCTestCase {
     }
 
     func testSummaryTexts() {
-        XCTAssertEqual(StockValueLogic.countLine(summary), String(format: "stockValue.count".localized(), 3, 17))
+        // #1756 tiles: "Sản phẩm" = "3 mẫu" over "17 cái"; Tổng vốn with the orange chip "1 mẫu chưa có giá vốn"
+        let products = StockValueLogic.productsTile(summary)
+        XCTAssertEqual(products.value, String(format: "stockValue.products".localized(), 3))
+        XCTAssertEqual(products.note, String(format: "products.calendar.qty".localized(), 17))
+        XCTAssertNotEqual("stockValue.products".localized(), "stockValue.products", "the key is in Localizable.strings")
+        XCTAssertNotEqual("stockValue.missingChip".localized(), "stockValue.missingChip", "the key is in Localizable.strings")
         XCTAssertEqual(StockValueLogic.costTotalText(summary), MoneyFormatter.format(38_000_000))
-        XCTAssertEqual(StockValueLogic.missingLine(summary), String(format: "stockValue.missingCost".localized(), 1))
+        XCTAssertEqual(StockValueLogic.missingChip(summary), OverviewTileChip(tone: .warn, key: "stockValue.missingChip", count: 1))
+        XCTAssertEqual(StockValueLogic.missingChip(summary)?.text, String(format: "stockValue.missingChip".localized(), 1))
         XCTAssertFalse(StockValueLogic.lacksEveryCost(summary))
 
         let full = StockValueSummary(productCount: 2, unitCount: 12, costTotal: 38_000_000, missingCostCount: 0, rentEarned: 30_000_000)
-        XCTAssertNil(StockValueLogic.missingLine(full))
+        XCTAssertNil(StockValueLogic.missingChip(full))
 
-        // No product has a cost: "—", no missing line, the box that says how to enter one
+        // No product has a cost: "—", no chip, the box that says how to enter one
         let none = StockValueSummary(productCount: 2, unitCount: 7, costTotal: 0, missingCostCount: 2, rentEarned: 7_500_000)
         XCTAssertTrue(StockValueLogic.lacksEveryCost(none))
         XCTAssertEqual(StockValueLogic.costTotalText(none), "—")
-        XCTAssertNil(StockValueLogic.missingLine(none))
+        XCTAssertNil(StockValueLogic.missingChip(none))
 
         // An empty shop is not "every cost missing"
         XCTAssertFalse(StockValueLogic.lacksEveryCost(StockValueSummary()))

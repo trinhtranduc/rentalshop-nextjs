@@ -3196,6 +3196,8 @@ Abra el Calendario y lo verá.";
 "stockValue.detail.note" = "Desde el inicio, solo pedidos entregados";
 "stockValue.empty" = "Aún no hay productos";
 "stockValue.error" = "No se pudo cargar el valor del stock. Desliza hacia abajo para reintentar.";
+"stockValue.products" = "%d productos";
+"stockValue.missingChip" = "%d sin precio de costo";
 /* #1744 Nhận đồ trước, trả tiền sau */
 "order.receive.complete" = "Todo devuelto";
 "order.receive.noteOptional" = "Nota (opcional)";

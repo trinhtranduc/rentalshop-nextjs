@@ -3193,6 +3193,8 @@
 "stockValue.detail.note" = "시작 이후, 인도된 주문만";
 "stockValue.empty" = "아직 상품이 없습니다";
 "stockValue.error" = "재고 가치를 불러오지 못했습니다. 아래로 당겨 다시 시도하세요.";
+"stockValue.products" = "상품 %d개";
+"stockValue.missingChip" = "원가 미입력 %d개";
 /* #1744 Nhận đồ trước, trả tiền sau */
 "order.receive.complete" = "모두 반납됨";
 "order.receive.noteOptional" = "메모 (선택)";

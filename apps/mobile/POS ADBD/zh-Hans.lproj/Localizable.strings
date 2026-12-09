@@ -3196,6 +3196,8 @@
 "stockValue.detail.note" = "自开始以来，仅已交付的订单";
 "stockValue.empty" = "还没有商品";
 "stockValue.error" = "无法加载库存价值。下拉重试。";
+"stockValue.products" = "%d 个商品";
+"stockValue.missingChip" = "%d 个商品未填成本价";
 /* #1744 Nhận đồ trước, trả tiền sau */
 "order.receive.complete" = "已收齐";
 "order.receive.noteOptional" = "备注（可选）";

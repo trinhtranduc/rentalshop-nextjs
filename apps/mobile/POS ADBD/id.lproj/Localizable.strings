@@ -3193,6 +3193,8 @@
 "stockValue.detail.note" = "Sejak awal, hanya pesanan yang sudah diambil";
 "stockValue.empty" = "Belum ada produk";
 "stockValue.error" = "Gagal memuat nilai stok. Tarik ke bawah untuk mencoba lagi.";
+"stockValue.products" = "%d produk";
+"stockValue.missingChip" = "%d belum ada harga modal";
 /* #1744 Nhận đồ trước, trả tiền sau */
 "order.receive.complete" = "Semua barang kembali";
 "order.receive.noteOptional" = "Catatan (opsional)";

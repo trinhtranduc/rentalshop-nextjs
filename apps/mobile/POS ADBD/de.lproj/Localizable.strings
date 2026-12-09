@@ -3193,6 +3193,8 @@
 "stockValue.detail.note" = "Seit Beginn, nur abgeholte Aufträge";
 "stockValue.empty" = "Noch keine Produkte";
 "stockValue.error" = "Warenwert konnte nicht geladen werden. Zum Aktualisieren nach unten ziehen.";
+"stockValue.products" = "%d Produkte";
+"stockValue.missingChip" = "%d ohne Einkaufspreis";
 /* #1744 Nhận đồ trước, trả tiền sau */
 "order.receive.complete" = "Alle Teile zurück";
 "order.receive.noteOptional" = "Notiz (optional)";

@@ -6339,8 +6339,14 @@ final class AnyRentE2ETests: XCTestCase {
         XCTAssertTrue(e2e.scrollTo(row), "the Vốn hàng row in Cài đặt › Quản lý")
         e2e.shot("95-stock-value-row")
         row.tap()
-        let cost = app.staticTexts["stockValue.costTotal"]
-        XCTAssertTrue(cost.waitForExistence(timeout: 15), "the summary card")
+        // #1756 the summary is three Tổng quan tiles (Sản phẩm, Tổng vốn, Đã cho thuê được)
+        let cost = app.descendants(matching: .any)["stockValue.costTotal"]
+        XCTAssertTrue(cost.waitForExistence(timeout: 15), "the Tổng vốn tile")
+        for id in ["stockValue.count", "stockValue.earned"] {
+            XCTAssertTrue(app.descendants(matching: .any)[id].exists, "the \(id) tile")
+            e2e.note("TILE \(id) | \(app.descendants(matching: .any)[id].label)")
+        }
+        e2e.note("TILE stockValue.costTotal | \(cost.label)")
         sleep(1)
         e2e.shot("96-stock-value")
         let branch = app.buttons["stockValue.branch"]

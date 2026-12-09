@@ -3193,6 +3193,8 @@
 "stockValue.detail.note" = "開始以来、受け渡し済みの注文のみ";
 "stockValue.empty" = "商品はまだありません";
 "stockValue.error" = "在庫価値を読み込めませんでした。下に引いて再試行してください。";
+"stockValue.products" = "%d商品";
+"stockValue.missingChip" = "原価未入力 %d商品";
 /* #1744 Nhận đồ trước, trả tiền sau */
 "order.receive.complete" = "全品返却済み";
 "order.receive.noteOptional" = "メモ（任意）";

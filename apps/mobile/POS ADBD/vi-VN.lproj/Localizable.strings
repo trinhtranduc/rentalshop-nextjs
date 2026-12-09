@@ -3409,6 +3409,8 @@
 "stockValue.detail.note" = "Từ trước tới nay, đơn đã giao đồ";
 "stockValue.empty" = "Chưa có sản phẩm nào";
 "stockValue.error" = "Không tải được Vốn hàng. Kéo xuống để thử lại.";
+"stockValue.products" = "%d mẫu";
+"stockValue.missingChip" = "%d mẫu chưa có giá vốn";
 /* #1744 Nhận đồ trước, trả tiền sau */
 "order.receive.complete" = "Đã nhận đủ đồ";
 "order.receive.noteOptional" = "Ghi chú (không bắt buộc)";

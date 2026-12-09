@@ -3193,6 +3193,8 @@
 "stockValue.detail.note" = "С начала работы, только выданные заказы";
 "stockValue.empty" = "Товаров пока нет";
 "stockValue.error" = "Не удалось загрузить стоимость товара. Потяните вниз, чтобы повторить.";
+"stockValue.products" = "Товаров: %d";
+"stockValue.missingChip" = "Без себестоимости: %d";
 /* #1744 Nhận đồ trước, trả tiền sau */
 "order.receive.complete" = "Всё возвращено";
 "order.receive.noteOptional" = "Заметка (необязательно)";

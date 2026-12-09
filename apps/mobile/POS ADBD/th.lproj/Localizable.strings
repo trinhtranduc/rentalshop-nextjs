@@ -3193,6 +3193,8 @@
 "stockValue.detail.note" = "ตั้งแต่เริ่มต้น เฉพาะออเดอร์ที่ส่งมอบแล้ว";
 "stockValue.empty" = "ยังไม่มีสินค้า";
 "stockValue.error" = "โหลดมูลค่าสินค้าไม่ได้ ดึงลงเพื่อลองอีกครั้ง";
+"stockValue.products" = "%d รายการ";
+"stockValue.missingChip" = "%d รายการยังไม่มีราคาทุน";
 /* #1744 Nhận đồ trước, trả tiền sau */
 "order.receive.complete" = "ได้ของคืนครบ";
 "order.receive.noteOptional" = "หมายเหตุ (ไม่บังคับ)";

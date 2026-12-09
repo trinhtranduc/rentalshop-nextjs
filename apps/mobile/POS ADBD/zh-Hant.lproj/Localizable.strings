@@ -3211,6 +3211,8 @@ App 會事先提醒。";
 "stockValue.detail.note" = "自開始以來，僅已交付的訂單";
 "stockValue.empty" = "還沒有商品";
 "stockValue.error" = "無法載入庫存價值。下拉重試。";
+"stockValue.products" = "%d 個商品";
+"stockValue.missingChip" = "%d 個商品未填成本價";
 /* #1744 Nhận đồ trước, trả tiền sau */
 "order.receive.complete" = "已收齊";
 "order.receive.noteOptional" = "備註（選填）";
