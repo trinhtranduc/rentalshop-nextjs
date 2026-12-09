@@ -3190,3 +3190,24 @@ App 會事先提醒。";
 "calendar.v2.collapse" = "收合";
 "calendar.v2.prevWeek" = "上一週";
 "calendar.v2.nextWeek" = "下一週";
+
+/* #1745 Vốn hàng (stock value) */
+"settings.v2.stockValue" = "庫存價值";
+"stockValue.title" = "庫存價值";
+"stockValue.allBranches" = "全部分店";
+"stockValue.count" = "%d 個商品 · %d 件";
+"stockValue.costTotal" = "成本合計";
+"stockValue.missingCost" = "%d 個商品未填成本價，未計入";
+"stockValue.earned" = "租借收入";
+"stockValue.earned.note" = "自開始以來 · 僅已交付的訂單 · 不含訂金、押金和附加費";
+"stockValue.noCost.title" = "還沒有商品填寫成本價";
+"stockValue.noCost.body" = "打開商品 › 編輯 › 成本價 進行填寫。成本合計會顯示在這裡。";
+"stockValue.list.products" = "商品";
+"stockValue.list.money" = "成本 · 收入";
+"stockValue.row.units" = "%d 件 × %@";
+"stockValue.row.noCost" = "%d 件 · 未填成本價";
+"stockValue.row.earned" = "收入 %@";
+"stockValue.detail.noCost" = "未填成本價";
+"stockValue.detail.note" = "自開始以來，僅已交付的訂單";
+"stockValue.empty" = "還沒有商品";
+"stockValue.error" = "無法載入庫存價值。下拉重試。";

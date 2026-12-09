@@ -3175,3 +3175,24 @@ Abra el Calendario y lo verá.";
 "calendar.v2.collapse" = "Contraer";
 "calendar.v2.prevWeek" = "Semana anterior";
 "calendar.v2.nextWeek" = "Semana siguiente";
+
+/* #1745 Vốn hàng (stock value) */
+"settings.v2.stockValue" = "Valor del stock";
+"stockValue.title" = "Valor del stock";
+"stockValue.allBranches" = "Todas las sucursales";
+"stockValue.count" = "%d productos · %d unidades";
+"stockValue.costTotal" = "Costo total";
+"stockValue.missingCost" = "%d productos sin precio de costo, no incluidos";
+"stockValue.earned" = "Ganado en alquileres";
+"stockValue.earned.note" = "Desde el inicio · solo pedidos entregados · sin anticipo, garantía ni cargos";
+"stockValue.noCost.title" = "Ningún producto tiene precio de costo todavía";
+"stockValue.noCost.body" = "Abre un producto › Editar › Precio de costo para ingresarlo. El costo total aparecerá aquí.";
+"stockValue.list.products" = "Productos";
+"stockValue.list.money" = "Costo · Ganado";
+"stockValue.row.units" = "%d × %@";
+"stockValue.row.noCost" = "%d unidades · sin precio de costo";
+"stockValue.row.earned" = "Ganado %@";
+"stockValue.detail.noCost" = "sin precio de costo";
+"stockValue.detail.note" = "Desde el inicio, solo pedidos entregados";
+"stockValue.empty" = "Aún no hay productos";
+"stockValue.error" = "No se pudo cargar el valor del stock. Desliza hacia abajo para reintentar.";

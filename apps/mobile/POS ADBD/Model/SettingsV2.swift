@@ -18,6 +18,8 @@ enum SettingsV2Item: Equatable {
     /// #1710 "Trang công khai": "Hiện giá trên trang shop" and "Cách tính giá" (the owner changes them, the others see them dimmed)
     case publicPage
     case categories, customers, users, export
+    /// #1745 "Vốn hàng": units, cost total and money earned from rentals (owner, branch manager), last row of QUẢN LÝ
+    case stockValue
     /// #1259 TÀI KHOẢN: Gói dịch vụ, Ngôn ngữ, Nâng cao (Thông tin ứng dụng + Xoá tài khoản)
     case plan, language, advanced
     /// #1375 "Widget": the guide to add the "Việc cần làm" widget (only where widgets work, iOS 16.1 and later)
@@ -41,7 +43,7 @@ struct SettingsV2Section: Equatable {
 }
 
 enum SettingsV2Logic {
-    /// Sections for a role (#1270 plan B: 3 groups, 12 rows for the owner (#1698: the overlap switch moved into the Đơn hàng screen), the name card and the bell).
+    /// Sections for a role (#1270 plan B: 3 groups, 13 rows for the owner (#1698: the overlap switch moved into the Đơn hàng screen), the name card and the bell).
     /// - customers: the redesigned list (#387) when `showsCustomers` (flag `newCustomers`) and any customer right
     /// - users: `users.manage` (as today)
     /// - export: any export right and never OUTLET_STAFF (as today)
@@ -71,6 +73,7 @@ enum SettingsV2Logic {
         if !(role?.isStaffLike ?? false), permissions.contains(where: { exportRights.contains($0) }) {
             management.append(.export)
         }
+        if StockValueLogic.isVisible(role: role) { management.append(.stockValue) }
 
         var account: [SettingsV2Item] = []
         if hasPlan { account.append(.plan) }

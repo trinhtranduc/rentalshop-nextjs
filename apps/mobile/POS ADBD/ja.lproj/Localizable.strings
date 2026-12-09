@@ -3172,3 +3172,24 @@
 "calendar.v2.collapse" = "たたむ";
 "calendar.v2.prevWeek" = "前の週";
 "calendar.v2.nextWeek" = "次の週";
+
+/* #1745 Vốn hàng (stock value) */
+"settings.v2.stockValue" = "在庫価値";
+"stockValue.title" = "在庫価値";
+"stockValue.allBranches" = "すべての店舗";
+"stockValue.count" = "%d商品 · %d点";
+"stockValue.costTotal" = "原価合計";
+"stockValue.missingCost" = "原価未入力の%d商品は含まれていません";
+"stockValue.earned" = "レンタル収入";
+"stockValue.earned.note" = "開始以来 · 受け渡し済みの注文のみ · 前金・保証金・追加料金は含みません";
+"stockValue.noCost.title" = "原価が入力された商品はまだありません";
+"stockValue.noCost.body" = "商品 › 編集 › 原価 で入力してください。原価合計がここに表示されます。";
+"stockValue.list.products" = "商品";
+"stockValue.list.money" = "原価 · 収入";
+"stockValue.row.units" = "%d点 × %@";
+"stockValue.row.noCost" = "%d点 · 原価未入力";
+"stockValue.row.earned" = "収入 %@";
+"stockValue.detail.noCost" = "原価未入力";
+"stockValue.detail.note" = "開始以来、受け渡し済みの注文のみ";
+"stockValue.empty" = "商品はまだありません";
+"stockValue.error" = "在庫価値を読み込めませんでした。下に引いて再試行してください。";

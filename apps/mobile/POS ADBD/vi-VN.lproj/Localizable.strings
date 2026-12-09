@@ -3388,3 +3388,24 @@
 "calendar.v2.collapse" = "Thu gọn";
 "calendar.v2.prevWeek" = "Tuần trước";
 "calendar.v2.nextWeek" = "Tuần sau";
+
+/* #1745 Vốn hàng (stock value) */
+"settings.v2.stockValue" = "Vốn hàng";
+"stockValue.title" = "Vốn hàng";
+"stockValue.allBranches" = "Tất cả chi nhánh";
+"stockValue.count" = "%d mẫu · %d cái";
+"stockValue.costTotal" = "Tổng vốn";
+"stockValue.missingCost" = "%d mẫu chưa nhập giá vốn, chưa cộng vào";
+"stockValue.earned" = "Đã cho thuê được";
+"stockValue.earned.note" = "Từ trước tới nay · đơn đã giao đồ · không tính cọc, thế chân, phụ thu";
+"stockValue.noCost.title" = "Chưa có sản phẩm nào có giá vốn";
+"stockValue.noCost.body" = "Mở sản phẩm › Sửa › Giá vốn để nhập. Tổng vốn sẽ hiện ở đây.";
+"stockValue.list.products" = "Sản phẩm";
+"stockValue.list.money" = "Vốn · Đã thu";
+"stockValue.row.units" = "%d cái × %@";
+"stockValue.row.noCost" = "%d cái · chưa nhập giá vốn";
+"stockValue.row.earned" = "Thu %@";
+"stockValue.detail.noCost" = "chưa nhập giá vốn";
+"stockValue.detail.note" = "Từ trước tới nay, đơn đã giao đồ";
+"stockValue.empty" = "Chưa có sản phẩm nào";
+"stockValue.error" = "Không tải được Vốn hàng. Kéo xuống để thử lại.";
