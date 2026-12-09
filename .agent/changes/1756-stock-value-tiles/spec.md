@@ -1,6 +1,6 @@
 # Spec — stock value stat tiles
 
-Issue: #1756 · Status: in-progress · Intent: ./intent.md
+Issue: #1756 · Status: verified · Intent: ./intent.md
 
 ## Behavior
 
@@ -44,9 +44,9 @@ Compact amounts, tapping a tile, new numbers, any API or role change, a per-prod
 
 ## Acceptance
 
-- [ ] iOS unit tests (`StockValueLogicTests`, Overview), build, simulator screenshots: Settings row, Sản phẩm screen,
+- [x] iOS unit tests (`StockValueLogicTests`, Overview), build, simulator screenshots: Settings row, Sản phẩm screen,
       product detail without the box, Tổng quan
-- [ ] Android unit tests (`StockValueTest`, Overview), `assembleDebug`, emulator screenshots of the same
+- [x] Android unit tests (`StockValueTest`, Overview), `assembleDebug`, emulator screenshots of the same
 - [x] Web `web-stock-value`, `web-overview-*`, `web-shell-breadcrumb`, locale tests in both time zones, tsc and lint of
       changed files, Chrome: Sản phẩm with tiles (owner, branch, branch manager), staff without tiles, tab row without
       Vốn hàng, `/products/value` redirect, product detail without the box, Tổng quan
