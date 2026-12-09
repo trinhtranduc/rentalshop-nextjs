@@ -2517,7 +2517,7 @@
         <item>bool.false|ไม่</item>
     </string-array>
     <!-- #1612 AI weekly summary on Tổng quan (button, sheet) -->
-    <string name="weekly_summary_title">สรุปประจำสัปดาห์</string>
+    <string name="weekly_summary_title">สรุป</string>
     <string name="weekly_summary_whole_shop">ทั้งร้าน</string>
     <string name="weekly_summary_loading">AI กำลังอ่านตัวเลขของสัปดาห์ที่แล้ว…</string>
     <string name="weekly_summary_loading_hint">ไม่กี่วินาที</string>
@@ -2533,6 +2533,12 @@
     <string name="weekly_summary_footer_written">เขียนเมื่อ %1$s · ฉบับใหม่ %2$s</string>
     <string name="weekly_summary_no_orders">สัปดาห์ที่แล้วไม่มีออเดอร์ จึงยังไม่มีอะไรให้สรุป</string>
     <string name="weekly_summary_error">สร้างสรุปไม่สำเร็จ</string>
+    <string name="weekly_summary_tab_week">สัปดาห์</string>
+    <string name="weekly_summary_tab_month">เดือน</string>
+    <string name="weekly_summary_loading_month">AI กำลังอ่านตัวเลขของเดือนที่แล้ว…</string>
+    <string name="weekly_summary_actions_month">สิ่งที่ควรทำเดือนนี้</string>
+    <string name="weekly_summary_no_orders_month">เดือนที่แล้วยังไม่มีออเดอร์ จึงยังไม่มีอะไรให้สรุป</string>
+    <string name="weekly_summary_last_year">เดือนเดียวกันปีที่แล้ว</string>
     <plurals name="weekly_summary_times">
         <item quantity="other">%1$d ครั้ง</item>
     </plurals>
