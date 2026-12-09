@@ -4,7 +4,8 @@
 //
 //  #1745 Vốn hàng: GET /api/analytics/stock-value. Products, units, cost total (cost × units) and the money earned
 //  from rentals that were handed over, from the shop's start. Owner (whole shop or one branch) and branch manager
-//  (own branch); staff never see it (same as the cost price).
+//  (own branch); staff never see it (same as the cost price). #1756: the screen is Cài đặt › Quản lý › Sản phẩm, and
+//  product detail no longer shows a Vốn hàng box.
 //
 
 import Foundation
@@ -51,7 +52,7 @@ struct APIStockValueResponse: Codable {
 enum StockValueLogic {
     static let pageSize = 50
 
-    /// The Cài đặt › Quản lý row and the product detail box: owner and branch manager only
+    /// The Cài đặt › Quản lý row: owner and branch manager only
     static func isVisible(role: Role?) -> Bool {
         role == .merchant || role == .outletAdmin
     }
@@ -61,24 +62,15 @@ enum StockValueLogic {
         CurrentOutletLogic.canSwitch(role: role, activeCount: activeCount)
     }
 
-    static func parameters(outletId: Int?, productId: Int?, page: Int, limit: Int = pageSize) -> [String: Any] {
+    static func parameters(outletId: Int?, page: Int, limit: Int = pageSize) -> [String: Any] {
         var params: [String: Any] = ["page": page, "limit": limit]
         if let outletId { params["outletIds"] = String(outletId) }
-        if let productId { params["productId"] = productId }
         return params
-    }
-
-    /// The product detail box uses the outlet of the stock line above it (`ProductStock.counts`): a merchant's
-    /// working branch when the product has a row there, else the whole shop. Outlet users are scoped by the API.
-    static func detailOutletId(role: Role?, workingOutletId: Int?, product: Product) -> Int? {
-        guard role == .merchant, let workingOutletId,
-              product.outletStock?.contains(where: { $0.outletId == workingOutletId }) == true else { return nil }
-        return workingOutletId
     }
 
     // MARK: Texts
 
-    /// #1756 "Sản phẩm" tile: "30 mẫu", with "849 cái" under it
+    /// #1756 "Số mẫu" tile: "30 mẫu", with "849 cái" under it
     static func productsTile(_ summary: StockValueSummary) -> (value: String, note: String) {
         (String(format: "stockValue.products".localized(), summary.productCount),
          String(format: "products.calendar.qty".localized(), summary.unitCount))
@@ -113,15 +105,6 @@ enum StockValueLogic {
 
     static func rowEarned(_ item: StockValueItem) -> String {
         String(format: "stockValue.row.earned".localized(), MoneyFormatter.format(item.rentEarned))
-    }
-
-    /// Product detail box: ("Tổng vốn", "2 cái × 15.000.000", "30.000.000") or the missing-cost line
-    static func detailCost(_ item: StockValueItem) -> (detail: String?, value: String, missing: Bool) {
-        guard let cost = item.costPrice, let total = item.costTotal else {
-            return (nil, "stockValue.detail.noCost".localized(), true)
-        }
-        return (String(format: "stockValue.row.units".localized(), item.units, MoneyFormatter.format(cost)),
-                MoneyFormatter.format(total), false)
     }
 
     /// Next page to ask for, or nil when every row is loaded

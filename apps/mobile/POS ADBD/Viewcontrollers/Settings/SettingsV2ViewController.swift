@@ -403,7 +403,7 @@ final class SettingsV2ViewController: BaseViewControler {
         case .customers: return "customers.v2.title".localized()
         case .users: return "settings.v2.users".localized()
         case .export: return "Export Data".localized()
-        case .stockValue: return "settings.v2.stockValue".localized()
+        case .stockValue: return "stockValue.list.products".localized() // #1756 "Sản phẩm" (was Vốn hàng)
         case .plan: return "settings.v2.plan".localized()
         case .language: return "settings.v2.language".localized()
         case .advanced: return "settings.v2.advanced".localized()

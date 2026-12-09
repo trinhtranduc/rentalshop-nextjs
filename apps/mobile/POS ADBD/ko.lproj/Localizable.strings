@@ -3174,12 +3174,8 @@
 "calendar.v2.nextWeek" = "다음 주";
 
 /* #1745 Vốn hàng (stock value) */
-"settings.v2.stockValue" = "재고 가치";
-"stockValue.title" = "재고 가치";
 "stockValue.allBranches" = "전체 지점";
-"stockValue.count" = "상품 %d개 · %d점";
 "stockValue.costTotal" = "총 원가";
-"stockValue.missingCost" = "원가가 없는 상품 %d개는 합계에 포함되지 않음";
 "stockValue.earned" = "대여 수익";
 "stockValue.earned.note" = "시작 이후 · 인도된 주문만 · 선금, 보증금, 추가 요금 제외";
 "stockValue.noCost.title" = "원가가 입력된 상품이 아직 없습니다";
@@ -3189,11 +3185,10 @@
 "stockValue.row.units" = "%d점 × %@";
 "stockValue.row.noCost" = "%d점 · 원가 미입력";
 "stockValue.row.earned" = "수익 %@";
-"stockValue.detail.noCost" = "원가 미입력";
-"stockValue.detail.note" = "시작 이후, 인도된 주문만";
 "stockValue.empty" = "아직 상품이 없습니다";
 "stockValue.error" = "재고 가치를 불러오지 못했습니다. 아래로 당겨 다시 시도하세요.";
 "stockValue.products" = "상품 %d개";
+"stockValue.productsTitle" = "상품 수";
 "stockValue.missingChip" = "원가 미입력 %d개";
 /* #1744 Nhận đồ trước, trả tiền sau */
 "order.receive.complete" = "모두 반납됨";

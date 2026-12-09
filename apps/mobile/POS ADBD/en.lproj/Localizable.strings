@@ -3392,12 +3392,8 @@
 "calendar.v2.nextWeek" = "Next week";
 
 /* #1745 Vốn hàng (stock value) */
-"settings.v2.stockValue" = "Stock value";
-"stockValue.title" = "Stock value";
 "stockValue.allBranches" = "All branches";
-"stockValue.count" = "%d products · %d items";
 "stockValue.costTotal" = "Total cost";
-"stockValue.missingCost" = "%d products have no cost price and are not included";
 "stockValue.earned" = "Earned from rentals";
 "stockValue.earned.note" = "Since the start · picked-up orders only · deposits, collateral and fees not included";
 "stockValue.noCost.title" = "No product has a cost price yet";
@@ -3407,11 +3403,10 @@
 "stockValue.row.units" = "%d × %@";
 "stockValue.row.noCost" = "%d items · no cost price";
 "stockValue.row.earned" = "Earned %@";
-"stockValue.detail.noCost" = "no cost price";
-"stockValue.detail.note" = "Since the start, picked-up orders only";
 "stockValue.empty" = "No products yet";
 "stockValue.error" = "Could not load stock value. Pull down to try again.";
 "stockValue.products" = "%d products";
+"stockValue.productsTitle" = "Product count";
 "stockValue.missingChip" = "%d missing a cost price";
 /* #1744 Take items back now, settle the money later */
 "order.receive.complete" = "All items are back";

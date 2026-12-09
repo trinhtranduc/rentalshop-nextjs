@@ -2,7 +2,7 @@
 //  StockValueViewController.swift
 //  POS ADBD
 //
-//  #1745 Vốn hàng (Cài đặt › Quản lý): the summary (products · units, cost total, missing costs, money earned from
+//  #1745 Vốn hàng, titled "Sản phẩm" since #1756 (Cài đặt › Quản lý › Sản phẩm): the summary (products · units, cost total, missing costs, money earned from
 //  rentals) and one row per product, cost total high first. An owner with 2+ branches picks "Tất cả chi nhánh" or one.
 //  Tapping a row opens Chi tiết sản phẩm. Rules: StockValueLogic; data: GET /api/analytics/stock-value.
 //
@@ -34,7 +34,7 @@ final class StockValueViewController: BaseViewControler, UITableViewDataSource, 
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = DS.Color.surface
-        setupCustomNavigationBar(title: "stockValue.title".localized(), hideBackButton: false)
+        setupCustomNavigationBar(title: "stockValue.list.products".localized(), hideBackButton: false)
         table.dataSource = self
         table.delegate = self
         table.backgroundColor = DS.Color.surface
@@ -171,7 +171,7 @@ final class StockValueViewController: BaseViewControler, UITableViewDataSource, 
 
 // MARK: - Cells
 
-/// Branch pill (owner with 2+ branches), then the summary as the Tổng quan tiles (#1756): "Sản phẩm" and "Tổng vốn" side
+/// Branch pill (owner with 2+ branches), then the summary as the Tổng quan tiles (#1756): "Số mẫu" and "Tổng vốn" side
 /// by side, "Đã cho thuê được" on the next row; the orange box when no product has a cost
 final class StockValueSummaryCell: UITableViewCell {
     static let reuseId = "StockValueSummaryCell"
@@ -223,7 +223,7 @@ final class StockValueSummaryCell: UITableViewCell {
         branchButton.menu = branch?.menu
 
         let products = StockValueLogic.productsTile(summary)
-        let count = OverviewTileView(title: "stockValue.list.products".localized(), valueText: products.value, note: products.note)
+        let count = OverviewTileView(title: "stockValue.productsTitle".localized(), valueText: products.value, note: products.note)
         count.accessibilityIdentifier = "stockValue.count"
         let cost = OverviewTileView(title: "stockValue.costTotal".localized(), valueText: StockValueLogic.costTotalText(summary),
                                     chips: [StockValueLogic.missingChip(summary)].compactMap { $0 })

@@ -3174,12 +3174,8 @@
 "calendar.v2.nextWeek" = "สัปดาห์ถัดไป";
 
 /* #1745 Vốn hàng (stock value) */
-"settings.v2.stockValue" = "มูลค่าสินค้า";
-"stockValue.title" = "มูลค่าสินค้า";
 "stockValue.allBranches" = "ทุกสาขา";
-"stockValue.count" = "%d รายการ · %d ชิ้น";
 "stockValue.costTotal" = "ต้นทุนรวม";
-"stockValue.missingCost" = "%d รายการยังไม่มีราคาทุน ไม่ได้นับรวม";
 "stockValue.earned" = "รายได้จากการเช่า";
 "stockValue.earned.note" = "ตั้งแต่เริ่มต้น · เฉพาะออเดอร์ที่ส่งมอบแล้ว · ไม่รวมมัดจำ ของค้ำประกัน และค่าธรรมเนียม";
 "stockValue.noCost.title" = "ยังไม่มีสินค้าที่ใส่ราคาทุน";
@@ -3189,11 +3185,10 @@
 "stockValue.row.units" = "%d ชิ้น × %@";
 "stockValue.row.noCost" = "%d ชิ้น · ยังไม่มีราคาทุน";
 "stockValue.row.earned" = "รายได้ %@";
-"stockValue.detail.noCost" = "ยังไม่มีราคาทุน";
-"stockValue.detail.note" = "ตั้งแต่เริ่มต้น เฉพาะออเดอร์ที่ส่งมอบแล้ว";
 "stockValue.empty" = "ยังไม่มีสินค้า";
 "stockValue.error" = "โหลดมูลค่าสินค้าไม่ได้ ดึงลงเพื่อลองอีกครั้ง";
 "stockValue.products" = "%d รายการ";
+"stockValue.productsTitle" = "จำนวนสินค้า";
 "stockValue.missingChip" = "%d รายการยังไม่มีราคาทุน";
 /* #1744 Nhận đồ trước, trả tiền sau */
 "order.receive.complete" = "ได้ของคืนครบ";
