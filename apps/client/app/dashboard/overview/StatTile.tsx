@@ -30,7 +30,7 @@ export function ChipPill({ tone, children }: { tone: ChipTone; children: React.R
   );
 }
 
-/** A number-only tile (opens nothing): label, value, an optional note, chips at the bottom */
+/** A number-only tile (opens nothing): label, value, an optional note (one line per string), chips at the bottom */
 export function StatTile({
   label,
   value,
@@ -43,7 +43,7 @@ export function StatTile({
   value: string;
   /** e.g. `text-ar-done` for money earned */
   valueClass?: string;
-  note?: string | null;
+  note?: string | string[] | null;
   chips?: Array<{ tone: ChipTone; text: string }>;
   testId?: string;
 }) {
@@ -51,7 +51,15 @@ export function StatTile({
     <div className={`${cardClass} ${tileClass}`} data-testid={testId}>
       <span className={tileLabelClass}>{label}</span>
       <span className={`${tileValueClass} ${valueClass}`.trim()}>{value}</span>
-      {note && <span className={tileNoteClass}>{note}</span>}
+      {note && note.length > 0 && (
+        <span className={tileNoteClass}>
+          {(Array.isArray(note) ? note : [note]).map((line) => (
+            <span key={line} className="block">
+              {line}
+            </span>
+          ))}
+        </span>
+      )}
       <span className={tileFootClass}>
         {chips.length > 0 ? (
           <span className="flex flex-wrap items-center gap-1.5">

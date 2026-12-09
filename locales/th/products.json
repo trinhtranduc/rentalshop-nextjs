@@ -326,8 +326,7 @@
     "tabs": {
       "label": "สินค้า",
       "all": "สินค้าทั้งหมด",
-      "categories": "หมวดหมู่",
-      "value": "มูลค่าสินค้า"
+      "categories": "หมวดหมู่"
     },
     "search": {
       "label": "ค้นหาสินค้า",
@@ -792,33 +791,14 @@
     },
     "value": {
       "scope": "ตั้งแต่เริ่มต้น · เฉพาะออเดอร์ที่ส่งมอบแล้ว",
-      "allBranches": "ทุกสาขา",
-      "products": "สินค้า",
-      "count": "{products, number} รายการ · {units, number} ชิ้น",
+      "productsTitle": "จำนวนสินค้า",
       "productCount": "{count, number} รายการ",
       "unitCount": "{count, number} ชิ้น",
       "costTotal": "ต้นทุนรวม",
-      "missingCost": "{count, number} รายการยังไม่มีราคาทุน ไม่ได้นับรวม",
       "missingChip": "{count, number} รายการยังไม่มีราคาทุน",
       "earned": "รายได้จากการเช่า",
       "earnedNote": "ไม่รวมมัดจำ ของค้ำประกัน และค่าธรรมเนียม",
-      "noCostTitle": "ยังไม่มีสินค้าที่ใส่ราคาทุน",
-      "noCostBody": "เปิดสินค้า › แก้ไข › ราคาทุน เพื่อใส่ราคา ต้นทุนรวมจะแสดงที่นี่",
-      "col": {
-        "product": "สินค้า",
-        "units": "จำนวนชิ้น",
-        "cost": "ราคาทุนต่อชิ้น",
-        "costTotal": "ต้นทุนรวม",
-        "earned": "รายได้จากการเช่า"
-      },
-      "noCost": "ยังไม่ได้ใส่",
-      "total": "รวม",
-      "empty": "ยังไม่มีสินค้า",
-      "loadFailed": "โหลดมูลค่าสินค้าไม่ได้",
-      "detailTitle": "มูลค่าสินค้า",
-      "unitsTimesCost": "{units, number} ชิ้น × {cost}",
-      "detailNoCost": "ยังไม่มีราคาทุน",
-      "detailNote": "ตั้งแต่เริ่มต้น เฉพาะออเดอร์ที่ส่งมอบแล้ว"
+      "noCostTitle": "ยังไม่มีสินค้าที่ใส่ราคาทุน"
     }
   },
   "public": {

@@ -326,8 +326,7 @@
     "tabs": {
       "label": "Products",
       "all": "All products",
-      "categories": "Categories",
-      "value": "Stock value"
+      "categories": "Categories"
     },
     "search": {
       "label": "Search products",
@@ -792,33 +791,14 @@
     },
     "value": {
       "scope": "Since the start · picked-up orders only",
-      "allBranches": "All branches",
-      "products": "Products",
-      "count": "{products, number} products · {units, number} items",
+      "productsTitle": "Product count",
       "productCount": "{count, number} products",
       "unitCount": "{count, number} items",
       "costTotal": "Total cost",
-      "missingCost": "{count, number} products have no cost price and are not included",
       "missingChip": "{count, number} missing a cost price",
       "earned": "Earned from rentals",
       "earnedNote": "Deposits, collateral and fees not included",
-      "noCostTitle": "No product has a cost price yet",
-      "noCostBody": "Open a product › Edit › Cost price to enter it. The total cost will show here.",
-      "col": {
-        "product": "Product",
-        "units": "Items",
-        "cost": "Cost per item",
-        "costTotal": "Total cost",
-        "earned": "Earned from rentals"
-      },
-      "noCost": "not entered",
-      "total": "Total",
-      "empty": "No products yet",
-      "loadFailed": "Could not load stock value.",
-      "detailTitle": "Stock value",
-      "unitsTimesCost": "{units, number} × {cost}",
-      "detailNoCost": "no cost price",
-      "detailNote": "Since the start, picked-up orders only"
+      "noCostTitle": "No product has a cost price yet"
     }
   },
   "public": {

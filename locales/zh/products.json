@@ -326,8 +326,7 @@
     "tabs": {
       "label": "商品",
       "all": "全部商品",
-      "categories": "分类",
-      "value": "库存价值"
+      "categories": "分类"
     },
     "search": {
       "label": "搜索商品",
@@ -792,33 +791,14 @@
     },
     "value": {
       "scope": "自开始以来 · 仅已交付的订单",
-      "allBranches": "全部门店",
-      "products": "商品",
-      "count": "{products, number} 个商品 · {units, number} 件",
+      "productsTitle": "商品数",
       "productCount": "{count, number} 个商品",
       "unitCount": "{count, number} 件",
       "costTotal": "成本合计",
-      "missingCost": "{count, number} 个商品未填成本价，未计入",
       "missingChip": "{count, number} 个商品未填成本价",
       "earned": "租赁收入",
       "earnedNote": "不含定金、押金和附加费",
-      "noCostTitle": "还没有商品填写成本价",
-      "noCostBody": "打开商品 › 编辑 › 成本价 进行填写。成本合计会显示在这里。",
-      "col": {
-        "product": "商品",
-        "units": "件数",
-        "cost": "单件成本价",
-        "costTotal": "成本合计",
-        "earned": "租赁收入"
-      },
-      "noCost": "未填",
-      "total": "合计",
-      "empty": "还没有商品",
-      "loadFailed": "无法加载库存价值。",
-      "detailTitle": "库存价值",
-      "unitsTimesCost": "{units, number} 件 × {cost}",
-      "detailNoCost": "未填成本价",
-      "detailNote": "自开始以来，仅已交付的订单"
+      "noCostTitle": "还没有商品填写成本价"
     }
   },
   "public": {

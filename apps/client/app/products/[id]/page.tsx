@@ -17,8 +17,6 @@ import { Modal } from '../../orders/create/parts';
 import { PRODUCT_ICON } from '../list/parts';
 import { BARCODE_ICON } from '../labels/LabelSheet';
 import { ownStockRows, productPrices, type ProductLike } from '../list/list-model';
-import { StockValueBox } from '../value/StockValueBox';
-import { stockValueVisible } from '../value/value-model';
 import { useProductsListHref } from '../list/useProductsListHref';
 import { draftFromProduct, savedBlock } from '../block-model';
 import { publicPriceModeFlag, showPublicPriceFlag } from '../../settings/settings-model';
@@ -409,8 +407,6 @@ export default function ProductDetailPage() {
               </div>
             )}
           </section>
-
-          {stockValueVisible(typedUser?.role) && <StockValueBox productId={p.id} t={t} money={money} />}
 
           {others.length > 0 && (
             <section className={`${cardClass} overflow-hidden`} aria-labelledby="other-outlets-title">

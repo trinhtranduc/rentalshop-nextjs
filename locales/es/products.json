@@ -326,8 +326,7 @@
     "tabs": {
       "label": "Productos",
       "all": "Todos los productos",
-      "categories": "Categorías",
-      "value": "Valor del stock"
+      "categories": "Categorías"
     },
     "search": {
       "label": "Buscar productos",
@@ -792,33 +791,14 @@
     },
     "value": {
       "scope": "Desde el inicio · solo pedidos entregados",
-      "allBranches": "Todas las sucursales",
-      "products": "Productos",
-      "count": "{products, number} productos · {units, number} unidades",
+      "productsTitle": "Número de productos",
       "productCount": "{count, number} productos",
       "unitCount": "{count, number} unidades",
       "costTotal": "Costo total",
-      "missingCost": "{count, number} productos sin precio de costo, no incluidos",
       "missingChip": "{count, number} sin precio de costo",
       "earned": "Ganado en alquileres",
       "earnedNote": "Sin anticipo, garantía ni cargos",
-      "noCostTitle": "Ningún producto tiene precio de costo todavía",
-      "noCostBody": "Abre un producto › Editar › Precio de costo para ingresarlo. El costo total aparecerá aquí.",
-      "col": {
-        "product": "Producto",
-        "units": "Unidades",
-        "cost": "Costo por unidad",
-        "costTotal": "Costo total",
-        "earned": "Ganado en alquileres"
-      },
-      "noCost": "sin ingresar",
-      "total": "Total",
-      "empty": "Aún no hay productos",
-      "loadFailed": "No se pudo cargar el valor del stock.",
-      "detailTitle": "Valor del stock",
-      "unitsTimesCost": "{units, number} × {cost}",
-      "detailNoCost": "sin precio de costo",
-      "detailNote": "Desde el inicio, solo pedidos entregados"
+      "noCostTitle": "Ningún producto tiene precio de costo todavía"
     }
   },
   "public": {
