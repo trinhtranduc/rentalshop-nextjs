@@ -326,7 +326,8 @@
     "tabs": {
       "label": "Produits",
       "all": "Tous les produits",
-      "categories": "Catégories"
+      "categories": "Catégories",
+      "value": "Valeur du stock"
     },
     "search": {
       "label": "Rechercher un produit",
@@ -788,6 +789,33 @@
       "hidden": "Non affiché",
       "shown": "Affiché",
       "totalStock": "Stock total"
+    },
+    "value": {
+      "scope": "Depuis le début · commandes retirées seulement",
+      "allBranches": "Toutes les boutiques",
+      "products": "Produits",
+      "count": "{products, number} produits · {units, number} pièces",
+      "costTotal": "Coût total",
+      "missingCost": "{count, number} produits sans prix de revient, non comptés",
+      "earned": "Gagné en location",
+      "earnedNote": "Sans acompte, caution ni frais",
+      "noCostTitle": "Aucun produit n’a encore de prix de revient",
+      "noCostBody": "Ouvrez un produit › Modifier › Prix de revient pour le saisir. Le coût total s’affichera ici.",
+      "col": {
+        "product": "Produit",
+        "units": "Pièces",
+        "cost": "Prix de revient par pièce",
+        "costTotal": "Coût total",
+        "earned": "Gagné en location"
+      },
+      "noCost": "non saisi",
+      "total": "Total",
+      "empty": "Aucun produit pour l’instant",
+      "loadFailed": "Impossible de charger la valeur du stock.",
+      "detailTitle": "Valeur du stock",
+      "unitsTimesCost": "{units, number} × {cost}",
+      "detailNoCost": "sans prix de revient",
+      "detailNote": "Depuis le début, commandes retirées seulement"
     }
   },
   "public": {

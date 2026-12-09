@@ -18,6 +18,8 @@ import { FilterMenu, TableFooter, cardClass, outlineBtn, primaryBtn, type T } fr
 import { Modal } from '../orders/create/parts';
 import { ProductsTable, SelectionBar } from './list/parts';
 import { CategoryFilter } from './list/CategoryFilter';
+import { ProductsTabs } from './list/ProductsTabs';
+import { stockValueVisible } from './value/value-model';
 import { BARCODE_ICON } from './labels/LabelSheet';
 import {
   EMPTY_SELECTION,
@@ -386,21 +388,13 @@ export default function ProductsPage() {
         </div>
       </div>
 
-      <div role="tablist" aria-label={t('tabs.label')} className="flex gap-6 overflow-x-auto border-b border-ar-line">
-        <span role="tab" aria-selected="true" className="-mb-px flex h-11 shrink-0 items-center border-b-2 border-ar-primary text-[15px] font-bold text-ar-ink">
-          {t('tabs.all')}
-          {catalogTotal !== null && <span className="font-normal tabular-nums text-ar-muted">&nbsp;· {catalogTotal}</span>}
-        </span>
-        <Link
-          role="tab"
-          aria-selected="false"
-          href="/categories"
-          className="-mb-px flex h-11 shrink-0 items-center border-b-2 border-transparent text-[15px] font-medium text-ar-ink-2 no-underline hover:text-ar-ink"
-        >
-          {t('tabs.categories')}
-          {categories.total !== null && <span className="tabular-nums">&nbsp;· {categories.total}</span>}
-        </Link>
-      </div>
+      <ProductsTabs
+        current="all"
+        allCount={catalogTotal}
+        categoryCount={categories.total}
+        showValue={stockValueVisible((user as unknown as { role?: string } | null)?.role)}
+        t={t}
+      />
 
       <section className={`${cardClass} overflow-hidden`}>
         {selectable && selCount > 0 && (

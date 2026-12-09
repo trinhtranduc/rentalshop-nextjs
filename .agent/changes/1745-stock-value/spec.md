@@ -40,7 +40,7 @@ units, costPrice, costTotal, rentEarned }], page, limit, total, totalPages }`. N
 
 ## Acceptance
 
-- [ ] Behaviors 1–8: `tests/api/stock-value.test.ts` (pure computation + route roles)
-- [ ] 9–10: iOS unit tests (`StockValueLogic`), UI screenshots; Android unit tests; web model test
-- [ ] Strings: iOS 12 lproj, Android values + values-*, web locales
-- [ ] Cancelled orders excluded (behavior 4); role limits hold (behavior 1)
+- [x] Behaviors 1–8: `tests/api/stock-value.test.ts` (pure computation + route roles)
+- [x] 9–10: iOS unit tests (`StockValueLogic`), UI screenshots; Android unit tests; web model test (`tests/web-stock-value.test.ts`), web run in Chrome for owner, branch manager and staff
+- [x] Strings: iOS 12 lproj, Android values + values-*, web locales (`products.web.value`, `common.shell.crumbs.value`)
+- [x] Cancelled orders excluded (behavior 4); role limits hold (behavior 1)

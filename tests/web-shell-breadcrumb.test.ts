@@ -57,6 +57,8 @@ describe('buildBreadcrumb', () => {
     expect(crumbs('/products/add')).toEqual(['shell.nav.products → /products', 'shell.crumbs.add']);
     expect(crumbs('/products/import')).toEqual(['shell.nav.products → /products', 'shell.crumbs.import']);
     expect(crumbs('/products/labels')).toEqual(['shell.nav.products → /products', 'shell.crumbs.labels']);
+    // #1745 Sản phẩm › Vốn hàng, not an id "#value"
+    expect(crumbs('/products/value')).toEqual(['shell.nav.products → /products', 'shell.crumbs.value']);
     expect(crumbs('/users/role-permissions')).toEqual(['shell.nav.staff → /users', 'shell.crumbs.rolePermissions']);
     expect(crumbs('/dashboard/related')).toEqual(['shell.nav.overview → /dashboard', 'shell.crumbs.related']);
   });

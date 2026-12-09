@@ -26,6 +26,7 @@ const WORDS: Record<string, string> = {
   edit: 'edit',
   import: 'import',
   labels: 'labels',
+  value: 'value',
   orders: 'orders',
   permissions: 'permissions',
   'role-permissions': 'rolePermissions',

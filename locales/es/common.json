@@ -284,6 +284,7 @@
       "edit": "Editar",
       "import": "Importar desde archivo",
       "labels": "Imprimir etiquetas",
+      "value": "Valor del stock",
       "orders": "Pedidos",
       "permissions": "Permisos",
       "rolePermissions": "Permisos por rol",

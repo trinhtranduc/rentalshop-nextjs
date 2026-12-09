@@ -21,6 +21,8 @@ Issue: #1745 · Status: in-progress · Spec: ./spec.md
 3. Run locally on its own DB and API port, simulator screenshots, publish to the mockup page for the owner.
 4. Android: settings row, screen, product detail box, strings, unit tests, `assembleDebug`.
 5. Web: Sản phẩm tab row + `/products/value` page + product detail box; `locales/*/products.json`.
+   Done 09/12: shared `list/ProductsTabs.tsx`, `value/{page.tsx,StockValueBox.tsx,value-model.ts}`,
+   `analyticsApi.getStockValue`, breadcrumb word `value` (it showed "#value"). Rows per page are cut to the API cap 200.
 
 ## Files
 
