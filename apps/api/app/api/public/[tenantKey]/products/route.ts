@@ -145,12 +145,13 @@ export async function GET(
       outletsResult = [];
     }
 
-    // #1724 ?outletId=N: only the products of that branch (an OutletStock row there, stock 0 included). Only a branch
-    // listed above (active, this shop's) counts; anything else is ignored and the answer is the same as before.
+    // #1724 / #1732 ?outletId=N: only products with "Hiện ở chi nhánh" at N (OutletStock.isListed = true; stock 0
+    // included). Create/import writes an unlisted row on every other branch, so row-existence alone is wrong.
+    // Only a branch listed above (active, this shop's) counts; anything else is ignored (same answer as before).
     const outletIdRaw = (searchParams.get('outletId') || '').trim();
     const outletIdNum = /^\d{1,9}$/.test(outletIdRaw) ? Number(outletIdRaw) : 0;
     if (outletIdNum > 0 && outletsResult.some((outlet: { id: number }) => outlet.id === outletIdNum)) {
-      productFilters.outletId = outletIdNum;
+      productFilters.listedOutletId = outletIdNum;
     }
 
     // Get products

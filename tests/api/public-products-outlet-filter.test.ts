@@ -1,6 +1,9 @@
 /**
- * #1724 — GET /api/public/{tenantKey}/products?outletId=N lists only the products of branch N, when N is an active
- * branch of this shop. Missing, malformed or another shop's id: ignored, the answer is the same as before (additive).
+ * #1724 / #1732 — GET /api/public/{tenantKey}/products?outletId=N lists products **listed** at branch N
+ * (`OutletStock.isListed = true`), when N is an active branch of this shop. Missing, malformed or another
+ * shop's id: ignored, the answer is the same as before (additive).
+ *
+ * #1732: a stock row alone is not enough — create/import writes `isListed: false` rows on other branches.
  */
 jest.mock('next/server', () => ({
   NextRequest: jest.fn(),
@@ -37,23 +40,33 @@ async function filtersFor(query: string) {
   return mockDb.products.search.mock.calls[0][0];
 }
 
-describe('public products: outletId (#1724)', () => {
-  it('a branch of this shop: only its products', async () => {
-    expect((await filtersFor('?outletId=3')).outletId).toBe(3);
-    expect((await filtersFor('?categoryId=5&outletId=4&page=2')).outletId).toBe(4);
+describe('public products: outletId (#1724 / #1732)', () => {
+  it('a branch of this shop: only products with Hiện ở chi nhánh (listedOutletId)', async () => {
+    const a = await filtersFor('?outletId=3');
+    expect(a.listedOutletId).toBe(3);
+    expect(a).not.toHaveProperty('outletId');
+    const b = await filtersFor('?categoryId=5&outletId=4&page=2');
+    expect(b.listedOutletId).toBe(4);
+    expect(b).not.toHaveProperty('outletId');
   });
 
   it('no outletId: every product, as before', async () => {
-    expect(await filtersFor('')).not.toHaveProperty('outletId');
+    const f = await filtersFor('');
+    expect(f).not.toHaveProperty('outletId');
+    expect(f).not.toHaveProperty('listedOutletId');
   });
 
   it('another shop\'s or an unknown branch: ignored', async () => {
-    expect(await filtersFor('?outletId=99')).not.toHaveProperty('outletId');
+    const f = await filtersFor('?outletId=99');
+    expect(f).not.toHaveProperty('outletId');
+    expect(f).not.toHaveProperty('listedOutletId');
   });
 
   it('not a positive integer: ignored', async () => {
     for (const q of ['?outletId=abc', '?outletId=0', '?outletId=-3', '?outletId=3.5', '?outletId=']) {
-      expect(await filtersFor(q)).not.toHaveProperty('outletId');
+      const f = await filtersFor(q);
+      expect(f).not.toHaveProperty('outletId');
+      expect(f).not.toHaveProperty('listedOutletId');
     }
   });
 
