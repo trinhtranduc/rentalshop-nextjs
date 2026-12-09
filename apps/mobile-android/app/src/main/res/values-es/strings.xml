@@ -2608,4 +2608,23 @@
     <string name="calendar_v2_collapse">Contraer</string>
     <string name="calendar_v2_prev_week">Semana anterior</string>
     <string name="calendar_v2_next_week">Semana siguiente</string>
+    <!-- #1745 Vốn hàng (stock value) -->
+    <string name="stock_value_title">Valor del stock</string>
+    <string name="stock_value_all_branches">Todas las sucursales</string>
+    <string name="stock_value_count">%1$d productos · %2$d unidades</string>
+    <string name="stock_value_cost_total">Costo total</string>
+    <string name="stock_value_missing_cost">%d productos sin precio de costo, no incluidos</string>
+    <string name="stock_value_earned">Ganado en alquileres</string>
+    <string name="stock_value_earned_note">Desde el inicio · solo pedidos entregados · sin anticipo, garantía ni cargos</string>
+    <string name="stock_value_no_cost_title">Ningún producto tiene precio de costo todavía</string>
+    <string name="stock_value_no_cost_body">Abre un producto › Editar › Precio de costo para ingresarlo. El costo total aparecerá aquí.</string>
+    <string name="stock_value_list_products">Productos</string>
+    <string name="stock_value_list_money">Costo · Ganado</string>
+    <string name="stock_value_row_units">%1$d × %2$s</string>
+    <string name="stock_value_row_no_cost">%d unidades · sin precio de costo</string>
+    <string name="stock_value_row_earned">Ganado %s</string>
+    <string name="stock_value_detail_no_cost">sin precio de costo</string>
+    <string name="stock_value_detail_note">Desde el inicio, solo pedidos entregados</string>
+    <string name="stock_value_empty">Aún no hay productos</string>
+    <string name="stock_value_error">No se pudo cargar el valor del stock. Desliza hacia abajo para reintentar.</string>
 </resources>

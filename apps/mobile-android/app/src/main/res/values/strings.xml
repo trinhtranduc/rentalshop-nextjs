@@ -2712,4 +2712,23 @@
     <string name="calendar_v2_collapse">Collapse</string>
     <string name="calendar_v2_prev_week">Previous week</string>
     <string name="calendar_v2_next_week">Next week</string>
+    <!-- #1745 Vốn hàng (stock value) -->
+    <string name="stock_value_title">Stock value</string>
+    <string name="stock_value_all_branches">All branches</string>
+    <string name="stock_value_count">%1$d products · %2$d items</string>
+    <string name="stock_value_cost_total">Total cost</string>
+    <string name="stock_value_missing_cost">%d products have no cost price and are not included</string>
+    <string name="stock_value_earned">Earned from rentals</string>
+    <string name="stock_value_earned_note">Since the start · picked-up orders only · deposits, collateral and fees not included</string>
+    <string name="stock_value_no_cost_title">No product has a cost price yet</string>
+    <string name="stock_value_no_cost_body">Open a product › Edit › Cost price to enter it. The total cost will show here.</string>
+    <string name="stock_value_list_products">Products</string>
+    <string name="stock_value_list_money">Cost · Earned</string>
+    <string name="stock_value_row_units">%1$d × %2$s</string>
+    <string name="stock_value_row_no_cost">%d items · no cost price</string>
+    <string name="stock_value_row_earned">Earned %s</string>
+    <string name="stock_value_detail_no_cost">no cost price</string>
+    <string name="stock_value_detail_note">Since the start, picked-up orders only</string>
+    <string name="stock_value_empty">No products yet</string>
+    <string name="stock_value_error">Could not load stock value. Pull down to try again.</string>
 </resources>

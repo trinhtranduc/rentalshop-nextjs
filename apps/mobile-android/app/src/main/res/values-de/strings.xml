@@ -2608,4 +2608,23 @@
     <string name="calendar_v2_collapse">Einklappen</string>
     <string name="calendar_v2_prev_week">Vorherige Woche</string>
     <string name="calendar_v2_next_week">Nächste Woche</string>
+    <!-- #1745 Vốn hàng (stock value) -->
+    <string name="stock_value_title">Warenwert</string>
+    <string name="stock_value_all_branches">Alle Filialen</string>
+    <string name="stock_value_count">%1$d Produkte · %2$d Stück</string>
+    <string name="stock_value_cost_total">Gesamtkosten</string>
+    <string name="stock_value_missing_cost">%d Produkte ohne Einkaufspreis, nicht mitgezählt</string>
+    <string name="stock_value_earned">Mit Vermietung eingenommen</string>
+    <string name="stock_value_earned_note">Seit Beginn · nur abgeholte Aufträge · ohne Anzahlung, Kaution und Gebühren</string>
+    <string name="stock_value_no_cost_title">Noch kein Produkt hat einen Einkaufspreis</string>
+    <string name="stock_value_no_cost_body">Produkt öffnen › Bearbeiten › Einkaufspreis eintragen. Die Gesamtkosten erscheinen dann hier.</string>
+    <string name="stock_value_list_products">Produkte</string>
+    <string name="stock_value_list_money">Kosten · Eingenommen</string>
+    <string name="stock_value_row_units">%1$d × %2$s</string>
+    <string name="stock_value_row_no_cost">%d Stück · kein Einkaufspreis</string>
+    <string name="stock_value_row_earned">Eingenommen %s</string>
+    <string name="stock_value_detail_no_cost">kein Einkaufspreis</string>
+    <string name="stock_value_detail_note">Seit Beginn, nur abgeholte Aufträge</string>
+    <string name="stock_value_empty">Noch keine Produkte</string>
+    <string name="stock_value_error">Warenwert konnte nicht geladen werden. Zum Aktualisieren nach unten ziehen.</string>
 </resources>

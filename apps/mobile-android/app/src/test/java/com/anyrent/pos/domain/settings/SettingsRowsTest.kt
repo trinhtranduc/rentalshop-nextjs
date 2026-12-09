@@ -23,9 +23,13 @@ class SettingsRowsTest {
             ),
             merchant[0].items,
         )
-        assertEquals(listOf(SettingsItem.CATEGORIES, SettingsItem.CUSTOMERS, SettingsItem.USERS, SettingsItem.EXPORT), merchant[1].items)
+        // #1745 Vốn hàng last of QUẢN LÝ (15 rows)
+        assertEquals(
+            listOf(SettingsItem.CATEGORIES, SettingsItem.CUSTOMERS, SettingsItem.USERS, SettingsItem.EXPORT, SettingsItem.STOCK_VALUE),
+            merchant[1].items,
+        )
         assertEquals(listOf(SettingsItem.PLAN, SettingsItem.LANGUAGE, SettingsItem.WIDGET, SettingsItem.ADVANCED), merchant[2].items)
-        assertEquals(14, merchant.sumOf { it.items.size })
+        assertEquals(15, merchant.sumOf { it.items.size })
 
         // Outlet admin: bank accounts yes
         val outletAdmin = SettingsRows.sections("OUTLET_ADMIN", hasPlan = false)
@@ -33,13 +37,18 @@ class SettingsRowsTest {
             listOf(SettingsItem.STORE_INFO, SettingsItem.BANK_ACCOUNTS, SettingsItem.PRINTING, SettingsItem.ORDERS, SettingsItem.PUBLIC_PAGE),
             outletAdmin[0].items,
         )
-        assertEquals(listOf(SettingsItem.CATEGORIES, SettingsItem.CUSTOMERS, SettingsItem.USERS, SettingsItem.EXPORT), outletAdmin[1].items)
+        assertEquals(
+            listOf(SettingsItem.CATEGORIES, SettingsItem.CUSTOMERS, SettingsItem.USERS, SettingsItem.EXPORT, SettingsItem.STOCK_VALUE),
+            outletAdmin[1].items,
+        )
         assertEquals(listOf(SettingsItem.LANGUAGE, SettingsItem.WIDGET, SettingsItem.ADVANCED), outletAdmin[2].items)
 
         // Staff: no currency, no bank accounts; no Thu cọc (#1310)
         val staff = SettingsRows.sections("OUTLET_STAFF", hasPlan = true)
         assertEquals(listOf(SettingsItem.STORE_INFO, SettingsItem.PRINTING, SettingsItem.ORDERS, SettingsItem.PUBLIC_PAGE), staff[0].items)
         assertEquals(listOf(SettingsItem.CUSTOMERS), staff[1].items)
+        // #1745 staff never see cost prices; ADMIN has no shop
+        assertFalse(SettingsRows.sections("ADMIN", hasPlan = true).flatMap { it.items }.contains(SettingsItem.STOCK_VALUE))
         assertEquals(SettingsItem.PLAN, staff[2].items.first())
 
         // ADMIN has no plan of its own
