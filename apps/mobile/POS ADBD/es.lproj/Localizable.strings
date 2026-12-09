@@ -3226,3 +3226,7 @@ Abra el Calendario y lo verá.";
 "weeklySummary.actionsMonth" = "Para hacer este mes";
 "weeklySummary.noOrdersMonth" = "El mes pasado no hubo pedidos, así que aún no hay nada que resumir.";
 "weeklySummary.lastYear" = "Mismo mes del año pasado";
+/* #1751 Lọc & sắp xếp: Tình trạng */
+"orders.v2.filter.state" = "Etapa";
+"orders.v2.state.ready" = "Preparado";
+"orders.v2.state.received" = "Prendas recibidas, sin reembolsar";

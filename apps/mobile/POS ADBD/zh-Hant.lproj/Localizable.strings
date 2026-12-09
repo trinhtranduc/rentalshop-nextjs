@@ -3241,3 +3241,7 @@ App 會事先提醒。";
 "weeklySummary.actionsMonth" = "本月建議";
 "weeklySummary.noOrdersMonth" = "上個月沒有訂單，暫時沒有可總結的內容。";
 "weeklySummary.lastYear" = "去年同月";
+/* #1751 Lọc & sắp xếp: Tình trạng */
+"orders.v2.filter.state" = "進度";
+"orders.v2.state.ready" = "已備貨";
+"orders.v2.state.received" = "已收貨，未退款";

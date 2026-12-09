@@ -3223,3 +3223,7 @@
 "weeklySummary.actionsMonth" = "Что сделать в этом месяце";
 "weeklySummary.noOrdersMonth" = "В прошлом месяце не было заказов, поэтому подводить итоги пока нечего.";
 "weeklySummary.lastYear" = "Тот же месяц прошлого года";
+/* #1751 Lọc & sắp xếp: Tình trạng */
+"orders.v2.filter.state" = "Этап";
+"orders.v2.state.ready" = "Собрано";
+"orders.v2.state.received" = "Вещи приняты, деньги не возвращены";

@@ -3226,3 +3226,7 @@
 "weeklySummary.actionsMonth" = "本月建议";
 "weeklySummary.noOrdersMonth" = "上个月没有订单，暂时没有可总结的内容。";
 "weeklySummary.lastYear" = "去年同月";
+/* #1751 Lọc & sắp xếp: Tình trạng */
+"orders.v2.filter.state" = "进度";
+"orders.v2.state.ready" = "已备货";
+"orders.v2.state.received" = "已收货，未退款";

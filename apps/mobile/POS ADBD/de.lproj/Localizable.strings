@@ -3223,3 +3223,7 @@
 "weeklySummary.actionsMonth" = "Diesen Monat zu tun";
 "weeklySummary.noOrdersMonth" = "Im letzten Monat gab es keine Bestellungen, daher gibt es noch nichts zusammenzufassen.";
 "weeklySummary.lastYear" = "Gleicher Monat im Vorjahr";
+/* #1751 Lọc & sắp xếp: Tình trạng */
+"orders.v2.filter.state" = "Stand";
+"orders.v2.state.ready" = "Gepackt";
+"orders.v2.state.received" = "Teile angenommen, noch nicht erstattet";

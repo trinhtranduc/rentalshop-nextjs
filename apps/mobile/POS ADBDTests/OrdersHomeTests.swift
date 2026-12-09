@@ -1877,3 +1877,123 @@ final class OrderRowItemsTests: XCTestCase {
         XCTAssertFalse(expansion.isOpen(7))
     }
 }
+
+/// #1751 Lọc & sắp xếp: Tình trạng tags (spec 4–6, 9–11, 14–16 of .agent/changes/1751-orders-filter-tags/spec.md)
+final class OrdersFilterTagsTests: XCTestCase {
+    private let vietnam = TimeZone(identifier: "Asia/Ho_Chi_Minh")!
+    private let utc = TimeZone(identifier: "UTC")!
+    private let now = ISO8601DateFormatter().date(from: "2026-12-09T03:00:00Z")!
+
+    private func filter(_ status: OrderStatus? = nil, _ state: RentOrdersFilter.State) -> RentOrdersFilter {
+        var filter = RentOrdersFilter()
+        filter.status = status
+        filter.state = state
+        return filter
+    }
+
+    func testStatesInMockupOrderDefaultAll() {
+        XCTAssertEqual(RentOrdersFilter.State.allCases, [.all, .ready, .received])
+        XCTAssertEqual(RentOrdersFilter().state, .all)
+    }
+
+    /// 4. "Đã soạn đồ" = RESERVED + isReadyToDeliver (the flag stays after the hand-over)
+    func testReadyAsksForReservedAndReady() {
+        for status: OrderStatus? in [nil, .reserved] {
+            let query = OrdersHomeLogic.rentQuery(filter(status, .ready), now: now, timeZone: vietnam)
+            XCTAssertEqual(query.status, .reserved)
+            XCTAssertEqual(query.isReadyToDeliver, true)
+            XCTAssertNil(query.itemsReceived)
+            XCTAssertFalse(query.matchesNothing)
+            XCTAssertEqual(query.orderType, .rent)
+        }
+    }
+
+    /// 5. "Đã nhận đồ, chưa hoàn tiền" = PICKUPED + itemsReceived (#1744)
+    func testReceivedAsksForPickupedAndItemsReceived() {
+        for status: OrderStatus? in [nil, .pickuped] {
+            let query = OrdersHomeLogic.rentQuery(filter(status, .received), now: now, timeZone: vietnam)
+            XCTAssertEqual(query.status, .pickuped)
+            XCTAssertEqual(query.itemsReceived, true)
+            XCTAssertNil(query.isReadyToDeliver)
+            XCTAssertFalse(query.matchesNothing)
+        }
+    }
+
+    /// 6. a chip the tag cannot match: 0 orders, no request; Tất cả adds nothing
+    func testConflictingChipMatchesNothing() {
+        for status: OrderStatus in [.pickuped, .returned, .cancelled] {
+            XCTAssertNil(OrdersHomeLogic.stateQuery(status: status, state: .ready))
+            XCTAssertTrue(OrdersHomeLogic.rentQuery(filter(status, .ready), now: now, timeZone: vietnam).matchesNothing)
+        }
+        for status: OrderStatus in [.reserved, .returned, .cancelled] {
+            XCTAssertNil(OrdersHomeLogic.stateQuery(status: status, state: .received))
+        }
+        for status: OrderStatus? in [nil, .reserved, .pickuped, .returned, .cancelled] {
+            let query = OrdersHomeLogic.rentQuery(filter(status, .all), now: now, timeZone: vietnam)
+            XCTAssertEqual(query.status, status)
+            XCTAssertNil(query.isReadyToDeliver)
+            XCTAssertNil(query.itemsReceived)
+            XCTAssertFalse(query.matchesNothing)
+        }
+    }
+
+    /// 7. the tag does not change the range: whole Vietnam days whatever the phone zone
+    func testStateKeepsTheVietnamDayRange() {
+        var ready = filter(nil, .ready)
+        ready.dateRange = .today
+        let vn = OrdersHomeLogic.rentQuery(ready, now: now, timeZone: vietnam)
+        XCTAssertEqual(vn.startDate, ISO8601DateFormatter().date(from: "2026-12-08T17:00:00Z"))
+        XCTAssertEqual(vn.dateField, "pickupPlanAt")
+        XCTAssertEqual(vn.isReadyToDeliver, true)
+        // 16:59:59Z is still 09/12 in Vietnam; 17:00:00Z is 10/12
+        let late = ISO8601DateFormatter().date(from: "2026-12-09T16:59:59Z")!
+        let next = ISO8601DateFormatter().date(from: "2026-12-09T17:00:00Z")!
+        XCTAssertEqual(OrdersHomeLogic.rentQuery(ready, now: late, timeZone: vietnam).startDate, vn.startDate)
+        XCTAssertEqual(OrdersHomeLogic.rentQuery(ready, now: next, timeZone: vietnam).startDate,
+                       ISO8601DateFormatter().date(from: "2026-12-09T17:00:00Z"))
+        XCTAssertNotEqual(OrdersHomeLogic.rentQuery(ready, now: now, timeZone: utc).startDate, vn.startDate)
+    }
+
+    /// 10. "Xem N đơn": a conflicting pair answers 0 at once, without asking the API
+    func testCountOfAConflictingPairIsZeroWithoutRequest() {
+        let source = FakeSource()
+        let model = OrdersHomeViewModel(dataSource: source)
+        var counts: [Int?] = []
+        model.count(for: filter(.pickuped, .ready)) { counts.append($0) }
+        XCTAssertEqual(counts, [0])
+        XCTAssertTrue(source.orderCalls.isEmpty)
+        model.count(for: filter(nil, .ready)) { counts.append($0) }
+        XCTAssertEqual(source.orderCalls.map(\.query.isReadyToDeliver), [true])
+        source.completeOrders(at: 0, ids: [1, 2])
+        XCTAssertEqual(counts, [0, 2])
+    }
+
+    /// 15, 16. a chip keeps the tag; the pill clears it; a conflicting list shows 0 orders without a request
+    func testChipKeepsStateAndPillClearsIt() {
+        let source = FakeSource()
+        let model = OrdersHomeViewModel(dataSource: source)
+        model.select(.rent)
+        model.applyFilter(filter(nil, .received))
+        XCTAssertEqual(source.orderCalls.last?.query.itemsReceived, true)
+        XCTAssertEqual(source.orderCalls.last?.query.status, .pickuped)
+        let calls = source.orderCalls.count
+        model.selectStatus(.reserved)
+        XCTAssertEqual(model.filter.state, .received)
+        XCTAssertEqual(source.orderCalls.count, calls, "Đã đặt + Đã nhận đồ cannot match: no request")
+        XCTAssertEqual(model.total, 0)
+        XCTAssertEqual(model.state, .loaded)
+        model.clearState()
+        XCTAssertEqual(model.filter.state, .all)
+        XCTAssertEqual(model.filter.status, .reserved)
+        XCTAssertEqual(source.orderCalls.last?.query.status, .reserved)
+        XCTAssertNil(source.orderCalls.last?.query.itemsReceived)
+    }
+
+    /// 9, 14. the strings of the group exist in Vietnamese and English
+    func testStrings() {
+        XCTAssertEqual(OrdersFilterSheet.stateTitle(.all), "orders.v2.status.all".localized())
+        for key in ["orders.v2.filter.state", "orders.v2.state.ready", "orders.v2.state.received"] {
+            XCTAssertNotEqual(key.localized(), key, key)
+        }
+    }
+}

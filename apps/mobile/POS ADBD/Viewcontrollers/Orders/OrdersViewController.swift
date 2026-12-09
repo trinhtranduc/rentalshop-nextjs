@@ -16,9 +16,11 @@ import DraftOrderActivity
 final class OrdersViewController: BaseViewControler {
     private static let chipBorder = UIColor(hexString: "E2E8F0")
     private static let trackFill = UIColor(hexString: "F1F5F9")
+    /// #1751: the #1744 chip "Đã nhận đồ" left this row (it is the Tình trạng tag of the filter sheet)
     private static let statuses: [OrderStatus?] = [nil, .reserved, .pickuped, .returned, .cancelled]
-    /// #1744: the chip "Đã nhận đồ" sits after "Đang thuê"; its tag is `statuses.count`
-    private static let receivedChipIndex = 3
+    /// #1751 (mockup "ordersfilter"): the green "<tag> ✕" pill under the sort line
+    private static let statePillFill = UIColor(hexString: "ECFDF5")
+    private static let statePillText = UIColor(hexString: "047857")
 
     private let viewModel = OrdersHomeViewModel()
     /// #1740: the rows whose "N món" box is open
@@ -52,6 +54,9 @@ final class OrdersViewController: BaseViewControler {
     private var chipButtons: [UIButton] = []
     private let sortButton = UIButton(type: .system)
     private let countLabel = UILabel()
+    /// #1751 "Đã soạn đồ ✕" / "Đã nhận đồ, chưa hoàn tiền ✕" while Tình trạng is not Tất cả; a tap clears it
+    private let statePill = UIButton(type: .system)
+    private let statePillRow = UIStackView()
     private let searchSummary = UIView()
     private let searchSummaryLabel = UILabel()
     private let listView = UITableView(frame: .zero, style: .plain)
@@ -408,16 +413,6 @@ final class OrdersViewController: BaseViewControler {
             chip.snp.makeConstraints { make in make.height.equalTo(36) }
             return chip
         }
-        // #1744 "Đã nhận đồ": items back, money not settled
-        let received = UIButton(type: .system)
-        received.tag = Self.statuses.count
-        received.setTitle("orders.v2.status.itemsReceived".localized(), for: .normal)
-        received.layer.cornerRadius = 18
-        received.contentEdgeInsets = UIEdgeInsets(top: 0, left: 12, bottom: 0, right: 12)
-        received.accessibilityIdentifier = "orders.chip.itemsReceived"
-        received.addTarget(self, action: #selector(chipTapped(_:)), for: .touchUpInside)
-        received.snp.makeConstraints { make in make.height.equalTo(36) }
-        chipButtons.insert(received, at: Self.receivedChipIndex)
         let chips = UIStackView(arrangedSubviews: chipButtons)
         chips.spacing = DS.Spacing.sm
         let scroll = UIScrollView()
@@ -445,6 +440,25 @@ final class OrdersViewController: BaseViewControler {
         sortRow.isLayoutMarginsRelativeArrangement = true
         sortRow.layoutMargins = UIEdgeInsets(top: 6, left: DS.Spacing.lg, bottom: 6, right: DS.Spacing.lg)
 
+        // #1751: the Tình trạng pill under the sort line, the ✕ after the text
+        statePill.titleLabel?.font = Utils.boldFont(size: DS.TextSize.pill)
+        statePill.setTitleColor(Self.statePillText, for: .normal)
+        statePill.tintColor = Self.statePillText
+        statePill.backgroundColor = Self.statePillFill
+        statePill.setImage(DS.symbol("xmark", 11, weight: .bold), for: .normal)
+        statePill.semanticContentAttribute = .forceRightToLeft
+        statePill.imageEdgeInsets = UIEdgeInsets(top: 0, left: 4, bottom: 0, right: -4)
+        statePill.contentEdgeInsets = UIEdgeInsets(top: 4, left: 10, bottom: 4, right: 14)
+        statePill.layer.cornerRadius = 13
+        statePill.accessibilityIdentifier = "orders.statePill"
+        statePill.addTarget(self, action: #selector(statePillTapped), for: .touchUpInside)
+        statePill.snp.makeConstraints { make in make.height.equalTo(26) }
+        statePillRow.addArrangedSubview(statePill)
+        statePillRow.addArrangedSubview(UIView())
+        statePillRow.isLayoutMarginsRelativeArrangement = true
+        statePillRow.layoutMargins = UIEdgeInsets(top: 0, left: DS.Spacing.lg, bottom: 8, right: DS.Spacing.lg)
+        statePillRow.isHidden = true
+
         let divider = UIView()
         divider.backgroundColor = DS.Color.divider
         divider.snp.makeConstraints { make in make.height.equalTo(1) }
@@ -456,7 +470,7 @@ final class OrdersViewController: BaseViewControler {
             make.leading.trailing.bottom.equalToSuperview()
         }
         listControls.axis = .vertical
-        [chipsWrap, sortRow, divider].forEach { listControls.addArrangedSubview($0) }
+        [chipsWrap, sortRow, statePillRow, divider].forEach { listControls.addArrangedSubview($0) }
         listControls.backgroundColor = DS.Color.surface
     }
 
@@ -521,9 +535,7 @@ final class OrdersViewController: BaseViewControler {
         updateWidgetHint()
 
         for chip in chipButtons {
-            let selected = chip.tag == Self.statuses.count
-                ? viewModel.filter.itemsReceived
-                : !viewModel.filter.itemsReceived && Self.statuses[chip.tag] == viewModel.filter.status
+            let selected = Self.statuses[chip.tag] == viewModel.filter.status
             chip.backgroundColor = selected ? DS.Color.text : DS.Color.surface
             chip.layer.borderWidth = selected ? 0 : 1
             chip.layer.borderColor = Self.chipBorder.cgColor
@@ -533,6 +545,10 @@ final class OrdersViewController: BaseViewControler {
         }
         // #888: always says how the list is sorted: "Xếp theo ngày lấy · mới nhất trước ▾"
         sortButton.setTitle(OrdersHomeLogic.sortBarText(viewModel.filter), for: .normal)
+        let state = viewModel.filter.state
+        statePillRow.isHidden = state == .all
+        statePill.setTitle(state == .all ? nil : OrdersFilterSheet.stateTitle(state), for: .normal)
+        statePill.accessibilityLabel = state == .all ? nil : OrdersFilterSheet.stateTitle(state) + ", " + "Clear".localized()
         countLabel.text = viewModel.total.map { PluralText.format("orders.v2.count", count: $0, $0) }
         if let total = viewModel.total {
             searchSummaryLabel.text = PluralText.format("orders.v2.search.summary", count: total, total, viewModel.searchText)
@@ -601,16 +617,18 @@ final class OrdersViewController: BaseViewControler {
     }
 
     @objc private func chipTapped(_ sender: UIButton) {
-        if sender.tag == Self.statuses.count {
-            viewModel.selectItemsReceived()
-        } else {
-            viewModel.selectStatus(Self.statuses[sender.tag])
-        }
+        viewModel.selectStatus(Self.statuses[sender.tag])
+        listView.setContentOffset(.zero, animated: false)
+    }
+
+    /// #1751: the pill's ✕ sets Tình trạng back to Tất cả
+    @objc private func statePillTapped() {
+        viewModel.clearState()
         listView.setContentOffset(.zero, animated: false)
     }
 
     @objc private func filterTapped() {
-        let sheet = OrdersFilterSheet(filter: viewModel.filter)
+        let sheet = OrdersFilterSheet(filter: viewModel.filter, showsState: true)
         sheet.onApply = { [weak self] filter in self?.viewModel.applyFilter(filter) }
         sheet.countProvider = { [weak self] filter, completion in self?.viewModel.count(for: filter, completion: completion) }
         present(sheet, animated: true)

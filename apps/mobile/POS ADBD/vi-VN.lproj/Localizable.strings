@@ -3439,3 +3439,7 @@
 "weeklySummary.actionsMonth" = "Nên làm tháng này";
 "weeklySummary.noOrdersMonth" = "Tháng trước chưa có đơn nào, nên chưa có gì để tóm tắt.";
 "weeklySummary.lastYear" = "Cùng tháng năm ngoái";
+/* #1751 Lọc & sắp xếp: Tình trạng */
+"orders.v2.filter.state" = "Tình trạng";
+"orders.v2.state.ready" = "Đã soạn đồ";
+"orders.v2.state.received" = "Đã nhận đồ, chưa hoàn tiền";
