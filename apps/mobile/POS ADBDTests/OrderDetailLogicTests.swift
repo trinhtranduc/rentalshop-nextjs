@@ -344,6 +344,57 @@ final class OrderDetailLogicTests: XCTestCase {
         XCTAssertEqual(returned[2].date, returnedAt)
     }
 
+    /// #1744: items back, money not settled: step 3 is done with the receive time, the "trả hôm nay" box goes,
+    /// Huỷ đơn is hidden; settling later makes the order RETURNED as before
+    func testItemsReceivedStepAndActions() {
+        let created = at("2026-09-14T07:33:00Z"), pickupPlan = at("2026-10-01T02:00:00Z")
+        let picked = at("2026-10-01T03:00:00Z"), returnPlan = at("2026-10-07T02:00:00Z")
+        let receivedAt = at("2026-10-07T07:00:00Z")
+        let steps = OrderDetailLogic.headerSteps(status: .pickuped, createdAt: created, pickupPlanAt: pickupPlan,
+                                                 pickedUpAt: picked, returnPlanAt: returnPlan, returnedAt: nil,
+                                                 itemsReceivedAt: receivedAt)
+        XCTAssertEqual(steps.map(\.labelKey), ["order.header.step.booked", "order.header.step.handedOver", "order.header.step.itemsReceived"])
+        XCTAssertEqual(steps.map(\.done), [true, true, true])
+        XCTAssertEqual(steps[2].date, receivedAt)
+        XCTAssertTrue(steps[2].showsTime)
+
+        XCTAssertEqual(OrderDetailLogic.headerRemainder(status: .pickuped, pickupPlanAt: pickupPlan, returnPlanAt: returnPlan,
+                                                        itemsReceived: true, now: returnPlan, timeZone: vn), .none)
+        let open = OrderDetailLogic.actions(orderType: .rent, status: .pickuped, canManageOrders: true, canDeleteCancelled: true)
+        let received = OrderDetailLogic.actions(orderType: .rent, status: .pickuped, canManageOrders: true,
+                                                canDeleteCancelled: true, itemsReceived: true)
+        XCTAssertTrue(open.canCancel)
+        XCTAssertFalse(received.canCancel)
+        XCTAssertEqual(received.primary, open.primary)
+    }
+
+    /// #1744 (owner 09/12): the settle button names the way the money goes, with the amount
+    func testSettleButtonTitle() {
+        let fmt: (Double) -> String = { String(Int($0)) }
+        let giveBack = OrderDetailLogic.returnMoney(lateFee: 0, damageFee: 150_000, securityDeposit: 1_000_000, payments: [])
+        XCTAssertEqual(OrderDetailLogic.settleButtonTitle(giveBack, format: fmt),
+                       String(format: "order.settle.refundAmount".localized(), "850000"))
+        let collect = OrderDetailLogic.returnMoney(lateFee: 0, damageFee: 150_000, securityDeposit: 0, payments: [])
+        XCTAssertEqual(OrderDetailLogic.settleButtonTitle(collect, format: fmt),
+                       String(format: "order.settle.collectAmount".localized(), "150000"))
+        let nothing = OrderDetailLogic.returnMoney(lateFee: 0, damageFee: 0, securityDeposit: 0, payments: [])
+        XCTAssertEqual(OrderDetailLogic.settleButtonTitle(nothing, format: fmt), "order.settle".localized())
+    }
+
+    /// #1744: "Nhận đồ, trả sau" needs a note only when something is missing; the state and by-lines read like the mockup
+    func testItemsReceivedTexts() {
+        XCTAssertTrue(ItemsReceivedLogic.canReceive(complete: true, note: ""))
+        XCTAssertFalse(ItemsReceivedLogic.canReceive(complete: false, note: "  "))
+        XCTAssertTrue(ItemsReceivedLogic.canReceive(complete: false, note: "Thiếu khăn voan"))
+        XCTAssertEqual(ItemsReceivedLogic.state(complete: true, note: nil), "order.received.complete".localized())
+        XCTAssertEqual(ItemsReceivedLogic.state(complete: true, note: "Bẩn vạt váy"), "\("order.received.complete".localized()) · Bẩn vạt váy")
+        let receivedAt = at("2026-12-09T05:26:00Z") // 12:26 on 09/12 in Vietnam
+        XCTAssertEqual(ItemsReceivedLogic.byLine(name: "Lan", at: receivedAt, timeZone: vn), "Lan · 09/12/26 12:26")
+        XCTAssertEqual(ItemsReceivedLogic.byLine(name: "Lan", at: receivedAt, withTime: false, timeZone: vn), "Lan · 09/12/26")
+        XCTAssertEqual(ItemsReceivedLogic.byLine(name: " ", at: receivedAt, timeZone: vn), "09/12/26 12:26")
+        XCTAssertNil(ItemsReceivedLogic.byLine(name: "Lan", at: nil, timeZone: vn))
+    }
+
     func testStepDayLabelsUseVietnamDayWithWeekdayAndNoTime() {
         // 2026-09-30 18:00 UTC is Thursday 01/10 01:00 in Vietnam
         let label = DayFormatter.short(at("2026-09-30T18:00:00Z"), timeZone: vn, locale: Locale(identifier: "vi_VN"))

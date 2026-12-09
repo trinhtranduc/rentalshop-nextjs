@@ -308,6 +308,8 @@
       "pickupTag": "Auszugeben",
       "returnTag": "Zurückzunehmen",
       "installmentTag": "Anzahlung kassieren",
+      "settleTag": "Erstatten",
+      "settleCollectTag": "Kassieren",
       "stage": "Anzahlung {n}",
       "late": "{days} Tage überfällig",
       "collect": "{amount}",

@@ -648,12 +648,13 @@ final class OrderRowCell: UITableViewCell {
         case .handOver: tagLabel.apply("orders.v2.tag.handOver".localized(), DS.Status.handOver)
         case .takeBack: tagLabel.apply("orders.v2.tag.takeBack".localized(), DS.Status.returning)
         case .collect: tagLabel.apply("orders.v2.tag.collect".localized(), DS.Status.waiting) // #1231 a deposit stage to collect
+        case .settle: tagLabel.apply("orders.v2.tag.settle".localized(), DS.Status.waiting) // #1744 items back, money to settle
         }
         setName(work.customerName)
         setPhone(work.customerPhone)
         // #1740 (owner, 07/12): the task tag is the Giao đồ / Nhận trả button when the screen handles it
         if let action = RowItemsLogic.quickAction(kind), onQuickAction != nil {
-            actionButton.configure(action)
+            actionButton.configure(action, collects: kind == .settle && work.amountDue > 0)
             actionButton.isHidden = false
             tagLabel.isHidden = true
         }
@@ -667,7 +668,11 @@ final class OrderRowCell: UITableViewCell {
         chipStack.show([])
         thirdLine?.alignment = .top
         // Right: the total (bold) always; "còn thu N" smaller under it when something is due (owner)
-        let dueText = (kind == .collect ? nil : OrdersHomeLogic.workDue(work)).map { String(format: "orders.v2.pay.due".localized(), MoneyFormatter.format($0)) }
+        var dueText = (kind == .collect ? nil : OrdersHomeLogic.workDue(work)).map { String(format: "orders.v2.pay.due".localized(), MoneyFormatter.format($0)) }
+        // #1744: what the settle step hands back ("trả khách 850.000")
+        if kind == .settle, dueText == nil, work.refundDue > 0 {
+            dueText = String(format: "orders.v2.pay.giveBack".localized(), MoneyFormatter.format(work.refundDue))
+        }
         let totalText = MoneyFormatter.format(work.totalAmount)
         let totalWidth = (totalText as NSString).size(withAttributes: [NSAttributedString.Key.font: Utils.mediumFont(size: DS.TextSize.name)]).width
         let dueWidth = (dueText as NSString?)?.size(withAttributes: [NSAttributedString.Key.font: Utils.mediumFont(size: DS.TextSize.secondary)]).width ?? 0
@@ -1011,18 +1016,24 @@ final class RowActionButton: UIButton {
         fatalError("init(coder:) has not been implemented")
     }
 
-    func configure(_ action: RowQuickAction) {
+    /// [collects]: a received order whose customer still pays more ("Thu tiền"); otherwise "Hoàn tiền" (#1744, owner 09/12)
+    func configure(_ action: RowQuickAction, collects: Bool = false) {
         self.action = action
-        let title = (action == .handOver ? "Hand over items" : "Take back items").localized()
+        let title: String
+        let symbol: String
+        switch action {
+        case .handOver: (title, symbol) = ("Hand over items".localized(), "arrow.up.forward")
+        case .takeReturn: (title, symbol) = ("Take back items".localized(), "arrow.uturn.backward")
+        case .settle: (title, symbol) = ((collects ? "order.settle.collectShort" : "order.settle").localized(), "banknote") // #1744
+        }
         let font = Utils.boldFont(size: DS.TextSize.secondary)
         setAttributedTitle(NSAttributedString(string: title, attributes: [
             NSAttributedString.Key.font: font,
             NSAttributedString.Key.foregroundColor: UIColor.white,
         ]), for: .normal)
-        let symbol = action == .handOver ? "arrow.up.forward" : "arrow.uturn.backward"
         setImage(UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(font: font))?
             .withTintColor(.white, renderingMode: .alwaysOriginal), for: .normal)
-        backgroundColor = action == .handOver ? DS.Color.primary : Self.returnFill
+        backgroundColor = action == .takeReturn ? Self.returnFill : DS.Color.primary
         accessibilityLabel = title
     }
 

@@ -420,6 +420,8 @@ export interface OutletOpsLike {
   /** #1231: deposit stages due today / late (only for a client that sends `installments`); tomorrow's are not To do */
   installmentsDue?: { count: number; orders: OpsStageLike[] } | null;
   installmentsOverdue?: { count: number; orders: OpsStageLike[] } | null;
+  /** #1744 (capability `items-received`): rentals whose items came back, money not settled; they leave the return lists */
+  itemsReceived?: OpsListLike | null;
   cash?: {
     collateralToCollect?: { securityDeposit: number; orders: number };
     collateralToReturn?: { securityDeposit: number; orders: number };
@@ -451,7 +453,8 @@ export function buildTodayWork(ops: OutletOpsLike): TodayWork {
   };
 }
 
-export type TodayRowKind = 'pickup' | 'return' | 'installment';
+/** `settle` (#1744): the items came back ("Nhận đồ, trả sau"), the money is still to settle */
+export type TodayRowKind = 'pickup' | 'return' | 'installment' | 'settle';
 
 export interface TodayRow {
   id: number;
@@ -552,6 +555,8 @@ export function buildTodayRows(ops: OutletOpsLike, toDayKey: (iso: string) => st
   [...(ops.installmentsOverdue?.orders ?? [])].sort((a, b) => b.lateDays - a.lateDays).forEach(pushStage);
   (ops.installmentsDue?.orders ?? []).forEach(pushStage);
   ops.overdueReturns.orders.forEach((o) => push(o, 'return', true));
+  // #1744 after the late returns, as the "Đã nhận đồ · chờ trả tiền" group of Việc cần làm; never late
+  (ops.itemsReceived?.orders ?? []).forEach((o) => push(o, 'settle', false));
   return rows;
 }
 

@@ -160,7 +160,8 @@ export const GET = withPermissions(['orders.view'])(async (request, { user, user
       endDate,
       dateField,
       sortBy,
-      sortOrder
+      sortOrder,
+      itemsReceived,
     } = parsed.data;
 
     console.log('Parsed filters:', { 
@@ -191,6 +192,8 @@ export const GET = withPermissions(['orders.view'])(async (request, { user, user
           }
         : {}),
       dateField,
+      // #1744 (additive param)
+      ...(itemsReceived ? { itemsReceived: itemsReceived === 'true' } : {}),
       q: q || search, // Pass 'q' parameter (database function uses 'q')
       page: page || 1,
       limit: limit || 50,

@@ -19,11 +19,14 @@ object OrderDetailHeader {
     /** Day logic runs in shop days */
     private val shopZone: ZoneId get() = com.anyrent.pos.domain.ShopTime.zone
 
-    /** First line of a step label */
-    enum class StepTitle { BOOKED, HAND_OVER, HANDED_OVER, RETURN, RETURNED }
+    /** First line of a step label; [ITEMS_RECEIVED] (#1744) "Đã nhận đồ": the items are back, the money not settled */
+    enum class StepTitle { BOOKED, HAND_OVER, HANDED_OVER, RETURN, RETURNED, ITEMS_RECEIVED }
 
-    /** One step under the bar: [title] / [day] ("T4 01/10", "—" without a date); [accent] colours the day */
-    data class Step(val title: StepTitle, val day: String, val done: Boolean, val accent: Boolean)
+    /**
+     * One step under the bar: [title] / [day] ("T4 01/10", "—" without a date); [accent] colours the day.
+     * [itemsReceived] (#1744): the return step of a rental whose items came back, drawn in orange.
+     */
+    data class Step(val title: StepTitle, val day: String, val done: Boolean, val accent: Boolean, val itemsReceived: Boolean = false)
 
     /** Right part of the note after "N ngày" */
     sealed interface Due {
@@ -108,8 +111,9 @@ object OrderDetailHeader {
                     else -> Due.PastPickup((-it).toInt())
                 }
             }
-            // A late return: the red banner says it; the note keeps only "N ngày"
-            "PICKUPED" -> until(summary.returnPlanAt)?.let {
+            // #1744: the items are back: "trả hôm nay" no longer applies
+            "PICKUPED" -> if (summary.itemsReceived) null else until(summary.returnPlanAt)?.let {
+                // A late return: the red banner says it; the note keeps only "N ngày"
                 when {
                     it > 0 -> Due.ReturnIn(it.toInt())
                     it == 0L -> Due.ReturnToday
@@ -125,6 +129,7 @@ object OrderDetailHeader {
     /**
      * The three steps of a rent: "Đặt" (created day), "Giao"/"Đã giao" (actual or planned hand-over), "Trả"/"Đã trả"
      * (actual or planned return). No time. Empty for a sale or a cancelled order.
+     * #1744: the items are back (still PICKUPED): the third step is "Đã nhận đồ", done, with the receive day and time.
      */
     fun steps(
         summary: OrderSummary,
@@ -151,12 +156,16 @@ object OrderDetailHeader {
                 done = handedOver,
                 accent = handedOver,
             ),
-            Step(
-                if (returned) StepTitle.RETURNED else StepTitle.RETURN,
-                dayLabel(days.returned, weekdays, zone),
-                done = returned,
-                accent = returned,
-            ),
+            if (summary.itemsReceived) {
+                Step(StepTitle.ITEMS_RECEIVED, dayTimeLabel(summary.itemsReceivedAt, zone), done = true, accent = true, itemsReceived = true)
+            } else {
+                Step(
+                    if (returned) StepTitle.RETURNED else StepTitle.RETURN,
+                    dayLabel(days.returned, weekdays, zone),
+                    done = returned,
+                    accent = returned,
+                )
+            },
         )
     }
 

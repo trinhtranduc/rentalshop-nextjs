@@ -11,6 +11,7 @@ import com.anyrent.pos.data.failedCount
 import com.anyrent.pos.data.model.OrderDetail
 import com.anyrent.pos.domain.error.AppError
 import com.anyrent.pos.domain.orders.HandOverFields
+import com.anyrent.pos.domain.orders.ItemsReceivedLogic
 import com.anyrent.pos.domain.orders.OrderDetailLogic
 import com.anyrent.pos.domain.orders.OrderPhotoField
 import com.anyrent.pos.domain.orders.OrderPhotoLogic
@@ -34,6 +35,10 @@ interface OrderDetailSource {
     /** RESERVED → PICKUPED with the optional papers / security deposit of the sheet (#427) */
     suspend fun handOver(id: Int, fields: HandOverFields): Result<Unit>
     suspend fun saveFees(id: Int, lateFee: Double, damageFee: Double): Result<Unit>
+    /** #1744 the note typed in the return sheet, saved before RETURNED */
+    suspend fun saveReturnNote(id: Int, note: String): Result<Unit> = Result.failure(UnsupportedOperationException())
+    /** #1744 "Nhận đồ, trả sau": `PUT` with `itemsReceived` ([body] from `ItemsReceivedLogic.receiveBody`); status stays PICKUPED */
+    suspend fun receiveItems(id: Int, body: org.json.JSONObject): Result<Unit> = Result.failure(UnsupportedOperationException())
     /** #1279: papers and collateral after pick-up, status unchanged */
     suspend fun saveCollateral(id: Int, fields: HandOverFields): Result<Unit> =
         Result.failure(UnsupportedOperationException())
@@ -65,6 +70,12 @@ object ApiOrderDetailSource : OrderDetailSource {
 
     override suspend fun saveFees(id: Int, lateFee: Double, damageFee: Double) =
         withContext(Dispatchers.IO) { ApiParity.updateOrderFees(id, lateFee, damageFee) }
+
+    override suspend fun saveReturnNote(id: Int, note: String) =
+        withContext(Dispatchers.IO) { ApiParity.updateReturnNote(id, note) }
+
+    override suspend fun receiveItems(id: Int, body: org.json.JSONObject) =
+        withContext(Dispatchers.IO) { ApiParity.receiveItems(id, body) }
 
     override suspend fun setReadyToDeliver(id: Int, ready: Boolean) =
         withContext(Dispatchers.IO) { ApiParity.setReadyToDeliver(id, ready) }
@@ -237,8 +248,9 @@ class OrderDetailV2ViewModel(
     /**
      * Return (board Nhan-tra): saves the fees when they changed, then RETURNED. Like iOS, no payment is
      * recorded; the API works the balance out (owner 2026-10-05, #448).
+     * #1744: a [note] typed in the sheet is kept as the return note (saved first, when it changed).
      */
-    fun takeReturn(lateFee: Double, damageFee: Double, onError: (Throwable) -> Unit, onDone: (Boolean) -> Unit = {}) {
+    fun takeReturn(lateFee: Double, damageFee: Double, note: String = "", onError: (Throwable) -> Unit, onDone: (Boolean) -> Unit = {}) {
         if (_state.value.busy) return
         val current = _state.value.detail
         viewModelScope.launch {
@@ -249,8 +261,30 @@ class OrderDetailV2ViewModel(
                     return@launch
                 }
             }
+            ItemsReceivedLogic.noteToSave(note, _state.value.detail?.returnNotes)?.let { typed ->
+                _state.update { it.copy(busy = true) }
+                val saved = source.saveReturnNote(orderId, typed)
+                _state.update { it.copy(busy = false) }
+                saved.exceptionOrNull()?.let {
+                    onError(it)
+                    return@launch
+                }
+                ordersChanged()
+            }
             changeStatus("RETURNED", onDone)
         }
+    }
+
+    /**
+     * #1744 "Nhận đồ, trả sau": the items are back, the money is settled later ("Trả tiền" = [takeReturn]). The order stays
+     * PICKUPED; the note and the surcharge go in the same request. A refusal (`RETURN_NOTE_REQUIRED`) shows its message.
+     */
+    fun receiveItems(complete: Boolean, note: String, surcharge: Double, onDone: (Boolean) -> Unit = {}) {
+        val current = _state.value.detail
+        val body = ItemsReceivedLogic.receiveBody(
+            complete, note, surcharge, current?.lateFee ?: 0.0, current?.damageFee ?: 0.0,
+        )
+        runStatusChange(onDone) { source.receiveItems(orderId, body) }
     }
 
     /** Saves fees set in the return sheet and returns the reloaded order (for the payment amount) */

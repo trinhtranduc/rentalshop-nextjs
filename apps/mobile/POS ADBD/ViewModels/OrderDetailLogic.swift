@@ -165,15 +165,22 @@ struct OrderHeaderStep: Equatable {
     let kind: Kind
     let done: Bool
     let date: Date?
+    /// #1744: the return step of a rental whose items came back, money not settled: "Đã nhận đồ" + day and time
+    var itemsReceived = false
 
     /// Localizable key of the step label: "Giao" turns "Đã giao" and "Trả" turns "Đã trả" once done
     var labelKey: String {
         switch kind {
         case .booked: return "order.header.step.booked"
         case .handOver: return done ? "order.header.step.handedOver" : "order.header.step.handOver"
-        case .returnBack: return done ? "order.header.step.returned" : "order.header.step.return"
+        case .returnBack:
+            if itemsReceived { return "order.header.step.itemsReceived" }
+            return done ? "order.header.step.returned" : "order.header.step.return"
         }
     }
+
+    /// The day shows its time: the booking, a hand-over that happened, the items received (#1744)
+    var showsTime: Bool { kind == .booked || (kind == .handOver && done) || itemsReceived }
 }
 
 /// #643 the customer line: nil name means "Khách lẻ"; nil phone hides the phone and the call button
@@ -197,8 +204,9 @@ enum OrderDetailLogic {
         canUpdateOrders && orderType == .rent && status == .reserved
     }
 
+    /// #1744: once the items came back (`itemsReceived`) the order is not cancelled any more (owner, 09/12)
     static func actions(orderType: OrderType, status: OrderStatus, canManageOrders: Bool,
-                        canDeleteCancelled: Bool) -> OrderDetailActions {
+                        canDeleteCancelled: Bool, itemsReceived: Bool = false) -> OrderDetailActions {
         let primary: OrderPrimaryAction
         switch (orderType, status) {
         case (.rent, .reserved): primary = .handOver
@@ -217,7 +225,7 @@ enum OrderDetailLogic {
         return OrderDetailActions(
             primary: primary,
             canEdit: editable && canManageOrders,
-            canCancel: cancellable && canManageOrders,
+            canCancel: cancellable && canManageOrders && !(itemsReceived && status == .pickuped),
             canDelete: status == .cancelled && canDeleteCancelled
         )
     }
@@ -437,6 +445,14 @@ enum OrderDetailLogic {
         typed == savedLateFee + savedDamageFee ? nil : (0, typed)
     }
 
+    /// #1744 (owner 09/12): the settle button of a received order says which way the money goes: "Hoàn tiền 850.000" when the
+    /// shop gives back, "Thu tiền 150.000" when the customer pays more, "Hoàn tiền" when nothing moves
+    static func settleButtonTitle(_ money: ReturnMoney, format: (Double) -> String = { MoneyFormatter.format($0) }) -> String {
+        if money.collect > 0 { return String(format: "order.settle.collectAmount".localized(), format(money.collect)) }
+        if money.refund > 0 { return String(format: "order.settle.refundAmount".localized(), format(money.refund)) }
+        return "order.settle".localized()
+    }
+
     static func returnMoney(lateFee: Double, damageFee: Double, securityDeposit: Double,
                             payments: [OrderPaymentLine], deposit: Double = 0, total: Double = 0) -> ReturnMoney {
         ReturnMoney(lateFee: lateFee, damageFee: damageFee, collateralMoney: securityDeposit,
@@ -535,7 +551,7 @@ enum OrderDetailLogic {
 
     /// Đặt (created) · Giao (handed over, else planned) · Trả (returned, else planned)
     static func headerSteps(status: OrderStatus, createdAt: Date, pickupPlanAt: Date?, pickedUpAt: Date?,
-                            returnPlanAt: Date?, returnedAt: Date?) -> [OrderHeaderStep] {
+                            returnPlanAt: Date?, returnedAt: Date?, itemsReceivedAt: Date? = nil) -> [OrderHeaderStep] {
         let reached: Int
         switch status {
         case .reserved: reached = 1
@@ -546,14 +562,19 @@ enum OrderDetailLogic {
         return [
             OrderHeaderStep(kind: .booked, done: reached >= 1, date: createdAt),
             OrderHeaderStep(kind: .handOver, done: reached >= 2, date: pickedUpAt ?? pickupPlanAt),
-            OrderHeaderStep(kind: .returnBack, done: reached >= 3, date: returnedAt ?? returnPlanAt),
+            // #1744: the items are back (still PICKUPED): the step is done with the receive time
+            status == .pickuped && itemsReceivedAt != nil
+                ? OrderHeaderStep(kind: .returnBack, done: true, date: itemsReceivedAt, itemsReceived: true)
+                : OrderHeaderStep(kind: .returnBack, done: reached >= 3, date: returnedAt ?? returnPlanAt),
         ]
     }
 
     /// Planned day against today, both Vietnam civil days (#643): reserved counts to the hand-over day,
     /// picked up to the return day; a late return leaves the box with the day count only
-    static func headerRemainder(status: OrderStatus, pickupPlanAt: Date?, returnPlanAt: Date?, now: Date = Date(),
-                                timeZone: TimeZone = Date.shopTimeZone) -> OrderHeaderRemainder {
+    /// #1744: items received → nothing ("trả hôm nay" no longer applies)
+    static func headerRemainder(status: OrderStatus, pickupPlanAt: Date?, returnPlanAt: Date?, itemsReceived: Bool = false,
+                                now: Date = Date(), timeZone: TimeZone = Date.shopTimeZone) -> OrderHeaderRemainder {
+        if itemsReceived && status == .pickuped { return .none }
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         func daysUntil(_ date: Date) -> Int {
@@ -595,5 +616,29 @@ enum OrderDetailLogic {
         case .none: break
         }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+}
+
+/// #1744 "Nhận đồ, trả sau": the texts of a rental whose items came back and whose money is settled later
+enum ItemsReceivedLogic {
+    /// The second button of the return sheet works when everything came back, or when the note says what is missing
+    static func canReceive(complete: Bool, note: String) -> Bool {
+        complete || !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// "Đủ đồ · Bẩn vạt váy" / "Thiếu đồ · Thiếu khăn voan" / "Đủ đồ"
+    static func state(complete: Bool?, note: String?) -> String {
+        let label = (complete == false ? "order.received.missing" : "order.received.complete").localized()
+        let note = note?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return note.isEmpty ? label : "\(label) · \(note)"
+    }
+
+    /// "Lan · 03/12/26 14:00" (a list row passes withTime false: "Lan · 03/12/26"); the time alone when the name is
+    /// unknown; nil before the items came back
+    static func byLine(name: String?, at: Date?, withTime: Bool = true, timeZone: TimeZone = Date.shopTimeZone) -> String? {
+        guard let at else { return nil }
+        let time = withTime ? DayFormatter.dmyTime(at, timeZone: timeZone) : DayFormatter.dmy(at, timeZone: timeZone)
+        let name = name?.trimmingCharacters(in: .whitespaces) ?? ""
+        return name.isEmpty ? time : "\(name) · \(time)"
     }
 }

@@ -308,6 +308,8 @@
       "pickupTag": "Hand over",
       "returnTag": "Take back",
       "installmentTag": "Booking deposit due",
+      "settleTag": "Refund",
+      "settleCollectTag": "Collect",
       "stage": "Booking deposit {n}",
       "late": "{days} days late",
       "collect": "{amount}",

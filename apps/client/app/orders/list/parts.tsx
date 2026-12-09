@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { ICONS, ShellIcon } from '../../components/shell/Icon';
 import { PageSizeControl } from './page-size-control';
 import { formatDayLabel, pageWindow, rangeOf, type OrderRow, type RowNote, type RowPay, type Schedule } from '../orders-model';
+import { receivedStateText } from '../items-received-model';
 
 /** `t` from `useTranslations('orders')`, scoped to `web.*` by the caller. */
 export type T = (key: string, values?: Record<string, string | number>) => string;
@@ -43,6 +44,21 @@ export function StatusTag({ status, t }: { status: string; t: T }) {
 
 export function NoteTag({ note, t }: { note: RowNote | null; t: T }) {
   if (!note) return null;
+  if (note.kind === 'received') {
+    // #1744 "Đủ đồ" / "Thiếu đồ · <note>" (orange when something is missing); the note may be long
+    const text = receivedStateText({ missing: note.missing, note: note.text }, { complete: t('note.itemsComplete'), missing: t('note.itemsMissing') });
+    return (
+      <span
+        data-received-note
+        title={text}
+        className={`inline-block max-w-[260px] truncate rounded-md px-1.5 py-0.5 align-middle text-xs ${
+          note.missing ? 'bg-ar-unprepared-bg font-semibold text-ar-unprepared' : 'bg-ar-subtle text-ar-ink-2'
+        }`}
+      >
+        {text}
+      </span>
+    );
+  }
   const cls =
     note.kind === 'late' || note.kind === 'overduePickup'
       ? 'bg-ar-late-bg text-ar-late'
@@ -92,6 +108,8 @@ export function scheduleText(s: Schedule | null, t: T, weekdays: string[]): stri
       return t('row.dueOn', { day: d(s.day) });
     case 'returned':
       return t('row.returnedOn', { day: d(s.day) });
+    case 'received':
+      return t('row.receivedOn', { day: d(s.day) });
     case 'sale':
       return t('row.saleOn', { day: d(s.day) });
     case 'cancelled':
@@ -123,7 +141,10 @@ export function OrdersTable({
   selection,
   branchOf,
   paidPercent,
+  action,
 }: {
+  /** #1744: a button at the end of a row ("Trả tiền" of Việc cần làm › Đã nhận đồ); kept out of the row link */
+  action?: (row: OrderRow) => React.ReactNode;
   /** #1199: "Đã thu n%" per order id, shop in staged mode only */
   paidPercent?: Record<number, number>;
   /** #852: the branch of a row (owner with 2+ branches), shown small under the status */
@@ -243,6 +264,7 @@ export function OrdersTable({
               <td className="whitespace-nowrap py-3 pl-2 pr-4 text-right align-middle">
                 <PaidBadge percent={paidPercent?.[r.id]} t={t} />
                 <PayText pay={r.pay} t={t} money={money} />
+                {action && <span className="mt-1.5 flex justify-end">{action(r)}</span>}
               </td>
             </tr>
           ))}
@@ -273,6 +295,7 @@ export function OrdersTable({
                 <NoteTag note={r.note} t={t} />
               </span>
             </Link>
+            {action && <span className="flex-none self-center pr-4">{action(r)}</span>}
           </li>
         ))}
       </ul>

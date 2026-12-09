@@ -605,5 +605,6 @@
   "PLAN_NOT_PURCHASABLE": "Gói này chưa mua được lúc này.",
   "POLAR_CUSTOMER_NOT_FOUND": "Chưa có gói trả bằng thẻ để quản lý.",
   "POLAR_REQUEST_FAILED": "Không mở được trang thanh toán. Vui lòng thử lại.",
-  "PICKUP_DATE_IN_PAST": "Ngày lấy hàng phải từ hôm nay trở đi. Không tạo được đơn ở ngày đã qua."
+  "PICKUP_DATE_IN_PAST": "Ngày lấy hàng phải từ hôm nay trở đi. Không tạo được đơn ở ngày đã qua.",
+  "RETURN_NOTE_REQUIRED": "Ghi thiếu gì để nhận đồ trước, trả tiền sau."
 }

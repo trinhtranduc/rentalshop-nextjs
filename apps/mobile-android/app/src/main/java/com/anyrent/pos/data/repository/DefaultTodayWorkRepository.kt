@@ -5,6 +5,7 @@ import com.anyrent.pos.data.ApiClient
 import com.anyrent.pos.domain.deposit.InstallmentReminderRow
 import com.anyrent.pos.domain.orders.TodayWork
 import com.anyrent.pos.domain.orders.TodayWorkRepository
+import com.anyrent.pos.domain.orders.ItemsReceivedLogic
 import com.anyrent.pos.domain.orders.RowItemsLogic
 import com.anyrent.pos.domain.orders.TodayWorkRow
 import com.anyrent.pos.domain.overview.OverviewLogic
@@ -61,6 +62,8 @@ internal fun todayWorkFromJson(data: JSONObject): TodayWork {
         tomorrowReturns = tomorrowReturns,
         installmentsDue = stages("installmentsDue"),
         installmentsOverdue = stages("installmentsOverdue"),
+        // #1744: oldest receive first, as the API sends them
+        itemsReceived = rows("itemsReceived").orEmpty(),
         date = if (data.isNull("date")) null else data.optString("date").takeIf { it.isNotBlank() },
         doneToday = (done?.optInt("pickups", 0) ?: 0) + (done?.optInt("returns", 0) ?: 0),
         pickupsCount = count("pickupsToday", pickups) ?: pickups.size,
@@ -108,5 +111,10 @@ private fun todayWorkRowFromJson(o: JSONObject): TodayWorkRow {
         itemCount = itemNames.size,
         // #1740: every item line, with its note, for the "N món" box
         itemLines = RowItemsLogic.fromJson(items, skipNameless = true),
+        // #1744: only on the rows of `itemsReceived` (capable client); null fields read as nothing, never "null"
+        itemsReceivedAt = ItemsReceivedLogic.instant(o, "itemsReceivedAt"),
+        itemsReceivedByName = ItemsReceivedLogic.text(o, "itemsReceivedByName"),
+        itemsComplete = ItemsReceivedLogic.bool(o, "itemsComplete"),
+        returnNotes = ItemsReceivedLogic.text(o, "returnNotes"),
     )
 }

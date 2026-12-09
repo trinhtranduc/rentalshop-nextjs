@@ -308,6 +308,8 @@
       "pickupTag": "ต้องส่งมอบ",
       "returnTag": "ต้องคืน",
       "installmentTag": "รับมัดจำ",
+      "settleTag": "คืนเงิน",
+      "settleCollectTag": "เก็บเงิน",
       "stage": "มัดจำงวด {n}",
       "late": "เกินกำหนด {days} วัน",
       "collect": "{amount}",

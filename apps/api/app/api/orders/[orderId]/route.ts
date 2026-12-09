@@ -22,6 +22,7 @@ import { ORDER_SCHEDULE_CONFLICT } from '../../../../lib/schedule-conflict';
 import { checkOrderRefsInMerchant } from '../../../../lib/order-scope';
 import { hasCapability } from '../../../../lib/client-capabilities';
 import { staffCannotCancelReturned } from '../../../../lib/order-cancel-returned';
+import { ITEMS_RECEIVED_SERVER_KEYS, itemsReceivedJson, planItemsReceived } from '../../../../lib/items-received';
 import { shapeOrderInstallments, loadShop, unpaidAtPickupBody, unpaidStagesBlockingPickup, recomputeDepositFromPayments, installmentsView, parseCancelRequest, planCancellation, recordPlanCancellation, cancelAuditDescription, keepsCancelAmount, type PlanCancellation } from '../../../../lib/installments';
 import { parseDepositPlan, recalcAfterTotalChange } from '../../../../../../packages/utils/src/core/deposit-plan';
 import { isInstallmentPayment, shapeOrderPayments } from '../../../../lib/order-payments';
@@ -743,6 +744,21 @@ export const PUT = async (
       // Filter to only valid Order fields (exclude calculated fields like subtotal, taxAmount, id)
       const { subtotal, taxAmount, id, loyaltyRedeem, ...validUpdateData } = body;
 
+      // #1744 "Nhận đồ, trả sau": only `itemsReceived` sets the received columns; status and returnedAt stay as they are
+      const writable = validUpdateData as Record<string, unknown>;
+      for (const key of [...ITEMS_RECEIVED_SERVER_KEYS, 'itemsReceived', 'itemsComplete']) delete writable[key];
+      // The token carries no name: read it once, only for a first receive (never the email)
+      let receiverName = '';
+      if (body.itemsReceived === true && !existingOrder.itemsReceivedAt) {
+        const me = await db.prisma.user.findUnique({ where: { id: user.id }, select: { firstName: true, lastName: true } });
+        receiverName = formatFullName(me?.firstName, me?.lastName) || '';
+      }
+      const received = planItemsReceived(body, existingOrder, receiverName);
+      if (received.kind === 'error') {
+        return NextResponse.json(ResponseBuilder.error(received.code), { status: 400 });
+      }
+      if (received.kind === 'set') Object.assign(validUpdateData, received.fields);
+
       // #577: the Android cart before #413 sends the return day as `R T23:59:00Z` (= R+1 in Vietnam)
       {
         const days = normalizeLegacyPlanDays(validUpdateData);
@@ -1095,6 +1111,7 @@ export const PUT = async (
         returnedAt: fullOrder.returnedAt,
         rentalDuration: fullOrder.rentalDuration,
         isReadyToDeliver: fullOrder.isReadyToDeliver,
+        ...itemsReceivedJson(fullOrder), // #1744 (additive)
         collateralType: fullOrder.collateralType,
         collateralDetails: fullOrder.collateralDetails,
         notes: fullOrder.notes,

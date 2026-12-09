@@ -308,6 +308,8 @@
       "pickupTag": "À remettre",
       "returnTag": "À retourner",
       "installmentTag": "Encaisser un acompte",
+      "settleTag": "Rembourser",
+      "settleCollectTag": "Encaisser",
       "stage": "Acompte {n}",
       "late": "Retard de {days} jour(s)",
       "collect": "{amount}",

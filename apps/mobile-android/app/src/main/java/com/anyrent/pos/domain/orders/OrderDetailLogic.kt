@@ -150,11 +150,13 @@ object OrderDetailLogic {
     /** `PUT /api/orders/{id}` body of the ready switch; the old detail sends the same */
     fun readyToDeliverBody(ready: Boolean): JSONObject = JSONObject().put("isReadyToDeliver", ready)
 
+    /** #1744: once the items came back ([itemsReceived]) the order is not cancelled any more (owner, 09/12) */
     fun actions(
         orderType: String,
         status: String,
         canManageOrders: Boolean,
         canDeleteCancelled: Boolean,
+        itemsReceived: Boolean = false,
     ): DetailActions {
         val type = orderType.uppercase()
         val st = status.uppercase().let { if (it == "PICKED_UP") "PICKUPED" else it }
@@ -166,7 +168,7 @@ object OrderDetailLogic {
             else -> DetailPrimary.NONE
         }
         val canEdit = canManageOrders && ((isRent && st == "RESERVED") || (isSale && st == "COMPLETED"))
-        val canCancel = canManageOrders && (
+        val canCancel = canManageOrders && !(itemsReceived && st == "PICKUPED") && (
             (isRent && (st == "RESERVED" || st == "PICKUPED" || st == "RETURNED")) || // #1688: a returned rental can be cancelled
                 (isSale && (st == "RESERVED" || st == "COMPLETED"))
             )

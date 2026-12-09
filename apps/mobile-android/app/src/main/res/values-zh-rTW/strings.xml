@@ -2623,4 +2623,26 @@
     <string name="stock_value_detail_note">自開始以來，僅已交付的訂單</string>
     <string name="stock_value_empty">還沒有商品</string>
     <string name="stock_value_error">無法載入庫存價值。下拉重試。</string>
+    <!-- #1744 take the items back now, settle the money later -->
+    <string name="order_receive_complete">已收齊</string>
+    <string name="order_receive_note_optional">備註（選填）</string>
+    <string name="order_receive_note_missing">缺了什麼？（必填）</string>
+    <string name="order_receive_note_required">先寫明缺了什麼，才能先收貨</string>
+    <string name="order_receive_later">先收貨，後退款</string>
+    <string name="order_receive_done">已收貨</string>
+    <string name="order_receive_waiting">已收貨 · 未退款</string>
+    <string name="order_received_complete">齊全</string>
+    <string name="order_received_missing">有缺件</string>
+    <string name="detail_step_items_received">已收貨</string>
+    <string name="order_settle">退款</string>
+    <string name="order_settle_give_back">退款時：退還</string>
+    <string name="order_settle_collect">收款時：補收</string>
+    <string name="orders_section_received">已收貨 · 未退款</string>
+    <string name="orders_v2_tag_settle">退款</string>
+    <string name="orders_v2_pay_give_back">退還 %1$s</string>
+    <string name="orders_v2_status_items_received">已收貨</string>
+    <string name="api_error_return_note_required">請寫明缺少的物品，才能先收貨後結算。</string>
+    <string name="order_settle_refund_amount">退款 %1$s</string>
+    <string name="order_settle_collect_amount">收款 %1$s</string>
+    <string name="orders_v2_tag_settle_collect">收款</string>
 </resources>

@@ -32,6 +32,7 @@ enum RentedOutLogic {
         for order in sorted {
             let days = OrdersHomeLogic.lateDays(orderType: order.orderType, status: order.status,
                                                 pickupPlanAt: order.pickupPlanAt, returnPlanAt: order.returnPlanAt,
+                                                itemsReceivedAt: order.itemsReceivedAt,
                                                 now: now, timeZone: timeZone)
             if days > 0 { late.append(order) } else { onTime.append(order) }
         }
@@ -75,7 +76,7 @@ enum NotPickedUpLogic {
     /// Civil days from the pickup day to today (0 when the pickup day is today, later, or unknown)
     static func overdueDays(_ order: Order, now: Date = Date(), timeZone: TimeZone = Date.shopTimeZone) -> Int {
         OrdersHomeLogic.lateDays(orderType: order.orderType, status: order.status, pickupPlanAt: order.pickupPlanAt,
-                                 returnPlanAt: order.returnPlanAt, now: now, timeZone: timeZone)
+                                 returnPlanAt: order.returnPlanAt, itemsReceivedAt: order.itemsReceivedAt, now: now, timeZone: timeZone)
     }
 }
 

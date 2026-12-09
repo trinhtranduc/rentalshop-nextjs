@@ -66,6 +66,10 @@ type OperationsRow = {
   depositAmount: number;
   securityDeposit: number;
   isReadyToDeliver: boolean;
+  itemsReceivedAt?: Date | null;
+  itemsReceivedByName?: string | null;
+  itemsComplete?: boolean | null;
+  returnNotes?: string | null;
   orderType?: string | null;
   status?: string | null;
   lateFee?: number | null;
@@ -81,10 +85,12 @@ function noteOf(value: string | null | undefined): string | null {
   return value?.trim() || null;
 }
 
-function toRow(order: OperationsRow, todayKey: string, keyOf: (instant: Date) => string, withOverdue = false) {
-  // Days past the planned hand-over (still RESERVED) or return (still PICKUPED); a note, not a status
+function toRow(order: OperationsRow, todayKey: string, keyOf: (instant: Date) => string, withOverdue = false, withReceived = false) {
+  // Days past the planned hand-over (still RESERVED) or return (still PICKUPED); a note, not a status.
+  // #1744: once the items came back (capable client) the rental is not late any more
+  const received = withReceived && order.itemsReceivedAt != null;
   const lateFrom =
-    order.status === 'RESERVED' ? order.pickupPlanAt : order.status === 'PICKUPED' ? order.returnPlanAt : null;
+    order.status === 'RESERVED' ? order.pickupPlanAt : order.status === 'PICKUPED' && !received ? order.returnPlanAt : null;
   const lateDays = lateFrom ? Math.max(0, daysBetweenDateKeys(keyOf(lateFrom), todayKey)) : 0;
   const customerName = [order.customer?.firstName, order.customer?.lastName].filter(Boolean).join(' ').trim();
   return {
@@ -100,6 +106,15 @@ function toRow(order: OperationsRow, todayKey: string, keyOf: (instant: Date) =>
     depositAmount: order.depositAmount,
     securityDeposit: order.securityDeposit,
     isReadyToDeliver: order.isReadyToDeliver,
+    // #1744 (additive, capable client only): items received, money not settled
+    ...(withReceived
+      ? {
+          itemsReceivedAt: order.itemsReceivedAt ?? null,
+          itemsReceivedByName: order.itemsReceivedByName ?? null,
+          itemsComplete: order.itemsComplete ?? null,
+          returnNotes: noteOf(order.returnNotes),
+        }
+      : {}),
     itemCount: order.orderItems.reduce((sum, item) => sum + (item.quantity || 0), 0),
     productNames: order.orderItems.map((item) => item.product?.name).filter(Boolean).join(', '),
     ...(withOverdue && order.returnPlanAt
@@ -128,6 +143,10 @@ function toRow(order: OperationsRow, todayKey: string, keyOf: (instant: Date) =>
  * `cash` (deposits held, deposits due back today, fees on returns today, collateral to collect and to return) only with analytics.view.revenue.
  * #938 `collateralHeld=1`: adds `collateralHeld` { count, orders (≤ 500) }: the rentals out with collateral, the orders
  * behind `cash.collateralToReturn` (null without analytics.view.revenue; absent without the flag).
+ *
+ * #1744 (only with `X-Client-Capabilities: items-received`): rentals whose items came back leave returnsToday / overdueReturns /
+ * returnsSoon / tomorrowReturns and are listed in `itemsReceived` { count, orders } (oldest receive first); rows carry
+ * itemsReceivedAt, itemsReceivedByName, itemsComplete, returnNotes.
  *
  * #1199 (only with `X-Client-Capabilities: installments`): adds `installmentsDue`, `installmentsDueTomorrow`, `installmentsOverdue`
  * { count, orders (≤ 50) } of deposit stages (rows: orderId, orderNumber, customerName, key, label, amount, remaining, dueDateKey, lateDays).
@@ -171,6 +190,7 @@ export const GET = withPermissions(['analytics.view.dashboard'])(async (request,
     const includeCash = await hasPermission(user, 'analytics.view.revenue');
     const withCollateralHeld = parsed.data.collateralHeld === '1' || parsed.data.collateralHeld === 'true';
     const { day, soonEnd, tomorrowStart, tomorrowEnd, trendDays, keyOf } = resolveDays(parsed.data.timeZone);
+    const splitReceived = hasCapability(request, 'items-received');
     const ops = await db.outletOperations.get({
       outletIds,
       start: day.start,
@@ -181,11 +201,12 @@ export const GET = withPermissions(['analytics.view.dashboard'])(async (request,
       tomorrowStart,
       tomorrowEnd,
       withCollateralHeld,
+      splitReceived,
     });
 
     const list = (group: { count: number; orders: OperationsRow[] }, withOverdue = false) => ({
       count: group.count,
-      orders: group.orders.map((order) => toRow(order, day.dateKey, keyOf, withOverdue)),
+      orders: group.orders.map((order) => toRow(order, day.dateKey, keyOf, withOverdue, splitReceived)),
     });
     const optionalList = (group: { count: number; orders: OperationsRow[] } | null | undefined) =>
       group ? list(group) : null;
@@ -212,6 +233,7 @@ export const GET = withPermissions(['analytics.view.dashboard'])(async (request,
         tomorrowPickups: optionalList((ops as any).tomorrowPickups),
         tomorrowReturns: optionalList((ops as any).tomorrowReturns),
         ...(withCollateralHeld ? { collateralHeld: optionalList(collateralHeld) } : {}),
+        ...(splitReceived ? { itemsReceived: optionalList(ops.itemsReceived) ?? { count: 0, orders: [] } } : {}),
         cash: ops.cash,
         ...installmentReminders,
       })

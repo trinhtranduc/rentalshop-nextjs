@@ -7,6 +7,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { FileText } from 'lucide-react';
+import { settleCollects } from '../../orders/items-received-model';
 import {
   chartBars,
   formatDayLabel,
@@ -582,7 +583,10 @@ export function TodayOrders({
                   ? { text: t('home.orders.pickupTag'), cls: 'bg-ar-reserved-bg text-ar-reserved' }
                   : r.kind === 'installment'
                     ? { text: t('home.orders.installmentTag'), cls: 'bg-ar-primary-soft text-ar-primary-ink' }
-                    : { text: t('home.orders.returnTag'), cls: 'bg-ar-subtle text-ar-ink-2' };
+                    : r.kind === 'settle'
+                      ? // #1744 items back, money to settle: "Thu tiền" while the customer still pays, "Hoàn tiền" otherwise
+                        { text: t(settleCollects(r.money?.kind) ? 'home.orders.settleCollectTag' : 'home.orders.settleTag'), cls: 'bg-ar-unprepared-bg text-ar-unprepared' }
+                      : { text: t('home.orders.returnTag'), cls: 'bg-ar-subtle text-ar-ink-2' };
             const amount = r.money ? t(`home.orders.${r.money.kind}`, { amount: money(r.money.amount) }) : '—';
             const tagEl = (extra: string) => (
               <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${tag.cls} ${extra}`}>{tag.text}</span>

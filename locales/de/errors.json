@@ -582,5 +582,6 @@
   "PLAN_NOT_PURCHASABLE": "Dieser Tarif kann gerade nicht gekauft werden.",
   "POLAR_CUSTOMER_NOT_FOUND": "Es gibt noch kein Kartenabo zum Verwalten.",
   "POLAR_REQUEST_FAILED": "Die Zahlungsseite konnte nicht geöffnet werden. Bitte versuchen Sie es erneut.",
-  "PICKUP_DATE_IN_PAST": "Wählen Sie ein Abholdatum ab heute. Bestellungen für vergangene Tage können nicht angelegt werden."
+  "PICKUP_DATE_IN_PAST": "Wählen Sie ein Abholdatum ab heute. Bestellungen für vergangene Tage können nicht angelegt werden.",
+  "RETURN_NOTE_REQUIRED": "Notieren Sie, was fehlt, um die Artikel vor der Abrechnung zurückzunehmen."
 }

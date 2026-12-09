@@ -10,6 +10,7 @@ import type { Money, T } from '../list/parts';
 import { dialogFocusSelector, handOverView, parseFee, returnView, type MoneyRow } from './actions-model';
 import { PhotoBlock, PickupPhotosCompare } from './photos';
 import type { OrderDetailLike } from '../orders-model';
+import { canReceiveLater, notePlaceholderKey, showsNoteRequired, type ReceivedView } from '../items-received-model';
 
 const ring = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ar-primary';
 const closeBtn = `inline-flex h-11 items-center justify-center rounded-xl border border-ar-line bg-ar-surface px-4 text-[15px] font-semibold text-ar-ink hover:bg-ar-subtle disabled:opacity-50 ${ring}`;
@@ -258,26 +259,43 @@ export function HandOverDialog({
 const feeState = (v: number | null | undefined) => ({ text: v ? String(v) : '', value: v || 0 });
 const feeInput =
   'h-11 w-full min-w-0 rounded-xl border border-ar-line bg-ar-surface px-3 text-right text-[15px] tabular-nums text-ar-ink placeholder:text-ar-faint focus:border-ar-primary focus:outline-none focus:ring-2 focus:ring-ar-primary-soft';
+const noteInput =
+  'h-11 w-full min-w-0 rounded-xl border border-ar-line bg-ar-surface px-3 text-[15px] text-ar-ink placeholder:text-ar-faint focus:border-ar-primary focus:outline-none focus:ring-2 focus:ring-ar-primary-soft';
+const laterBtn = `inline-flex h-11 w-full items-center justify-center rounded-xl border border-ar-primary bg-ar-surface px-4 text-[15px] font-semibold text-ar-primary-ink hover:bg-ar-primary-soft disabled:opacity-40 ${ring}`;
 
 export function ReturnDialog({
   onConfirm,
-  lateDays,
+  onReceive,
+  received,
   pickupPhotos,
   ...p
 }: ActionProps & {
+  /** Days late (the subtitle already says it) */
   lateDays: number;
   /** #1420 uploaded at hand-over, to compare; a click opens a new tab */
   pickupPhotos: string[];
-  onConfirm: (fees: { lateFee: number; damageFee: number }) => Promise<boolean | void>;
+  /** The usual return; `note` is the note typed in the dialog (null when it has no note field) */
+  onConfirm: (fees: { lateFee: number; damageFee: number }, note: string | null) => Promise<boolean | void>;
+  /** #1744 "Nhận đồ, trả sau": given for a rental whose items are still out (the tick, the note and the second button) */
+  onReceive?: (input: { complete: boolean; note: string; fees: { lateFee: number; damageFee: number } }) => Promise<boolean | void>;
+  /** #1744 the items came back already: the green line instead of the tick and the note; the primary button settles */
+  received?: ReceivedView | null;
 }) {
   const { submitting, run } = useSubmit(p.onClose);
   // #1494 one "Phụ thu": prefilled with the saved late fee + extra fee, sent as the extra fee (lateFee 0)
   const savedSurcharge = (Number(p.order.lateFee) || 0) + (Number(p.order.damageFee) || 0);
   const [surcharge, setSurcharge] = useState(() => feeState(savedSurcharge));
+  // #1744 "Đã nhận đủ đồ" (on) and the note, prefilled with the saved return note as iOS
+  const offersLater = !received && !!onReceive;
+  const savedNote = p.order.returnNotes || '';
+  const [complete, setComplete] = useState(true);
+  const [note, setNote] = useState(savedNote);
   useEffect(() => {
     if (!p.open) return;
     setSurcharge(feeState(savedSurcharge));
-  }, [p.open, savedSurcharge]);
+    setComplete(true);
+    setNote(savedNote);
+  }, [p.open, savedSurcharge, savedNote]);
   const fees = { lateFee: 0, damageFee: surcharge.value };
   const m = returnView(p.order, fees);
   const r = m.result;
@@ -294,6 +312,22 @@ export function ReturnDialog({
         ? p.t('detail.dialog.takeBack.confirmCollect', { amount: p.money(r.amount) })
         : p.t('detail.dialog.takeBack.confirmFree');
   const surchargeId = useId();
+  const canLater = canReceiveLater(complete, note);
+  const buttons = (
+    <>
+      <button type="button" onClick={p.onClose} disabled={submitting} className={closeBtn}>
+        {p.t('detail.dialog.close')}
+      </button>
+      <button
+        type="button"
+        onClick={() => run(() => onConfirm(fees, offersLater ? note : null))}
+        disabled={submitting}
+        className={`${okBtn} bg-ar-primary text-ar-on-primary hover:opacity-95`}
+      >
+        {confirm}
+      </button>
+    </>
+  );
   return (
     <ActionDialog
       open={p.open}
@@ -303,23 +337,56 @@ export function ReturnDialog({
       closeLabel={p.t('detail.dialog.close')}
       busy={submitting}
       footer={
-        <>
-          <button type="button" onClick={p.onClose} disabled={submitting} className={closeBtn}>
-            {p.t('detail.dialog.close')}
-          </button>
-          <button
-            type="button"
-            onClick={() => run(() => onConfirm(fees))}
-            disabled={submitting}
-            className={`${okBtn} bg-ar-primary text-ar-on-primary hover:opacity-95`}
-          >
-            {confirm}
-          </button>
-        </>
+        offersLater && onReceive ? (
+          // #1744 "Nhận đồ, trả sau" above Đóng | the usual return
+          <div className="flex w-full flex-col gap-2.5">
+            <button
+              type="button"
+              data-receive-later
+              onClick={() => run(() => onReceive({ complete, note, fees }))}
+              disabled={submitting || !canLater}
+              className={laterBtn}
+            >
+              {p.t('received.later')}
+            </button>
+            <div className="flex gap-2.5 sm:justify-end">{buttons}</div>
+          </div>
+        ) : (
+          buttons
+        )
       }
     >
       <Items items={p.items} />
       <PickupPhotosCompare urls={pickupPhotos} t={p.t} />
+      {received && (
+        <div data-items-received className="flex flex-col gap-1 rounded-2xl border border-ar-done/30 bg-ar-done-bg px-3.5 py-3">
+          <span className="text-[15px] font-bold text-ar-done">✓ {[p.t('received.done'), received.by].filter(Boolean).join(' · ')}</span>
+          <span className={`whitespace-pre-wrap break-words text-[15px] ${received.missing ? 'font-semibold text-ar-unprepared' : 'text-ar-ink'}`}>{received.state}</span>
+        </div>
+      )}
+      {offersLater && (
+        <div data-receive-box className="flex flex-col gap-2 rounded-2xl border border-ar-line px-3 pb-3 pt-1">
+          <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-[15px] font-semibold text-ar-ink">
+            <input
+              type="checkbox"
+              checked={complete}
+              onChange={(e) => setComplete(e.target.checked)}
+              className="h-5 w-5 cursor-pointer accent-ar-primary"
+            />
+            {p.t('received.complete')}
+          </label>
+          <input
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder={p.t(notePlaceholderKey(complete))}
+            aria-label={p.t(notePlaceholderKey(complete))}
+            aria-invalid={showsNoteRequired(complete, note) || undefined}
+            autoComplete="off"
+            className={noteInput}
+          />
+          {showsNoteRequired(complete, note) && <p className="m-0 text-sm text-ar-danger">{p.t('received.noteRequired')}</p>}
+        </div>
+      )}
       <div className="flex flex-col gap-1.5">
         <label htmlFor={surchargeId} className="text-sm font-semibold text-ar-ink-2">
           {p.t('detail.dialog.takeBack.surcharge')}

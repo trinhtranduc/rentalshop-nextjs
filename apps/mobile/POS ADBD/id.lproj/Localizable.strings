@@ -3193,3 +3193,25 @@
 "stockValue.detail.note" = "Sejak awal, hanya pesanan yang sudah diambil";
 "stockValue.empty" = "Belum ada produk";
 "stockValue.error" = "Gagal memuat nilai stok. Tarik ke bawah untuk mencoba lagi.";
+/* #1744 Nhận đồ trước, trả tiền sau */
+"order.receive.complete" = "Semua barang kembali";
+"order.receive.noteOptional" = "Catatan (opsional)";
+"order.receive.noteMissing" = "Apa yang kurang? (wajib)";
+"order.receive.noteRequired" = "Tulis yang kurang untuk menerima barang dulu";
+"order.receive.later" = "Terima barang, kembalikan uang nanti";
+"order.receive.done" = "Barang diterima";
+"order.receive.waiting" = "Barang diterima · uang belum dikembalikan";
+"order.received.complete" = "Lengkap";
+"order.received.missing" = "Barang kurang";
+"order.header.step.itemsReceived" = "Barang kembali";
+"order.settle" = "Kembalikan uang";
+"order.settle.giveBack" = "Saat pengembalian: kembalikan";
+"order.settle.collect" = "Saat penagihan: tagih tambahan";
+"orders.v2.section.received" = "Barang diterima · uang belum dikembalikan";
+"orders.v2.tag.settle" = "Kembalikan uang";
+"orders.v2.pay.giveBack" = "kembalikan %@";
+"orders.v2.status.itemsReceived" = "Barang kembali";
+"RETURN_NOTE_REQUIRED" = "Tulis apa yang kurang untuk menerima barang sebelum pelunasan.";
+"order.settle.refundAmount" = "Kembalikan %@";
+"order.settle.collectAmount" = "Tagih %@";
+"order.settle.collectShort" = "Tagih";

@@ -17,7 +17,8 @@ enum OrdersSegment: Int, CaseIterable {
 /// What the counter does with a "Việc cần làm" row
 enum WorkKind {
     /// `collect` (#1231): a deposit stage due today or late
-    case handOver, takeBack, collect
+    /// `settle` (#1744): the items came back ("Nhận đồ, trả sau"), the money is still to settle
+    case handOver, takeBack, collect, settle
 }
 
 enum OrdersRow {
@@ -35,8 +36,9 @@ enum OrdersRow {
 struct OrdersSection {
     enum Style { case late, normal }
     /// What the band shows: TRỄ HẠN / HÔM NAY / NGÀY MAI of "Việc cần làm", a sale day, or no band
+    /// `received` (#1744): "ĐÃ NHẬN ĐỒ · CHỜ TRẢ TIỀN", between Trễ hạn and Hôm nay
     enum Kind: Equatable {
-        case late, today, tomorrow, day(Date), plain
+        case late, received, today, tomorrow, day(Date), plain
     }
     let kind: Kind
     let rows: [OrdersRow]
@@ -56,6 +58,8 @@ struct RentOrdersFilter: Equatable {
     }
 
     var status: OrderStatus?
+    /// #1744 chip "Đã nhận đồ": rentals whose items came back, money not settled (with `status` = .pickuped)
+    var itemsReceived = false
     var sortDate: SortDate = .pickup
     var direction: Direction = .nearestFirst
     var dateRange: DateRange = .any
@@ -163,6 +167,8 @@ struct OrdersQuery: Equatable {
     var startDate: Date?
     var endDate: Date?
     var dateField: String?
+    /// #1744 chip "Đã nhận đồ"
+    var itemsReceived: Bool?
     var page = 1
     /// Page size; a quiet refresh asks for every loaded page at once (#674)
     var limit = OrdersHomeViewModel.pageSize
@@ -196,9 +202,12 @@ enum OrdersHomeLogic {
 
     /// Days past the planned hand-over (RENT still RESERVED) or return (still PICKUPED), in civil days of `timeZone`.
     /// A note ("Trễ N ngày"), never a status. 0 when not late.
+    /// #1744: a rental whose items came back (`itemsReceivedAt`) is never late
     static func lateDays(orderType: OrderType, status: OrderStatus, pickupPlanAt: Date?, returnPlanAt: Date?,
+                         itemsReceivedAt: Date? = nil,
                          now: Date = Date(), timeZone: TimeZone = Date.shopTimeZone) -> Int {
         guard orderType == .rent else { return 0 }
+        if status == .pickuped && itemsReceivedAt != nil { return 0 }
         let planned: Date?
         switch status {
         case .reserved: planned = pickupPlanAt
@@ -225,9 +234,12 @@ enum OrdersHomeLogic {
             + work.installmentsDue.map { OrdersRow.work(TodayWorkRow(stage: $0), kind: .collect) }
         let tomorrow = (work.tomorrowPickups?.orders ?? []).map { OrdersRow.work($0, kind: .handOver) }
             + (work.tomorrowReturns?.orders ?? []).map { OrdersRow.work($0, kind: .takeBack) }
+        // #1744: items back, money to settle (oldest receive first, as the API sends them)
+        let received = work.itemsReceived.orders.map { OrdersRow.work($0, kind: .settle) }
 
         return [
             OrdersSection(kind: .late, rows: late),
+            OrdersSection(kind: .received, rows: received),
             OrdersSection(kind: .today, rows: today),
             OrdersSection(kind: .tomorrow, rows: tomorrow),
         ].filter { !$0.rows.isEmpty }
@@ -274,6 +286,7 @@ enum OrdersHomeLogic {
         orders.map { order in
             .order(order, lateDays: lateDays(orderType: order.orderType, status: order.status,
                                              pickupPlanAt: order.pickupPlanAt, returnPlanAt: order.returnPlanAt,
+                                             itemsReceivedAt: order.itemsReceivedAt,
                                              now: now, timeZone: timeZone))
         }
     }
@@ -294,6 +307,7 @@ enum OrdersHomeLogic {
             case .handOver: counts.handOver += 1
             case .takeBack: counts.takeBack += 1
             case .collect: counts.collect += 1
+            case .settle: break
             }
         }
     }
@@ -439,6 +453,16 @@ enum OrdersHomeLogic {
     static func workChips(_ work: TodayWorkRow, kind: WorkKind, canToggleReady: Bool = false, ready: Bool? = nil,
                           timeZone: TimeZone = Date.shopTimeZone) -> [WorkChip] {
         var chips: [WorkChip] = []
+        if kind == .settle {
+            // #1744: "Đủ đồ · Bẩn vạt váy" (orange "Thiếu đồ · …" when something is missing), then who and when
+            let missing = work.itemsComplete == false
+            chips.append(WorkChip(text: ItemsReceivedLogic.state(complete: work.itemsComplete, note: work.returnNotes),
+                                  colors: missing ? RowWarning.notPrepared.colors : DS.Pill(text: DS.Color.textMuted, fill: .clear)))
+            if let by = ItemsReceivedLogic.byLine(name: work.itemsReceivedByName, at: work.itemsReceivedAt, withTime: false, timeZone: timeZone) {
+                chips.append(WorkChip(text: by, colors: DS.Pill(text: DS.Color.textMuted, fill: .clear)))
+            }
+            return chips
+        }
         if kind == .collect {
             // #1231: "Cọc 2 · #0053", then "Trễ N ngày" when the stage is late
             let text = String(format: "overview.installments.row".localized(), work.stageLabel ?? "", shortNumber(work.orderNumber))
@@ -609,6 +633,8 @@ enum OrdersHomeLogic {
             return nil
         case .late:
             title = "\("Late section".localized()) · \(section.rows.count)"
+        case .received:
+            title = "\("orders.v2.section.received".localized()) · \(section.rows.count)"
         case .today:
             title = "\("Today section".localized()) · \(short(now))"
         case .tomorrow:
@@ -654,6 +680,7 @@ enum OrdersHomeLogic {
     static func rentQuery(_ filter: RentOrdersFilter, page: Int = 1, now: Date = Date(), timeZone: TimeZone = Date.shopTimeZone) -> OrdersQuery {
         var query = OrdersQuery(keyword: nil, orderType: .rent, status: filter.status, sortBy: filter.sortBy,
                                 sortOrder: filter.sortOrder, page: page)
+        if filter.itemsReceived { query.itemsReceived = true }
         if let bounds = dayBounds(filter.dateRange, now: now, timeZone: timeZone) {
             query.startDate = bounds.start
             query.endDate = bounds.end
@@ -684,7 +711,8 @@ struct LiveOrdersHomeDataSource: OrdersHomeDataSource {
         OrderService.shared.loadOrders(productIds: nil, startDate: query.startDate, endDate: query.endDate,
                                        keyword: query.keyword, page: query.page, limit: query.limit,
                                        orderType: query.orderType, sortBy: query.sortBy, sortOrder: query.sortOrder,
-                                       status: query.status, dateField: query.dateField) { response, error in
+                                       status: query.status, dateField: query.dateField,
+                                       itemsReceived: query.itemsReceived) { response, error in
             if let data = response?.data {
                 completion(data, nil)
             } else {
@@ -848,6 +876,15 @@ final class OrdersHomeViewModel {
     func selectStatus(_ status: OrderStatus?) {
         var next = filter
         next.status = status
+        next.itemsReceived = false
+        applyFilter(next)
+    }
+
+    /// #1744 chip "Đã nhận đồ": rentals whose items came back, money not settled
+    func selectItemsReceived() {
+        var next = filter
+        next.status = .pickuped
+        next.itemsReceived = true
         applyFilter(next)
     }
 
@@ -1017,7 +1054,8 @@ final class RowItemsExpansion {
 
 /// #1740: the button that replaces the task tag on Việc cần làm and Lịch thuê
 enum RowQuickAction: Equatable {
-    case handOver, takeReturn
+    /// `settle` (#1744): "Trả tiền" of a rental whose items came back; the detail opens the same return sheet
+    case handOver, takeReturn, settle
 
     /// The detail action it starts
     var primary: OrderPrimaryAction { self == .handOver ? .handOver : .takeReturn }
@@ -1059,6 +1097,7 @@ enum RowItemsLogic {
         switch kind {
         case .handOver: return .handOver
         case .takeBack: return .takeReturn
+        case .settle: return .settle
         case .collect: return nil
         }
     }

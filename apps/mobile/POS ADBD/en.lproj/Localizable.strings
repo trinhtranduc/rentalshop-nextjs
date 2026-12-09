@@ -3411,3 +3411,25 @@
 "stockValue.detail.note" = "Since the start, picked-up orders only";
 "stockValue.empty" = "No products yet";
 "stockValue.error" = "Could not load stock value. Pull down to try again.";
+/* #1744 Take items back now, settle the money later */
+"order.receive.complete" = "All items are back";
+"order.receive.noteOptional" = "Note (optional)";
+"order.receive.noteMissing" = "What is missing? (required)";
+"order.receive.noteRequired" = "Write what is missing to take the items first";
+"order.receive.later" = "Take items, refund later";
+"order.receive.done" = "Items received";
+"order.receive.waiting" = "Items received · not refunded";
+"order.received.complete" = "All items";
+"order.received.missing" = "Items missing";
+"order.header.step.itemsReceived" = "Items back";
+"order.settle" = "Refund";
+"order.settle.giveBack" = "At refund: give back";
+"order.settle.collect" = "At collection: collect";
+"orders.v2.section.received" = "Items received · not refunded";
+"orders.v2.tag.settle" = "Refund";
+"orders.v2.pay.giveBack" = "give back %@";
+"orders.v2.status.itemsReceived" = "Items back";
+"RETURN_NOTE_REQUIRED" = "Write what is missing to take the items back before settling.";
+"order.settle.refundAmount" = "Refund %@";
+"order.settle.collectAmount" = "Collect %@";
+"order.settle.collectShort" = "Collect";

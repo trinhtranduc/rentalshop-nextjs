@@ -3193,3 +3193,25 @@
 "stockValue.detail.note" = "시작 이후, 인도된 주문만";
 "stockValue.empty" = "아직 상품이 없습니다";
 "stockValue.error" = "재고 가치를 불러오지 못했습니다. 아래로 당겨 다시 시도하세요.";
+/* #1744 Nhận đồ trước, trả tiền sau */
+"order.receive.complete" = "모두 반납됨";
+"order.receive.noteOptional" = "메모 (선택)";
+"order.receive.noteMissing" = "무엇이 빠졌나요? (필수)";
+"order.receive.noteRequired" = "먼저 받으려면 빠진 것을 적어 주세요";
+"order.receive.later" = "물건 받고 나중에 환불";
+"order.receive.done" = "물건 받음";
+"order.receive.waiting" = "물건 받음 · 환불 전";
+"order.received.complete" = "전부";
+"order.received.missing" = "누락 있음";
+"order.header.step.itemsReceived" = "물건 받음";
+"order.settle" = "환불";
+"order.settle.giveBack" = "환불 시: 돌려줌";
+"order.settle.collect" = "수납 시: 추가 수납";
+"orders.v2.section.received" = "물건 받음 · 환불 전";
+"orders.v2.tag.settle" = "환불";
+"orders.v2.pay.giveBack" = "환불 %@";
+"orders.v2.status.itemsReceived" = "물건 받음";
+"RETURN_NOTE_REQUIRED" = "정산 전에 물품을 받으려면 빠진 물품을 적어 주세요.";
+"order.settle.refundAmount" = "%@ 환불";
+"order.settle.collectAmount" = "%@ 수납";
+"order.settle.collectShort" = "수납";

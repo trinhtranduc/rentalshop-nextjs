@@ -2731,4 +2731,26 @@
     <string name="stock_value_detail_note">Since the start, picked-up orders only</string>
     <string name="stock_value_empty">No products yet</string>
     <string name="stock_value_error">Could not load stock value. Pull down to try again.</string>
+    <!-- #1744 take the items back now, settle the money later -->
+    <string name="order_receive_complete">All items are back</string>
+    <string name="order_receive_note_optional">Note (optional)</string>
+    <string name="order_receive_note_missing">What is missing? (required)</string>
+    <string name="order_receive_note_required">Write what is missing to take the items first</string>
+    <string name="order_receive_later">Take items, refund later</string>
+    <string name="order_receive_done">Items received</string>
+    <string name="order_receive_waiting">Items received · not refunded</string>
+    <string name="order_received_complete">All items</string>
+    <string name="order_received_missing">Items missing</string>
+    <string name="detail_step_items_received">Items back</string>
+    <string name="order_settle">Refund</string>
+    <string name="order_settle_give_back">At refund: give back</string>
+    <string name="order_settle_collect">At collection: collect</string>
+    <string name="orders_section_received">Items received · not refunded</string>
+    <string name="orders_v2_tag_settle">Refund</string>
+    <string name="orders_v2_pay_give_back">give back %1$s</string>
+    <string name="orders_v2_status_items_received">Items back</string>
+    <string name="api_error_return_note_required">Write what is missing to take the items back before settling.</string>
+    <string name="order_settle_refund_amount">Refund %1$s</string>
+    <string name="order_settle_collect_amount">Collect %1$s</string>
+    <string name="orders_v2_tag_settle_collect">Collect</string>
 </resources>

@@ -26,6 +26,12 @@ export interface OutletOperationsOrder {
   notes?: string | null;
   /** Items with their order snapshot name (#362) and their note (#1527) */
   items?: { name: string | null; quantity: number; notes?: string | null }[];
+  /** #1744 (capability `items-received`): the items came back, the money is settled later; absent on an older API */
+  itemsReceivedAt?: string | null;
+  itemsReceivedByName?: string | null;
+  /** false: something is missing (`returnNotes` says what) */
+  itemsComplete?: boolean | null;
+  returnNotes?: string | null;
 }
 
 /** #1199, only for a client that sends `X-Client-Capabilities: installments`: one deposit stage waiting to be collected */
@@ -77,6 +83,9 @@ export interface OutletOperations {
   installmentsDue?: InstallmentReminderGroup | null;
   installmentsDueTomorrow?: InstallmentReminderGroup | null;
   installmentsOverdue?: InstallmentReminderGroup | null;
+  /** #1744 (capability `items-received`): rentals whose items came back, money not settled, oldest receive first; they are
+   * not in returnsToday / overdueReturns / returnsSoon / tomorrowReturns then */
+  itemsReceived?: OutletOperationsList | null;
   /** Managers only */
   cash: {
     depositsHeld: { depositAmount: number; securityDeposit: number; orders: number };

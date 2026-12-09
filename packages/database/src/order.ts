@@ -116,6 +116,10 @@ export interface OrderWithRelations {
   returnedAt?: Date
   rentalDuration?: number
   isReadyToDeliver: boolean
+  /** #1744 items received, money not settled yet (null = not received) */
+  itemsReceivedAt?: Date | null
+  itemsReceivedByName?: string | null
+  itemsComplete?: boolean | null
   collateralType?: string
   collateralDetails?: string
   notes?: string
@@ -197,6 +201,9 @@ const orderSelect = {
   returnedAt: true,
   rentalDuration: true,
   isReadyToDeliver: true,
+  itemsReceivedAt: true, // #1744
+  itemsReceivedByName: true,
+  itemsComplete: true,
   collateralType: true,
   collateralDetails: true,
   notes: true,
@@ -303,6 +310,9 @@ function transformOrder(order: any): OrderWithRelations {
     returnedAt: order.returnedAt || undefined,
     rentalDuration: order.rentalDuration || undefined,
     isReadyToDeliver: order.isReadyToDeliver ?? false,
+    itemsReceivedAt: order.itemsReceivedAt ?? null, // #1744
+    itemsReceivedByName: order.itemsReceivedByName ?? null,
+    itemsComplete: order.itemsComplete ?? null,
     collateralType: order.collateralType || undefined,
     collateralDetails: order.collateralDetails || undefined,
     notes: order.notes || undefined,
@@ -463,6 +473,10 @@ export async function updateOrder(
     cancelledAt: Date
     rentalDuration: number
     isReadyToDeliver: boolean
+    /** #1744 set by the route from `itemsReceived`, never from the client directly */
+    itemsReceivedAt: Date | null
+    itemsReceivedByName: string | null
+    itemsComplete: boolean | null
     collateralType: string
     collateralDetails: string
     notes: string
@@ -510,7 +524,8 @@ export async function updateOrder(
     'collateralType', 'collateralDetails', 'notes', 'notesImages',
     'pickupNotes', 'pickupNotesImages', 'returnNotes', 'returnNotesImages',
     'damageNotes', 'damageNotesImages',
-    'cancelKeptAmount', 'cancelledAt'
+    'cancelKeptAmount', 'cancelledAt',
+    'itemsReceivedAt', 'itemsReceivedByName', 'itemsComplete'
   ];
   
   // Build update data - filter to only valid fields
@@ -1775,8 +1790,11 @@ export const simplifiedOrders = {
     includeRevenuePlan?: boolean;
     /** GET /api/orders for a client with `installments`: select the plan column only (#1222) */
     includeDepositPlan?: boolean;
+    /** #1744: true = items received (money not settled), false = not received */
+    itemsReceived?: boolean;
   }) => {
     const {
+      itemsReceived,
       includeInstallments,
       includeRevenuePlan,
       includeDepositPlan,
@@ -1815,6 +1833,10 @@ export const simplifiedOrders = {
     }
     if (orderType) {
       where.orderType = orderType;
+    }
+    // #1744 "Đã nhận đồ" chip
+    if (itemsReceived !== undefined) {
+      where.itemsReceivedAt = itemsReceived ? { not: null } : null;
     }
     
     // Filter by product (through order items)
@@ -1876,6 +1898,9 @@ export const simplifiedOrders = {
       returnedAt: true,
       rentalDuration: true,
       isReadyToDeliver: true,
+      itemsReceivedAt: true, // #1744
+      itemsReceivedByName: true,
+      itemsComplete: true,
       collateralType: true,
       collateralDetails: true,
       notes: true,
@@ -2039,6 +2064,9 @@ export const simplifiedOrders = {
       returnedAt: order.returnedAt,
       rentalDuration: order.rentalDuration,
       isReadyToDeliver: order.isReadyToDeliver,
+      itemsReceivedAt: order.itemsReceivedAt ?? null, // #1744 (additive)
+      itemsReceivedByName: order.itemsReceivedByName ?? null,
+      itemsComplete: order.itemsComplete ?? null,
       collateralType: order.collateralType,
       collateralDetails: order.collateralDetails,
       notes: order.notes,
@@ -2145,6 +2173,9 @@ export const simplifiedOrders = {
         returnedAt: true,
         rentalDuration: true,
         isReadyToDeliver: true,
+        itemsReceivedAt: true, // #1744
+        itemsReceivedByName: true,
+        itemsComplete: true,
         collateralType: true,
         collateralDetails: true,
         notes: true,
@@ -2374,6 +2405,9 @@ export const simplifiedOrders = {
       returnedAt: true,
       rentalDuration: true,
       isReadyToDeliver: true,
+      itemsReceivedAt: true, // #1744
+      itemsReceivedByName: true,
+      itemsComplete: true,
       collateralType: true,
       collateralDetails: true,
       notes: true,
@@ -2583,6 +2617,9 @@ export const simplifiedOrders = {
         returnedAt: true,
         rentalDuration: true,
         isReadyToDeliver: true,
+        itemsReceivedAt: true, // #1744
+        itemsReceivedByName: true,
+        itemsComplete: true,
         collateralType: true,
         collateralDetails: true,
         notes: true,

@@ -2623,4 +2623,26 @@
     <string name="stock_value_detail_note">ตั้งแต่เริ่มต้น เฉพาะออเดอร์ที่ส่งมอบแล้ว</string>
     <string name="stock_value_empty">ยังไม่มีสินค้า</string>
     <string name="stock_value_error">โหลดมูลค่าสินค้าไม่ได้ ดึงลงเพื่อลองอีกครั้ง</string>
+    <!-- #1744 take the items back now, settle the money later -->
+    <string name="order_receive_complete">ได้ของคืนครบ</string>
+    <string name="order_receive_note_optional">หมายเหตุ (ไม่บังคับ)</string>
+    <string name="order_receive_note_missing">ขาดอะไร? (บังคับ)</string>
+    <string name="order_receive_note_required">เขียนสิ่งที่ขาดเพื่อรับของก่อน</string>
+    <string name="order_receive_later">รับของ คืนเงินทีหลัง</string>
+    <string name="order_receive_done">รับของแล้ว</string>
+    <string name="order_receive_waiting">รับของแล้ว · ยังไม่คืนเงิน</string>
+    <string name="order_received_complete">ครบ</string>
+    <string name="order_received_missing">ของขาด</string>
+    <string name="detail_step_items_received">รับของแล้ว</string>
+    <string name="order_settle">คืนเงิน</string>
+    <string name="order_settle_give_back">ตอนคืนเงิน: คืนลูกค้า</string>
+    <string name="order_settle_collect">ตอนเก็บเงิน: เก็บเพิ่ม</string>
+    <string name="orders_section_received">รับของแล้ว · ยังไม่คืนเงิน</string>
+    <string name="orders_v2_tag_settle">คืนเงิน</string>
+    <string name="orders_v2_pay_give_back">คืน %1$s</string>
+    <string name="orders_v2_status_items_received">รับของแล้ว</string>
+    <string name="api_error_return_note_required">ระบุสิ่งที่ขาดเพื่อรับของคืนก่อนชำระเงิน</string>
+    <string name="order_settle_refund_amount">คืนเงิน %1$s</string>
+    <string name="order_settle_collect_amount">เก็บเงิน %1$s</string>
+    <string name="orders_v2_tag_settle_collect">เก็บเงิน</string>
 </resources>

@@ -35,7 +35,8 @@ enum class OrdersSegment { TODAY, RENT, SALE }
 
 /** What the counter does with a "Việc cần làm" row */
 /** [COLLECT] (#1231): a deposit stage that is due today or late */
-enum class WorkKind { HAND_OVER, TAKE_BACK, COLLECT }
+/** [SETTLE] (#1744): the items came back ("Nhận đồ, trả sau"), the money is still to settle */
+enum class WorkKind { HAND_OVER, TAKE_BACK, COLLECT, SETTLE }
 
 sealed interface OrdersRow {
     val orderId: Int
@@ -52,7 +53,8 @@ sealed interface OrdersRow {
     }
 }
 
-enum class SectionKind { LATE, TODAY, TOMORROW, DAY, PLAIN }
+/** [RECEIVED] (#1744): "ĐÃ NHẬN ĐỒ · CHỜ TRẢ TIỀN", between Trễ hạn and Hôm nay */
+enum class SectionKind { LATE, RECEIVED, TODAY, TOMORROW, DAY, PLAIN }
 
 /** [day]: the civil day of a sale-day band (VL-ban) */
 data class OrdersSection(
@@ -93,6 +95,7 @@ object OrdersHomeLogic {
     /**
      * Days past the planned hand-over (RENT still RESERVED) or return (still PICKUPED), in shop civil days (#602, same rule as `RentedOutLogic.isLate`).
      * A note ("Trễ N ngày"), never a status. 0 when not late.
+     * #1744: a rental whose items came back ([itemsReceivedAt]) is never late.
      */
     fun lateDays(
         orderType: String,
@@ -101,8 +104,10 @@ object OrdersHomeLogic {
         returnPlanAt: Instant?,
         now: Instant = Instant.now(),
         zone: ZoneId = ShopTime.zone,
+        itemsReceivedAt: String? = null,
     ): Int {
         if (!orderType.equals("RENT", ignoreCase = true)) return 0
+        if (com.anyrent.pos.domain.orders.ItemsReceivedLogic.isReceived(orderType, status, itemsReceivedAt)) return 0
         val planned = when (status.uppercase()) {
             "RESERVED" -> pickupPlanAt
             "PICKUPED", "PICKED_UP" -> returnPlanAt
@@ -120,11 +125,14 @@ object OrdersHomeLogic {
     ): List<OrdersRow.Order> = orders.map { order ->
         OrdersRow.Order(
             order,
-            lateDays(order.orderType, order.status, parseInstant(order.pickupPlanAt), parseInstant(order.returnPlanAt), now, zone),
+            lateDays(order.orderType, order.status, parseInstant(order.pickupPlanAt), parseInstant(order.returnPlanAt), now, zone, order.itemsReceivedAt),
         )
     }
 
-    /** TRỄ HẠN (most late first), HÔM NAY, NGÀY MAI; empty groups and a missing NGÀY MAI are left out */
+    /**
+     * TRỄ HẠN (most late first), ĐÃ NHẬN ĐỒ · CHỜ TRẢ TIỀN (#1744, oldest receive first, as the API sends them), HÔM NAY,
+     * NGÀY MAI; empty groups and a missing NGÀY MAI are left out
+     */
     fun todaySections(work: TodayWork): List<OrdersSection> {
         fun List<TodayWorkRow>.asWork(kind: WorkKind) = map { OrdersRow.Work(it, kind) }
         val late = (work.noShows.asWork(WorkKind.HAND_OVER) + work.overdueReturns.asWork(WorkKind.TAKE_BACK) +
@@ -134,8 +142,10 @@ object OrdersHomeLogic {
             work.installmentsDue.asWork(WorkKind.COLLECT)
         val tomorrow = work.tomorrowPickups.orEmpty().asWork(WorkKind.HAND_OVER) +
             work.tomorrowReturns.orEmpty().asWork(WorkKind.TAKE_BACK)
+        val received = work.itemsReceived.asWork(WorkKind.SETTLE)
         return listOf(
             OrdersSection(SectionKind.LATE, late),
+            OrdersSection(SectionKind.RECEIVED, received),
             OrdersSection(SectionKind.TODAY, today),
             OrdersSection(SectionKind.TOMORROW, tomorrow),
         ).filter { it.rows.isNotEmpty() }
@@ -171,6 +181,7 @@ val LiveOrdersPageLoader = OrdersPageLoader { query ->
             sortBy = query.sortBy,
             sortOrder = query.sortOrder,
             dateField = query.dateField,
+            itemsReceived = query.itemsReceived,
         )
     }
 }
@@ -296,7 +307,10 @@ class OrdersHomeViewModel(
     }
 
     /** Status chip of "Tất cả đơn" */
-    fun selectStatus(status: String?) = applyFilter(_state.value.filter.copy(status = status))
+    fun selectStatus(status: String?) = applyFilter(_state.value.filter.copy(status = status, itemsReceived = false))
+
+    /** #1744 chip "Đã nhận đồ": rentals whose items came back, money not settled */
+    fun selectItemsReceived() = applyFilter(_state.value.filter.copy(status = "PICKUPED", itemsReceived = true))
 
     /** "Xem N đơn" of the filter sheet: the size of the rent list with [filter] (the caller cancels older requests) */
     suspend fun count(filter: RentOrdersFilter): Int? =

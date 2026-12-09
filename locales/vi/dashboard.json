@@ -308,6 +308,8 @@
       "pickupTag": "Cần giao",
       "returnTag": "Cần trả",
       "installmentTag": "Thu cọc",
+      "settleTag": "Hoàn tiền",
+      "settleCollectTag": "Thu tiền",
       "stage": "Cọc {n}",
       "late": "Trễ {days} ngày",
       "collect": "{amount}",

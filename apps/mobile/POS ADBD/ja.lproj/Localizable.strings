@@ -3193,3 +3193,25 @@
 "stockValue.detail.note" = "開始以来、受け渡し済みの注文のみ";
 "stockValue.empty" = "商品はまだありません";
 "stockValue.error" = "在庫価値を読み込めませんでした。下に引いて再試行してください。";
+/* #1744 Nhận đồ trước, trả tiền sau */
+"order.receive.complete" = "全品返却済み";
+"order.receive.noteOptional" = "メモ（任意）";
+"order.receive.noteMissing" = "不足品は？（必須）";
+"order.receive.noteRequired" = "先に受け取るには不足品を記入してください";
+"order.receive.later" = "受け取り、返金は後で";
+"order.receive.done" = "受け取り済み";
+"order.receive.waiting" = "受け取り済み · 未返金";
+"order.received.complete" = "全品";
+"order.received.missing" = "不足あり";
+"order.header.step.itemsReceived" = "受け取り済み";
+"order.settle" = "返金";
+"order.settle.giveBack" = "返金時：お客様へ返す";
+"order.settle.collect" = "集金時：追加請求";
+"orders.v2.section.received" = "受け取り済み · 未返金";
+"orders.v2.tag.settle" = "返金";
+"orders.v2.pay.giveBack" = "返金 %@";
+"orders.v2.status.itemsReceived" = "受け取り済み";
+"RETURN_NOTE_REQUIRED" = "清算の前に品物を受け取るには、不足している物を記入してください。";
+"order.settle.refundAmount" = "%@ を返金";
+"order.settle.collectAmount" = "%@ を集金";
+"order.settle.collectShort" = "集金";

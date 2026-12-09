@@ -17,6 +17,8 @@ final class OrdersViewController: BaseViewControler {
     private static let chipBorder = UIColor(hexString: "E2E8F0")
     private static let trackFill = UIColor(hexString: "F1F5F9")
     private static let statuses: [OrderStatus?] = [nil, .reserved, .pickuped, .returned, .cancelled]
+    /// #1744: the chip "Đã nhận đồ" sits after "Đang thuê"; its tag is `statuses.count`
+    private static let receivedChipIndex = 3
 
     private let viewModel = OrdersHomeViewModel()
     /// #1740: the rows whose "N món" box is open
@@ -406,6 +408,16 @@ final class OrdersViewController: BaseViewControler {
             chip.snp.makeConstraints { make in make.height.equalTo(36) }
             return chip
         }
+        // #1744 "Đã nhận đồ": items back, money not settled
+        let received = UIButton(type: .system)
+        received.tag = Self.statuses.count
+        received.setTitle("orders.v2.status.itemsReceived".localized(), for: .normal)
+        received.layer.cornerRadius = 18
+        received.contentEdgeInsets = UIEdgeInsets(top: 0, left: 12, bottom: 0, right: 12)
+        received.accessibilityIdentifier = "orders.chip.itemsReceived"
+        received.addTarget(self, action: #selector(chipTapped(_:)), for: .touchUpInside)
+        received.snp.makeConstraints { make in make.height.equalTo(36) }
+        chipButtons.insert(received, at: Self.receivedChipIndex)
         let chips = UIStackView(arrangedSubviews: chipButtons)
         chips.spacing = DS.Spacing.sm
         let scroll = UIScrollView()
@@ -508,8 +520,10 @@ final class OrdersViewController: BaseViewControler {
         todaySegment.badge = viewModel.todayBadge > 0 ? "\(viewModel.todayBadge)" : nil
         updateWidgetHint()
 
-        for (index, chip) in chipButtons.enumerated() {
-            let selected = Self.statuses[index] == viewModel.filter.status
+        for chip in chipButtons {
+            let selected = chip.tag == Self.statuses.count
+                ? viewModel.filter.itemsReceived
+                : !viewModel.filter.itemsReceived && Self.statuses[chip.tag] == viewModel.filter.status
             chip.backgroundColor = selected ? DS.Color.text : DS.Color.surface
             chip.layer.borderWidth = selected ? 0 : 1
             chip.layer.borderColor = Self.chipBorder.cgColor
@@ -587,7 +601,11 @@ final class OrdersViewController: BaseViewControler {
     }
 
     @objc private func chipTapped(_ sender: UIButton) {
-        viewModel.selectStatus(Self.statuses[sender.tag])
+        if sender.tag == Self.statuses.count {
+            viewModel.selectItemsReceived()
+        } else {
+            viewModel.selectStatus(Self.statuses[sender.tag])
+        }
         listView.setContentOffset(.zero, animated: false)
     }
 
@@ -719,7 +737,7 @@ final class OrdersViewController: BaseViewControler {
         if viewModel.isSearching { return .search }
         switch section.kind {
         case .late: return .work(isLate: true)
-        case .today, .tomorrow: return .work(isLate: false)
+        case .received, .today, .tomorrow: return .work(isLate: false)
         case .day: return .sale
         // #888: "Tất cả đơn" rows show Lấy · Trả with the sorted date marked
         case .plain: return viewModel.segment == .rent ? .rentList(sortedBy: viewModel.filter.sortDate) : .list
@@ -734,6 +752,8 @@ final class OrdersViewController: BaseViewControler {
             let text = String(format: "orders.v2.band.work".localized(), counts.handOver, counts.takeBack)
             // #1231: " · thu N" only when the band has deposit stages
             return counts.collect > 0 ? text + String(format: "orders.v2.band.collect".localized(), counts.collect) : text
+        case .received:
+            return nil // #1744: the count is in the title
         case .day:
             let sum = OrdersHomeLogic.saleDaySummary(section.rows)
             let count = PluralText.format("orders.v2.count", count: sum.count, sum.count)

@@ -28,14 +28,15 @@ import { outletsParam, resolveBranchSelection, selectionOutletIds, showsBranchPi
 import { useBranchOptions } from '../dashboard/useBranchOptions';
 import {
   CREATED_PRESETS,
-  ORDER_STATUSES,
   PICKUP_PRESETS,
   ORDERS_TABS,
   SORT_KEYS,
   SORTS,
+  STATUS_CHIPS,
   addDaysKey,
   buildOpsRows,
   buildOrderRow,
+  buildReceivedRows,
   dateFilterApiParams,
   dateFilterPatch,
   dateFilterRange,
@@ -44,10 +45,11 @@ import {
   parseDateFilter,
   parsePageSize,
   parseSort,
-  parseStatus,
+  parseStatusChip,
   parseTab,
   parseType,
   rowBranchName,
+  statusChipFilter,
   type CreatedPreset,
   type PickupPreset,
   type OrderRow,
@@ -56,6 +58,7 @@ import {
   type SortKey,
 } from './orders-model';
 import { FilterMenu, OrdersTable, TableFooter, cardClass, outlineBtn, primaryBtn, type T } from './list/parts';
+import { settleCollects, settleHref } from './items-received-model';
 
 interface ListState {
   rows: OrderRowLike[];
@@ -106,11 +109,11 @@ function useStatusCounts(base: OrderFilters | null, nonce: number): Record<strin
     if (!key) return;
     let cancelled = false;
     const filters = JSON.parse(key) as OrderFilters;
-    const keys = ['', ...ORDER_STATUSES];
+    const keys = STATUS_CHIPS;
     Promise.all(
-      keys.map((status) =>
+      keys.map((chip) =>
         ordersApi
-          .searchOrders({ ...filters, status: (status || undefined) as OrderFilters['status'], page: 1, limit: 1 })
+          .searchOrders({ ...filters, ...statusChipFilter(chip), page: 1, limit: 1 })
           .then((res) => (res.success && res.data ? (res.data as { total?: number }).total ?? null : null))
           .catch(() => null),
       ),
@@ -145,7 +148,9 @@ function OrdersListView({ switcher }: { switcher: React.ReactNode }) {
 
   // URL state
   const tab = parseTab(searchParams.get('tab'));
-  const status = parseStatus(searchParams.get('status'));
+  // #1744 `status=ITEMS_RECEIVED` is the "Đã nhận đồ" chip (PICKUPED + itemsReceived, filtered by the API)
+  const status = parseStatusChip(searchParams.get('status'));
+  const chipFilter = useMemo(() => statusChipFilter(status), [status]);
   const type = parseType(searchParams.get('type'));
   // #1369: "Ngày tạo" and "Ngày giao" exclude each other (one `dateField` per request)
   const { kind: dateKind, preset } = parseDateFilter(searchParams.get('created'), searchParams.get('pickup'));
@@ -215,8 +220,8 @@ function OrdersListView({ switcher }: { switcher: React.ReactNode }) {
     [q, type, dateKind, range, outletIds],
   );
   const pageFilters: OrderFilters = useMemo(
-    () => ({ ...base, status: (status || undefined) as OrderFilters['status'], page, limit, ...SORTS[sort] }),
-    [base, status, page, limit, sort],
+    () => ({ ...base, ...chipFilter, page, limit, ...SORTS[sort] }),
+    [base, chipFilter, page, limit, sort],
   );
 
   const [nonce, setNonce] = useState(0);
@@ -230,6 +235,23 @@ function OrdersListView({ switcher }: { switcher: React.ReactNode }) {
     if (tab === 'all') return list.rows.map((o) => buildOrderRow(o, todayKey, getLocalDateKey));
     return buildOpsRows(ops.data, tab, todayKey, getLocalDateKey);
   }, [tab, list.rows, ops.data, todayKey]);
+  // #1744 Việc cần làm › "Đã nhận đồ · chưa hoàn tiền": items back, money to settle (after the late returns); the row
+  // button is "Thu tiền" while the customer still pays, "Hoàn tiền" otherwise
+  const receivedRows = useMemo(() => (tab === 'todo' ? buildReceivedRows(ops.data, todayKey, getLocalDateKey) : []), [tab, ops.data, todayKey]);
+  const receivedCount = Math.max(receivedRows.length, ops.data?.itemsReceived?.count ?? 0);
+  const settleAction = useCallback(
+    (row: OrderRow) => (
+      <Link
+        href={settleHref(row.orderNumber)}
+        onClick={(e) => e.stopPropagation()}
+        data-settle
+        className="inline-flex h-8 items-center whitespace-nowrap rounded-lg bg-ar-primary px-3 text-sm font-semibold text-ar-on-primary no-underline hover:opacity-95"
+      >
+        {t(settleCollects(row.pay?.kind) ? 'received.collect' : 'received.settle')}
+      </Link>
+    ),
+    [t],
+  );
 
   // #1199/#1222: "Đã thu 30%" next to the amount due, only for an order that has a deposit plan
   const paidPercent = useMemo(() => {
@@ -296,7 +318,7 @@ function OrdersListView({ switcher }: { switcher: React.ReactNode }) {
               format: 'excel',
               dateField: dateKind === 'pickup' ? ('pickupDay' as const) : ('createdAt' as const),
               ...(range ? { period: 'custom' as const, startDate: range.startDate, endDate: range.endDate } : { period: '1year' as const }),
-              status: status || undefined,
+              status: chipFilter.status,
               orderType: type || undefined,
               outletIds,
             },
@@ -406,7 +428,8 @@ function OrdersListView({ switcher }: { switcher: React.ReactNode }) {
         >
           <span className="flex flex-wrap items-center gap-x-2 text-sm text-ar-primary-ink">
             <b>{scope.kind === 'filtered' ? t('select.allChosen', { count: scope.count }) : t('select.count', { count: scope.count })}</b>
-            {offersSelectAllFiltered(selected.size, allFiltered, list.total, filterExportMatchesList({ rangeEnd: range?.endDate ?? null, todayKey, hasSearch: !!q, filteredTotal: list.total })) && (
+            {/* #1744 the export has no "Đã nhận đồ" filter, so that chip never offers the whole filter */}
+            {offersSelectAllFiltered(selected.size, allFiltered, list.total, filterExportMatchesList({ rangeEnd: range?.endDate ?? null, todayKey, hasSearch: !!q || !!chipFilter.itemsReceived, filteredTotal: list.total })) && (
               <button type="button" onClick={() => setAllFiltered(true)} className="font-semibold underline">
                 {t('select.all', { count: list.total })}
               </button>
@@ -429,7 +452,7 @@ function OrdersListView({ switcher }: { switcher: React.ReactNode }) {
           <>
             <div className="flex flex-wrap items-center gap-2 border-b border-ar-subtle px-4 py-3.5">
               <div role="group" aria-label={t('status.label')} className="flex flex-wrap gap-2">
-                {(['', ...ORDER_STATUSES] as const).map((s) => {
+                {STATUS_CHIPS.map((s) => {
                   const active = status === s;
                   const count = counts[s];
                   return (
@@ -514,6 +537,26 @@ function OrdersListView({ switcher }: { switcher: React.ReactNode }) {
           branchOf={picker ? branchOf : undefined}
           paidPercent={paidPercent}
         />
+
+        {receivedRows.length > 0 && (
+          <div data-items-received-group>
+            <h2 className="m-0 border-t border-ar-subtle bg-ar-unprepared-bg/60 px-4 py-2.5 text-xs font-bold uppercase tracking-[0.06em] text-ar-unprepared">
+              {t('received.group', { count: receivedCount })}
+            </h2>
+            <OrdersTable
+              rows={receivedRows}
+              loading={false}
+              failed={false}
+              onRetry={ops.reload}
+              emptyText=""
+              weekdays={weekdays}
+              t={t}
+              money={money}
+              branchOf={picker ? branchOf : undefined}
+              action={settleAction}
+            />
+          </div>
+        )}
 
         {tab === 'all' && list.total > 0 && (
           <TableFooter
