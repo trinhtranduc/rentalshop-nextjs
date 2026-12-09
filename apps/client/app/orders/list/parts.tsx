@@ -7,6 +7,7 @@ import { ICONS, ShellIcon } from '../../components/shell/Icon';
 import { PageSizeControl } from './page-size-control';
 import { formatDayLabel, pageWindow, rangeOf, type OrderRow, type RowNote, type RowPay, type Schedule } from '../orders-model';
 import { receivedStateText } from '../items-received-model';
+import { rowActionHref, type RowAction } from '../row-actions-model';
 
 /** `t` from `useTranslations('orders')`, scoped to `web.*` by the caller. */
 export type T = (key: string, values?: Record<string, string | number>) => string;
@@ -95,6 +96,32 @@ export function PaidBadge({ percent, t }: { percent: number | undefined; t: T })
   );
 }
 
+/**
+ * #1753 "↗ Giao đồ" / "↩ Nhận trả" at the end of a Việc cần làm or Lịch row (the apps' row buttons, #1740), same look and
+ * place as the #1744 "Hoàn tiền" button. A link to the order with `?act=`; kept out of the row click. `t` is `orders.web`.
+ */
+export function RowActionLink({ orderNumber, action, t }: { orderNumber: string; action: RowAction; t: T }) {
+  const pickup = action === 'pickup';
+  return (
+    <Link
+      href={rowActionHref(orderNumber, action)}
+      onClick={(e) => e.stopPropagation()}
+      data-row-action={action}
+      className={`inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-lg px-3 text-sm font-semibold no-underline hover:opacity-95 ${
+        pickup ? 'bg-ar-primary text-ar-on-primary' : 'bg-ar-renting text-ar-surface'
+      }`}
+    >
+      <span aria-hidden="true">{pickup ? '↗' : '↩'}</span>
+      {t(pickup ? 'detail.next.pickupBtnFree' : 'detail.next.returnBtnFree')}
+    </Link>
+  );
+}
+
+/** The end-of-row button slot; nothing at all for a row without a button */
+function ActionSlot({ className, children }: { className: string; children: React.ReactNode }) {
+  return children ? <span className={className}>{children}</span> : null;
+}
+
 export function scheduleText(s: Schedule | null, t: T, weekdays: string[]): string {
   if (!s) return '';
   const d = (key: string | null) => (key ? formatDayLabel(key, weekdays) : '');
@@ -143,7 +170,7 @@ export function OrdersTable({
   paidPercent,
   action,
 }: {
-  /** #1744: a button at the end of a row ("Trả tiền" of Việc cần làm › Đã nhận đồ); kept out of the row link */
+  /** #1744: a button at the end of a row ("Trả tiền" of Việc cần làm › Đã nhận đồ; #1753 Giao đồ / Nhận trả); kept out of the row link */
   action?: (row: OrderRow) => React.ReactNode;
   /** #1199: "Đã thu n%" per order id, shop in staged mode only */
   paidPercent?: Record<number, number>;
@@ -264,7 +291,7 @@ export function OrdersTable({
               <td className="whitespace-nowrap py-3 pl-2 pr-4 text-right align-middle">
                 <PaidBadge percent={paidPercent?.[r.id]} t={t} />
                 <PayText pay={r.pay} t={t} money={money} />
-                {action && <span className="mt-1.5 flex justify-end">{action(r)}</span>}
+                <ActionSlot className="mt-1.5 flex justify-end">{action?.(r)}</ActionSlot>
               </td>
             </tr>
           ))}
@@ -295,7 +322,7 @@ export function OrdersTable({
                 <NoteTag note={r.note} t={t} />
               </span>
             </Link>
-            {action && <span className="flex-none self-center pr-4">{action(r)}</span>}
+            <ActionSlot className="flex-none self-center pr-4">{action?.(r)}</ActionSlot>
           </li>
         ))}
       </ul>

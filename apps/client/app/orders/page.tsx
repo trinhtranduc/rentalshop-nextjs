@@ -57,8 +57,9 @@ import {
   type OrderTypeFilter,
   type SortKey,
 } from './orders-model';
-import { FilterMenu, OrdersTable, TableFooter, cardClass, outlineBtn, primaryBtn, type T } from './list/parts';
+import { FilterMenu, OrdersTable, RowActionLink, TableFooter, cardClass, outlineBtn, primaryBtn, type T } from './list/parts';
 import { settleCollects, settleHref } from './items-received-model';
+import { todoRowAction } from './row-actions-model';
 
 interface ListState {
   rows: OrderRowLike[];
@@ -252,6 +253,11 @@ function OrdersListView({ switcher }: { switcher: React.ReactNode }) {
     ),
     [t],
   );
+  // #1753 Việc cần làm: "↗ Giao đồ" on a hand-over row, "↩ Nhận trả" on a row due back or late (the apps' row buttons, #1740)
+  const todoAction = useCallback((row: OrderRow) => {
+    const action = todoRowAction(row);
+    return action ? <RowActionLink orderNumber={row.orderNumber} action={action} t={t} /> : null;
+  }, [t]);
 
   // #1199/#1222: "Đã thu 30%" next to the amount due, only for an order that has a deposit plan
   const paidPercent = useMemo(() => {
@@ -536,6 +542,7 @@ function OrdersListView({ switcher }: { switcher: React.ReactNode }) {
           selection={canExport && tab === 'all' ? selection : undefined}
           branchOf={picker ? branchOf : undefined}
           paidPercent={paidPercent}
+          action={tab === 'todo' ? todoAction : undefined}
         />
 
         {receivedRows.length > 0 && (

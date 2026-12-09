@@ -74,6 +74,7 @@ import {
   type ItemsReceivedLike,
   type ReceivedView,
 } from '../items-received-model';
+import { consumesAct, rowActionDialog } from '../row-actions-model';
 import { InstallmentsCard } from '../../installments/InstallmentsCard';
 import { CancelOutcomeCard } from '../../installments/CancelOutcomeCard';
 import { CancelWithKeptDialog, CollectDialog, EditPlanDialog, UnpaidStages } from '../../installments/InstallmentDialogs';
@@ -193,11 +194,15 @@ export default function OrderDetailPage() {
   const settingsRef = useRef<HTMLDivElement>(null);
   const [photoJob, setPhotoJob] = useState<PhotoJob | null>(null);
 
-  // #1744 Việc cần làm › "Trả tiền" opens the order with `?act=settle`: open the return dialog once, then drop the param
+  // #1744 Việc cần làm › "Trả tiền" opens the order with `?act=settle`, #1753 the row buttons with `?act=pickup|return`.
+  // Once the order has loaded: open its dialog when the order allows it (the next-step button's rule), then drop the param,
+  // also when nothing opened, so a later hand-over cannot open a stale `?act=return`
   const act = searchParams.get('act');
   useEffect(() => {
-    if (!opensSettleDialog(act, order as ItemsReceivedLike | null)) return;
-    setTakeBack(true);
+    if (!consumesAct(act) || !order || String(order.orderNumber) !== orderNumber) return;
+    const dialog = opensSettleDialog(act, order as ItemsReceivedLike) ? 'return' : rowActionDialog(act, order);
+    if (dialog === 'handover') setHandover(true);
+    else if (dialog === 'return') setTakeBack(true);
     router.replace(`/orders/${encodeURIComponent(orderNumber)}`, { scroll: false });
   }, [act, order, orderNumber, router]);
 
