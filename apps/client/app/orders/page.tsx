@@ -60,8 +60,8 @@ import {
   type OrderTypeFilter,
   type SortKey,
 } from './orders-model';
-import { FilterMenu, OrdersTable, RowActionLink, TableFooter, cardClass, outlineBtn, primaryBtn, type T } from './list/parts';
-import { settleCollects, settleHref } from './items-received-model';
+import { FilterMenu, OrdersTable, RowActionLink, SettleLink, TableFooter, cardClass, outlineBtn, primaryBtn, type T } from './list/parts';
+import { settleCollects } from './items-received-model';
 import { todoRowAction } from './row-actions-model';
 
 interface ListState {
@@ -255,16 +255,7 @@ function OrdersListView({ switcher }: { switcher: React.ReactNode }) {
   const receivedRows = useMemo(() => (tab === 'todo' ? buildReceivedRows(ops.data, todayKey, getLocalDateKey) : []), [tab, ops.data, todayKey]);
   const receivedCount = Math.max(receivedRows.length, ops.data?.itemsReceived?.count ?? 0);
   const settleAction = useCallback(
-    (row: OrderRow) => (
-      <Link
-        href={settleHref(row.orderNumber)}
-        onClick={(e) => e.stopPropagation()}
-        data-settle
-        className="inline-flex h-8 items-center whitespace-nowrap rounded-lg bg-ar-primary px-3 text-sm font-semibold text-ar-on-primary no-underline hover:opacity-95"
-      >
-        {t(settleCollects(row.pay?.kind) ? 'received.collect' : 'received.settle')}
-      </Link>
-    ),
+    (row: OrderRow) => <SettleLink orderNumber={row.orderNumber} collects={settleCollects(row.pay?.kind)} t={t} />,
     [t],
   );
   // #1753 Việc cần làm: "↗ Giao đồ" on a hand-over row, "↩ Nhận trả" on a row due back or late (the apps' row buttons, #1740)

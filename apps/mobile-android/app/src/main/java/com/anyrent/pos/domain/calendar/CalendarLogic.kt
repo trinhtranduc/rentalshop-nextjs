@@ -40,6 +40,8 @@ data class CalendarDayOrder(
     val items: List<com.anyrent.pos.domain.orders.RowItem> = emptyList(),
     /** #1740: the real hand-over time ("✓ Đã giao", "↗ 07/12/26 09:15"); by-date sends it */
     val pickedUpAt: Instant? = null,
+    /** #1752: the items came back (#1744 "Nhận đồ, trả sau"); by-date sends it, null when not received or on an older API */
+    val itemsReceivedAt: Instant? = null,
 )
 
 /** Note under a day row's total (board Lich, #390) */
@@ -127,12 +129,13 @@ object CalendarLogic {
         zone: java.time.ZoneId = ShopTime.zone,
     ): List<CalendarDayRow> {
         val late = lateDays(dayKey, todayKey)
+        // #1752: a rental whose items came back (#1744) is never late
         val rows = pickups.map { CalendarDayRow(CalendarRowKind.HAND_OVER, it, late) } +
-            returns.map { CalendarDayRow(CalendarRowKind.TAKE_BACK, it, late) }
+            returns.map { CalendarDayRow(CalendarRowKind.TAKE_BACK, it, if (isItemsReceived(it)) 0 else late) }
         if (dayKey != todayKey) return rows
         val seen = rows.map { it.order.id }.toMutableSet()
         return rows + lateReturns.filter { seen.add(it.id) }.map { order ->
-            val days = order.lateDays
+            val days = if (isItemsReceived(order)) 0 else order.lateDays
                 ?: order.returnPlanAt?.let { lateDays(it.atZone(zone).toLocalDate().toString(), todayKey) }
                 ?: 0
             CalendarDayRow(CalendarRowKind.TAKE_BACK, order, days)
@@ -142,6 +145,16 @@ object CalendarLogic {
     /** #938: `data.overdueReturns.orders` of `GET /api/analytics/outlet-operations` (web calendar `useLateReturns`) */
     fun lateReturnsFromJson(data: JSONObject): List<CalendarDayOrder> =
         dayOrdersFromJson(data.optJSONObject("overdueReturns") ?: JSONObject())
+
+    /**
+     * #1752: items back, money still to settle (#1744): a PICKUPED rental with `itemsReceivedAt` (iOS
+     * `CalendarV2Logic.isItemsReceived`, same rule as the order list's late days)
+     */
+    fun isItemsReceived(order: CalendarDayOrder): Boolean =
+        order.status.equals("PICKUPED", ignoreCase = true) && order.itemsReceivedAt != null
+
+    /** #1752: the settle button of a received row says "Thu tiền" while the customer still pays, else "Hoàn tiền" */
+    fun settleCollects(row: CalendarDayRow): Boolean = (row.order.amountDue ?: 0.0) > 0.0
 
     /** Owner rule (#893): only a late order gets a note ("Trễ N ngày", plus the stored fee unless money is hidden); never "còn thu" or a refund note */
     fun note(row: CalendarDayRow, hidesMoney: Boolean = false): CalendarNote {
@@ -166,7 +179,7 @@ object CalendarLogic {
     }
 
     /** #893 (owner, calendar lean row): kinds of the chips on line 2 */
-    enum class RowChipKind { PICKUP, RETURN, READY, NOT_PREPARED }
+    enum class RowChipKind { PICKUP, RETURN, READY, NOT_PREPARED, RECEIVED }
 
     /** #1740: [tappable] READY / NOT_PREPARED chip switches "Sẵn sàng giao" (orders.update, an open hand-over) */
     data class RowChip(val kind: RowChipKind, val date: String? = null, val tappable: Boolean = false)
@@ -189,6 +202,8 @@ object CalendarLogic {
             val text = if (real != null) com.anyrent.pos.domain.DayText.dmyTime(it, zone) else com.anyrent.pos.domain.DayText.dmy(it, zone)
             add(RowChip(if (handOver) RowChipKind.PICKUP else RowChipKind.RETURN, text))
         }
+        // #1752: a Trả row whose items came back (#1744): "Đã nhận đồ" after its date, never "Trễ N ngày"
+        if (!handOver && isItemsReceived(row.order)) add(RowChip(RowChipKind.RECEIVED))
         val openHandOver = state == CalendarRowState.Action(com.anyrent.pos.domain.orders.RowQuickAction.HAND_OVER)
         if (handOver && (openHandOver || state == CalendarRowState.Tag && !isClosed(row))) {
             val tappable = canToggleReady && openHandOver
@@ -210,7 +225,11 @@ object CalendarLogic {
                 else -> CalendarRowState.Tag
             }
             CalendarRowKind.TAKE_BACK -> when (status) {
-                "PICKUPED" -> CalendarRowState.Action(com.anyrent.pos.domain.orders.RowQuickAction.TAKE_RETURN)
+                "PICKUPED" -> CalendarRowState.Action(
+                    // #1752: items back (#1744): the settle button, as Việc cần làm
+                    if (isItemsReceived(row.order)) com.anyrent.pos.domain.orders.RowQuickAction.SETTLE
+                    else com.anyrent.pos.domain.orders.RowQuickAction.TAKE_RETURN,
+                )
                 "RETURNED", "COMPLETED" -> CalendarRowState.Returned
                 else -> CalendarRowState.Tag
             }
@@ -303,6 +322,7 @@ object CalendarLogic {
                 lateDays = if (o.has("lateDays") && !o.isNull("lateDays")) o.optInt("lateDays") else null,
                 items = com.anyrent.pos.domain.orders.RowItemsLogic.fromJson(items),
                 pickedUpAt = instant(text("pickedUpAt")),
+                itemsReceivedAt = instant(text("itemsReceivedAt")),
             )
         }
     }

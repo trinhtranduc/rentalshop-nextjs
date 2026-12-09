@@ -47,3 +47,9 @@ Shop staff and owners on the web calendar, the iOS and Android calendars. `apps/
   decision "a Trả row gets Nhận trả" for received orders only (Claude).
 - 2026-12-09 — The month counts route is not changed: `lateReturns` and `byDate.returns` are read by installed apps and a
   change of their meaning is an owner call. Reported as a follow-up (Claude).
+- 2026-12-09 — E2E on the local stack (05/12 seen on 09/12): web, iOS and Android show the two received orders with
+  "Đã nhận đồ" and Thu tiền / Hoàn tiền, the open one "trễ 4 ngày" with Nhận trả. Same run shows the month-count gap on
+  every client: today's header / cell says "3 trễ" while today's late list has 1, and the apps paint 05/12 red. Left to
+  the owner as above (Claude).
+- 2026-12-09 — Seen, not changed: on iOS and Android a late row of today's list (outlet-operations, no `status`) keeps the
+  "Trả" tag (#1740 rule), the web shows "↩ Nhận trả" there (#1753 rule) (Claude).

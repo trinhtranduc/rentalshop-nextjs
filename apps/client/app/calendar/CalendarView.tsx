@@ -32,7 +32,8 @@ import { ICONS, ShellIcon } from '../components/shell/Icon';
 import { formatDayLabel } from '../dashboard/overview-model';
 import { showsBranchPicker } from '../dashboard/branch-model';
 import { useBranchOptions } from '../dashboard/useBranchOptions';
-import { RowActionLink, Skeleton, cardClass, outlineBtn, type Money, type T } from '../orders/list/parts';
+import { RowActionLink, SettleLink, Skeleton, cardClass, outlineBtn, type Money, type T } from '../orders/list/parts';
+import { settleCollects } from '../orders/items-received-model';
 import {
   buildDayRow,
   calendarOutletId,
@@ -416,13 +417,15 @@ function CellCounts({ count, t }: { count: DayCount | undefined; t: T }) {
   );
 }
 
-function subText(row: DayRow, t: T, weekdays: string[]): string {
+/** `to` is `orders.web`: a received row (#1752) reads like the orders list, "Đã nhận đồ <day>" */
+function subText(row: DayRow, t: T, to: T, weekdays: string[]): string {
   const s = row.sub;
   const parts: string[] = [];
   if (s?.kind === 'returnOn') parts.push(t('sub.returnOn', { day: formatDayLabel(s.day, weekdays) }));
   else if (s?.kind === 'sameDay') parts.push(t('sub.sameDay'));
   else if (s?.kind === 'pickedOn') parts.push(t('sub.pickedOn', { day: formatDayLabel(s.day, weekdays) }));
   else if (s?.kind === 'late') parts.push(t('sub.late', { day: formatDayLabel(s.day, weekdays), days: s.days }));
+  else if (s?.kind === 'received') parts.push(to('row.receivedOn', { day: formatDayLabel(s.day, weekdays) }));
   if (row.notPrepared) parts.push(t('sub.notPrepared'));
   return [`#${row.orderNumber}`, ...parts].join(' · ');
 }
@@ -487,7 +490,7 @@ function DaySection({
               >
                 <Link href={href} onClick={(e) => e.stopPropagation()} className="flex min-w-0 flex-1 flex-col gap-0.5 text-inherit no-underline">
                   <span className="truncate text-[15px] font-semibold text-ar-ink">{r.name || t('walkIn')}</span>
-                  <span className={`text-sm tabular-nums ${late ? 'text-ar-danger' : 'text-ar-muted'}`}>{subText(r, t, weekdays)}</span>
+                  <span className={`text-sm tabular-nums ${late ? 'text-ar-danger' : 'text-ar-muted'}`}>{subText(r, t, to, weekdays)}</span>
                   {r.products && <span className="truncate text-xs text-ar-muted">{r.products}</span>}
                 </Link>
                 {(r.money || r.action) && (
@@ -495,7 +498,11 @@ function DaySection({
                     {r.money && (
                       <span className={`whitespace-nowrap text-sm tabular-nums ${moneyCls}`}>{t(`money.${r.money.kind}`, { amount: money(r.money.amount) })}</span>
                     )}
-                    {r.action && <RowActionLink orderNumber={r.orderNumber} action={r.action} t={to} />}
+                    {r.action === 'settle' ? (
+                      <SettleLink orderNumber={r.orderNumber} collects={settleCollects(r.money?.kind)} t={to} />
+                    ) : (
+                      r.action && <RowActionLink orderNumber={r.orderNumber} action={r.action} t={to} />
+                    )}
                   </span>
                 )}
               </li>

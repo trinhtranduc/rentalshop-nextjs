@@ -34,8 +34,8 @@ One additive nullable field on by-date rows; type `CalendarOrderSummary.itemsRec
 
 ## Acceptance
 
-- [ ] Jest: by-date route returns `itemsReceivedAt` (ISO / null); web `buildDayRow` received row (past and future day),
+- [x] Jest: by-date route returns `itemsReceivedAt` (ISO / null); web `buildDayRow` received row (past and future day),
       not received, no status. `TZ=UTC` and `TZ=Asia/Ho_Chi_Minh`.
-- [ ] iOS XCTest: decode, `rows` late 0, `note` none, `rowState` settle, chips.
-- [ ] Android unit test: parse, `rows` late 0, `note` None, `rowState` SETTLE, chips.
-- [ ] Local stack: by-date returns the field for a received order; web calendar, iOS and Android calendar screenshots.
+- [x] iOS XCTest: decode, `rows` late 0, `note` none, `rowState` settle, chips.
+- [x] Android unit test: parse, `rows` late 0, `note` None, `rowState` SETTLE, chips.
+- [x] Local stack: by-date returns the field for a received order; web calendar, iOS and Android calendar screenshots.

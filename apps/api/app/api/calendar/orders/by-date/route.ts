@@ -8,6 +8,7 @@ import { handleApiError, ResponseBuilder, parseProductImages } from '@rentalshop
 import { calendarDayKey, calendarScopeWhere, isValidTimeZone } from '../../../../../lib/calendar-scope';
 import { API } from '@rentalshop/constants';
 import { attachOrderBalances, loadCompletedPaymentSums } from '../../../../../lib/order-balance-batch';
+import { itemsReceivedJson } from '../../../../../lib/items-received';
 
 // Validation schema for orders by date query
 const ordersByDateQuerySchema = z.object({
@@ -43,6 +44,7 @@ const ordersByDateQuerySchema = z.object({
  * - Supports filtering by outlet, merchant, orderType, and status
  * - Optimized for daily calendar view
  * - Rows carry amountDue / refundDue / lateFee (#389, additive)
+ * - Rows carry itemsReceivedAt (#1752, additive): the items of a PICKUPED rental came back (#1744), null otherwise
  */
 export const GET = withReadOnlyAuth(async (
   request: NextRequest,
@@ -178,6 +180,8 @@ export const GET = withReadOnlyAuth(async (
         amountDue: order.amountDue,
         refundDue: order.refundDue,
         lateFee: order.lateFee || 0,
+        // #1752: "Nhận đồ, trả sau" (#1744): the calendar shows the rental as received, never late
+        itemsReceivedAt: itemsReceivedJson(order).itemsReceivedAt,
         // Product summary for calendar display
         productName: firstProduct?.name || 'Multiple Products',
         productCount: totalProductCount,
