@@ -339,6 +339,7 @@ const SUCCESS_MESSAGES: Record<string, string> = {
   'EMBEDDING_BACKFILL_QUEUED': 'Products queued for image-search indexing',
   'TOP_OUTLETS_SUCCESS': 'Top shops retrieved successfully',
   'TOP_PRODUCTS_SUCCESS': 'Top products retrieved successfully',
+  'STOCK_VALUE_SUCCESS': 'Stock value retrieved successfully',
   'OUTLET_FOUND': 'Outlet retrieved successfully',
   'APP_CONFIG_SUCCESS': 'App config retrieved successfully',
 };
