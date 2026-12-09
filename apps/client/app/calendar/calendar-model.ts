@@ -4,6 +4,7 @@
  * `toDayKey` for ISO instants, so the result is the same under any machine TZ.
  */
 import { addDays, daysBetween, isDayKey } from '../dashboard/overview-model';
+import { dayRowAction, type RowAction } from '../orders/row-actions-model';
 
 export { addDays, daysBetween, isDayKey };
 
@@ -124,6 +125,9 @@ export interface DayOrderLike {
   orderNumber: string;
   customerName?: string | null;
   customerPhone?: string | null;
+  /** by-date rows carry them; late returns from outlet-operations do not (they are PICKUPED rentals) */
+  status?: string | null;
+  orderType?: string | null;
   pickupPlanAt?: string | null;
   returnPlanAt?: string | null;
   isReadyToDeliver?: boolean | null;
@@ -156,6 +160,8 @@ export interface DayRow {
   notPrepared: boolean;
   products: string;
   money: { kind: 'collect' | 'refund' | 'fee'; amount: number } | null;
+  /** #1753 the row's "↗ Giao đồ" / "↩ Nhận trả" button; null keeps the row without one */
+  action: RowAction | null;
 }
 
 function productsOf(o: DayOrderLike): string {
@@ -201,6 +207,7 @@ export function buildDayRow(o: DayOrderLike, kind: DayRowKind, todayKey: string,
     notPrepared: kind === 'pickup' && o.isReadyToDeliver === false,
     products: productsOf(o),
     money,
+    action: dayRowAction(kind, o),
   };
 }
 
