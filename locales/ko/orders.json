@@ -984,8 +984,8 @@
         "returnBtn": "반납 처리 · {amount} 수금",
         "returnBtnRefund": "반납 처리 · {amount} 환불",
         "returnBtnFree": "반납 처리",
-        "settleBtn": "정산 · {amount} 수금",
-        "settleBtnRefund": "정산 · {amount} 환불",
+        "settleBtn": "{amount} 수납",
+        "settleBtnRefund": "{amount} 환불",
         "pickupHelp": "확인 창을 엽니다: 수금액과 받을 보증금을 확인하십시오.",
         "returnHelp": "확인 창을 엽니다: 추가 요금, 수금 또는 환불 금액을 확인하십시오.",
         "lateHelp": "먼저 고객에게 연락하십시오."
@@ -1008,8 +1008,8 @@
         "collectAtPickup": "대여 처리 시 수금",
         "returnRefund": "반납 시: 고객에게 환불",
         "returnCollect": "반납 시: 추가 수금",
-        "settleRefund": "정산 시: 환불",
-        "settleCollect": "정산 시: 추가 수납",
+        "settleRefund": "환불 시: 돌려줌",
+        "settleCollect": "수납 시: 추가 수납",
         "saleCollected": "수금 완료",
         "saleTotal": "주문 총액",
         "saleDue": "수금 예정",
@@ -1296,15 +1296,16 @@
       "calendar": "캘린더"
     },
     "received": {
-      "group": "물건 받음 · 정산 대기 · {count}",
-      "settle": "정산",
+      "group": "물건 받음 · 환불 전 · {count}",
+      "settle": "환불",
+      "collect": "수납",
       "complete": "모두 반납됨",
       "noteOptional": "메모 (선택)",
       "noteMissing": "무엇이 빠졌나요? (필수)",
       "noteRequired": "먼저 받으려면 빠진 것을 적어 주세요",
-      "later": "물건 받고 나중에 정산",
+      "later": "물건 받고 나중에 환불",
       "done": "물건 받음",
-      "waiting": "물건 받음 · 정산 대기"
+      "waiting": "물건 받음 · 환불 전"
     }
   }
 }

@@ -96,7 +96,14 @@ export function receivedByLine(o: Pick<ItemsReceivedLike, 'itemsReceivedAt' | 'i
   return name ? `${name} · ${when}` : when;
 }
 
-/** Việc cần làm › "Trả tiền" opens the order with `?act=settle`: the page opens its return dialog once the order is loaded */
+/**
+ * The settle button names the money (owner, 09/12): "Thu tiền" while the customer still pays (a row's `due` pay, a Tổng
+ * quan row's `fee` / `collect` money), "Hoàn tiền" when the shop gives back or nothing moves.
+ */
+export const settleCollects = (moneyKind: string | null | undefined): boolean =>
+  moneyKind === 'due' || moneyKind === 'fee' || moneyKind === 'collect';
+
+/** Việc cần làm › "Hoàn tiền" / "Thu tiền" opens the order with `?act=settle`: the page opens its return dialog once the order is loaded */
 export const SETTLE_ACTION = 'settle';
 
 export const settleHref = (orderNumber: string): string => `/orders/${encodeURIComponent(orderNumber)}?act=${SETTLE_ACTION}`;

@@ -984,8 +984,8 @@
         "returnBtn": "返却を受付 · {amount} を集金",
         "returnBtnRefund": "返却を受付 · {amount} を返金",
         "returnBtnFree": "返却を受付",
-        "settleBtn": "精算 · {amount} を集金",
-        "settleBtnRefund": "精算 · {amount} を返金",
+        "settleBtn": "{amount} を集金",
+        "settleBtnRefund": "{amount} を返金",
         "pickupHelp": "確認画面を開きます。集金額と受け取る保証金を確認してください。",
         "returnHelp": "確認画面を開きます。追加料金、集金額、返金額を確認してください。",
         "lateHelp": "先にお客様へご連絡ください。"
@@ -1008,8 +1008,8 @@
         "collectAtPickup": "お渡し時に集金",
         "returnRefund": "返却時: お客様へ返金",
         "returnCollect": "返却時: 追加で集金",
-        "settleRefund": "精算時：返金",
-        "settleCollect": "精算時：追加請求",
+        "settleRefund": "返金時：お客様へ返す",
+        "settleCollect": "集金時：追加請求",
         "saleCollected": "集金済み",
         "saleTotal": "注文合計",
         "saleDue": "集金予定",
@@ -1296,15 +1296,16 @@
       "calendar": "カレンダー"
     },
     "received": {
-      "group": "受け取り済み · 精算待ち · {count}",
-      "settle": "精算",
+      "group": "受け取り済み · 未返金 · {count}",
+      "settle": "返金",
+      "collect": "集金",
       "complete": "全品返却済み",
       "noteOptional": "メモ（任意）",
       "noteMissing": "不足品は？（必須）",
       "noteRequired": "先に受け取るには不足品を記入してください",
-      "later": "受け取り、精算は後で",
+      "later": "受け取り、返金は後で",
       "done": "受け取り済み",
-      "waiting": "受け取り済み · 精算待ち"
+      "waiting": "受け取り済み · 未返金"
     }
   }
 }

@@ -173,7 +173,7 @@ class ItemsReceivedTest {
     }
 
     @Test
-    fun `settle row shows the state, who and when, and a Tra tien button`() {
+    fun `received row shows the state, who and when, and a Hoan tien button`() {
         val rows = todayWorkFromJson(JSONObject(withGroup)).itemsReceived
         assertEquals(
             listOf(WorkChip(WorkChipKind.RECEIVED_STATE, label = "Thiếu khăn voan", missing = true), WorkChip(WorkChipKind.RECEIVED_BY, label = "Lan · 03/12/26")),
@@ -189,6 +189,30 @@ class ItemsReceivedTest {
         assertEquals(DetailPrimary.TAKE_RETURN, RowQuickAction.SETTLE.primary)
         assertEquals(200000.0, OrdersBoardLogic.settleGiveBack(rows[0], WorkKind.SETTLE)!!, 0.0)
         assertNull(OrdersBoardLogic.settleGiveBack(rows[0], WorkKind.TAKE_BACK))
+    }
+
+    @Test
+    fun `settle button refunds, collects, or just says Hoan tien`() {
+        // owner 09/12 (mockup "refundword"): the shop gives back -> "Hoàn tiền N"; the customer pays more -> "Thu tiền N"
+        assertEquals(SettleButton(SettleKind.REFUND, 200000.0), ItemsReceivedLogic.settleButton(refund = 200000.0, collect = 0.0))
+        assertEquals(SettleButton(SettleKind.COLLECT, 150000.0), ItemsReceivedLogic.settleButton(refund = 0.0, collect = 150000.0))
+        // nothing moves -> "Hoàn tiền" without an amount
+        assertEquals(SettleButton(SettleKind.REFUND, null), ItemsReceivedLogic.settleButton(refund = 0.0, collect = 0.0))
+        // the detail asks the same rule as the money block ("Khi hoàn tiền: trả khách" / "Khi thu tiền: thu thêm")
+        val giveBack = OrderDetailLogic.returnMoney(0.0, 0.0, 500000.0, emptyList(), 0.0, 100.0)
+        assertEquals(SettleButton(SettleKind.REFUND, 500000.0), ItemsReceivedLogic.settleButton(giveBack.refund, giveBack.collect))
+        val collect = OrderDetailLogic.returnMoney(0.0, 80000.0, 0.0, emptyList(), 0.0, 100.0)
+        assertEquals(SettleButton(SettleKind.COLLECT, 80000.0), ItemsReceivedLogic.settleButton(collect.refund, collect.collect))
+    }
+
+    @Test
+    fun `received row says Thu tien only when the customer pays more`() {
+        val row = TodayWorkRow(id = 1, orderNumber = "902311", itemsReceivedAt = Instant.parse(receivedAt))
+        assertFalse(OrdersBoardLogic.settleCollects(row.copy(refundDue = 200000.0), WorkKind.SETTLE))
+        assertFalse(OrdersBoardLogic.settleCollects(row, WorkKind.SETTLE))
+        assertTrue(OrdersBoardLogic.settleCollects(row.copy(amountDue = 150000.0), WorkKind.SETTLE))
+        // a take-back row with money due keeps its own words
+        assertFalse(OrdersBoardLogic.settleCollects(row.copy(amountDue = 150000.0), WorkKind.TAKE_BACK))
     }
 
     @Test

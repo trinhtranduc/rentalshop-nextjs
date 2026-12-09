@@ -1092,9 +1092,12 @@ final class OrderDetailViewController: BaseViewControler {
             buttons.append(primary)
         case .takeReturn:
             buttons.append(shortPrintButton())
-            // #1744: the items are back: "Trả tiền" settles the money (same sheet, without the tick)
+            // #1744: the items are back: "Hoàn tiền 850.000" / "Thu tiền 150.000" settles the money (same sheet, without the tick)
+            let settle = OrderDetailLogic.returnMoney(lateFee: detail.lateFee, damageFee: detail.damageFee,
+                                                      securityDeposit: detail.securityDeposit, payments: payments,
+                                                      deposit: detail.depositAmount, total: detail.totalAmount)
             let primary = detail.itemsReceived
-                ? makeButton(title: "order.settle".localized(), style: .primary, symbol: "banknote")
+                ? makeButton(title: OrderDetailLogic.settleButtonTitle(settle), style: .primary, symbol: "banknote")
                 : makeButton(title: "Take back items".localized(), style: .primary, symbol: "tray.and.arrow.down")
             primary.accessibilityIdentifier = detail.itemsReceived ? "order.detail.settle" : "order.detail.takeReturn"
             primary.addTarget(self, action: #selector(takeReturnTapped), for: .touchUpInside)

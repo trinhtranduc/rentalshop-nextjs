@@ -774,12 +774,14 @@ private fun WorkRow(
         WorkKind.TAKE_BACK -> DS.Status.Return
         WorkKind.COLLECT, WorkKind.SETTLE -> DS.Status.Waiting
     }
+    val settleCollects = OrdersBoardLogic.settleCollects(work, kind)
     val tagText = stringResource(
         when (kind) {
             WorkKind.HAND_OVER -> R.string.orders_v2_tag_hand_over
             WorkKind.TAKE_BACK -> R.string.orders_v2_tag_take_back
             WorkKind.COLLECT -> R.string.orders_v2_tag_collect
-            WorkKind.SETTLE -> R.string.orders_v2_tag_settle // #1744 items back, money to settle
+            // #1744 items back: "Thu tiền" when the customer pays more, else "Hoàn tiền"
+            WorkKind.SETTLE -> if (settleCollects) R.string.orders_v2_tag_settle_collect else R.string.orders_v2_tag_settle
         },
     )
     val receivedComplete = stringResource(R.string.order_received_complete)
@@ -807,7 +809,7 @@ private fun WorkRow(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         NameAndPhone(work.customerName?.takeIf { it.isNotBlank() } ?: "N/A", work.customerPhone)
                         if (quickAction != null && onQuickAction != null) {
-                            RowActionButton(quickAction) { onQuickAction(quickAction) }
+                            RowActionButton(quickAction, collect = settleCollects) { onQuickAction(quickAction) }
                         } else {
                             Tag(tagText, tagColors, RowTagStyle.STATUS)
                         }

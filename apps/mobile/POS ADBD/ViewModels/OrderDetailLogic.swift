@@ -445,6 +445,14 @@ enum OrderDetailLogic {
         typed == savedLateFee + savedDamageFee ? nil : (0, typed)
     }
 
+    /// #1744 (owner 09/12): the settle button of a received order says which way the money goes: "Hoàn tiền 850.000" when the
+    /// shop gives back, "Thu tiền 150.000" when the customer pays more, "Hoàn tiền" when nothing moves
+    static func settleButtonTitle(_ money: ReturnMoney, format: (Double) -> String = { MoneyFormatter.format($0) }) -> String {
+        if money.collect > 0 { return String(format: "order.settle.collectAmount".localized(), format(money.collect)) }
+        if money.refund > 0 { return String(format: "order.settle.refundAmount".localized(), format(money.refund)) }
+        return "order.settle".localized()
+    }
+
     static func returnMoney(lateFee: Double, damageFee: Double, securityDeposit: Double,
                             payments: [OrderPaymentLine], deposit: Double = 0, total: Double = 0) -> ReturnMoney {
         ReturnMoney(lateFee: lateFee, damageFee: damageFee, collateralMoney: securityDeposit,

@@ -984,8 +984,8 @@
         "returnBtn": "Take back · collect {amount}",
         "returnBtnRefund": "Take back · refund {amount}",
         "returnBtnFree": "Take back",
-        "settleBtn": "Settle · collect {amount}",
-        "settleBtnRefund": "Settle · refund {amount}",
+        "settleBtn": "Collect {amount}",
+        "settleBtnRefund": "Refund {amount}",
         "pickupHelp": "Opens the confirmation: amount to collect and security deposit received.",
         "returnHelp": "Opens the confirmation: extra fee, amount to collect or refund.",
         "lateHelp": "Call the customer first."
@@ -1008,8 +1008,8 @@
         "collectAtPickup": "Collect at hand-over",
         "returnRefund": "At return: give back",
         "returnCollect": "At return: collect",
-        "settleRefund": "At settling: give back",
-        "settleCollect": "At settling: collect",
+        "settleRefund": "At refund: give back",
+        "settleCollect": "At collection: collect",
         "saleCollected": "Collected",
         "saleTotal": "Order total",
         "saleDue": "To collect",
@@ -1296,15 +1296,16 @@
       "calendar": "Calendar"
     },
     "received": {
-      "group": "Items back · to settle · {count}",
-      "settle": "Settle",
+      "group": "Items received · not refunded · {count}",
+      "settle": "Refund",
+      "collect": "Collect",
       "complete": "All items are back",
       "noteOptional": "Note (optional)",
       "noteMissing": "What is missing? (required)",
       "noteRequired": "Write what is missing to take the items first",
-      "later": "Take items, settle later",
+      "later": "Take items, refund later",
       "done": "Items received",
-      "waiting": "Items received · money to settle"
+      "waiting": "Items received · not refunded"
     }
   }
 }

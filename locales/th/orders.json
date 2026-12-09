@@ -984,8 +984,8 @@
         "returnBtn": "รับคืน · เก็บ {amount}",
         "returnBtnRefund": "รับคืน · คืนเงิน {amount}",
         "returnBtnFree": "รับคืน",
-        "settleBtn": "ชำระเงิน · เก็บ {amount}",
-        "settleBtnRefund": "ชำระเงิน · คืนเงิน {amount}",
+        "settleBtn": "เก็บเงิน {amount}",
+        "settleBtnRefund": "คืนเงิน {amount}",
         "pickupHelp": "เปิดหน้ายืนยัน: ยอดที่ต้องเก็บและเงินประกันที่รับไว้",
         "returnHelp": "เปิดหน้ายืนยัน: ค่าธรรมเนียมเพิ่มเติม ยอดที่ต้องเก็บหรือคืน",
         "lateHelp": "ควรโทรหาลูกค้าก่อน"
@@ -1008,8 +1008,8 @@
         "collectAtPickup": "เก็บตอนส่งมอบ",
         "returnRefund": "ตอนรับคืน: คืนให้ลูกค้า",
         "returnCollect": "ตอนรับคืน: เก็บเพิ่ม",
-        "settleRefund": "ตอนชำระ: คืนลูกค้า",
-        "settleCollect": "ตอนชำระ: เก็บเพิ่ม",
+        "settleRefund": "ตอนคืนเงิน: คืนลูกค้า",
+        "settleCollect": "ตอนเก็บเงิน: เก็บเพิ่ม",
         "saleCollected": "เก็บแล้ว",
         "saleTotal": "ยอดรวมคำสั่งซื้อ",
         "saleDue": "ยังต้องเก็บ",
@@ -1296,15 +1296,16 @@
       "calendar": "ปฏิทิน"
     },
     "received": {
-      "group": "รับของแล้ว · รอชำระ · {count}",
-      "settle": "ชำระเงิน",
+      "group": "รับของแล้ว · ยังไม่คืนเงิน · {count}",
+      "settle": "คืนเงิน",
+      "collect": "เก็บเงิน",
       "complete": "ได้ของคืนครบ",
       "noteOptional": "หมายเหตุ (ไม่บังคับ)",
       "noteMissing": "ขาดอะไร? (บังคับ)",
       "noteRequired": "เขียนสิ่งที่ขาดเพื่อรับของก่อน",
-      "later": "รับของ ชำระทีหลัง",
+      "later": "รับของ คืนเงินทีหลัง",
       "done": "รับของแล้ว",
-      "waiting": "รับของแล้ว · รอชำระ"
+      "waiting": "รับของแล้ว · ยังไม่คืนเงิน"
     }
   }
 }

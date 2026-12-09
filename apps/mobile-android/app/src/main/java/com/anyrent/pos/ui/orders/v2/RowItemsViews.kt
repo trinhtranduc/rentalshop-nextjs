@@ -188,15 +188,15 @@ internal fun RowItemsBoxIfOpen(items: List<RowItem>, open: Boolean, topGap: andr
 
 /**
  * #1740 (owner, 07/12): "↗ Giao đồ" (blue) / "↩ Nhận trả" (purple) where the task tag was (Việc cần làm, Lịch thuê).
- * #1744: "Trả tiền" (blue) of a rental whose items came back.
+ * #1744 (owner 09/12): "Hoàn tiền" (blue) of a rental whose items came back, "Thu tiền" when [collect] (the customer pays more).
  */
 @Composable
-internal fun RowActionButton(action: RowQuickAction, onClick: () -> Unit) {
+internal fun RowActionButton(action: RowQuickAction, collect: Boolean = false, onClick: () -> Unit) {
     val title = stringResource(
         when (action) {
             RowQuickAction.HAND_OVER -> R.string.detail_hand_over
             RowQuickAction.TAKE_RETURN -> R.string.detail_take_return
-            RowQuickAction.SETTLE -> R.string.order_settle
+            RowQuickAction.SETTLE -> if (collect) R.string.orders_v2_tag_settle_collect else R.string.orders_v2_tag_settle
         },
     )
     val iconSize = with(LocalDensity.current) { DS.TextSize.Secondary.toDp() }

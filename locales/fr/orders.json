@@ -984,8 +984,8 @@
         "returnBtn": "Retour · encaisser {amount}",
         "returnBtnRefund": "Retour · rembourser {amount}",
         "returnBtnFree": "Retour",
-        "settleBtn": "Régler · encaisser {amount}",
-        "settleBtnRefund": "Régler · rembourser {amount}",
+        "settleBtn": "Encaisser {amount}",
+        "settleBtnRefund": "Rembourser {amount}",
         "pickupHelp": "Ouvre la fenêtre de confirmation : montant à encaisser et dépôt de garantie à recevoir.",
         "returnHelp": "Ouvre la fenêtre de confirmation : frais supplémentaires, montant à encaisser ou à rembourser.",
         "lateHelp": "Mieux vaut appeler le client d'abord."
@@ -1008,8 +1008,8 @@
         "collectAtPickup": "Encaissé à la remise",
         "returnRefund": "Au retour : rembourser le client",
         "returnCollect": "Au retour : encaisser un supplément",
-        "settleRefund": "Au règlement : rendre",
-        "settleCollect": "Au règlement : encaisser",
+        "settleRefund": "Au remboursement : rendre",
+        "settleCollect": "À l’encaissement : encaisser en plus",
         "saleCollected": "Encaissé",
         "saleTotal": "Total de la commande",
         "saleDue": "Reste à encaisser",
@@ -1296,15 +1296,16 @@
       "calendar": "Calendrier"
     },
     "received": {
-      "group": "Articles rendus · à régler · {count}",
-      "settle": "Régler",
+      "group": "Articles repris · non remboursé · {count}",
+      "settle": "Rembourser",
+      "collect": "Encaisser",
       "complete": "Tout est rendu",
       "noteOptional": "Note (facultatif)",
       "noteMissing": "Qu’est-ce qui manque ? (obligatoire)",
       "noteRequired": "Indiquez ce qui manque pour reprendre les articles d’abord",
-      "later": "Reprendre, régler plus tard",
+      "later": "Reprendre, rembourser plus tard",
       "done": "Articles repris",
-      "waiting": "Articles repris · à régler"
+      "waiting": "Articles repris · non remboursé"
     }
   }
 }

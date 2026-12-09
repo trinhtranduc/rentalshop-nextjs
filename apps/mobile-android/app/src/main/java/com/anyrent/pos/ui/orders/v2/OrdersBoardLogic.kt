@@ -253,7 +253,16 @@ object OrdersBoardLogic {
         WorkKind.COLLECT -> null
     }
 
-    /** #1744: under the total of a "Trả tiền" row, what the settle hands back when nothing is to collect ("trả khách N") */
+    /**
+     * #1744 (owner 09/12): a received row's button / tag says "Thu tiền" when the customer still pays ([TodayWorkRow.amountDue]),
+     * else "Hoàn tiền" (the shop gives back, or nothing moves)
+     */
+    fun settleCollects(work: TodayWorkRow, kind: WorkKind): Boolean =
+        kind == WorkKind.SETTLE &&
+            com.anyrent.pos.domain.orders.ItemsReceivedLogic.settleButton(work.refundDue, work.amountDue).kind ==
+            com.anyrent.pos.domain.orders.SettleKind.COLLECT
+
+    /** #1744: under the total of a "Hoàn tiền" row, what the settle hands back when nothing is to collect ("trả khách N") */
     fun settleGiveBack(work: TodayWorkRow, kind: WorkKind): Double? =
         work.refundDue.takeIf { kind == WorkKind.SETTLE && workDue(work) == null && it > 0 }
 

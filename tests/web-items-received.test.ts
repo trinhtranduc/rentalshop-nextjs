@@ -1,7 +1,8 @@
 /**
- * #1744 "Nhận đồ, trả sau" on the shop web (iOS is the reference): the return dialog's tick, note and second button,
- * the order page of a received rental (no late, "Đã nhận đồ" step, "Trả tiền", no Huỷ đơn, "Khi trả tiền"), Việc cần làm
- * › "Đã nhận đồ · chờ trả tiền", the Tất cả đơn chip, and the capability that makes the API split those orders out.
+ * #1744 "Nhận đồ, hoàn tiền sau" on the shop web (iOS is the reference): the return dialog's tick, note and second
+ * button, the order page of a received rental (no late, "Đã nhận đồ" step, "Hoàn tiền" / "Thu tiền", no Huỷ đơn,
+ * "Khi hoàn tiền" / "Khi thu tiền"), Việc cần làm › "Đã nhận đồ · chưa hoàn tiền", the Tất cả đơn chip, and the
+ * capability that makes the API split those orders out.
  * Day logic must hold under TZ=UTC and TZ=Asia/Ho_Chi_Minh.
  */
 import { describe, expect, it } from '@jest/globals';
@@ -14,6 +15,7 @@ import {
   receivedState,
   receivedStateText,
   returnDialogMode,
+  settleCollects,
   settleHref,
   showsNoteRequired,
 } from '../apps/client/app/orders/items-received-model';
@@ -154,7 +156,7 @@ describe('order page of a received rental (S12, S15)', () => {
     });
   });
 
-  it('the next step is "Trả tiền" and never late; a rental still out is 4 days late', () => {
+  it('the next step settles the money ("Hoàn tiền" here) and is never late; a rental still out is 4 days late', () => {
     const next = buildNextStep(received(), TODAY, getLocalDateKey);
     expect(next).toMatchObject({ kind: 'return', lateDays: 0, received: true, refund: 500_000, amount: 0 });
     const out = buildNextStep(stillOut(), TODAY, getLocalDateKey);
@@ -162,7 +164,7 @@ describe('order page of a received rental (S12, S15)', () => {
     expect(out && 'received' in out).toBe(false);
   });
 
-  it('the money total reads "Khi trả tiền" once received, "Khi nhận trả" before', () => {
+  it('the money total reads "Khi hoàn tiền" / "Khi thu tiền" once received, "Khi nhận trả" before', () => {
     expect(buildPaySummary(received()).total).toEqual({ key: 'settleRefund', amount: 500_000 });
     expect(buildPaySummary(stillOut()).total).toEqual({ key: 'returnRefund', amount: 500_000 });
     // a surcharge above the thế chân is collected at settling
@@ -177,7 +179,7 @@ describe('order page of a received rental (S12, S15)', () => {
     expect(canCancelOrder('RENT', 'RETURNED', true, true)).toBe(true);
   });
 
-  it('Việc cần làm › Trả tiền opens the dialog of a received order only', () => {
+  it('Việc cần làm › Hoàn tiền / Thu tiền opens the dialog of a received order only', () => {
     expect(settleHref('482063')).toBe('/orders/482063?act=settle');
     expect(opensSettleDialog('settle', received())).toBe(true);
     expect(opensSettleDialog('settle', stillOut())).toBe(false);
@@ -206,7 +208,7 @@ describe('list rows: never late (S15)', () => {
   });
 });
 
-describe('Việc cần làm › "Đã nhận đồ · chờ trả tiền" (S13)', () => {
+describe('Việc cần làm › "Đã nhận đồ · chưa hoàn tiền" (S13)', () => {
   const opsRow = (id: number, extra: Record<string, unknown> = {}) => ({
     id,
     orderNumber: `10${id}`,
@@ -245,6 +247,16 @@ describe('Việc cần làm › "Đã nhận đồ · chờ trả tiền" (S13)'
     expect(rows[1].pay).toEqual({ kind: 'due', amount: 50_000, urgent: false });
   });
 
+  it('the row button is "Thu tiền" while the customer still pays, "Hoàn tiền" when the shop gives back or nothing moves (owner, 09/12)', () => {
+    const [nothing, owes] = buildReceivedRows(ops, TODAY, getLocalDateKey);
+    const back = buildOrderRow(opsRow(5, { itemsReceivedAt: vn('2026-12-09', '09:00'), refundDue: 200_000 }) as any, TODAY, getLocalDateKey);
+    expect(nothing.pay).toBeNull();
+    expect(settleCollects(nothing.pay?.kind)).toBe(false);
+    expect(settleCollects(owes.pay?.kind)).toBe(true);
+    expect(back.pay).toEqual({ kind: 'refund', amount: 200_000 });
+    expect(settleCollects(back.pay?.kind)).toBe(false);
+  });
+
   it('the main list and its badge keep only today and late work (iOS badge: late + today)', () => {
     expect(buildOpsRows(ops, 'todo', TODAY, getLocalDateKey).map((r) => r.id)).toEqual([1, 2]);
     expect(opsCounts(ops)).toEqual({ todo: 2, noshow: 0 });
@@ -255,7 +267,7 @@ describe('Việc cần làm › "Đã nhận đồ · chờ trả tiền" (S13)'
     expect(buildReceivedRows(null, TODAY, getLocalDateKey)).toEqual([]);
   });
 
-  it('Tổng quan › Đơn cần làm hôm nay keeps them too, as "Trả tiền" rows after the late returns, never late', () => {
+  it('Tổng quan › Đơn cần làm hôm nay keeps them too, as settle rows after the late returns, never late', () => {
     const today = {
       date: TODAY,
       pickupsToday: { count: 0, orders: [] },
@@ -263,13 +275,22 @@ describe('Việc cần làm › "Đã nhận đồ · chờ trả tiền" (S13)'
       overdueReturns: { count: 1, orders: [{ ...opsRow(2), lateDays: 4 }] },
       noShows: { count: 0, orders: [] },
       doneToday: { pickups: 0, returns: 0 },
-      itemsReceived: { count: 1, orders: [{ ...opsRow(3), lateDays: 0, refundDue: 200_000 }] },
+      itemsReceived: {
+        count: 2,
+        orders: [
+          { ...opsRow(3), lateDays: 0, refundDue: 200_000 },
+          { ...opsRow(4), lateDays: 0, amountDue: 50_000 },
+        ],
+      },
     };
     const rows = buildTodayRows(today, getLocalDateKey);
     expect(rows.map((r) => [r.id, r.kind, r.lateDays, r.money])).toEqual([
       [2, 'return', 4, null],
       [3, 'settle', 0, { kind: 'refund', amount: 200_000 }],
+      [4, 'settle', 0, { kind: 'fee', amount: 50_000 }],
     ]);
+    // the tag: "Hoàn tiền" for row 3, "Thu tiền" for row 4
+    expect(rows.slice(1).map((r) => settleCollects(r.money?.kind))).toEqual([false, true]);
   });
 });
 

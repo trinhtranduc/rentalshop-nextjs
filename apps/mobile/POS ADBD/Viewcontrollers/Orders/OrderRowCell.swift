@@ -654,7 +654,7 @@ final class OrderRowCell: UITableViewCell {
         setPhone(work.customerPhone)
         // #1740 (owner, 07/12): the task tag is the Giao đồ / Nhận trả button when the screen handles it
         if let action = RowItemsLogic.quickAction(kind), onQuickAction != nil {
-            actionButton.configure(action)
+            actionButton.configure(action, collects: kind == .settle && work.amountDue > 0)
             actionButton.isHidden = false
             tagLabel.isHidden = true
         }
@@ -1016,14 +1016,15 @@ final class RowActionButton: UIButton {
         fatalError("init(coder:) has not been implemented")
     }
 
-    func configure(_ action: RowQuickAction) {
+    /// [collects]: a received order whose customer still pays more ("Thu tiền"); otherwise "Hoàn tiền" (#1744, owner 09/12)
+    func configure(_ action: RowQuickAction, collects: Bool = false) {
         self.action = action
         let title: String
         let symbol: String
         switch action {
         case .handOver: (title, symbol) = ("Hand over items".localized(), "arrow.up.forward")
         case .takeReturn: (title, symbol) = ("Take back items".localized(), "arrow.uturn.backward")
-        case .settle: (title, symbol) = ("order.settle".localized(), "banknote") // #1744 "Trả tiền"
+        case .settle: (title, symbol) = ((collects ? "order.settle.collectShort" : "order.settle").localized(), "banknote") // #1744
         }
         let font = Utils.boldFont(size: DS.TextSize.secondary)
         setAttributedTitle(NSAttributedString(string: title, attributes: [

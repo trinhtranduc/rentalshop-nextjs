@@ -984,8 +984,8 @@
         "returnBtn": "Recibir devolución · cobrar {amount}",
         "returnBtnRefund": "Recibir devolución · devolver {amount}",
         "returnBtnFree": "Recibir devolución",
-        "settleBtn": "Liquidar · cobrar {amount}",
-        "settleBtnRefund": "Liquidar · devolver {amount}",
+        "settleBtn": "Cobrar {amount}",
+        "settleBtnRefund": "Reembolsar {amount}",
         "pickupHelp": "Abre la confirmación: monto a cobrar y depósito de garantía recibido.",
         "returnHelp": "Abre la confirmación: cargo extra, monto a cobrar o a devolver.",
         "lateHelp": "Llame primero al cliente."
@@ -1008,8 +1008,8 @@
         "collectAtPickup": "Cobrar al entregar",
         "returnRefund": "Al recibir: devolver al cliente",
         "returnCollect": "Al recibir: cobrar más",
-        "settleRefund": "Al liquidar: devolver",
-        "settleCollect": "Al liquidar: cobrar",
+        "settleRefund": "Al reembolsar: devolver",
+        "settleCollect": "Al cobrar: cobrar extra",
         "saleCollected": "Cobrado",
         "saleTotal": "Total del pedido",
         "saleDue": "Por cobrar",
@@ -1296,15 +1296,16 @@
       "calendar": "Calendario"
     },
     "received": {
-      "group": "Prendas devueltas · por liquidar · {count}",
-      "settle": "Liquidar",
+      "group": "Prendas recibidas · sin reembolsar · {count}",
+      "settle": "Reembolsar",
+      "collect": "Cobrar",
       "complete": "Todo devuelto",
       "noteOptional": "Nota (opcional)",
       "noteMissing": "¿Qué falta? (obligatorio)",
       "noteRequired": "Escribe qué falta para recibir primero las prendas",
-      "later": "Recibir prendas, cobrar después",
+      "later": "Recibir prendas, reembolsar después",
       "done": "Prendas recibidas",
-      "waiting": "Prendas recibidas · pendiente de liquidar"
+      "waiting": "Prendas recibidas · sin reembolsar"
     }
   }
 }

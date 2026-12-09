@@ -44,3 +44,7 @@ None. The 5 questions of the mockup were taken as recommended (owner, 09/12: "co
 - 2026-12-09 — Store the receiver's display name (`itemsReceivedByName`), like the item name snapshots, instead of a
   user id: no join on lists, the change history keeps the user. (agent)
 - 2026-12-09 — iOS first so the owner checks real screenshots; Android and web follow in the same PR. (agent)
+- 2026-12-09 — Owner: the right wording is "Đã nhận đồ · chưa hoàn tiền" (staff take the items back, the owner or a
+  manager checks and refunds). Mockup tab "refundword": group / orange box "chưa hoàn tiền", settle button
+  "Hoàn tiền 850.000" or "Thu tiền 150.000", money row "Khi hoàn tiền" / "Khi thu tiền", sheet button
+  "Nhận đồ, hoàn tiền sau". Who may do each step is unchanged (anyone who can do Nhận trả). (owner)

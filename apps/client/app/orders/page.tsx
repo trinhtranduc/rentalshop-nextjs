@@ -58,7 +58,7 @@ import {
   type SortKey,
 } from './orders-model';
 import { FilterMenu, OrdersTable, TableFooter, cardClass, outlineBtn, primaryBtn, type T } from './list/parts';
-import { settleHref } from './items-received-model';
+import { settleCollects, settleHref } from './items-received-model';
 
 interface ListState {
   rows: OrderRowLike[];
@@ -235,7 +235,8 @@ function OrdersListView({ switcher }: { switcher: React.ReactNode }) {
     if (tab === 'all') return list.rows.map((o) => buildOrderRow(o, todayKey, getLocalDateKey));
     return buildOpsRows(ops.data, tab, todayKey, getLocalDateKey);
   }, [tab, list.rows, ops.data, todayKey]);
-  // #1744 Việc cần làm › "Đã nhận đồ · chờ trả tiền": items back, money to settle (after the late returns)
+  // #1744 Việc cần làm › "Đã nhận đồ · chưa hoàn tiền": items back, money to settle (after the late returns); the row
+  // button is "Thu tiền" while the customer still pays, "Hoàn tiền" otherwise
   const receivedRows = useMemo(() => (tab === 'todo' ? buildReceivedRows(ops.data, todayKey, getLocalDateKey) : []), [tab, ops.data, todayKey]);
   const receivedCount = Math.max(receivedRows.length, ops.data?.itemsReceived?.count ?? 0);
   const settleAction = useCallback(
@@ -246,7 +247,7 @@ function OrdersListView({ switcher }: { switcher: React.ReactNode }) {
         data-settle
         className="inline-flex h-8 items-center whitespace-nowrap rounded-lg bg-ar-primary px-3 text-sm font-semibold text-ar-on-primary no-underline hover:opacity-95"
       >
-        {t('received.settle')}
+        {t(settleCollects(row.pay?.kind) ? 'received.collect' : 'received.settle')}
       </Link>
     ),
     [t],

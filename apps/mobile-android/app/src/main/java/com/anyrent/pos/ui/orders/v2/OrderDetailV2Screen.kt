@@ -112,6 +112,8 @@ import com.anyrent.pos.domain.orders.DetailPrimary
 import com.anyrent.pos.domain.orders.OrderActionSheet
 import com.anyrent.pos.domain.orders.OrderDetailHeader
 import com.anyrent.pos.domain.orders.OrderDetailLogic
+import com.anyrent.pos.domain.orders.ItemsReceivedLogic
+import com.anyrent.pos.domain.orders.SettleKind
 import com.anyrent.pos.domain.orders.OrderMoneyLine
 import com.anyrent.pos.domain.orders.OrderMoneyPlan
 import com.anyrent.pos.domain.history.ChangeHistory
@@ -1104,7 +1106,7 @@ internal val ReceivedBorder = Color(0xFFFED7AA)
 private fun ItemsReceivedRow(detail: OrderDetail) {
     val summary = detail.summary
     val missing = summary.itemsComplete == false
-    val by = com.anyrent.pos.domain.orders.ItemsReceivedLogic.byLine(
+    val by = ItemsReceivedLogic.byLine(
         summary.itemsReceivedByName, OrdersHomeLogic.parseInstant(summary.itemsReceivedAt),
     )
     Column(
@@ -1119,7 +1121,7 @@ private fun ItemsReceivedRow(detail: OrderDetail) {
         Text(stringResource(R.string.order_receive_waiting), fontSize = DS.TextSize.Body, fontWeight = FontWeight.Bold, color = ReceivedTitle, maxLines = 2)
         by?.let { Text(it, fontSize = DS.TextSize.Secondary, color = ReceivedTitle, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         Text(
-            com.anyrent.pos.domain.orders.ItemsReceivedLogic.state(
+            ItemsReceivedLogic.state(
                 summary.itemsComplete, detail.returnNotes,
                 stringResource(R.string.order_received_complete), stringResource(R.string.order_received_missing),
             ),
@@ -1318,9 +1320,20 @@ private fun DetailBottomBar(
             }
             primary == DetailPrimary.TAKE_RETURN -> {
                 SecondaryBarButton(stringResource(R.string.print), Modifier.weight(1f), true, false, Icons.Outlined.Print, onPrint)
-                // #1744: the items are back: "Trả tiền" settles the money (the same sheet, without the tick)
+                // #1744: the items are back: the money is settled (the same sheet, without the tick). Owner 09/12: "Hoàn tiền N"
+                // when the shop gives back, "Thu tiền N" when the customer pays more, "Hoàn tiền" when nothing moves
                 if (detail.summary.itemsReceived) {
-                    PrimaryBarButton(stringResource(R.string.order_settle), Modifier.weight(2f).testTag("order.detail.settle"), !busy, Icons.Outlined.Payments, onReturn)
+                    val money = OrderDetailLogic.returnMoney(
+                        detail.lateFee, detail.damageFee, detail.securityDeposit, detail.balancePayments(),
+                        detail.summary.depositAmount, detail.summary.totalAmount,
+                    )
+                    val settle = ItemsReceivedLogic.settleButton(money.refund, money.collect)
+                    val title = when {
+                        settle.amount == null -> stringResource(R.string.order_settle)
+                        settle.kind == SettleKind.COLLECT -> stringResource(R.string.order_settle_collect_amount, formatMoneyVnd(settle.amount))
+                        else -> stringResource(R.string.order_settle_refund_amount, formatMoneyVnd(settle.amount))
+                    }
+                    PrimaryBarButton(title, Modifier.weight(2f).testTag("order.detail.settle"), !busy, Icons.Outlined.Payments, onReturn)
                 } else {
                     PrimaryBarButton(stringResource(R.string.detail_take_return), Modifier.weight(2f), !busy, Icons.Outlined.MoveToInbox, onReturn)
                 }

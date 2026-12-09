@@ -984,8 +984,8 @@
         "returnBtn": "归还 · 收取 {amount}",
         "returnBtnRefund": "归还 · 退还 {amount}",
         "returnBtnFree": "归还",
-        "settleBtn": "结算 · 收取 {amount}",
-        "settleBtnRefund": "结算 · 退还 {amount}",
+        "settleBtn": "收款 {amount}",
+        "settleBtnRefund": "退款 {amount}",
         "pickupHelp": "打开确认框：查看需收取的金额和押金。",
         "returnHelp": "打开确认框：查看附加费、需补收或退还的金额。",
         "lateHelp": "建议先联系客户。"
@@ -1008,8 +1008,8 @@
         "collectAtPickup": "取货时收取",
         "returnRefund": "归还时：退还客户",
         "returnCollect": "归还时：另行收取",
-        "settleRefund": "结算时：退还",
-        "settleCollect": "结算时：补收",
+        "settleRefund": "退款时：退还",
+        "settleCollect": "收款时：补收",
         "saleCollected": "已收款",
         "saleTotal": "订单总额",
         "saleDue": "尚收",
@@ -1296,15 +1296,16 @@
       "calendar": "日历"
     },
     "received": {
-      "group": "已收货 · 待结算 · {count}",
-      "settle": "结算",
+      "group": "已收货 · 未退款 · {count}",
+      "settle": "退款",
+      "collect": "收款",
       "complete": "已收齐",
       "noteOptional": "备注（可选）",
       "noteMissing": "缺了什么？（必填）",
       "noteRequired": "先写明缺了什么，才能先收货",
-      "later": "先收货，后结算",
+      "later": "先收货，后退款",
       "done": "已收货",
-      "waiting": "已收货 · 待结算"
+      "waiting": "已收货 · 未退款"
     }
   }
 }

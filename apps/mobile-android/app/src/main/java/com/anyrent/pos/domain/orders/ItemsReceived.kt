@@ -18,7 +18,23 @@ data class ItemsReceivedInfo(
     val complete: Boolean? = null,
 )
 
+/** #1744 (owner 09/12): the money step of a received order: the shop gives back = "Hoàn tiền", the customer pays more = "Thu tiền" */
+enum class SettleKind { REFUND, COLLECT }
+
+/** The settle button: its kind and the amount it names; [amount] null = nothing moves ("Hoàn tiền" alone) */
+data class SettleButton(val kind: SettleKind, val amount: Double? = null)
+
 object ItemsReceivedLogic {
+    /**
+     * #1744 (owner 09/12, mockup "refundword"): what the settle button of a received order says. [refund] > 0 "Hoàn tiền N",
+     * [collect] > 0 "Thu tiền N", nothing to move "Hoàn tiền".
+     */
+    fun settleButton(refund: Double, collect: Double): SettleButton = when {
+        refund > 0 -> SettleButton(SettleKind.REFUND, refund)
+        collect > 0 -> SettleButton(SettleKind.COLLECT, collect)
+        else -> SettleButton(SettleKind.REFUND)
+    }
+
     /**
      * The three fields of an order JSON (orders list, detail, PUT answer). Read by hand: org.json reads a JSON null as the
      * text "null" (`optString`) or false (`optBoolean`); a missing key or a null is "not received".

@@ -368,6 +368,19 @@ final class OrderDetailLogicTests: XCTestCase {
         XCTAssertEqual(received.primary, open.primary)
     }
 
+    /// #1744 (owner 09/12): the settle button names the way the money goes, with the amount
+    func testSettleButtonTitle() {
+        let fmt: (Double) -> String = { String(Int($0)) }
+        let giveBack = OrderDetailLogic.returnMoney(lateFee: 0, damageFee: 150_000, securityDeposit: 1_000_000, payments: [])
+        XCTAssertEqual(OrderDetailLogic.settleButtonTitle(giveBack, format: fmt),
+                       String(format: "order.settle.refundAmount".localized(), "850000"))
+        let collect = OrderDetailLogic.returnMoney(lateFee: 0, damageFee: 150_000, securityDeposit: 0, payments: [])
+        XCTAssertEqual(OrderDetailLogic.settleButtonTitle(collect, format: fmt),
+                       String(format: "order.settle.collectAmount".localized(), "150000"))
+        let nothing = OrderDetailLogic.returnMoney(lateFee: 0, damageFee: 0, securityDeposit: 0, payments: [])
+        XCTAssertEqual(OrderDetailLogic.settleButtonTitle(nothing, format: fmt), "order.settle".localized())
+    }
+
     /// #1744: "Nhận đồ, trả sau" needs a note only when something is missing; the state and by-lines read like the mockup
     func testItemsReceivedTexts() {
         XCTAssertTrue(ItemsReceivedLogic.canReceive(complete: true, note: ""))
