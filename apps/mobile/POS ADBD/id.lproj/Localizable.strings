@@ -3211,3 +3211,4 @@
 "orders.v2.tag.settle" = "Lunasi";
 "orders.v2.pay.giveBack" = "kembalikan %@";
 "orders.v2.status.itemsReceived" = "Barang kembali";
+"RETURN_NOTE_REQUIRED" = "Tulis apa yang kurang untuk menerima barang sebelum pelunasan.";

@@ -36,6 +36,8 @@ data class RentOrdersFilter(
     val sortDate: SortDate = SortDate.PICKUP,
     val direction: SortDirection = SortDirection.NEAREST_FIRST,
     val range: DateRangeChoice = DateRangeChoice.Any,
+    /** #1744 chip "Đã nhận đồ": rentals whose items came back, money not settled (with [status] PICKUPED) */
+    val itemsReceived: Boolean = false,
 ) {
     /** The sheet part (sort and dates) is untouched */
     val isDefault get() = sortDate == SortDate.PICKUP && direction == SortDirection.NEAREST_FIRST && range == DateRangeChoice.Any
@@ -68,6 +70,8 @@ data class OrdersQuery(
     val page: Int = 1,
     /** Page size; a quiet refresh asks for every loaded page at once (#674) */
     val limit: Int = OrdersHomeViewModel.PAGE_SIZE,
+    /** #1744 chip "Đã nhận đồ"; null = no filter */
+    val itemsReceived: Boolean? = null,
 )
 
 /** Right-hand line under a row total (board Main). A fully paid order has none (#458). */
@@ -176,8 +180,12 @@ object OrdersBoardLogic {
         late = lateDays > 0,
     )
 
-    /** #893 (owner): kinds of the chips on line 2 of a lean Việc cần làm row; #1740 READY = "Sẵn sàng giao" */
-    enum class WorkChipKind { PICKUP, RETURN, LATE, NOT_PREPARED, STAGE, READY }
+    /**
+     * #893 (owner): kinds of the chips on line 2 of a lean Việc cần làm row; #1740 READY = "Sẵn sàng giao".
+     * #1744: RECEIVED_STATE = "Đủ đồ" / "Thiếu đồ · note" ([WorkChip.missing], [WorkChip.label] the note), RECEIVED_BY =
+     * "Lan · 03/12/26" ([WorkChip.label]).
+     */
+    enum class WorkChipKind { PICKUP, RETURN, LATE, NOT_PREPARED, STAGE, READY, RECEIVED_STATE, RECEIVED_BY }
 
     /**
      * #893: one chip; [date] for PICKUP / RETURN, [days] for LATE, [label] + [code] for STAGE (#1231 "Cọc 2 · #0053").
@@ -187,13 +195,15 @@ object OrdersBoardLogic {
     data class WorkChip(
         val kind: WorkChipKind, val date: String? = null, val days: Int = 0,
         val label: String? = null, val code: String? = null, val readyToggle: Boolean? = null,
+        val missing: Boolean = false,
     )
 
     /** #1032 (owner): "Trễ N ngày" / "Chưa soạn đồ" are soft row warnings (icon + text, no box); dates are not */
     fun warning(kind: WorkChipKind): RowWarning? = when (kind) {
         WorkChipKind.LATE -> RowWarning.LATE
         WorkChipKind.NOT_PREPARED -> RowWarning.NOT_PREPARED
-        WorkChipKind.PICKUP, WorkChipKind.RETURN, WorkChipKind.STAGE, WorkChipKind.READY -> null
+        WorkChipKind.PICKUP, WorkChipKind.RETURN, WorkChipKind.STAGE, WorkChipKind.READY,
+        WorkChipKind.RECEIVED_STATE, WorkChipKind.RECEIVED_BY -> null
     }
 
 
@@ -209,6 +219,13 @@ object OrdersBoardLogic {
         ready: Boolean? = null,
         zone: java.time.ZoneId = ShopTime.zone,
     ): List<WorkChip> = buildList {
+        if (kind == WorkKind.SETTLE) {
+            // #1744: "Đủ đồ · Bẩn vạt váy" (orange "Thiếu đồ · …" when something is missing), then who and when
+            add(WorkChip(WorkChipKind.RECEIVED_STATE, label = work.returnNotes?.trim()?.takeIf { it.isNotEmpty() }, missing = work.itemsComplete == false))
+            com.anyrent.pos.domain.orders.ItemsReceivedLogic.byLine(work.itemsReceivedByName, work.itemsReceivedAt, withTime = false, zone = zone)
+                ?.let { add(WorkChip(WorkChipKind.RECEIVED_BY, label = it)) }
+            return@buildList
+        }
         if (kind == WorkKind.COLLECT) {
             // #1231: "Cọc 2 · #0053", then "Trễ N ngày" when the stage is late
             add(WorkChip(WorkChipKind.STAGE, label = work.stageLabel.orEmpty(), code = shortNumber(work.orderNumber)))
@@ -228,12 +245,17 @@ object OrdersBoardLogic {
         }
     }
 
-    /** #1740: the button of a Việc cần làm row: Giao đồ / Nhận trả; none on a deposit stage ("Thu cọc") */
+    /** #1740: the button of a Việc cần làm row: Giao đồ / Nhận trả / #1744 Trả tiền; none on a deposit stage ("Thu cọc") */
     fun quickAction(kind: WorkKind): com.anyrent.pos.domain.orders.RowQuickAction? = when (kind) {
         WorkKind.HAND_OVER -> com.anyrent.pos.domain.orders.RowQuickAction.HAND_OVER
         WorkKind.TAKE_BACK -> com.anyrent.pos.domain.orders.RowQuickAction.TAKE_RETURN
+        WorkKind.SETTLE -> com.anyrent.pos.domain.orders.RowQuickAction.SETTLE
         WorkKind.COLLECT -> null
     }
+
+    /** #1744: under the total of a "Trả tiền" row, what the settle hands back when nothing is to collect ("trả khách N") */
+    fun settleGiveBack(work: TodayWorkRow, kind: WorkKind): Double? =
+        work.refundDue.takeIf { kind == WorkKind.SETTLE && workDue(work) == null && it > 0 }
 
     /** #893 (owner): "Chưa soạn đồ" only on a hand-over (RESERVED, waiting to be picked up) not prepared */
     fun notPreparedApplies(kind: WorkKind, isReadyToDeliver: Boolean): Boolean = kind == WorkKind.HAND_OVER && !isReadyToDeliver
@@ -361,6 +383,7 @@ object OrdersBoardLogic {
             // #888: the range uses the sort date
             dateField = bounds?.let { filter.sortDate.apiField },
             page = page,
+            itemsReceived = true.takeIf { filter.itemsReceived },
         )
     }
 }

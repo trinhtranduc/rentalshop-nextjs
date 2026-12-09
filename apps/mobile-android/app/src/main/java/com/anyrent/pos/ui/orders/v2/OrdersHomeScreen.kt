@@ -145,7 +145,13 @@ private object BoardColors {
 
 private val BoardLineHeight = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
 
-private val ChipStatuses = listOf(null, "RESERVED", "PICKUPED", "RETURNED", "CANCELLED")
+/** A chip of "Tất cả đơn": a status, or #1744 "Đã nhận đồ" ([itemsReceived], after "Đang thuê" like iOS) */
+private data class StatusChipEntry(val status: String?, val itemsReceived: Boolean = false)
+
+private val ChipStatuses = listOf(
+    StatusChipEntry(null), StatusChipEntry("RESERVED"), StatusChipEntry("PICKUPED"),
+    StatusChipEntry("PICKUPED", itemsReceived = true), StatusChipEntry("RETURNED"), StatusChipEntry("CANCELLED"),
+)
 
 /**
  * Redesigned orders tab (#371), shown when the `newOrders` feature is on. Boards (#401): Main ("Việc cần làm"),
@@ -318,7 +324,7 @@ fun OrdersHomeScreen(
         HorizontalDivider(color = DS.Colors.Border)
 
         if (!searchMode && state.segment == OrdersSegment.RENT) {
-            ListControls(state, onStatus = viewModel::selectStatus, onSort = { showFilter = true })
+            ListControls(state, onStatus = viewModel::selectStatus, onItemsReceived = viewModel::selectItemsReceived, onSort = { showFilter = true })
         }
         if (searchMode && state.isSearching && state.total != null) {
             Text(
@@ -583,19 +589,20 @@ private fun SegmentPill(text: String, selected: Boolean, badge: Int?, onClick: (
 
 /** Status chips, sort selector and order count of "Tất cả đơn" (board VL-tat-ca) */
 @Composable
-private fun ListControls(state: OrdersHomeState, onStatus: (String?) -> Unit, onSort: () -> Unit) {
+private fun ListControls(state: OrdersHomeState, onStatus: (String?) -> Unit, onItemsReceived: () -> Unit, onSort: () -> Unit) {
     LazyRow(
         contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.padding(top = 10.dp),
     ) {
-        items(ChipStatuses) { status ->
+        items(ChipStatuses) { entry ->
             Chip(
-                text = stringResource(chipLabel(status)),
-                selected = state.filter.status == status,
+                // #1744 "Đã nhận đồ": items back, money not settled
+                text = stringResource(if (entry.itemsReceived) R.string.orders_v2_status_items_received else chipLabel(entry.status)),
+                selected = if (entry.itemsReceived) state.filter.itemsReceived else !state.filter.itemsReceived && state.filter.status == entry.status,
                 height = 36,
                 fontSize = DS.TextSize.Secondary,
-                onClick = { onStatus(status) },
+                onClick = { if (entry.itemsReceived) onItemsReceived() else onStatus(entry.status) },
             )
         }
     }
@@ -687,6 +694,8 @@ private fun SectionBand(section: OrdersSection) {
     val late = section.kind == SectionKind.LATE
     val title = when (section.kind) {
         SectionKind.LATE -> "${stringResource(R.string.orders_section_late)} · ${section.rows.size}"
+        // #1744 "ĐÃ NHẬN ĐỒ · CHỜ TRẢ TIỀN · N"
+        SectionKind.RECEIVED -> "${stringResource(R.string.orders_section_received)} · ${section.rows.size}"
         SectionKind.TODAY -> "${stringResource(R.string.orders_section_today)} · ${formatDayShort(now, zone)}"
         SectionKind.TOMORROW -> "${stringResource(R.string.orders_section_tomorrow)} · ${formatDayShort(now.plusSeconds(86_400), zone)}"
         else -> {
@@ -701,6 +710,7 @@ private fun SectionBand(section: OrdersSection) {
         }
     }
     val summary = when (section.kind) {
+        SectionKind.RECEIVED -> "" // #1744: the count is in the title
         SectionKind.LATE, SectionKind.TODAY, SectionKind.TOMORROW -> {
             val (handOver, takeBack) = OrdersBoardLogic.bandCounts(section.rows)
             val collect = OrdersBoardLogic.collectCount(section.rows)
@@ -762,15 +772,20 @@ private fun WorkRow(
     val tagColors = when (kind) {
         WorkKind.HAND_OVER -> DS.Status.HandOver
         WorkKind.TAKE_BACK -> DS.Status.Return
-        WorkKind.COLLECT -> DS.Status.Waiting
+        WorkKind.COLLECT, WorkKind.SETTLE -> DS.Status.Waiting
     }
     val tagText = stringResource(
         when (kind) {
             WorkKind.HAND_OVER -> R.string.orders_v2_tag_hand_over
             WorkKind.TAKE_BACK -> R.string.orders_v2_tag_take_back
             WorkKind.COLLECT -> R.string.orders_v2_tag_collect
+            WorkKind.SETTLE -> R.string.orders_v2_tag_settle // #1744 items back, money to settle
         },
     )
+    val receivedComplete = stringResource(R.string.order_received_complete)
+    val receivedMissing = stringResource(R.string.order_received_missing)
+    // #1744: what the settle hands back ("trả khách 850.000") when nothing is to collect
+    val giveBack = OrdersBoardLogic.settleGiveBack(work, kind)
     val (pickupLabel, returnLabel) = chipLabels()
     val notPrepared = stringResource(R.string.orders_v2_not_prepared)
     // #1231: a deposit stage row shows its amount once (the total), no "còn thu" line under it
@@ -833,6 +848,21 @@ private fun WorkRow(
                                         )
                                         return@forEach
                                     }
+                                    // #1744 "Đủ đồ · note" (grey), "Thiếu đồ · note" (orange), then "Lan · 03/12/26"
+                                    OrdersBoardLogic.WorkChipKind.RECEIVED_STATE -> {
+                                        Text(
+                                            com.anyrent.pos.domain.orders.ItemsReceivedLogic.state(
+                                                !chip.missing, chip.label, receivedComplete, receivedMissing,
+                                            ),
+                                            fontSize = DS.TextSize.Secondary, fontWeight = FontWeight.Medium,
+                                            color = if (chip.missing) RowWarning.NOT_PREPARED.color else DS.Colors.TextMuted,
+                                        )
+                                        return@forEach
+                                    }
+                                    OrdersBoardLogic.WorkChipKind.RECEIVED_BY -> {
+                                        Text(chip.label.orEmpty(), fontSize = DS.TextSize.Secondary, color = DS.Colors.TextMuted)
+                                        return@forEach
+                                    }
                                 }
                                 RowWarningText(text, warning)
                             }
@@ -850,6 +880,12 @@ private fun WorkRow(
                             due?.let {
                                 Text(
                                     stringResource(R.string.orders_v2_pay_due, formatMoneyVnd(it)),
+                                    fontSize = DS.TextSize.Secondary, fontWeight = FontWeight.Medium, color = DS.Status.Waiting.text, maxLines = 1,
+                                )
+                            }
+                            giveBack?.let {
+                                Text(
+                                    stringResource(R.string.orders_v2_pay_give_back, formatMoneyVnd(it)),
                                     fontSize = DS.TextSize.Secondary, fontWeight = FontWeight.Medium, color = DS.Status.Waiting.text, maxLines = 1,
                                 )
                             }
@@ -1344,7 +1380,7 @@ internal fun FilterSheet(
                     color = DS.Colors.Text,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = { filter = RentOrdersFilter(status = filter.status) }) {
+                TextButton(onClick = { filter = RentOrdersFilter(status = filter.status, itemsReceived = filter.itemsReceived) }) {
                     Text(stringResource(R.string.reset), fontSize = DS.TextSize.Body, fontWeight = FontWeight.SemiBold, color = DS.Colors.Primary)
                 }
             }

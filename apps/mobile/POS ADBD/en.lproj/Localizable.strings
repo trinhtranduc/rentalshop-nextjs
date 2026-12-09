@@ -3429,3 +3429,4 @@
 "orders.v2.tag.settle" = "Settle";
 "orders.v2.pay.giveBack" = "give back %@";
 "orders.v2.status.itemsReceived" = "Items back";
+"RETURN_NOTE_REQUIRED" = "Write what is missing to take the items back before settling.";

@@ -3211,3 +3211,4 @@
 "orders.v2.tag.settle" = "Расчёт";
 "orders.v2.pay.giveBack" = "вернуть %@";
 "orders.v2.status.itemsReceived" = "Вещи приняты";
+"RETURN_NOTE_REQUIRED" = "Укажите, чего не хватает, чтобы принять вещи до расчёта.";

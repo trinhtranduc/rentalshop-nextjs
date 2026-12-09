@@ -438,6 +438,22 @@ object ApiParity {
         Unit
     }
 
+    /** #1744 the return note typed in the return sheet, saved before RETURNED */
+    fun updateReturnNote(id: Int, note: String): Result<Unit> = runCatching {
+        val data = JSONObject().put("returnNotes", note)
+        ApiClient.get().authedPut("/api/orders/$id", data.toString().toRequestBody(jsonMedia))
+        Unit
+    }
+
+    /**
+     * #1744 "Nhận đồ, trả sau": [body] from `ItemsReceivedLogic.receiveBody`; the order stays PICKUPED. A missing item without
+     * a note is refused (400 `RETURN_NOTE_REQUIRED`).
+     */
+    fun receiveItems(id: Int, body: JSONObject): Result<Unit> = runCatching {
+        ApiClient.get().authedPut("/api/orders/$id", body.toString().toRequestBody(jsonMedia))
+        Unit
+    }
+
     /**
      * #1418 condition photos: multipart PUT with `data={}`; the API appends them to the list. Nothing else of the order
      * changes, so a failure here never touches a hand-over.

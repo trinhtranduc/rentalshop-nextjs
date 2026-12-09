@@ -3214,3 +3214,4 @@
 "orders.v2.tag.settle" = "结算";
 "orders.v2.pay.giveBack" = "退还 %@";
 "orders.v2.status.itemsReceived" = "已收货";
+"RETURN_NOTE_REQUIRED" = "请写明缺少的物品，才能先收货后结算。";

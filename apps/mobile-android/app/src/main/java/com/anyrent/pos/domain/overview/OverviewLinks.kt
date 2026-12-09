@@ -35,6 +35,7 @@ object OverviewLinks {
     /**
      * "Trễ hạn": PICKUPED rent orders sorted by return day ascending, cut at the first one not late.
      * Returns the late rows of a page and whether the next page can still hold late rows.
+     * #1744: a rental whose items came back is never late: it is left out without cutting the list.
      */
     fun latePage(
         orders: List<OrderSummary>,
@@ -42,7 +43,8 @@ object OverviewLinks {
         now: Instant = Instant.now(),
         zone: ZoneId = ShopTime.zone,
     ): Pair<List<OrderSummary>, Boolean> {
-        val late = orders.takeWhile { order ->
+        val open = orders.filterNot { it.itemsReceived }
+        val late = open.takeWhile { order ->
             OrdersHomeLogic.lateDays(
                 order.orderType, order.status,
                 order.pickupPlanAt?.let { runCatching { Instant.parse(it) }.getOrNull() },
@@ -50,6 +52,6 @@ object OverviewLinks {
                 now, zone,
             ) > 0
         }
-        return late to (hasMore && late.size == orders.size)
+        return late to (hasMore && late.size == open.size)
     }
 }

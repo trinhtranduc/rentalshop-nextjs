@@ -2694,4 +2694,23 @@
     <string name="stock_value_detail_note">Từ trước tới nay, đơn đã giao đồ</string>
     <string name="stock_value_empty">Chưa có sản phẩm nào</string>
     <string name="stock_value_error">Không tải được Vốn hàng. Kéo xuống để thử lại.</string>
+    <!-- #1744 take the items back now, settle the money later -->
+    <string name="order_receive_complete">Đã nhận đủ đồ</string>
+    <string name="order_receive_note_optional">Ghi chú (không bắt buộc)</string>
+    <string name="order_receive_note_missing">Thiếu gì? (bắt buộc)</string>
+    <string name="order_receive_note_required">Ghi thiếu gì để nhận đồ trước</string>
+    <string name="order_receive_later">Nhận đồ, trả sau</string>
+    <string name="order_receive_done">Đã nhận đồ</string>
+    <string name="order_receive_waiting">Đã nhận đồ · chờ trả tiền</string>
+    <string name="order_received_complete">Đủ đồ</string>
+    <string name="order_received_missing">Thiếu đồ</string>
+    <string name="detail_step_items_received">Đã nhận đồ</string>
+    <string name="order_settle">Trả tiền</string>
+    <string name="order_settle_give_back">Khi trả tiền: trả khách</string>
+    <string name="order_settle_collect">Khi trả tiền: thu thêm</string>
+    <string name="orders_section_received">Đã nhận đồ · chờ trả tiền</string>
+    <string name="orders_v2_tag_settle">Trả tiền</string>
+    <string name="orders_v2_pay_give_back">trả khách %1$s</string>
+    <string name="orders_v2_status_items_received">Đã nhận đồ</string>
+    <string name="api_error_return_note_required">Ghi thiếu gì để nhận đồ trước, trả tiền sau.</string>
 </resources>

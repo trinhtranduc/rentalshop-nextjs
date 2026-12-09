@@ -6,9 +6,12 @@ import org.json.JSONObject
 /** #1740: one line of the "N món" box of an order row: the item, its quantity and its note (size, alterations) */
 data class RowItem(val name: String, val quantity: Int, val note: String?)
 
-/** #1740 (owner, 07/12): the button that replaces the task tag on Việc cần làm and Lịch thuê */
+/**
+ * #1740 (owner, 07/12): the button that replaces the task tag on Việc cần làm and Lịch thuê.
+ * [SETTLE] (#1744): "Trả tiền" of a rental whose items came back; the detail opens the same return sheet.
+ */
 enum class RowQuickAction {
-    HAND_OVER, TAKE_RETURN;
+    HAND_OVER, TAKE_RETURN, SETTLE;
 
     /** The detail action it starts */
     val primary: DetailPrimary get() = if (this == HAND_OVER) DetailPrimary.HAND_OVER else DetailPrimary.TAKE_RETURN

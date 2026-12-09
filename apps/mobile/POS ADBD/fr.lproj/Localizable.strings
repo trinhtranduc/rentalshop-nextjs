@@ -3211,3 +3211,4 @@
 "orders.v2.tag.settle" = "Régler";
 "orders.v2.pay.giveBack" = "rendre %@";
 "orders.v2.status.itemsReceived" = "Articles rendus";
+"RETURN_NOTE_REQUIRED" = "Indiquez ce qui manque pour reprendre les articles avant de régler.";

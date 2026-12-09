@@ -2627,4 +2627,23 @@
     <string name="stock_value_detail_note">Desde el inicio, solo pedidos entregados</string>
     <string name="stock_value_empty">Aún no hay productos</string>
     <string name="stock_value_error">No se pudo cargar el valor del stock. Desliza hacia abajo para reintentar.</string>
+    <!-- #1744 take the items back now, settle the money later -->
+    <string name="order_receive_complete">Todo devuelto</string>
+    <string name="order_receive_note_optional">Nota (opcional)</string>
+    <string name="order_receive_note_missing">¿Qué falta? (obligatorio)</string>
+    <string name="order_receive_note_required">Escribe qué falta para recibir primero las prendas</string>
+    <string name="order_receive_later">Recibir prendas, cobrar después</string>
+    <string name="order_receive_done">Prendas recibidas</string>
+    <string name="order_receive_waiting">Prendas recibidas · pendiente de liquidar</string>
+    <string name="order_received_complete">Completo</string>
+    <string name="order_received_missing">Faltan prendas</string>
+    <string name="detail_step_items_received">Prendas devueltas</string>
+    <string name="order_settle">Liquidar</string>
+    <string name="order_settle_give_back">Al liquidar: devolver</string>
+    <string name="order_settle_collect">Al liquidar: cobrar</string>
+    <string name="orders_section_received">Prendas devueltas · por liquidar</string>
+    <string name="orders_v2_tag_settle">Liquidar</string>
+    <string name="orders_v2_pay_give_back">devolver %1$s</string>
+    <string name="orders_v2_status_items_received">Prendas devueltas</string>
+    <string name="api_error_return_note_required">Indica qué falta para recibir los artículos antes de liquidar.</string>
 </resources>

@@ -2623,4 +2623,23 @@
     <string name="stock_value_detail_note">Sejak awal, hanya pesanan yang sudah diambil</string>
     <string name="stock_value_empty">Belum ada produk</string>
     <string name="stock_value_error">Gagal memuat nilai stok. Tarik ke bawah untuk mencoba lagi.</string>
+    <!-- #1744 take the items back now, settle the money later -->
+    <string name="order_receive_complete">Semua barang kembali</string>
+    <string name="order_receive_note_optional">Catatan (opsional)</string>
+    <string name="order_receive_note_missing">Apa yang kurang? (wajib)</string>
+    <string name="order_receive_note_required">Tulis yang kurang untuk menerima barang dulu</string>
+    <string name="order_receive_later">Terima barang, bayar nanti</string>
+    <string name="order_receive_done">Barang diterima</string>
+    <string name="order_receive_waiting">Barang diterima · menunggu pelunasan</string>
+    <string name="order_received_complete">Lengkap</string>
+    <string name="order_received_missing">Barang kurang</string>
+    <string name="detail_step_items_received">Barang kembali</string>
+    <string name="order_settle">Lunasi</string>
+    <string name="order_settle_give_back">Saat pelunasan: kembalikan</string>
+    <string name="order_settle_collect">Saat pelunasan: tagih</string>
+    <string name="orders_section_received">Barang kembali · belum lunas</string>
+    <string name="orders_v2_tag_settle">Lunasi</string>
+    <string name="orders_v2_pay_give_back">kembalikan %1$s</string>
+    <string name="orders_v2_status_items_received">Barang kembali</string>
+    <string name="api_error_return_note_required">Tulis apa yang kurang untuk menerima barang sebelum pelunasan.</string>
 </resources>

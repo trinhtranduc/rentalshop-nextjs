@@ -21,10 +21,12 @@ import kotlin.math.pow
  * BLOCK options and checks BLOCK prices (#1189). Old builds never send it and keep getting the answers they decode
  * today. One token per feature this build understands; the value is comma separated. `branch-listing` (#1346): this
  * app has the "Hiện ở chi nhánh" tick, so the API does not list a product again when this app puts it on an order. `no-past-orders` (#1685): this app offers no pickup day before today (Vietnam day) and shows the 400 `PICKUP_DATE_IN_PAST` text.
+ * `items-received` (#1744): this app shows "Đã nhận đồ · chờ trả tiền", so Việc cần làm sends those rentals apart (`itemsReceived`)
+ * and leaves them out of the return and late lists.
  */
 object ClientCapabilities {
     const val HEADER_NAME = "X-Client-Capabilities"
-    val TOKENS: List<String> = listOf("installments", "block-pricing", "branch-listing", "no-past-orders")
+    val TOKENS: List<String> = listOf("installments", "block-pricing", "branch-listing", "no-past-orders", "items-received")
     val headerValue: String get() = TOKENS.joinToString(",")
 }
 

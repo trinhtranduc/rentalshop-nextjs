@@ -137,7 +137,16 @@ data class OrderSummary(
     val cancelKeptAmount: Double? = null,
     /** #1740: the list's `orderItems` with their note, for the "N món" box of the row */
     val rowItems: List<com.anyrent.pos.domain.orders.RowItem> = emptyList(),
-)
+    /** #1744 "Nhận đồ, trả sau": when the items came back and who took them; null = not received (or an older API) */
+    val itemsReceivedAt: String? = null,
+    val itemsReceivedByName: String? = null,
+    /** #1744 "Đã nhận đủ đồ" ticked; false = something is missing */
+    val itemsComplete: Boolean? = null,
+) {
+    /** #1744: items back, money still to settle (a picked-up rental with a receive time) */
+    val itemsReceived: Boolean
+        get() = com.anyrent.pos.domain.orders.ItemsReceivedLogic.isReceived(orderType, status, itemsReceivedAt)
+}
 
 data class OrderItem(
     val id: Int?,
@@ -182,6 +191,8 @@ data class OrderDetail(
     val customer: Customer? = null,
     /** #1199 deposit stages (only for a client that sends `installments`); null on an older API or an order without a plan */
     val deposit: com.anyrent.pos.domain.deposit.DepositPlanInfo? = null,
+    /** #1744 the return note ("Thiếu khăn voan"): what is missing, read on a received order and prefilled in the return sheet */
+    val returnNotes: String? = null,
 )
 
 data class PaymentEntry(

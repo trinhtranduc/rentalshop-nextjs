@@ -2623,4 +2623,23 @@
     <string name="stock_value_detail_note">시작 이후, 인도된 주문만</string>
     <string name="stock_value_empty">아직 상품이 없습니다</string>
     <string name="stock_value_error">재고 가치를 불러오지 못했습니다. 아래로 당겨 다시 시도하세요.</string>
+    <!-- #1744 take the items back now, settle the money later -->
+    <string name="order_receive_complete">모두 반납됨</string>
+    <string name="order_receive_note_optional">메모 (선택)</string>
+    <string name="order_receive_note_missing">무엇이 빠졌나요? (필수)</string>
+    <string name="order_receive_note_required">먼저 받으려면 빠진 것을 적어 주세요</string>
+    <string name="order_receive_later">물건 받고 나중에 정산</string>
+    <string name="order_receive_done">물건 받음</string>
+    <string name="order_receive_waiting">물건 받음 · 정산 대기</string>
+    <string name="order_received_complete">전부</string>
+    <string name="order_received_missing">누락 있음</string>
+    <string name="detail_step_items_received">물건 받음</string>
+    <string name="order_settle">정산</string>
+    <string name="order_settle_give_back">정산 시: 환불</string>
+    <string name="order_settle_collect">정산 시: 추가 수납</string>
+    <string name="orders_section_received">물건 받음 · 정산 대기</string>
+    <string name="orders_v2_tag_settle">정산</string>
+    <string name="orders_v2_pay_give_back">환불 %1$s</string>
+    <string name="orders_v2_status_items_received">물건 받음</string>
+    <string name="api_error_return_note_required">정산 전에 물품을 받으려면 빠진 물품을 적어 주세요.</string>
 </resources>

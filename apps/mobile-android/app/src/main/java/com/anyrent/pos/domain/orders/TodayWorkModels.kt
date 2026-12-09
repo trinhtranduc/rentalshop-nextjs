@@ -25,6 +25,11 @@ data class TodayWorkRow(
     val itemCount: Int = 0,
     /** #1740: the items with their note, for the "N món" box of the row; empty when the API sent only `productNames` */
     val itemLines: List<RowItem> = emptyList(),
+    /** #1744 (capability `items-received`): the items came back, the money is settled later; null on every other row */
+    val itemsReceivedAt: Instant? = null,
+    val itemsReceivedByName: String? = null,
+    val itemsComplete: Boolean? = null,
+    val returnNotes: String? = null,
 )
 
 data class TodayWork(
@@ -38,6 +43,8 @@ data class TodayWork(
     /** #1231: deposit stages due today / late (only for a client that sends `installments`). Tomorrow's are not To do. */
     val installmentsDue: List<TodayWorkRow> = emptyList(),
     val installmentsOverdue: List<TodayWorkRow> = emptyList(),
+    /** #1744 "Đã nhận đồ · chờ trả tiền" (only for a client that sends `items-received`); empty on an older API */
+    val itemsReceived: List<TodayWorkRow> = emptyList(),
     /** #1381 the answer's Vietnam day (`YYYY-MM-DD`); null on an API that does not send it */
     val date: String? = null,
     /** #1381 `doneToday.pickups + doneToday.returns`; 0 on an API that does not send it. Only the widget ("xong N/M") reads it. */

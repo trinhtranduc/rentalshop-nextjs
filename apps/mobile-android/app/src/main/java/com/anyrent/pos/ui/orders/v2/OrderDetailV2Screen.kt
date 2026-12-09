@@ -37,6 +37,7 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.MoveToInbox
+import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -332,6 +333,7 @@ fun OrderDetailV2Screen(
             it.summary.status,
             PermissionManager.canManageOrders(),
             PermissionManager.canDeleteCancelledOrders(),
+            itemsReceived = it.summary.itemsReceived, // #1744: no Huỷ đơn once the items are back
         )
     }
     // #390: "Gia hạn" for open rentals (orders.update, OUTLET_STAFF included; the API checks the outlet)
@@ -656,12 +658,20 @@ fun OrderDetailV2Screen(
                     sheet = null
                     returnToListIfStartedFromRow()
                 },
-                onConfirm = { late, damage, onError ->
+                onConfirm = { late, damage, note, onError ->
                     vm.takeReturn(
                         lateFee = late,
                         damageFee = damage,
+                        note = note,
                         onError = { onError(ApiErrorMessages.resolve(context, null, it.message.orEmpty())) },
                     ) { ok ->
+                        sheet = null
+                        if (ok) returnToListIfStartedFromRow() else startedFromRow = false
+                    }
+                },
+                // #1744 "Nhận đồ, trả sau": the order stays PICKUPED; a refusal (RETURN_NOTE_REQUIRED) shows its text
+                onReceive = { complete, note, surcharge ->
+                    vm.receiveItems(complete, note, surcharge) { ok ->
                         sheet = null
                         if (ok) returnToListIfStartedFromRow() else startedFromRow = false
                     }
@@ -886,6 +896,7 @@ private fun DetailHeader(detail: OrderDetail, readyRow: (@Composable () -> Unit)
         summary.status,
         OrdersHomeLogic.parseInstant(summary.pickupPlanAt),
         OrdersHomeLogic.parseInstant(summary.returnPlanAt),
+        itemsReceivedAt = summary.itemsReceivedAt, // #1744: a received order is never late
     )
         // #643: one light box: status pill + note (rent) or sale day, then the three steps of a rent
         Column(
@@ -922,7 +933,11 @@ private fun DetailHeader(detail: OrderDetail, readyRow: (@Composable () -> Unit)
                                 Modifier
                                     .fillMaxWidth()
                                     .height(4.dp)
-                                    .background(if (step.done) DS.Colors.Primary else Color(0xFFCBD5E1), RoundedCornerShape(4.dp)),
+                                    // #1744: "Đã nhận đồ" (money not settled) in orange
+                                    .background(
+                                        if (step.itemsReceived) ReceivedInk else if (step.done) DS.Colors.Primary else Color(0xFFCBD5E1),
+                                        RoundedCornerShape(4.dp),
+                                    ),
                             )
                             Spacer(Modifier.height(8.dp))
                             Text(
@@ -933,6 +948,7 @@ private fun DetailHeader(detail: OrderDetail, readyRow: (@Composable () -> Unit)
                                         OrderDetailHeader.StepTitle.HANDED_OVER -> R.string.detail_step_handed_over
                                         OrderDetailHeader.StepTitle.RETURN -> R.string.detail_step_return
                                         OrderDetailHeader.StepTitle.RETURNED -> R.string.detail_step_returned
+                                        OrderDetailHeader.StepTitle.ITEMS_RECEIVED -> R.string.detail_step_items_received
                                     },
                                 ),
                                 fontSize = DS.TextSize.Secondary,
@@ -944,7 +960,7 @@ private fun DetailHeader(detail: OrderDetail, readyRow: (@Composable () -> Unit)
                                 step.day,
                                 fontSize = DS.TextSize.Body,
                                 fontWeight = FontWeight.Bold,
-                                color = if (step.accent) DS.Colors.Primary else DS.Colors.Text,
+                                color = if (step.itemsReceived) ReceivedInk else if (step.accent) DS.Colors.Primary else DS.Colors.Text,
                             )
                         }
                     }
@@ -979,10 +995,11 @@ private fun DetailHeader(detail: OrderDetail, readyRow: (@Composable () -> Unit)
                 }
             }
         }
-    // #1285: under the status block: the late banner (off) and "Sẵn sàng giao"
+    // #1285: under the status block: the late banner (off) and "Sẵn sàng giao"; #1744 "Đã nhận đồ · chờ trả tiền"
     val showsBanner = OrderDetailHeader.showsLateBanner && lateDays > 0
-    if (showsBanner || (isRent && readyRow != null)) {
+    if (showsBanner || (isRent && readyRow != null) || summary.itemsReceived) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (summary.itemsReceived) ItemsReceivedRow(detail)
         if (showsBanner) {
             val returning = status == "PICKUPED"
             Row(
@@ -1076,6 +1093,44 @@ internal val ItemNoteInk = Color(0xFF7A4A00)
 internal val NotesFill = Color(0xFFFFFBEB)
 internal val NotesInk = Color(0xFF78350F)
 
+/** #1744 orange of "Đã nhận đồ · chờ trả tiền" (iOS `receivedInk`), its title, fill and border */
+internal val ReceivedInk = Color(0xFFC2410C)
+internal val ReceivedTitle = Color(0xFF9A3412)
+internal val ReceivedFill = Color(0xFFFFF7ED)
+internal val ReceivedBorder = Color(0xFFFED7AA)
+
+/** #1744 "Đã nhận đồ · chờ trả tiền", who and when, "Đủ đồ · note" (orange "Thiếu đồ · …"), under the status box */
+@Composable
+private fun ItemsReceivedRow(detail: OrderDetail) {
+    val summary = detail.summary
+    val missing = summary.itemsComplete == false
+    val by = com.anyrent.pos.domain.orders.ItemsReceivedLogic.byLine(
+        summary.itemsReceivedByName, OrdersHomeLogic.parseInstant(summary.itemsReceivedAt),
+    )
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(ReceivedFill, RoundedCornerShape(12.dp))
+            .border(1.dp, ReceivedBorder, RoundedCornerShape(12.dp))
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .testTag("order.detail.itemsReceived"),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        Text(stringResource(R.string.order_receive_waiting), fontSize = DS.TextSize.Body, fontWeight = FontWeight.Bold, color = ReceivedTitle, maxLines = 2)
+        by?.let { Text(it, fontSize = DS.TextSize.Secondary, color = ReceivedTitle, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        Text(
+            com.anyrent.pos.domain.orders.ItemsReceivedLogic.state(
+                summary.itemsComplete, detail.returnNotes,
+                stringResource(R.string.order_received_complete), stringResource(R.string.order_received_missing),
+            ),
+            fontSize = DS.TextSize.Body,
+            fontWeight = if (missing) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (missing) ReceivedInk else DS.Colors.Text,
+            modifier = Modifier.padding(top = 3.dp).testTag("order.detail.itemsReceived.state"),
+        )
+    }
+}
+
 /** The 8dp band between two sections (mockup: #EEF0F4, owner level 2; iOS `sectionBand`) */
 @Composable
 private fun SectionBand() {
@@ -1128,6 +1183,8 @@ private fun DetailBody(
         } else {
             null
         }
+        // #1744: once the items are back the money is settled at "Trả tiền" ("Khi trả tiền: …")
+        val settle = summary.itemsReceived
         DetailSection(stringResource(R.string.detail_payment_title), "order.detail.paymentSection") {
             if (block != null) {
                 block.lines.forEach { line ->
@@ -1137,7 +1194,7 @@ private fun DetailBody(
                             Column(Modifier.fillMaxWidth().testTag("deposit.section")) { depositCard(plan) }
                         }
                     } else {
-                        MoneyBlockLine(line, pickedUp)
+                        MoneyBlockLine(line, pickedUp, settle = settle)
                     }
                 }
             } else {
@@ -1162,7 +1219,7 @@ private fun DetailBody(
             SectionBand()
             DetailSection(null) {
                 CollateralSection(detail, onEditCollateral)
-                block?.returnLine?.let { MoneyBlockLine(it, pickedUp, afterDivider = true) }
+                block?.returnLine?.let { MoneyBlockLine(it, pickedUp, afterDivider = true, settle = settle) }
                 pickupPhotos?.invoke(this)
             }
         } else if (isRent && papers != null) {
@@ -1261,7 +1318,12 @@ private fun DetailBottomBar(
             }
             primary == DetailPrimary.TAKE_RETURN -> {
                 SecondaryBarButton(stringResource(R.string.print), Modifier.weight(1f), true, false, Icons.Outlined.Print, onPrint)
-                PrimaryBarButton(stringResource(R.string.detail_take_return), Modifier.weight(2f), !busy, Icons.Outlined.MoveToInbox, onReturn)
+                // #1744: the items are back: "Trả tiền" settles the money (the same sheet, without the tick)
+                if (detail.summary.itemsReceived) {
+                    PrimaryBarButton(stringResource(R.string.order_settle), Modifier.weight(2f).testTag("order.detail.settle"), !busy, Icons.Outlined.Payments, onReturn)
+                } else {
+                    PrimaryBarButton(stringResource(R.string.detail_take_return), Modifier.weight(2f), !busy, Icons.Outlined.MoveToInbox, onReturn)
+                }
             }
             isSale && canCancel -> {
                 SecondaryBarButton(stringResource(R.string.cancel_order), Modifier.weight(1f), !busy, destructive = true, onClick = onCancel)
@@ -1334,7 +1396,7 @@ internal fun SecondaryBarButton(
     }
 }
 
-/** #1515 layout D: Đặt lại (blue, only with orders.create), Chia sẻ, Ghi chú · N under the status block, 44 dp tall */
+/** #1515 layout D: Đặt lại (blue, only with orders.create), Chia sẻ, Ghi chú · N under the status block, 44 dp tall; borderless (#1744) */
 @Composable
 private fun QuickActionRow(buttons: List<ReorderCart.Quick>, notesCount: Int, busy: Boolean, onClick: (ReorderCart.Quick) -> Unit) {
     Row(
@@ -1354,8 +1416,8 @@ private fun QuickActionRow(buttons: List<ReorderCart.Quick>, notesCount: Int, bu
                 Modifier
                     .weight(1f)
                     .height(44.dp)
+                    // #1744 (owner, 09/12): no border on Đặt lại, Chia sẻ, Ghi chú
                     .clip(RoundedCornerShape(12.dp))
-                    .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(12.dp)) // mockup token #E2E8F0, lighter than DS.Colors.Border
                     .clickable(enabled = !busy, role = androidx.compose.ui.semantics.Role.Button) { onClick(quick) }
                     .testTag("order.detail.quick.${quick.name.lowercase()}"),
                 horizontalArrangement = Arrangement.Center,
@@ -1503,9 +1565,14 @@ internal fun moneyTextStyle(tabular: Boolean = false) = LocalTextStyle.current.c
     fontFeatureSettings = if (tabular) "tnum" else null,
 )
 
-/** #1435 a line of the money block of a rental. On a rented order the fees are red with a "+", Android's own */
+/**
+ * #1435 a line of the money block of a rental. On a rented order the fees are red with a "+", Android's own.
+ * [settle] (#1744): the items are back, so "Khi nhận trả" reads "Khi trả tiền".
+ */
 @Composable
-private fun MoneyBlockLine(line: OrderMoneyLine, pickedUp: Boolean, afterDivider: Boolean = false) {
+private fun MoneyBlockLine(line: OrderMoneyLine, pickedUp: Boolean, afterDivider: Boolean = false, settle: Boolean = false) {
+    val giveBackLabel = stringResource(if (settle) R.string.order_settle_give_back else R.string.detail_on_return_refund)
+    val collectLabel = stringResource(if (settle) R.string.order_settle_collect else R.string.detail_on_return_collect)
     val late = DS.Status.Late.text
     when (line) {
         is OrderMoneyLine.Subtotal -> MoneyBlockRow(stringResource(R.string.subtotal), formatMoneyVnd(line.amount))
@@ -1531,10 +1598,10 @@ private fun MoneyBlockLine(line: OrderMoneyLine, pickedUp: Boolean, afterDivider
             formatMoneyVnd(line.lines.cash),
             stringResource(R.string.detail_cash_breakdown, formatMoneyVnd(line.lines.rentalLeft), formatMoneyVnd(line.lines.collateral)),
         )
-        is OrderMoneyLine.GiveBackAtReturn -> MoneyBlockDue(stringResource(R.string.detail_on_return_refund), formatMoneyVnd(line.amount), afterDivider = afterDivider)
+        is OrderMoneyLine.GiveBackAtReturn -> MoneyBlockDue(giveBackLabel, formatMoneyVnd(line.amount), afterDivider = afterDivider)
         is OrderMoneyLine.CollectAtReturn ->
-            if (line.isLarge) MoneyBlockDue(stringResource(R.string.detail_on_return_collect), formatMoneyVnd(line.amount), afterDivider = afterDivider)
-            else MoneyBlockRow(stringResource(R.string.detail_on_return_collect), formatMoneyVnd(line.amount))
+            if (line.isLarge) MoneyBlockDue(collectLabel, formatMoneyVnd(line.amount), afterDivider = afterDivider)
+            else MoneyBlockRow(collectLabel, formatMoneyVnd(line.amount))
         OrderMoneyLine.Stages -> Unit // drawn by the caller, which holds the stages
     }
 }

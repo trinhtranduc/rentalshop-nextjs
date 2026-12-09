@@ -3229,3 +3229,4 @@ App 會事先提醒。";
 "orders.v2.tag.settle" = "結算";
 "orders.v2.pay.giveBack" = "退還 %@";
 "orders.v2.status.itemsReceived" = "已收貨";
+"RETURN_NOTE_REQUIRED" = "請寫明缺少的物品，才能先收貨後結算。";

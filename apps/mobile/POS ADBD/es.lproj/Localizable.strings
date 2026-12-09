@@ -3214,3 +3214,4 @@ Abra el Calendario y lo verá.";
 "orders.v2.tag.settle" = "Liquidar";
 "orders.v2.pay.giveBack" = "devolver %@";
 "orders.v2.status.itemsReceived" = "Prendas devueltas";
+"RETURN_NOTE_REQUIRED" = "Indica qué falta para recibir los artículos antes de liquidar.";

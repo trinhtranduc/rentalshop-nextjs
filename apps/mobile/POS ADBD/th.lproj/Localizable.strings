@@ -3211,3 +3211,4 @@
 "orders.v2.tag.settle" = "ชำระเงิน";
 "orders.v2.pay.giveBack" = "คืน %@";
 "orders.v2.status.itemsReceived" = "รับของแล้ว";
+"RETURN_NOTE_REQUIRED" = "ระบุสิ่งที่ขาดเพื่อรับของคืนก่อนชำระเงิน";

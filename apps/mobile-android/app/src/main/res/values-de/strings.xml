@@ -2627,4 +2627,23 @@
     <string name="stock_value_detail_note">Seit Beginn, nur abgeholte Aufträge</string>
     <string name="stock_value_empty">Noch keine Produkte</string>
     <string name="stock_value_error">Warenwert konnte nicht geladen werden. Zum Aktualisieren nach unten ziehen.</string>
+    <!-- #1744 take the items back now, settle the money later -->
+    <string name="order_receive_complete">Alle Teile zurück</string>
+    <string name="order_receive_note_optional">Notiz (optional)</string>
+    <string name="order_receive_note_missing">Was fehlt? (Pflicht)</string>
+    <string name="order_receive_note_required">Notieren, was fehlt, um die Teile zuerst anzunehmen</string>
+    <string name="order_receive_later">Teile annehmen, später abrechnen</string>
+    <string name="order_receive_done">Teile angenommen</string>
+    <string name="order_receive_waiting">Teile angenommen · Abrechnung offen</string>
+    <string name="order_received_complete">Vollständig</string>
+    <string name="order_received_missing">Teile fehlen</string>
+    <string name="detail_step_items_received">Teile zurück</string>
+    <string name="order_settle">Abrechnen</string>
+    <string name="order_settle_give_back">Bei Abrechnung: zurückgeben</string>
+    <string name="order_settle_collect">Bei Abrechnung: nachkassieren</string>
+    <string name="orders_section_received">Teile zurück · abzurechnen</string>
+    <string name="orders_v2_tag_settle">Abrechnen</string>
+    <string name="orders_v2_pay_give_back">zurück %1$s</string>
+    <string name="orders_v2_status_items_received">Teile zurück</string>
+    <string name="api_error_return_note_required">Notieren Sie, was fehlt, um die Artikel vor der Abrechnung zurückzunehmen.</string>
 </resources>

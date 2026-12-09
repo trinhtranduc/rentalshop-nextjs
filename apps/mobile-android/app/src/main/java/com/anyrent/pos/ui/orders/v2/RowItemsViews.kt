@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.outlined.ArrowOutward
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -185,15 +186,24 @@ internal fun RowItemsBoxIfOpen(items: List<RowItem>, open: Boolean, topGap: andr
     }
 }
 
-/** #1740 (owner, 07/12): "↗ Giao đồ" (blue) / "↩ Nhận trả" (purple) where the task tag was (Việc cần làm, Lịch thuê) */
+/**
+ * #1740 (owner, 07/12): "↗ Giao đồ" (blue) / "↩ Nhận trả" (purple) where the task tag was (Việc cần làm, Lịch thuê).
+ * #1744: "Trả tiền" (blue) of a rental whose items came back.
+ */
 @Composable
 internal fun RowActionButton(action: RowQuickAction, onClick: () -> Unit) {
-    val title = stringResource(if (action == RowQuickAction.HAND_OVER) R.string.detail_hand_over else R.string.detail_take_return)
+    val title = stringResource(
+        when (action) {
+            RowQuickAction.HAND_OVER -> R.string.detail_hand_over
+            RowQuickAction.TAKE_RETURN -> R.string.detail_take_return
+            RowQuickAction.SETTLE -> R.string.order_settle
+        },
+    )
     val iconSize = with(LocalDensity.current) { DS.TextSize.Secondary.toDp() }
     Row(
         Modifier
             .clip(RoundedCornerShape(8.dp))
-            .background(if (action == RowQuickAction.HAND_OVER) DS.Colors.Primary else RowItemsColors.ReturnFill)
+            .background(if (action == RowQuickAction.TAKE_RETURN) RowItemsColors.ReturnFill else DS.Colors.Primary)
             .clickable(onClick = onClick)
             .padding(start = 10.dp, end = 12.dp, top = 6.dp, bottom = 6.dp)
             .clearAndSetSemantics {
@@ -205,7 +215,11 @@ internal fun RowActionButton(action: RowQuickAction, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Icon(
-            if (action == RowQuickAction.HAND_OVER) Icons.Outlined.ArrowOutward else Icons.AutoMirrored.Outlined.Undo,
+            when (action) {
+                RowQuickAction.HAND_OVER -> Icons.Outlined.ArrowOutward
+                RowQuickAction.TAKE_RETURN -> Icons.AutoMirrored.Outlined.Undo
+                RowQuickAction.SETTLE -> Icons.Outlined.Payments
+            },
             contentDescription = null, tint = Color.White, modifier = Modifier.size(iconSize),
         )
         Text(title, fontSize = DS.TextSize.Secondary, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1)

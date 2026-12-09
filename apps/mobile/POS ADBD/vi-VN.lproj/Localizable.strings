@@ -3427,3 +3427,4 @@
 "orders.v2.tag.settle" = "Trả tiền";
 "orders.v2.pay.giveBack" = "trả khách %@";
 "orders.v2.status.itemsReceived" = "Đã nhận đồ";
+"RETURN_NOTE_REQUIRED" = "Ghi thiếu gì để nhận đồ trước, trả tiền sau.";
