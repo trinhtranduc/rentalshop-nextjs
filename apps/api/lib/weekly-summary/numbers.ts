@@ -1,6 +1,6 @@
 import type { prisma as databasePrisma } from '@rentalshop/database';
 import { formatDateKeyInTimeZone, getUtcRangeForDateKeys } from '@rentalshop/utils';
-import { buildAnalyticsPeriodReport, computePeriodByOutlet, percentChange } from '@rentalshop/utils/server';
+import { buildAnalyticsPeriodReport, computePeriodByOutlet, percentChange, resolvePreviousPeriodKeys } from '@rentalshop/utils/server';
 import { daysOf, previousWeek, type WeekKeys } from './week';
 
 /** #1612 a figure of the week with the week before */
@@ -11,9 +11,23 @@ export interface Change {
   growth: number;
 }
 
+/** #1619 a month against the same month last year (only when the scope had orders then) */
+export interface LastYearFigures {
+  range: WeekKeys;
+  orderValue: Change;
+  collected: Change;
+  newOrders: Change;
+}
+
+/**
+ * Figures of one period: a week (#1612) or, #1619, a calendar month. `week` is the period and `previousWeek` the
+ * period before (the week before, or the month before); the names stay for the stored rows and the apps' parsers.
+ */
 export interface WeeklyNumbers {
   week: WeekKeys;
   previousWeek: WeekKeys;
+  /** Month only, and only when the same month last year had orders */
+  lastYear?: LastYearFigures;
   revenue: { orderValue: Change; collected: Change; outstanding: number; fees: number };
   /** Owner of a shop with two or more open branches; empty otherwise */
   branches: Array<{ outletId: number; name: string; orderValue: Change; collected: number; newOrders: number }>;
@@ -61,7 +75,12 @@ type Db = Parameters<typeof buildAnalyticsPeriodReport>[1];
 type UtilsPrisma = Parameters<typeof buildAnalyticsPeriodReport>[0];
 
 export interface WeeklyNumbersParams {
+  /** The period: a Monday..Sunday week or a calendar month */
   week: WeekKeys;
+  /** The period to compare with; default the week before */
+  previous?: WeekKeys;
+  /** #1619 month only: the same month last year (null or absent: no comparison) */
+  lastYear?: WeekKeys | null;
   todayKey: string;
   timeZone: string;
   userRole: string;
@@ -79,6 +98,33 @@ const change = (current: number, previous: number): Change => ({
   growth: percentChange(current, previous)
 });
 
+interface PeriodTotals {
+  orderValue: number;
+  collected: number;
+  newOrders: number;
+}
+
+/** #1619 this month against the same month last year; null when the scope had no order that month */
+export function lastYearFigures(now: PeriodTotals, last: PeriodTotals, range: WeekKeys): LastYearFigures | null {
+  if (!last.newOrders) return null;
+  return {
+    range,
+    orderValue: change(now.orderValue, last.orderValue),
+    collected: change(now.collected, last.collected),
+    newOrders: change(now.newOrders, last.newOrders)
+  };
+}
+
+type PeriodReport = Awaited<ReturnType<typeof buildAnalyticsPeriodReport>>;
+
+/** Order value and collected of a report's own period (the Overview rules) */
+function reportTotals(report: PeriodReport): { orderValue: number; collected: number } {
+  return {
+    orderValue: report.growth.orderValue?.current ?? report.revenue.totalOrderValue ?? 0,
+    collected: report.growth.collected?.current ?? report.revenue.collected ?? 0
+  };
+}
+
 interface TopProductRow {
   id?: unknown;
   name?: unknown;
@@ -90,7 +136,11 @@ interface TopProductRow {
 /** Figures of one week for the summary. Cancelled orders are left out; days are civil days of `timeZone`. */
 export async function computeWeeklyNumbers(prisma: Prisma, db: Db, params: WeeklyNumbersParams): Promise<WeeklyNumbers> {
   const { week, todayKey, timeZone, userRole, outletFilter, branchOutletIds, productScope } = params;
-  const before = previousWeek(week);
+  const before = params.previous ?? previousWeek(week);
+  // The report compares with the window of the same length just before (right for a week). A month compares with
+  // the whole month before, so its totals are read with a report of their own.
+  const reportPrevious = resolvePreviousPeriodKeys(week.start, week.end);
+  const ownPrevious = reportPrevious.prevStartKey !== before.start || reportPrevious.prevEndKey !== before.end;
   const range = getUtcRangeForDateKeys({ from: week.start, to: week.end }, timeZone);
   const prevRange = getUtcRangeForDateKeys({ from: before.start, to: before.end }, timeZone);
   const orderWhere: OrderWhere = { ...outletFilter, deletedAt: null };
@@ -116,6 +166,27 @@ export async function computeWeeklyNumbers(prisma: Prisma, db: Db, params: Weekl
   };
 
   const utilsPrisma = prisma as unknown as UtilsPrisma;
+  const totalsOf = async (r: WeekKeys) =>
+    reportTotals(
+      await buildAnalyticsPeriodReport(utilsPrisma, db, {
+        startDate: r.start,
+        endDate: r.end,
+        groupBy: 'day',
+        limit: 1,
+        outletFilter: outletFilter as Record<string, unknown>,
+        userRole,
+        timeZone
+      })
+    );
+  const newOrdersIn = (r: { start: Date; end: Date }) =>
+    prisma.order.count({ where: { ...orderWhere, createdAt: { gte: r.start, lte: r.end }, status: notCancelled } });
+  const lastYearRange = params.lastYear ?? null;
+  const [prevTotals, lastYearTotals, lastYearNew] = await Promise.all([
+    ownPrevious ? totalsOf(before) : Promise.resolve(null),
+    lastYearRange ? totalsOf(lastYearRange) : Promise.resolve(null),
+    lastYearRange ? newOrdersIn(getUtcRangeForDateKeys({ from: lastYearRange.start, to: lastYearRange.end }, timeZone)) : Promise.resolve(0)
+  ]);
+
   const [report, prevBranches, created, prevNew, late, prevLate, notPickedUp, lineProducts] = await Promise.all([
     buildAnalyticsPeriodReport(utilsPrisma, db, {
       startDate: week.start,
@@ -140,9 +211,7 @@ export async function computeWeeklyNumbers(prisma: Prisma, db: Db, params: Weekl
       select: { createdAt: true, orderType: true, customerId: true, totalAmount: true },
       take: 10000
     }),
-    prisma.order.count({
-      where: { ...orderWhere, createdAt: { gte: prevRange.start, lte: prevRange.end }, status: notCancelled }
-    }),
+    newOrdersIn(prevRange),
     lateIn(range),
     lateIn(prevRange),
     prisma.order.count({
@@ -199,17 +268,33 @@ export async function computeWeeklyNumbers(prisma: Prisma, db: Db, params: Weekl
   const counts = report.operational?.orderCounts;
   const growth = report.growth;
   const hot: TopProductRow[] = report.topProducts ?? [];
+  const now = reportTotals(report);
+  const orderValue = prevTotals
+    ? change(now.orderValue, prevTotals.orderValue)
+    : growth.orderValue
+      ? change(growth.orderValue.current, growth.orderValue.previous)
+      : change(report.revenue.totalOrderValue ?? 0, 0);
+  const collected = prevTotals
+    ? change(now.collected, prevTotals.collected)
+    : growth.collected
+      ? change(growth.collected.current, growth.collected.previous)
+      : change(report.revenue.collected ?? 0, 0);
+  const lastYear =
+    lastYearRange && lastYearTotals
+      ? lastYearFigures(
+          { orderValue: now.orderValue, collected: now.collected, newOrders: created.length },
+          { ...lastYearTotals, newOrders: lastYearNew },
+          lastYearRange
+        )
+      : null;
 
   return {
     week,
     previousWeek: before,
+    ...(lastYear ? { lastYear } : {}),
     revenue: {
-      orderValue: growth.orderValue
-        ? change(growth.orderValue.current, growth.orderValue.previous)
-        : change(report.revenue.totalOrderValue ?? 0, 0),
-      collected: growth.collected
-        ? change(growth.collected.current, growth.collected.previous)
-        : change(report.revenue.collected ?? 0, 0),
+      orderValue,
+      collected,
       outstanding: report.revenue.outstanding ?? 0,
       fees: report.revenue.collectedBreakdown?.fees ?? 0
     },

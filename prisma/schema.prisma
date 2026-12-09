@@ -228,7 +228,7 @@ model AiWeeklySummary {
   /// null = whole shop
   outletId     Int?
   scopeKey     String
-  /// YYYY-MM-DD of the Monday
+  /// YYYY-MM-DD of the Monday, or YYYY-MM for a month summary (#1619; the two formats never collide)
   weekStart    String
   /// READY (AI text) | NO_ORDERS (nothing to summarize, no AI call)
   status       String
