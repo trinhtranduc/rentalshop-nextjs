@@ -1332,17 +1332,18 @@ final class AnyRentE2ETests: XCTestCase {
         e2e.shot("1751-10-calendar-open")
         let confirm = e2e.button(["Confirm", "Xác nhận"])
         e2e.soft(confirm.waitForExistence(timeout: 3), "Chọn ngày opens the calendar with Xác nhận")
-        func day(_ n: String) -> XCUIElement { app.cells.matching(NSPredicate(format: "label BEGINSWITH %@", n)).firstMatch }
-        let first = day(ProcessInfo.processInfo.environment["E2E_RANGE_FROM_DAY"] ?? "8")
-        let last = day(ProcessInfo.processInfo.environment["E2E_RANGE_TO_DAY"] ?? "12")
-        if first.waitForExistence(timeout: 3) { first.tap() }
-        sleep(1)
-        if last.exists { last.tap() }
-        sleep(1)
+        // The first day, then the last day (the cart's FSCalendar helper)
+        let from = Int(ProcessInfo.processInfo.environment["E2E_RANGE_FROM_DAY"] ?? "") ?? 10
+        let to = Int(ProcessInfo.processInfo.environment["E2E_RANGE_TO_DAY"] ?? "") ?? 12
+        e2e.pickDayInDateSheet(from)
+        e2e.pickDayInDateSheet(to)
         e2e.shot("1751-11-calendar-range")
+        e2e.soft(confirm.isEnabled, "Xác nhận is on after two days")
         e2e.tapIfExists(confirm, timeout: 2)
-        sleep(1)
-        e2e.note("1751 count range: \(showLabel()) tag \(app.buttons["orders.filter.customRange"].label)")
+        sleep(2)
+        let custom = app.buttons["orders.filter.customRange"]
+        e2e.soft(custom.waitForExistence(timeout: 3), "the sheet is back after Xác nhận")
+        e2e.note("1751 count range: \(showLabel()) tag \(custom.exists ? custom.label : "?")")
         e2e.shot("1751-12-sheet-range")
         show.tap()
         sleep(3)
