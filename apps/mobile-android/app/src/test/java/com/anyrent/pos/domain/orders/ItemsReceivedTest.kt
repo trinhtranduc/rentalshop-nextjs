@@ -14,6 +14,7 @@ import com.anyrent.pos.ui.orders.v2.OrdersBoardLogic
 import com.anyrent.pos.ui.orders.v2.OrdersBoardLogic.WorkChip
 import com.anyrent.pos.ui.orders.v2.OrdersBoardLogic.WorkChipKind
 import com.anyrent.pos.ui.orders.v2.OrdersHomeLogic
+import com.anyrent.pos.ui.orders.v2.OrderStateTag
 import com.anyrent.pos.ui.orders.v2.OrdersRow
 import com.anyrent.pos.ui.orders.v2.RentOrdersFilter
 import com.anyrent.pos.ui.orders.v2.SectionKind
@@ -216,8 +217,8 @@ class ItemsReceivedTest {
     }
 
     @Test
-    fun `received chip asks the API for itemsReceived`() {
-        val query = OrdersBoardLogic.rentQuery(RentOrdersFilter(status = "PICKUPED", itemsReceived = true))
+    fun `received tag asks the API for itemsReceived (the chip became a Tinh trang tag, #1751)`() {
+        val query = OrdersBoardLogic.rentQuery(RentOrdersFilter(state = OrderStateTag.RECEIVED))
         assertEquals("PICKUPED", query.status)
         assertEquals(true, query.itemsReceived)
         assertNull(OrdersBoardLogic.rentQuery(RentOrdersFilter(status = "PICKUPED")).itemsReceived)

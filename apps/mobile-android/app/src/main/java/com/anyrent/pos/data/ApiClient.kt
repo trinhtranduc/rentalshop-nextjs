@@ -396,8 +396,10 @@ class ApiClient(
         dateField: String? = null,
         /** #828: a merchant's lists follow the branch chosen on Home; null for outlet users (the API scopes them) */
         outletId: Int? = CurrentOutlet.merchantFilterId,
-        /** #1744 chip "Đã nhận đồ": true = items received, money not settled; null = no filter (the request as before) */
+        /** #1744 "Đã nhận đồ, chưa hoàn tiền" (#1751 Tình trạng tag): true = items received, money not settled; null = no filter */
         itemsReceived: Boolean? = null,
+        /** #1751 "Đã soạn đồ" (sent with status RESERVED); null = no filter (the request as before) */
+        isReadyToDeliver: Boolean? = null,
     ): Result<PageResult<OrderSummary>> = runCatching {
         val url = "$baseUrl/api/orders".toHttpUrl().newBuilder()
             .addQueryParameter("page", page.toString())
@@ -405,6 +407,7 @@ class ApiClient(
             .apply {
                 if (!q.isNullOrBlank()) addQueryParameter("q", q)
                 itemsReceived?.let { addQueryParameter("itemsReceived", it.toString()) }
+                isReadyToDeliver?.let { addQueryParameter("isReadyToDeliver", it.toString()) }
                 if (!status.isNullOrBlank()) addQueryParameter("status", status)
                 if (!orderType.isNullOrBlank()) addQueryParameter("orderType", orderType)
                 customerId?.let { addQueryParameter("customerId", it.toString()) }

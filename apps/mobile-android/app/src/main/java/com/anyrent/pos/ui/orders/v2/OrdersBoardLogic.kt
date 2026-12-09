@@ -30,14 +30,20 @@ sealed interface DateRangeChoice {
     data class Custom(val from: LocalDate, val to: LocalDate) : DateRangeChoice
 }
 
+/**
+ * #1751 "Tình trạng" of the sheet, one choice (iOS `RentOrdersFilter.State`): Tất cả / Đã soạn đồ (RESERVED +
+ * `isReadyToDeliver`) / Đã nhận đồ, chưa hoàn tiền (#1744: PICKUPED + `itemsReceived`). It replaces the #1744 chip.
+ */
+enum class OrderStateTag { ALL, READY, RECEIVED }
+
 /** Rent list query: the status chips plus the sheet */
 data class RentOrdersFilter(
     val status: String? = null,
     val sortDate: SortDate = SortDate.PICKUP,
     val direction: SortDirection = SortDirection.NEAREST_FIRST,
     val range: DateRangeChoice = DateRangeChoice.Any,
-    /** #1744 chip "Đã nhận đồ": rentals whose items came back, money not settled (with [status] PICKUPED) */
-    val itemsReceived: Boolean = false,
+    /** #1751 Tình trạng tag of the sheet */
+    val state: OrderStateTag = OrderStateTag.ALL,
 ) {
     /** The sheet part (sort and dates) is untouched */
     val isDefault get() = sortDate == SortDate.PICKUP && direction == SortDirection.NEAREST_FIRST && range == DateRangeChoice.Any
@@ -70,9 +76,16 @@ data class OrdersQuery(
     val page: Int = 1,
     /** Page size; a quiet refresh asks for every loaded page at once (#674) */
     val limit: Int = OrdersHomeViewModel.PAGE_SIZE,
-    /** #1744 chip "Đã nhận đồ"; null = no filter */
+    /** #1744 "Đã nhận đồ, chưa hoàn tiền" (#1751 Tình trạng tag); null = no filter */
     val itemsReceived: Boolean? = null,
+    /** #1751 "Đã soạn đồ" (with status RESERVED); null = no filter */
+    val isReadyToDeliver: Boolean? = null,
+    /** #1751: the status chip and the Tình trạng tag cannot match (e.g. Đang thuê + Đã soạn đồ): 0 orders, no request */
+    val matchesNothing: Boolean = false,
 )
+
+/** #1751 what a status chip plus a Tình trạng tag ask the API for (iOS `OrdersHomeLogic.stateQuery`) */
+data class StateQuery(val status: String?, val isReadyToDeliver: Boolean? = null, val itemsReceived: Boolean? = null)
 
 /** Right-hand line under a row total (board Main). A fully paid order has none (#458). */
 sealed interface PayLine {
@@ -379,12 +392,24 @@ object OrdersBoardLogic {
         }
     }
 
+    /**
+     * #1751 "Đã soạn đồ" = RESERVED + `isReadyToDeliver` (the flag stays true after the hand-over, so the status is
+     * needed); "Đã nhận đồ, chưa hoàn tiền" = PICKUPED + `itemsReceived` (#1744). The tag adds to the chip: chip "Tất cả"
+     * or the tag's own status gives the tag's list; any other chip cannot match and gives null (0 orders, no request).
+     */
+    fun stateQuery(status: String?, state: OrderStateTag): StateQuery? = when (state) {
+        OrderStateTag.ALL -> StateQuery(status)
+        OrderStateTag.READY -> if (status == null || status == "RESERVED") StateQuery("RESERVED", isReadyToDeliver = true) else null
+        OrderStateTag.RECEIVED -> if (status == null || status == "PICKUPED") StateQuery("PICKUPED", itemsReceived = true) else null
+    }
+
     /** The rent list request for a filter */
     fun rentQuery(filter: RentOrdersFilter, page: Int = 1, now: Instant = Instant.now(), zone: ZoneId = ShopTime.zone): OrdersQuery {
         val bounds = dayBounds(filter.range, now, zone)
+        val state = stateQuery(filter.status, filter.state)
         return OrdersQuery(
             orderType = "RENT",
-            status = filter.status,
+            status = state?.status ?: filter.status,
             sortBy = filter.sortDate.apiField,
             sortOrder = filter.direction.apiOrder,
             startDate = bounds?.first?.toString(),
@@ -392,7 +417,9 @@ object OrdersBoardLogic {
             // #888: the range uses the sort date
             dateField = bounds?.let { filter.sortDate.apiField },
             page = page,
-            itemsReceived = true.takeIf { filter.itemsReceived },
+            itemsReceived = state?.itemsReceived,
+            isReadyToDeliver = state?.isReadyToDeliver,
+            matchesNothing = state == null,
         )
     }
 }

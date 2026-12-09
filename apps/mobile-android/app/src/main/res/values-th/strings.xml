@@ -2651,4 +2651,8 @@
     <string name="order_settle_refund_amount">คืนเงิน %1$s</string>
     <string name="order_settle_collect_amount">เก็บเงิน %1$s</string>
     <string name="orders_v2_tag_settle_collect">เก็บเงิน</string>
+    <!-- #1751 Lọc & sắp xếp: Tình trạng -->
+    <string name="orders_v2_filter_state">ความคืบหน้า</string>
+    <string name="orders_v2_state_ready">จัดของแล้ว</string>
+    <string name="orders_v2_state_received">รับของแล้ว ยังไม่คืนเงิน</string>
 </resources>
