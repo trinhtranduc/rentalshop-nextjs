@@ -28,6 +28,7 @@ import {
 } from '@rentalshop/utils';
 import { checkPlanLimitIfNeeded, createAuditHelper } from '@rentalshop/utils/server';
 import { checkOrderRefsInMerchant } from '../../../lib/order-scope';
+import { orderListFlagFilters } from '../../../lib/order-list-flags';
 import {
   findBlockOption,
   priceBlockLine,
@@ -110,6 +111,8 @@ function buildAuditContext(request: NextRequest, user: { id: number; email: stri
  * planned dates by civil days (startDate/endDate); `dateField=pickupDay` (#1472, web) = planned OR actual pickup day
  * (`pickedUpAt` has no index: the OR is filtered inside the outlet scope). Indexed: (status, outletId),
  * (pickupPlanAt, returnPlanAt), Payment (orderId, status).
+ * #1744 `itemsReceived=true|false` and #1751 `isReadyToDeliver=true|false` (optional, additive): items back / marked
+ * prepared. The "Đã soạn đồ" tag sends `status=RESERVED&isReadyToDeliver=true` (the flag stays after the hand-over).
  * 
  * Authorization: All roles with 'orders.view' permission can access
  * - Automatically includes: ADMIN, MERCHANT, OUTLET_ADMIN, OUTLET_STAFF
@@ -161,7 +164,6 @@ export const GET = withPermissions(['orders.view'])(async (request, { user, user
       dateField,
       sortBy,
       sortOrder,
-      itemsReceived,
     } = parsed.data;
 
     console.log('Parsed filters:', { 
@@ -192,8 +194,8 @@ export const GET = withPermissions(['orders.view'])(async (request, { user, user
           }
         : {}),
       dateField,
-      // #1744 (additive param)
-      ...(itemsReceived ? { itemsReceived: itemsReceived === 'true' } : {}),
+      // #1744 `itemsReceived`, #1751 `isReadyToDeliver` (additive params; absent = no key)
+      ...orderListFlagFilters(parsed.data),
       q: q || search, // Pass 'q' parameter (database function uses 'q')
       page: page || 1,
       limit: limit || 50,

@@ -346,6 +346,8 @@ export const ordersQuerySchema = z.object({
   sortOrder: z.enum(['asc', 'desc']).default('desc'),
   // #1744 chip "Đã nhận đồ": true = items received, money not settled yet; false = not received
   itemsReceived: z.enum(['true', 'false']).optional(),
+  // #1751 tag "Đã soạn đồ": true = marked prepared (clients add status=RESERVED: the flag stays after the hand-over)
+  isReadyToDeliver: z.enum(['true', 'false']).optional(),
 });
 
 const orderItemSchema = z.object({
