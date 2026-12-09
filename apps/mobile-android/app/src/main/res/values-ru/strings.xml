@@ -2623,11 +2623,8 @@
     <string name="calendar_v2_prev_week">Предыдущая неделя</string>
     <string name="calendar_v2_next_week">Следующая неделя</string>
     <!-- #1745 Vốn hàng (stock value) -->
-    <string name="stock_value_title">Стоимость товара</string>
     <string name="stock_value_all_branches">Все филиалы</string>
-    <string name="stock_value_count">Товаров: %1$d · штук: %2$d</string>
     <string name="stock_value_cost_total">Общая себестоимость</string>
-    <string name="stock_value_missing_cost">Без себестоимости: %d товаров, не учтены</string>
     <string name="stock_value_earned">Заработано на аренде</string>
     <string name="stock_value_earned_note">С начала работы · только выданные заказы · без предоплаты, залога и доплат</string>
     <string name="stock_value_no_cost_title">Ни у одного товара ещё нет себестоимости</string>
@@ -2637,11 +2634,10 @@
     <string name="stock_value_row_units">%1$d шт. × %2$s</string>
     <string name="stock_value_row_no_cost">%d шт. · нет себестоимости</string>
     <string name="stock_value_row_earned">Заработано %s</string>
-    <string name="stock_value_detail_no_cost">нет себестоимости</string>
-    <string name="stock_value_detail_note">С начала работы, только выданные заказы</string>
     <string name="stock_value_empty">Товаров пока нет</string>
     <string name="stock_value_error">Не удалось загрузить стоимость товара. Потяните вниз, чтобы повторить.</string>
     <string name="stock_value_products">Товаров: %d</string>
+    <string name="stock_value_products_title">Количество товаров</string>
     <string name="stock_value_missing_chip">Без себестоимости: %d</string>
     <!-- #1744 take the items back now, settle the money later -->
     <string name="order_receive_complete">Всё возвращено</string>

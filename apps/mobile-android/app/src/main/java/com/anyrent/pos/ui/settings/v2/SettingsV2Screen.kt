@@ -524,7 +524,7 @@ private fun itemTitle(item: SettingsItem, role: String?): String = stringResourc
         SettingsItem.CUSTOMERS -> R.string.customers
         SettingsItem.USERS -> R.string.settings_v2_users
         SettingsItem.EXPORT -> R.string.export_data
-        SettingsItem.STOCK_VALUE -> R.string.stock_value_title
+        SettingsItem.STOCK_VALUE -> R.string.stock_value_list_products // #1756 "Sản phẩm" (was Vốn hàng)
         SettingsItem.PLAN -> R.string.settings_v2_plan
         SettingsItem.LANGUAGE -> R.string.settings_v2_language
         SettingsItem.WIDGET -> R.string.widget_settings_row
