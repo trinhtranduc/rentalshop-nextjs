@@ -81,6 +81,9 @@ enum OrderMoneyLine: Equatable {
     case alreadyCollected(Double)
     case lateFee(Double)
     case damageFee(Double)
+    /// #1750 "Tiền thuê thay đổi" of a rented order: `totalAmount − pickupTotalAmount`, signed (a Gia hạn adds, a lowered
+    /// total gives back)
+    case rentChange(Double)
     /// "Thu khi giao"
     case collectAtHandOver(Double)
     /// "Khách đưa lúc nhận đồ" and "tiền thuê + thế chân" under it
@@ -118,17 +121,21 @@ struct OrderMoneyBlock: Equatable {
     var hasLargeFigure: Bool { (lines + [returnLine].compactMap { $0 }).contains { $0.isLarge } }
 }
 
-/// Return: late + damage − collateral money − completed RETURN_ADJUSTMENT payments − the excess deposit (#1490); negative = give back
+/// Return: late + damage + the rent change since hand-over (#1750) − collateral money − completed RETURN_ADJUSTMENT payments
+/// − the excess deposit (#1490); negative = give back. Same rule as the API's `computeOrderBalance` for a picked-up rental.
 struct ReturnMoney: Equatable {
     let lateFee: Double
     let damageFee: Double
     let collateralMoney: Double
     let settledBefore: Double
-    /// #1490 deposit above the rent, held since booking; 0 for a deposit up to the rent
+    /// #1490 deposit above the rent at hand-over, held since booking; 0 for a deposit up to that rent
     var excessDeposit: Double = 0
+    /// #1750 `totalAmount − pickupTotalAmount` (#505): a Gia hạn's extra rent (+) or a total lowered after hand-over (−);
+    /// 0 when no hand-over total was recorded
+    var rentChange: Double = 0
 
     var fees: Double { lateFee + damageFee }
-    var net: Double { fees - collateralMoney - settledBefore - excessDeposit }
+    var net: Double { fees + rentChange - collateralMoney - settledBefore - excessDeposit }
     var collect: Double { max(0, net) }
     var refund: Double { max(0, -net) }
 }
@@ -366,7 +373,7 @@ enum OrderDetailLogic {
     static func moneyBlock(status: OrderStatus, subtotal: Double, discount: Double, total: Double, deposit: Double,
                            securityDeposit: Double, lateFee: Double, damageFee: Double, payments: [OrderPaymentLine],
                            hasPlan: Bool, stages: [OrderInstallment]?, summary: InstallmentSummary?, collateralShown: Bool,
-                           cancelKept: Double?, currency: ShopCurrency) -> OrderMoneyBlock {
+                           cancelKept: Double?, currency: ShopCurrency, pickupTotal: Double? = nil) -> OrderMoneyBlock {
         let cash = handOverCash(orderType: .rent, status: status, total: total, deposit: deposit, securityDeposit: securityDeposit,
                                 payments: payments, hasPlan: hasPlan, stages: stages, currency: currency)
         var cancelRows: [OrderMoneyLine] = []
@@ -405,9 +412,10 @@ enum OrderDetailLogic {
             }
         case .pickuped:
             let money = returnMoney(lateFee: lateFee, damageFee: damageFee, securityDeposit: securityDeposit, payments: payments,
-                                    deposit: deposit, total: total)
+                                    deposit: deposit, total: total, pickupTotal: pickupTotal)
             if lateFee > 0 { lines.append(.lateFee(lateFee)) }
             if damageFee > 0 { lines.append(.damageFee(damageFee)) }
+            if money.rentChange != 0 { lines.append(.rentChange(money.rentChange)) }
             var row: OrderMoneyLine?
             if money.refund > 0 {
                 row = .giveBackAtReturn(money.refund)
@@ -453,17 +461,26 @@ enum OrderDetailLogic {
         return "order.settle".localized()
     }
 
+    /// #1750 `pickupTotal` is the order's `pickupTotalAmount` (#505): the rent change `total − pickupTotal` is settled here and
+    /// the excess deposit is measured against the rent at hand-over; nil (not recorded) keeps the rule as before
     static func returnMoney(lateFee: Double, damageFee: Double, securityDeposit: Double,
-                            payments: [OrderPaymentLine], deposit: Double = 0, total: Double = 0) -> ReturnMoney {
+                            payments: [OrderPaymentLine], deposit: Double = 0, total: Double = 0,
+                            pickupTotal: Double? = nil) -> ReturnMoney {
         ReturnMoney(lateFee: lateFee, damageFee: damageFee, collateralMoney: securityDeposit,
                     settledBefore: paid(payments, purpose: "RETURN_ADJUSTMENT"),
-                    excessDeposit: max(0, deposit - total))
+                    excessDeposit: max(0, deposit - (pickupTotal ?? total)),
+                    rentChange: rentChange(total: total, pickupTotal: pickupTotal))
+    }
+
+    /// #1750 `totalAmount − pickupTotalAmount`, 0 when no hand-over total was recorded (API `computeOrderBalance`)
+    static func rentChange(total: Double, pickupTotal: Double?) -> Double {
+        pickupTotal.map { total - $0 } ?? 0
     }
 
     /// `amountDue` / `refundDue` of `computeOrderBalance`
     static func balance(orderType: OrderType, status: OrderStatus, total: Double, deposit: Double,
                         securityDeposit: Double, lateFee: Double, damageFee: Double,
-                        payments: [OrderPaymentLine]) -> (amountDue: Double, refundDue: Double) {
+                        payments: [OrderPaymentLine], pickupTotal: Double? = nil) -> (amountDue: Double, refundDue: Double) {
         switch (orderType, status) {
         case (.sale, _):
             return (max(0, total - paid(payments, purpose: "SALE")), 0)
@@ -471,7 +488,7 @@ enum OrderDetailLogic {
             return (handOver(total: total, deposit: deposit, securityDeposit: securityDeposit, payments: payments).due, 0)
         case (.rent, .pickuped):
             let money = returnMoney(lateFee: lateFee, damageFee: damageFee, securityDeposit: securityDeposit,
-                                    payments: payments, deposit: deposit, total: total)
+                                    payments: payments, deposit: deposit, total: total, pickupTotal: pickupTotal)
             return (money.collect, money.refund)
         default:
             return (0, 0)

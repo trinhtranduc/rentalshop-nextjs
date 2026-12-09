@@ -915,7 +915,7 @@ final class OrderDetailViewController: BaseViewControler {
             discount: discount, total: detail.totalAmount, deposit: detail.depositAmount, securityDeposit: detail.securityDeposit,
             lateFee: detail.lateFee, damageFee: detail.damageFee, payments: payments, hasPlan: DepositPlanLogic.hasPlan(detail),
             stages: detail.installments, summary: detail.installmentSummary, collateralShown: collateralShown,
-            cancelKept: detail.cancelKeptAmount, currency: ShopCurrencyStore.current)
+            cancelKept: detail.cancelKeptAmount, currency: ShopCurrencyStore.current, pickupTotal: detail.pickupTotalAmount)
         block.lines.forEach { stack.addArrangedSubview(moneyLine($0, detail: detail, plan: block.plan)) }
         var sections = [titledSection(paymentTitle, [stack], id: "order.detail.paymentSection")]
         // #1285: "Khi nhận trả" closes the papers & collateral section
@@ -941,6 +941,8 @@ final class OrderDetailViewController: BaseViewControler {
         case .alreadyCollected(let amount): return OrderMoneyViews.row("Already collected".localized(), money(-amount))
         case .lateFee(let amount): return OrderMoneyViews.row("Late fee".localized(), fee(amount))
         case .damageFee(let amount): return OrderMoneyViews.row("Surcharge".localized(), fee(amount)) // #1494: the extra fee is the "Phụ thu"
+        // #1750: a Gia hạn's extra rent (+) or a total lowered after hand-over (−), settled at return
+        case .rentChange(let amount): return OrderMoneyViews.row("order.rentChange".localized(), amount > 0 ? "+" + money(amount) : money(amount))
         case .collectAtHandOver(let amount): return OrderMoneyViews.due("Collect at hand-over".localized(), money(amount))
         case .cashAtHandOver(let lines):
             return OrderMoneyViews.due("share.cashAtHandover".localized(), money(lines.cash),
@@ -1095,7 +1097,8 @@ final class OrderDetailViewController: BaseViewControler {
             // #1744: the items are back: "Hoàn tiền 850.000" / "Thu tiền 150.000" settles the money (same sheet, without the tick)
             let settle = OrderDetailLogic.returnMoney(lateFee: detail.lateFee, damageFee: detail.damageFee,
                                                       securityDeposit: detail.securityDeposit, payments: payments,
-                                                      deposit: detail.depositAmount, total: detail.totalAmount)
+                                                      deposit: detail.depositAmount, total: detail.totalAmount,
+                                                      pickupTotal: detail.pickupTotalAmount)
             let primary = detail.itemsReceived
                 ? makeButton(title: OrderDetailLogic.settleButtonTitle(settle), style: .primary, symbol: "banknote")
                 : makeButton(title: "Take back items".localized(), style: .primary, symbol: "tray.and.arrow.down")

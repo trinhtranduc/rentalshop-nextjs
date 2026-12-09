@@ -2763,4 +2763,6 @@
     <string name="orders_v2_filter_state">Stage</string>
     <string name="orders_v2_state_ready">Packed</string>
     <string name="orders_v2_state_received">Items received, not refunded</string>
+    <!-- #1750 the rent change since hand-over, settled at return -->
+    <string name="detail_rent_change">Rent change</string>
 </resources>

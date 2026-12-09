@@ -2655,4 +2655,6 @@
     <string name="orders_v2_filter_state">ความคืบหน้า</string>
     <string name="orders_v2_state_ready">จัดของแล้ว</string>
     <string name="orders_v2_state_received">รับของแล้ว ยังไม่คืนเงิน</string>
+    <!-- #1750 the rent change since hand-over, settled at return -->
+    <string name="detail_rent_change">ค่าเช่าที่เปลี่ยนแปลง</string>
 </resources>

@@ -193,6 +193,11 @@ data class OrderDetail(
     val deposit: com.anyrent.pos.domain.deposit.DepositPlanInfo? = null,
     /** #1744 the return note ("Thiếu khăn voan"): what is missing, read on a received order and prefilled in the return sheet */
     val returnNotes: String? = null,
+    /**
+     * #505 the total collected at hand-over; null = not recorded (handed over before #505, not handed over, older API). #1750: the
+     * rent change `totalAmount − pickupTotalAmount` is settled at return, as the API's `computeOrderBalance`
+     */
+    val pickupTotalAmount: Double? = null,
 )
 
 data class PaymentEntry(

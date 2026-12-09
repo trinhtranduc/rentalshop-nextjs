@@ -285,8 +285,14 @@ final class OrderHandOverSheetViewController: UIViewController, UITextFieldDeleg
         case .takeReturn:
             let money = OrderDetailLogic.returnMoney(lateFee: 0, damageFee: enteredSurcharge,
                                                      securityDeposit: detail.securityDeposit, payments: payments,
-                                                     deposit: detail.depositAmount, total: detail.totalAmount)
+                                                     deposit: detail.depositAmount, total: detail.totalAmount,
+                                                     pickupTotal: detail.pickupTotalAmount)
             moneyStack.addArrangedSubview(row("Surcharge".localized(), MoneyFormatter.format(money.fees)))
+            if money.rentChange != 0 {
+                // #1750: a Gia hạn's extra rent (+) or a total lowered after hand-over (−)
+                let change = money.rentChange > 0 ? "+" + MoneyFormatter.format(money.rentChange) : MoneyFormatter.format(money.rentChange)
+                moneyStack.addArrangedSubview(row("order.rentChange".localized(), change))
+            }
             if money.collateralMoney > 0 {
                 moneyStack.addArrangedSubview(row("Collateral money held".localized(), MoneyFormatter.format(-money.collateralMoney)))
             }

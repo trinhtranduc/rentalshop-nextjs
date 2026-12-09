@@ -2659,4 +2659,6 @@
     <string name="orders_v2_filter_state">Etapa</string>
     <string name="orders_v2_state_ready">Preparado</string>
     <string name="orders_v2_state_received">Prendas recibidas, sin reembolsar</string>
+    <!-- #1750 the rent change since hand-over, settled at return -->
+    <string name="detail_rent_change">Cambio del alquiler</string>
 </resources>

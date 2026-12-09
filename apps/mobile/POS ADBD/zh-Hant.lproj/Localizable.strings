@@ -3245,3 +3245,5 @@ App 會事先提醒。";
 "orders.v2.filter.state" = "進度";
 "orders.v2.state.ready" = "已備貨";
 "orders.v2.state.received" = "已收貨，未退款";
+/* #1750 the rent change since hand-over, settled at return */
+"order.rentChange" = "租金變動";

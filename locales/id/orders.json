@@ -1010,6 +1010,7 @@
         "excessDeposit": "Uang muka lebih dari harga sewa",
         "lateFee": "Biaya keterlambatan",
         "damageFee": "Biaya tambahan",
+        "rentChange": "Perubahan sewa",
         "collectAtPickup": "Tagih saat serah terima",
         "returnRefund": "Saat pengembalian: kembalikan ke pelanggan",
         "returnCollect": "Saat pengembalian: tagih tambahan",
@@ -1061,6 +1062,7 @@
           "collateralMoney": "Jaminan ditagih tambahan",
           "paidBefore": "Sudah dibayar sebelumnya",
           "fees": "Biaya tambahan",
+          "rentChange": "Perubahan sewa",
           "collateralHeld": "Jaminan yang ditahan",
           "settledBefore": "Sudah dilunasi sebelumnya",
           "excessDeposit": "Uang muka lebih dari harga sewa"
@@ -1147,6 +1149,7 @@
         "excessDeposit": "Kelebihan uang muka",
         "lateFee": "Biaya keterlambatan",
         "surcharge": "Biaya tambahan",
+        "rentChange": "Perubahan sewa",
         "kept": "Biaya tambahan",
         "giveBack": "Kembalikan ke pelanggan",
         "collect": "Tagih tambahan",

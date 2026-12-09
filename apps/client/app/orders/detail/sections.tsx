@@ -17,6 +17,7 @@ import {
 } from '../orders-model';
 import { Skeleton, cardClass, outlineBtn, type Money, type T } from '../list/parts';
 import type { ReceivedView } from '../items-received-model';
+import { rowAmountText } from './actions-model';
 
 const h2Class = 'm-0 text-lg font-bold text-ar-ink';
 
@@ -387,7 +388,9 @@ export function PaymentCard({ summary, t, money }: { summary: PaySummary; t: T; 
       {summary.rows.map((r) => (
         <div key={r.key} className="flex justify-between gap-3 text-[15px]">
           <span className="text-ar-ink">{t(`detail.pay.${r.key}`, { amount: money(summary.discount) })}</span>
-          <span className={`tabular-nums ${!summary.struck && (r.key === 'lateFee' || r.key === 'damageFee') ? 'text-ar-danger' : amountTone}`}>{money(r.amount)}</span>
+          <span className={`tabular-nums ${!summary.struck && (r.key === 'lateFee' || r.key === 'damageFee') ? 'text-ar-danger' : amountTone}`}>
+            {rowAmountText(r.key, r.amount, money)}
+          </span>
         </div>
       ))}
       {total && (

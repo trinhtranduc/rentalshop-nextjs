@@ -1181,6 +1181,7 @@ private fun DetailBody(
                 summary.status, OrderDetailLogic.saleSubtotal(detail.items), detail.discountAmount, summary.totalAmount, summary.depositAmount,
                 detail.securityDeposit, detail.lateFee, detail.damageFee, detail.balancePayments(), detail.deposit,
                 onEditCollateral != null, summary.cancelKeptAmount, com.anyrent.pos.domain.money.ShopMoney.current,
+                detail.pickupTotalAmount,
             )
         } else {
             null
@@ -1325,7 +1326,7 @@ private fun DetailBottomBar(
                 if (detail.summary.itemsReceived) {
                     val money = OrderDetailLogic.returnMoney(
                         detail.lateFee, detail.damageFee, detail.securityDeposit, detail.balancePayments(),
-                        detail.summary.depositAmount, detail.summary.totalAmount,
+                        detail.summary.depositAmount, detail.summary.totalAmount, detail.pickupTotalAmount,
                     )
                     val settle = ItemsReceivedLogic.settleButton(money.refund, money.collect)
                     val title = when {
@@ -1603,6 +1604,11 @@ private fun MoneyBlockLine(line: OrderMoneyLine, pickedUp: Boolean, afterDivider
             // #1494: the extra fee is the "Phụ thu"
             if (pickedUp) MoneyBlockRow(stringResource(R.string.surcharge), "+" + formatMoneyVnd(line.amount), valueColor = late)
             else MoneyBlockRow(stringResource(R.string.surcharge), formatMoneyVnd(line.amount))
+        // #1750: a Gia hạn's extra rent (+) or a total lowered after hand-over (−), settled at return
+        is OrderMoneyLine.RentChange -> MoneyBlockRow(
+            stringResource(R.string.detail_rent_change),
+            if (line.amount > 0) "+" + formatMoneyVnd(line.amount) else formatMoneyVnd(line.amount),
+        )
         is OrderMoneyLine.CollateralBack -> MoneyBlockRow(stringResource(R.string.detail_return_collateral), formatMoneyVnd(-line.amount))
         is OrderMoneyLine.SettledBefore -> MoneyBlockRow(stringResource(R.string.detail_settled_before), formatMoneyVnd(-line.amount))
         is OrderMoneyLine.CollectAtHandOver -> MoneyBlockDue(stringResource(R.string.detail_collect_at_hand_over), formatMoneyVnd(line.amount))

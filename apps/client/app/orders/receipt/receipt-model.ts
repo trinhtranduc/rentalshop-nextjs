@@ -66,6 +66,8 @@ export interface ReceiptOrderInput {
   damageFee?: number | null;
   /** #1633: the return's fees and what a cancelled order kept (`billReturnBlock`) */
   lateFee?: number | null;
+  /** #1750 (#505): the total collected at hand-over; the rent change since then is in the return block. null = not recorded */
+  pickupTotalAmount?: number | null;
   status?: string | null;
   cancelKeptAmount?: number | null;
   collateralType?: string | null;
@@ -89,6 +91,8 @@ export type ReceiptReturnKey =
   | 'excessDeposit'
   | 'lateFee'
   | 'surcharge'
+  /** #1750 signed: "+200.000đ" / "−100.000đ" */
+  | 'rentChange'
   | 'kept'
   | 'giveBack'
   | 'collect'
@@ -328,9 +332,11 @@ export function buildReceipt(order: ReceiptOrderInput, sources: ReceiptSources):
 
 /**
  * #1633 the "Khi nhận trả" / "Đã huỷ" block of every bill (iOS and Android `BillReturnRule`; cases A–H of
- * `.agent/changes/1633-bill-return-fees/spec.md`). A rental with a late fee or a surcharge: Thế chân, Cọc dư, Phí trễ,
- * Phụ thu (each only above 0), then "Thu thêm" or "Trả khách" = fees − collateral money − excess deposit, the whole
- * return (RETURN_ADJUSTMENT payments are not taken off: after the return they are this settlement). A cancelled rental
+ * `.agent/changes/1633-bill-return-fees/spec.md`). A rental with a late fee, a surcharge or a rent change since hand-over
+ * (#1750): Thế chân, Cọc dư, Phí trễ, Phụ thu (each only above 0), Tiền thuê thay đổi (signed, only when not 0), then
+ * "Thu thêm" or "Trả khách" = fees + rent change − collateral money − excess deposit, the whole return (RETURN_ADJUSTMENT
+ * payments are not taken off: after the return they are this settlement). The rent change is `totalAmount −
+ * pickupTotalAmount` (#505) and the excess deposit is measured against the rent at hand-over, as `computeOrderBalance`. A cancelled rental
  * that kept a surcharge: "Phụ thu" and "Hoàn cho khách" = collected − kept, as `cancelledOutcome` (#1491). null: a sale,
  * a draft, a rental without fees even with a collateral, a cancelled order that kept nothing.
  */
@@ -351,14 +357,19 @@ export function billReturnBlock(order: ReceiptOrderInput): ReceiptReturnBlock | 
   }
   const late = Math.max(0, num(order.lateFee));
   const surcharge = Math.max(0, num(order.damageFee));
-  if (!(late + surcharge > 0)) return null;
+  // the hand-over total counts once the items went out (the API's rule; a booked order has none to count)
+  const handedOver = status === 'PICKUPED' || status === 'RETURNED';
+  const handOverTotal = !handedOver || order.pickupTotalAmount == null ? null : num(order.pickupTotalAmount);
+  const rentChange = handOverTotal == null ? 0 : num(order.totalAmount) - handOverTotal;
+  if (!(late + surcharge > 0) && rentChange === 0) return null;
   const collateral = Math.max(0, num(order.securityDeposit));
-  const excess = Math.max(0, num(order.depositAmount) - num(order.totalAmount));
+  const excess = Math.max(0, num(order.depositAmount) - (handOverTotal ?? num(order.totalAmount)));
   const rows: ReceiptReturnBlock['rows'] = [];
   if (collateral > 0) rows.push({ key: 'collateral', value: formatVnd(collateral) });
   if (excess > 0) rows.push({ key: 'excessDeposit', value: formatVnd(excess) });
   if (late > 0) rows.push({ key: 'lateFee', value: formatVnd(late) });
   if (surcharge > 0) rows.push({ key: 'surcharge', value: formatVnd(surcharge) });
-  const net = late + surcharge - collateral - excess;
+  if (rentChange !== 0) rows.push({ key: 'rentChange', value: rentChange > 0 ? `+${formatVnd(rentChange)}` : `\u2212${formatVnd(-rentChange)}` });
+  const net = late + surcharge + rentChange - collateral - excess;
   return { kind: 'return', rows, result: { key: net > 0 ? 'collect' : 'giveBack', value: formatVnd(Math.abs(net)) } };
 }

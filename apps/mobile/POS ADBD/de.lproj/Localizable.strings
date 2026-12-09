@@ -3227,3 +3227,5 @@
 "orders.v2.filter.state" = "Stand";
 "orders.v2.state.ready" = "Gepackt";
 "orders.v2.state.received" = "Teile angenommen, noch nicht erstattet";
+/* #1750 the rent change since hand-over, settled at return */
+"order.rentChange" = "Mietänderung";

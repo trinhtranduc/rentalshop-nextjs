@@ -67,14 +67,17 @@ sealed interface ShareMoney {
 /**
  * #1633 the "Khi nhận trả" / "Đã huỷ" block of every bill: the share image and the printed bill (iOS `BillReturnRule`,
  * web `billReturnBlock`; cases A–H of `.agent/changes/1633-bill-return-fees/spec.md`). Pure.
- * A rental with a late fee or a surcharge: Thế chân, Cọc dư, Phí trễ, Phụ thu (each only above 0), then "Thu thêm" or
- * "Trả khách" = fees − collateral money − excess deposit, the whole return (RETURN_ADJUSTMENT payments are not taken off:
- * after the return they are this settlement). A cancelled rental that kept a surcharge: "Phụ thu" and "Hoàn cho khách"
+ * A rental with a late fee, a surcharge or a rent change since hand-over (#1750): Thế chân, Cọc dư, Phí trễ, Phụ thu (each only
+ * above 0), Tiền thuê thay đổi (signed, only when not 0), then "Thu thêm" or "Trả khách" = fees + rent change − collateral money
+ * − excess deposit, the whole return (RETURN_ADJUSTMENT payments are not taken off: after the return they are this
+ * settlement). The rent change is `total − pickupTotal` (#505) and the excess deposit is measured against the rent at hand-over,
+ * as the API's `computeOrderBalance`. A cancelled rental that kept a surcharge: "Phụ thu" and "Hoàn cho khách"
  * = collected − kept, as the order detail (#1491). null (no block, the bill as before): a sale, a draft, a rental without
  * fees even with a collateral, a cancelled order that kept nothing.
  */
 object BillReturnRule {
-    data class Row(val label: Int, val amount: Double)
+    /** [signed]: #1750 "Tiền thuê thay đổi" keeps its sign (+200.000 / −100.000) */
+    data class Row(val label: Int, val amount: Double, val signed: Boolean = false)
 
     /** [givesBack]: "Trả khách" / "Hoàn cho khách" (green on the image); false: "Thu thêm" */
     data class Block(val title: Int, val rows: List<Row>, val resultLabel: Int, val result: Double, val givesBack: Boolean)
@@ -82,6 +85,8 @@ object BillReturnRule {
     fun block(
         orderType: String, isDraft: Boolean, status: String, total: Double, deposit: Double, collateralMoney: Double,
         lateFee: Double, damageFee: Double, cancelKept: Double?, hasPlan: Boolean, collected: Double?,
+        /** #1750 the order's `pickupTotalAmount` (#505); null = not recorded, the block as before */
+        pickupTotal: Double? = null,
     ): Block? {
         if (!orderType.equals("RENT", ignoreCase = true) || isDraft) return null
         if (status.equals("CANCELLED", ignoreCase = true)) {
@@ -96,16 +101,21 @@ object BillReturnRule {
         }
         val late = maxOf(0.0, lateFee)
         val surcharge = maxOf(0.0, damageFee)
-        if (late + surcharge <= 0.0) return null
+        // the hand-over total counts once the items went out (the API's rule; a booked order has none to count)
+        val handedOver = status.uppercase().let { it == "PICKUPED" || it == "PICKED_UP" || it == "RETURNED" }
+        val handOverTotal = if (handedOver) pickupTotal else null
+        val rentChange = OrderDetailLogic.rentChange(total, handOverTotal)
+        if (late + surcharge <= 0.0 && rentChange == 0.0) return null
         val collateral = maxOf(0.0, collateralMoney)
-        val excess = maxOf(0.0, deposit - total)
+        val excess = maxOf(0.0, deposit - (handOverTotal ?: total))
         val rows = buildList {
             if (collateral > 0) add(Row(R.string.detail_collateral_money_row, collateral))
             if (excess > 0) add(Row(R.string.bill_return_excess_deposit, excess))
             if (late > 0) add(Row(R.string.detail_late_fee, late))
             if (surcharge > 0) add(Row(R.string.surcharge, surcharge))
+            if (rentChange != 0.0) add(Row(R.string.detail_rent_change, rentChange, signed = true))
         }
-        val net = late + surcharge - collateral - excess
+        val net = late + surcharge + rentChange - collateral - excess
         val givesBack = net <= 0.0
         return Block(
             R.string.bill_return_title, rows,
@@ -121,6 +131,7 @@ object BillReturnRule {
         lateFee = order.lateFee, damageFee = order.damageFee, cancelKept = order.summary.cancelKeptAmount,
         hasPlan = com.anyrent.pos.domain.deposit.DepositPlanLogic.hasPlan(order.deposit),
         collected = order.deposit?.summary?.collected,
+        pickupTotal = order.pickupTotalAmount,
     )
 }
 
@@ -309,7 +320,15 @@ data class OrderShareModel(
             // #1633: the fees at return, or what a cancelled order kept, under everything above
             BillReturnRule.of(order)?.let { block ->
                 entries += ShareMoney.Heading(ShareText.Res(block.title))
-                block.rows.forEach { row(it.label, money(it.amount, currency)) }
+                block.rows.forEach {
+                    // #1750: the rent change keeps its sign ("+ 200.000đ" / "− 100.000đ", as the discount's "− 300.000đ")
+                    val value = when {
+                        !it.signed -> money(it.amount, currency)
+                        it.amount < 0 -> minus(kotlin.math.abs(it.amount), currency)
+                        else -> "+ " + money(it.amount, currency)
+                    }
+                    row(it.label, value)
+                }
                 val label = ShareText.Res(block.resultLabel)
                 entries += if (block.givesBack) ShareMoney.GiveBack(label, money(block.result, currency))
                 else ShareMoney.Collect(label, money(block.result, currency))

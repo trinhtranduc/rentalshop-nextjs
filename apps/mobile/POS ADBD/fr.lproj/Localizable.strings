@@ -3227,3 +3227,5 @@
 "orders.v2.filter.state" = "Avancement";
 "orders.v2.state.ready" = "Préparée";
 "orders.v2.state.received" = "Articles repris, non remboursé";
+/* #1750 the rent change since hand-over, settled at return */
+"order.rentChange" = "Variation du loyer";

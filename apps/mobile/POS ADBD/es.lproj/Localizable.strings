@@ -3230,3 +3230,5 @@ Abra el Calendario y lo verá.";
 "orders.v2.filter.state" = "Etapa";
 "orders.v2.state.ready" = "Preparado";
 "orders.v2.state.received" = "Prendas recibidas, sin reembolsar";
+/* #1750 the rent change since hand-over, settled at return */
+"order.rentChange" = "Cambio del alquiler";

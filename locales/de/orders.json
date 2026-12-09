@@ -1010,6 +1010,7 @@
         "excessDeposit": "Anzahlung über der Miete",
         "lateFee": "Verspätungsgebühr",
         "damageFee": "Zuschlag",
+        "rentChange": "Mietänderung",
         "collectAtPickup": "Bei Übergabe einziehen",
         "returnRefund": "Bei Rückgabe: an den Kunden erstatten",
         "returnCollect": "Bei Rückgabe: zusätzlich einziehen",
@@ -1061,6 +1062,7 @@
           "collateralMoney": "Zusätzliche Kaution",
           "paidBefore": "Bereits eingezogen",
           "fees": "Zuschlag",
+          "rentChange": "Mietänderung",
           "collateralHeld": "Einbehaltene Kaution",
           "settledBefore": "Bereits beglichen",
           "excessDeposit": "Anzahlung über der Miete"
@@ -1147,6 +1149,7 @@
         "excessDeposit": "Anzahlung über der Miete",
         "lateFee": "Verspätungsgebühr",
         "surcharge": "Zuschlag",
+        "rentChange": "Mietänderung",
         "kept": "Zuschlag",
         "giveBack": "An Kunden zurück",
         "collect": "Nachkassieren",

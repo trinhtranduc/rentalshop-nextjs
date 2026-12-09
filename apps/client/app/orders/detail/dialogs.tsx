@@ -7,7 +7,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { ICONS, ShellIcon } from '../../components/shell/Icon';
 import type { Money, T } from '../list/parts';
-import { dialogFocusSelector, handOverView, parseFee, returnView, type MoneyRow } from './actions-model';
+import { dialogFocusSelector, handOverView, parseFee, returnView, rowAmountText, type MoneyRow } from './actions-model';
 import { PhotoBlock, PickupPhotosCompare } from './photos';
 import type { OrderDetailLike } from '../orders-model';
 import { canReceiveLater, notePlaceholderKey, showsNoteRequired, type ReceivedView } from '../items-received-model';
@@ -131,7 +131,7 @@ function MoneyBox({
       {rows.map((r) => (
         <div key={r.key} className="flex items-baseline justify-between gap-3">
           <dt className="text-ar-ink-2">{t(`detail.dialog.rows.${r.key}`)}</dt>
-          <dd className="m-0 tabular-nums text-ar-ink">{money(r.amount)}</dd>
+          <dd className="m-0 tabular-nums text-ar-ink">{rowAmountText(r.key, r.amount, money)}</dd>
         </div>
       ))}
       <div className="mt-1 flex items-baseline justify-between gap-3 border-t border-ar-line pt-2.5">

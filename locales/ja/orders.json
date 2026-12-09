@@ -1010,6 +1010,7 @@
         "excessDeposit": "レンタル料を超える内金",
         "lateFee": "延滞料",
         "damageFee": "追加料金",
+        "rentChange": "レンタル料の変更",
         "collectAtPickup": "お渡し時に集金",
         "returnRefund": "返却時: お客様へ返金",
         "returnCollect": "返却時: 追加で集金",
@@ -1061,6 +1062,7 @@
           "collateralMoney": "追加でお預かりする保証金",
           "paidBefore": "事前に受領済み",
           "fees": "追加料金",
+          "rentChange": "レンタル料の変更",
           "collateralHeld": "お預かり中の保証金",
           "settledBefore": "事前に精算済み",
           "excessDeposit": "レンタル料を超える内金"
@@ -1147,6 +1149,7 @@
         "excessDeposit": "内金の超過分",
         "lateFee": "延滞料",
         "surcharge": "追加料金",
+        "rentChange": "レンタル料の変更",
         "kept": "追加料金",
         "giveBack": "お客様へ返金",
         "collect": "追加集金",
