@@ -857,6 +857,11 @@
       "pickup": "Entrega más temprana",
       "total": "Mayor total"
     },
+    "state": {
+      "label": "Etapa",
+      "ready": "Preparado",
+      "received": "Prendas recibidas, sin reembolsar"
+    },
     "search": {
       "result": "Resultados para “{q}”",
       "clear": "Borrar búsqueda"

@@ -857,6 +857,11 @@
       "pickup": "Remise la plus proche",
       "total": "Montant le plus élevé"
     },
+    "state": {
+      "label": "Avancement",
+      "ready": "Préparée",
+      "received": "Articles repris, non remboursé"
+    },
     "search": {
       "result": "Résultats pour « {q} »",
       "clear": "Effacer la recherche"

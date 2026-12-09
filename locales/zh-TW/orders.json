@@ -857,6 +857,11 @@
       "pickup": "最早交付日",
       "total": "總金額最高"
     },
+    "state": {
+      "label": "進度",
+      "ready": "已備貨",
+      "received": "已收貨，未退款"
+    },
     "search": {
       "result": "「{q}」的搜尋結果",
       "clear": "清除搜尋"

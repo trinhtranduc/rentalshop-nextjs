@@ -857,6 +857,11 @@
       "pickup": "수령일 빠른순",
       "total": "금액 높은순"
     },
+    "state": {
+      "label": "진행 상태",
+      "ready": "준비 완료",
+      "received": "물건 받음, 환불 전"
+    },
     "search": {
       "result": "“{q}” 검색 결과",
       "clear": "검색 지우기"

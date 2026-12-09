@@ -857,6 +857,11 @@
       "pickup": "Ngày lấy sớm nhất",
       "total": "Tổng tiền cao nhất"
     },
+    "state": {
+      "label": "Tình trạng",
+      "ready": "Đã soạn đồ",
+      "received": "Đã nhận đồ, chưa hoàn tiền"
+    },
     "search": {
       "result": "Kết quả cho “{q}”",
       "clear": "Xoá tìm kiếm"

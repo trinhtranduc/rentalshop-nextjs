@@ -54,20 +54,38 @@ export function parseStatus(raw: string | null | undefined): OrderStatusKey | ''
   return (ORDER_STATUSES as readonly string[]).includes(raw || '') ? (raw as OrderStatusKey) : '';
 }
 
-/** #1744 chip "Đã nhận đồ" of Tất cả đơn, after "Đang thuê": rentals whose items came back (PICKUPED + `itemsReceived=true`) */
-export const ITEMS_RECEIVED_CHIP = 'ITEMS_RECEIVED' as const;
-export type StatusChip = OrderStatusKey | typeof ITEMS_RECEIVED_CHIP | '';
-export const STATUS_CHIPS: StatusChip[] = ['', 'RESERVED', 'PICKUPED', ITEMS_RECEIVED_CHIP, 'RETURNED', 'COMPLETED', 'CANCELLED'];
+/** Status chips of Tất cả đơn (#1751: the #1744 "Đã nhận đồ" chip left the row; it is the tag `received` now) */
+export type StatusChip = OrderStatusKey | '';
+export const STATUS_CHIPS: StatusChip[] = ['', 'RESERVED', 'PICKUPED', 'RETURNED', 'COMPLETED', 'CANCELLED'];
 
-/** `?status=` of the list: an order status, the "Đã nhận đồ" chip, or '' (all) */
-export function parseStatusChip(raw: string | null | undefined): StatusChip {
-  return raw === ITEMS_RECEIVED_CHIP ? ITEMS_RECEIVED_CHIP : parseStatus(raw);
+/**
+ * #1751 "Tình trạng" tags at the end of the filter row (option B): one tap filters, a second tap clears.
+ * `ready` = Đã soạn đồ (RESERVED + `isReadyToDeliver`: the flag stays after the hand-over), `received` = Đã nhận đồ,
+ * chưa hoàn tiền (#1744: PICKUPED + `itemsReceived`). '' = no tag.
+ */
+export type OrderStateTag = '' | 'ready' | 'received';
+export const STATE_TAGS: Exclude<OrderStateTag, ''>[] = ['ready', 'received'];
+/** #1744 chip value of `?status=` in links made before #1751 */
+const LEGACY_RECEIVED_STATUS = 'ITEMS_RECEIVED';
+
+/** `?state=` of the list; an older link `?status=ITEMS_RECEIVED` (the #1744 chip) opens the `received` tag */
+export function parseStateTag(rawState: string | null | undefined, rawStatus?: string | null): OrderStateTag {
+  if (rawState === 'ready' || rawState === 'received') return rawState;
+  return rawStatus === LEGACY_RECEIVED_STATUS ? 'received' : '';
 }
 
-/** What a chip sends to GET /api/orders: the API filters received orders (`itemsReceived=true`), not the page */
-export function statusChipFilter(chip: StatusChip): { status?: OrderStatusKey; itemsReceived?: boolean } {
-  if (chip === ITEMS_RECEIVED_CHIP) return { status: 'PICKUPED', itemsReceived: true };
-  return chip ? { status: chip } : {};
+export type ListStateFilter = { status?: OrderStatusKey; itemsReceived?: boolean; isReadyToDeliver?: boolean };
+
+/**
+ * What a status chip and a tag send to GET /api/orders (the API filters, not the page). The tag adds to the chip:
+ * chip "Tất cả" or the tag's own status gives the tag's list; any other chip cannot match and gives `null`
+ * (0 orders, no request), e.g. "Đang thuê" + "Đã soạn đồ".
+ */
+export function listStateFilter(chip: StatusChip, state: OrderStateTag): ListStateFilter | null {
+  if (!state) return chip ? { status: chip } : {};
+  const status: OrderStatusKey = state === 'ready' ? 'RESERVED' : 'PICKUPED';
+  if (chip && chip !== status) return null;
+  return state === 'ready' ? { status, isReadyToDeliver: true } : { status, itemsReceived: true };
 }
 
 export type OrderTypeFilter = '' | 'RENT' | 'SALE';

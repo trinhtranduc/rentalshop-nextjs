@@ -857,6 +857,11 @@
       "pickup": "Früheste Übergabe",
       "total": "Höchste Summe"
     },
+    "state": {
+      "label": "Stand",
+      "ready": "Gepackt",
+      "received": "Teile angenommen, noch nicht erstattet"
+    },
     "search": {
       "result": "Ergebnisse für „{q}“",
       "clear": "Suche löschen"

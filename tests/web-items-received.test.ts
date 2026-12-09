@@ -20,7 +20,6 @@ import {
   showsNoteRequired,
 } from '../apps/client/app/orders/items-received-model';
 import {
-  ITEMS_RECEIVED_CHIP,
   STATUS_CHIPS,
   buildNextStep,
   buildOpsRows,
@@ -28,9 +27,10 @@ import {
   buildPaySummary,
   buildProgress,
   buildReceivedRows,
+  listStateFilter,
   opsCounts,
-  parseStatusChip,
-  statusChipFilter,
+  parseStateTag,
+  parseStatus,
 } from '../apps/client/app/orders/orders-model';
 import { canCancelOrder, receiveBody, returnSaveBody } from '../apps/client/app/orders/detail/actions-model';
 import { buildTodayRows } from '../apps/client/app/dashboard/overview-model';
@@ -294,19 +294,19 @@ describe('Việc cần làm › "Đã nhận đồ · chưa hoàn tiền" (S13)'
   });
 });
 
-describe('Tất cả đơn › chip "Đã nhận đồ" (S14)', () => {
-  it('sits after "Đang thuê" and asks the API for itemsReceived=true (no filter in the page)', () => {
-    expect(STATUS_CHIPS).toEqual(['', 'RESERVED', 'PICKUPED', ITEMS_RECEIVED_CHIP, 'RETURNED', 'COMPLETED', 'CANCELLED']);
-    expect(statusChipFilter(ITEMS_RECEIVED_CHIP)).toEqual({ status: 'PICKUPED', itemsReceived: true });
-    expect(statusChipFilter('PICKUPED')).toEqual({ status: 'PICKUPED' });
-    expect(statusChipFilter('')).toEqual({});
+describe('Tất cả đơn › "Đã nhận đồ" (S14, moved by #1751 to the tag "Đã nhận đồ, chưa hoàn tiền")', () => {
+  it('is no longer a status chip; the tag asks the API for PICKUPED + itemsReceived=true (no filter in the page)', () => {
+    expect(STATUS_CHIPS).toEqual(['', 'RESERVED', 'PICKUPED', 'RETURNED', 'COMPLETED', 'CANCELLED']);
+    expect(listStateFilter('', 'received')).toEqual({ status: 'PICKUPED', itemsReceived: true });
+    expect(listStateFilter('PICKUPED', '')).toEqual({ status: 'PICKUPED' });
+    expect(listStateFilter('', '')).toEqual({});
   });
 
-  it('reads the chip from the URL; anything else is "all"', () => {
-    expect(parseStatusChip('ITEMS_RECEIVED')).toBe('ITEMS_RECEIVED');
-    expect(parseStatusChip('PICKUPED')).toBe('PICKUPED');
-    expect(parseStatusChip('items_received')).toBe('');
-    expect(parseStatusChip(null)).toBe('');
+  it('an older link ?status=ITEMS_RECEIVED still opens the received list (chip Tất cả + tag)', () => {
+    expect(parseStatus('ITEMS_RECEIVED')).toBe('');
+    expect(parseStateTag(null, 'ITEMS_RECEIVED')).toBe('received');
+    expect(parseStateTag(null, 'items_received')).toBe('');
+    expect(parseStateTag(null, null)).toBe('');
   });
 });
 

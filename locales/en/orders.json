@@ -857,6 +857,11 @@
       "pickup": "Earliest pickup",
       "total": "Highest total"
     },
+    "state": {
+      "label": "Stage",
+      "ready": "Packed",
+      "received": "Items received, not refunded"
+    },
     "search": {
       "result": "Results for “{q}”",
       "clear": "Clear search"
