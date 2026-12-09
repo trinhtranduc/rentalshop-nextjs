@@ -481,15 +481,20 @@ export const analyticsApi = {
     return await parseApiResponse<any>(response);
   },
 
-  /** #1612 AI summary of last week for Tổng quan: never calls AI (status NONE = not opened yet this week) */
-  async getWeeklySummary(): Promise<ApiResponse<any>> {
-    const response = await authenticatedFetch(`${apiUrls.analytics.weeklySummary}?t=${Date.now()}`);
+  /**
+   * #1612 AI summary of last week for Tổng quan: never calls AI (status NONE = not opened yet this week).
+   * #1619 `period: 'month'` = last calendar month.
+   */
+  async getWeeklySummary(period: 'week' | 'month' = 'week'): Promise<ApiResponse<any>> {
+    const query = period === 'month' ? 'period=month&' : '';
+    const response = await authenticatedFetch(`${apiUrls.analytics.weeklySummary}?${query}t=${Date.now()}`);
     return await parseApiResponse<any>(response);
   },
 
-  /** #1612 the stored summary of last week, or write it now (one AI call per shop or branch per week) */
-  async writeWeeklySummary(): Promise<ApiResponse<any>> {
-    const response = await authenticatedFetch(apiUrls.analytics.weeklySummary, { method: 'POST' });
+  /** #1612 the stored summary of last week (#1619 or month), or write it now (one AI call per scope and period) */
+  async writeWeeklySummary(period: 'week' | 'month' = 'week'): Promise<ApiResponse<any>> {
+    const url = period === 'month' ? `${apiUrls.analytics.weeklySummary}?period=month` : apiUrls.analytics.weeklySummary;
+    const response = await authenticatedFetch(url, { method: 'POST' });
     return await parseApiResponse<any>(response);
   },
 

@@ -3079,7 +3079,7 @@
 "authv2.country.empty" = "Kein passendes Land";
 
 /* #1612 AI weekly summary on Tổng quan (floating button and sheet) */
-"weeklySummary.title" = "Wochenübersicht";
+"weeklySummary.title" = "Zusammenfassung";
 "weeklySummary.wholeShop" = "Ganzer Shop";
 "weeklySummary.unread" = "Neue Übersicht";
 "weeklySummary.loading" = "Die KI liest die Zahlen der letzten Woche…";
@@ -3215,3 +3215,11 @@
 "order.settle.refundAmount" = "%@ erstatten";
 "order.settle.collectAmount" = "%@ kassieren";
 "order.settle.collectShort" = "Kassieren";
+
+/* #1619 AI summary: Tuần | Tháng tabs, last month */
+"weeklySummary.tabWeek" = "Woche";
+"weeklySummary.tabMonth" = "Monat";
+"weeklySummary.loadingMonth" = "Die KI liest die Zahlen des letzten Monats…";
+"weeklySummary.actionsMonth" = "Diesen Monat zu tun";
+"weeklySummary.noOrdersMonth" = "Im letzten Monat gab es keine Bestellungen, daher gibt es noch nichts zusammenzufassen.";
+"weeklySummary.lastYear" = "Gleicher Monat im Vorjahr";

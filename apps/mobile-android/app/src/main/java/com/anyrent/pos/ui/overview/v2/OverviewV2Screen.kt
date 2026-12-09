@@ -164,7 +164,7 @@ fun OverviewV2Screen(
     onOpenRelated: (String, String, String) -> Unit = { _, _, _ -> },
     /** #1059: a row of "Đơn tạo hôm nay" opens the order */
     onOpenOrder: (Int) -> Unit = {},
-    /** #1612 "✦ Tóm tắt tuần" (owner, branch manager) */
+    /** #1612 "✦ Tóm tắt" (owner, branch manager); #1619 week and month */
     summaryViewModel: WeeklySummaryViewModel = viewModel(factory = WeeklySummaryViewModel.Factory()),
 ) {
     val state by viewModel.state.collectAsState()
@@ -214,10 +214,10 @@ fun OverviewV2Screen(
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    // #1612 "✦ Tóm tắt tuần"; #1618 (owner): top right, end of the title row
+                    // #1612 "✦ Tóm tắt"; #1618 (owner): top right, end of the title row; #1619 dot for the week or the month
                     if (showsSummaryButton) {
                         WeeklySummaryButton(
-                            showsDot = WeeklySummaryLogic.showsDot(summaryState.summary),
+                            showsDot = summaryState.showsDot,
                             onClick = summaryViewModel::open,
                         )
                     }
@@ -286,7 +286,9 @@ fun OverviewV2Screen(
         }
     }
     if (summaryState.sheetOpen) {
-        WeeklySummarySheet(summaryState.summary, summaryState.phase, onRetry = summaryViewModel::retry, onClose = summaryViewModel::close)
+        WeeklySummarySheet(
+            summaryState, onSelect = summaryViewModel::select, onRetry = summaryViewModel::retry, onClose = summaryViewModel::close,
+        )
     }
 
     val open = sheet

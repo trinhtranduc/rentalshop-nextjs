@@ -5,6 +5,9 @@
 import {
   countBadge,
   dayBars,
+  hasMonth,
+  initialTab,
+  monthLabel,
   percentBadge,
   showsNewDot,
   showsSummaryButton,
@@ -72,7 +75,9 @@ describe('day bars and labels', () => {
 describe('every web language has the panel strings', () => {
   const KEYS = ['button', 'title', 'wholeShop', 'newDot', 'loading', 'loadingHint', 'actions', 'revenue', 'fees', 'branchOrders',
     'orders', 'newOrders', 'rentSaleCancel', 'outBack', 'lateNotPicked', 'byDay', 'products', 'times', 'customers', 'newReturning',
-    'footer', 'written', 'noOrders', 'failed'];
+    'footer', 'written', 'noOrders', 'failed',
+    // #1619 tabs Tuần | Tháng
+    'tabWeek', 'tabMonth', 'loadingMonth', 'actionsMonth', 'noOrdersMonth', 'lastYear'];
   for (const loc of ['vi', 'en', 'ja', 'ko', 'zh', 'zh-TW', 'th', 'id', 'es', 'fr', 'de', 'ru']) {
     it(loc, () => {
       const json = JSON.parse(fs.readFileSync(path.join(__dirname, `../locales/${loc}/dashboard.json`), 'utf8'));
@@ -82,6 +87,60 @@ describe('every web language has the panel strings', () => {
       expect(ai.times).toContain('{count}');
       expect(ai.written).toContain('{at}');
       expect(ai.written).toContain('{next}');
+      // #1619 one button for both periods: no "week" in its name
+      expect(ai.button).toBe(ai.title);
+      expect(ai.button).not.toBe(ai.tabWeek);
     });
   }
+});
+
+// #1619 one button "✦ Tóm tắt", tabs Tuần | Tháng
+describe('week and month', () => {
+  const week = { ...base, available: true, period: 'WEEK' as const, status: 'READY' as const };
+  const month = {
+    ...base,
+    available: true,
+    period: 'MONTH' as const,
+    week: { start: '2026-11-01', end: '2026-11-30' },
+    range: { start: '2026-11-01', end: '2026-11-30' },
+    status: 'NONE' as const,
+  };
+
+  it('the month counts only when the API answered a month (an API without #1619 returns the week)', () => {
+    expect(hasMonth(month)).toBe(true);
+    expect(hasMonth({ ...month, period: undefined })).toBe(false);
+    expect(hasMonth({ ...month, period: 'WEEK' as const })).toBe(false);
+    expect(hasMonth({ ...month, available: false })).toBe(false);
+    expect(hasMonth(null)).toBe(false);
+  });
+
+  it('red dot when the week or the month is not opened', () => {
+    expect(showsNewDot(week, month)).toBe(true);
+    expect(showsNewDot({ ...week, status: 'NONE' }, { ...month, status: 'READY' })).toBe(true);
+    expect(showsNewDot(week, { ...month, status: 'READY' })).toBe(false);
+    expect(showsNewDot(week, { ...month, status: 'NO_ORDERS' })).toBe(false);
+    expect(showsNewDot(week, { ...month, period: 'WEEK' as const })).toBe(false); // old API: week only
+    expect(showsNewDot({ ...week, available: false }, { ...month, available: false })).toBe(false);
+  });
+
+  it('the button shows when either answer has the AI', () => {
+    expect(showsSummaryButton(week, month)).toBe(true);
+    expect(showsSummaryButton(null, month)).toBe(true);
+    expect(showsSummaryButton({ ...week, available: false }, null)).toBe(false);
+  });
+
+  it('opens on Tháng only while last month is not opened', () => {
+    expect(initialTab(week, month)).toBe('MONTH');
+    expect(initialTab({ ...week, status: 'NONE' }, month)).toBe('MONTH');
+    expect(initialTab({ ...week, status: 'NONE' }, { ...month, status: 'READY' })).toBe('WEEK');
+    expect(initialTab(week, { ...month, status: 'READY' })).toBe('WEEK');
+    expect(initialTab(week, null)).toBe('WEEK');
+    expect(initialTab(week, { ...month, period: 'WEEK' as const })).toBe('WEEK');
+  });
+
+  it('month label in the page language, first letter upper-case', () => {
+    expect(monthLabel('2026-11-01', 'vi')).toBe('Tháng 11 năm 2026');
+    expect(monthLabel('2026-11-01', 'en')).toBe('November 2026');
+    expect(monthLabel('2026-12-01', 'ja')).toBe('2026年12月');
+  });
 });

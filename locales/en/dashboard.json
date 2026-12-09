@@ -213,8 +213,8 @@
   },
   "home": {
     "aiSummary": {
-      "button": "Weekly summary",
-      "title": "Weekly summary",
+      "button": "Summary",
+      "title": "Summary",
       "wholeShop": "Whole shop",
       "newDot": "New summary",
       "loading": "AI is reading last week's figures…",
@@ -236,7 +236,13 @@
       "footer": "Figures are calculated by AnyRent. Lines marked ✦ are written by AI and may be wrong.",
       "written": "Written {at} · next one {next}",
       "noOrders": "There were no orders last week, so there is nothing to summarize.",
-      "failed": "Could not write the summary."
+      "failed": "Could not write the summary.",
+      "tabWeek": "Week",
+      "tabMonth": "Month",
+      "loadingMonth": "AI is reading last month’s figures…",
+      "actionsMonth": "To do this month",
+      "noOrdersMonth": "Last month had no orders, so there is nothing to summarize yet.",
+      "lastYear": "Same month last year"
     },
     "title": "Overview",
     "comparedToPrevious": "vs. previous period",

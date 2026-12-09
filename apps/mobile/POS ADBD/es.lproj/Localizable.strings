@@ -3082,7 +3082,7 @@ Abra el Calendario y lo verá.";
 "authv2.country.empty" = "No hay países que coincidan";
 
 /* #1612 AI weekly summary on Tổng quan (floating button and sheet) */
-"weeklySummary.title" = "Resumen semanal";
+"weeklySummary.title" = "Resumen";
 "weeklySummary.wholeShop" = "Toda la tienda";
 "weeklySummary.unread" = "Resumen nuevo";
 "weeklySummary.loading" = "La IA está leyendo las cifras de la semana pasada…";
@@ -3218,3 +3218,11 @@ Abra el Calendario y lo verá.";
 "order.settle.refundAmount" = "Reembolsar %@";
 "order.settle.collectAmount" = "Cobrar %@";
 "order.settle.collectShort" = "Cobrar";
+
+/* #1619 AI summary: Tuần | Tháng tabs, last month */
+"weeklySummary.tabWeek" = "Semana";
+"weeklySummary.tabMonth" = "Mes";
+"weeklySummary.loadingMonth" = "La IA está leyendo las cifras del mes pasado…";
+"weeklySummary.actionsMonth" = "Para hacer este mes";
+"weeklySummary.noOrdersMonth" = "El mes pasado no hubo pedidos, así que aún no hay nada que resumir.";
+"weeklySummary.lastYear" = "Mismo mes del año pasado";

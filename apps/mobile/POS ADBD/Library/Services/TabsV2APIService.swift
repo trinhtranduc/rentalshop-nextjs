@@ -147,16 +147,20 @@ final class TabsV2APIService: BaseService {
 
     /// #1612 AI summary of last week (whole shop for the owner, own branch for a branch manager). `write` false (GET)
     /// never calls AI; true (POST) returns the stored one or writes it now (a few seconds).
+    /// #1619 `period` `.month`: last month (an API without #1619 answers the week; see `WeeklySummaryLogic.monthOnly`).
     @discardableResult
-    func weeklySummary(write: Bool, completion: @escaping (WeeklySummaryData?, NSError?) -> Void) -> DataRequest {
-        request(Self.weeklySummaryPath(), method: write ? .post : .get, completion: completion)
+    func weeklySummary(write: Bool, period: WeeklySummaryPeriod = .week,
+                       completion: @escaping (WeeklySummaryData?, NSError?) -> Void) -> DataRequest {
+        request(Self.weeklySummaryPath(period: period), method: write ? .post : .get, completion: completion)
     }
 
-    /// The path with `timeZone` in the query (POST sends no body), the shop zone like the other Overview calls
-    static func weeklySummaryPath(timeZone: String = Date.shopTimeZone.identifier) -> String {
+    /// The path with `timeZone` in the query (POST sends no body), the shop zone like the other Overview calls.
+    /// #1619 the week keeps the URL of #1612 (no `period`); the month adds `&period=month`.
+    static func weeklySummaryPath(timeZone: String = Date.shopTimeZone.identifier, period: WeeklySummaryPeriod = .week) -> String {
         var allowed = CharacterSet.urlQueryAllowed
         allowed.remove(charactersIn: "+&=")
-        return APIEndpoint.Path.weeklySummary + "?timeZone=" + (timeZone.addingPercentEncoding(withAllowedCharacters: allowed) ?? timeZone)
+        let path = APIEndpoint.Path.weeklySummary + "?timeZone=" + (timeZone.addingPercentEncoding(withAllowedCharacters: allowed) ?? timeZone)
+        return period.query.map { path + "&period=" + $0 } ?? path
     }
 
     // MARK: - Settings

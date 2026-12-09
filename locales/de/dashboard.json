@@ -213,8 +213,8 @@
   },
   "home": {
     "aiSummary": {
-      "button": "Wochenübersicht",
-      "title": "Wochenübersicht",
+      "button": "Zusammenfassung",
+      "title": "Zusammenfassung",
       "wholeShop": "Ganzer Shop",
       "newDot": "Neue Übersicht",
       "loading": "Die KI liest die Zahlen der letzten Woche…",
@@ -236,7 +236,13 @@
       "footer": "Die Zahlen berechnet AnyRent. Mit ✦ markierte Zeilen schreibt die KI; sie können falsch sein.",
       "written": "Erstellt {at} · nächste {next}",
       "noOrders": "Letzte Woche gab es keine Aufträge, daher gibt es nichts zusammenzufassen.",
-      "failed": "Die Übersicht konnte nicht erstellt werden."
+      "failed": "Die Übersicht konnte nicht erstellt werden.",
+      "tabWeek": "Woche",
+      "tabMonth": "Monat",
+      "loadingMonth": "Die KI liest die Zahlen des letzten Monats…",
+      "actionsMonth": "Diesen Monat zu tun",
+      "noOrdersMonth": "Im letzten Monat gab es keine Bestellungen, daher gibt es noch nichts zusammenzufassen.",
+      "lastYear": "Gleicher Monat im Vorjahr"
     },
     "title": "Übersicht",
     "comparedToPrevious": "gegenüber Vorperiode",

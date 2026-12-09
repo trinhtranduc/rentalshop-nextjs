@@ -2517,7 +2517,7 @@
         <item>bool.false|No</item>
     </string-array>
     <!-- #1612 AI weekly summary on Tổng quan (button, sheet) -->
-    <string name="weekly_summary_title">Resumen semanal</string>
+    <string name="weekly_summary_title">Resumen</string>
     <string name="weekly_summary_whole_shop">Toda la tienda</string>
     <string name="weekly_summary_loading">La IA está leyendo las cifras de la semana pasada…</string>
     <string name="weekly_summary_loading_hint">Unos segundos</string>
@@ -2533,6 +2533,12 @@
     <string name="weekly_summary_footer_written">Escrito %1$s · el próximo %2$s</string>
     <string name="weekly_summary_no_orders">La semana pasada no hubo pedidos, así que no hay nada que resumir.</string>
     <string name="weekly_summary_error">No se pudo crear el resumen.</string>
+    <string name="weekly_summary_tab_week">Semana</string>
+    <string name="weekly_summary_tab_month">Mes</string>
+    <string name="weekly_summary_loading_month">La IA está leyendo las cifras del mes pasado…</string>
+    <string name="weekly_summary_actions_month">Para hacer este mes</string>
+    <string name="weekly_summary_no_orders_month">El mes pasado no hubo pedidos, así que aún no hay nada que resumir.</string>
+    <string name="weekly_summary_last_year">Mismo mes del año pasado</string>
     <plurals name="weekly_summary_times">
         <item quantity="one">%1$d vez</item>
         <item quantity="other">%1$d veces</item>

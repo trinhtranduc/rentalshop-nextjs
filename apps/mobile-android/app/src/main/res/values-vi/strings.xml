@@ -2588,7 +2588,7 @@
     <string name="signup_country_hint">Tiền tệ %1$s · đổi được trong Cài đặt.</string>
     <string name="signup_app_language">vi</string>
     <!-- #1612 AI weekly summary on Tổng quan (button, sheet) -->
-    <string name="weekly_summary_title">Tóm tắt tuần</string>
+    <string name="weekly_summary_title">Tóm tắt</string>
     <string name="weekly_summary_whole_shop">Cả shop</string>
     <string name="weekly_summary_loading">AI đang đọc số liệu tuần trước…</string>
     <string name="weekly_summary_loading_hint">Khoảng vài giây</string>
@@ -2604,6 +2604,12 @@
     <string name="weekly_summary_footer_written">Viết lúc %1$s · bản mới vào %2$s</string>
     <string name="weekly_summary_no_orders">Tuần trước chưa có đơn nào, nên chưa có gì để tóm tắt.</string>
     <string name="weekly_summary_error">Chưa tạo được tóm tắt.</string>
+    <string name="weekly_summary_tab_week">Tuần</string>
+    <string name="weekly_summary_tab_month">Tháng</string>
+    <string name="weekly_summary_loading_month">AI đang đọc số liệu tháng trước…</string>
+    <string name="weekly_summary_actions_month">Nên làm tháng này</string>
+    <string name="weekly_summary_no_orders_month">Tháng trước chưa có đơn nào, nên chưa có gì để tóm tắt.</string>
+    <string name="weekly_summary_last_year">Cùng tháng năm ngoái</string>
     <plurals name="weekly_summary_times">
         <item quantity="other">%1$d lượt</item>
     </plurals>

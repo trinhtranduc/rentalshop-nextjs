@@ -3079,7 +3079,7 @@
 "authv2.country.empty" = "ไม่มีประเทศที่ตรงกัน";
 
 /* #1612 AI weekly summary on Tổng quan (floating button and sheet) */
-"weeklySummary.title" = "สรุปรายสัปดาห์";
+"weeklySummary.title" = "สรุป";
 "weeklySummary.wholeShop" = "ทั้งร้าน";
 "weeklySummary.unread" = "มีสรุปใหม่";
 "weeklySummary.loading" = "AI กำลังอ่านตัวเลขของสัปดาห์ที่แล้ว…";
@@ -3215,3 +3215,11 @@
 "order.settle.refundAmount" = "คืนเงิน %@";
 "order.settle.collectAmount" = "เก็บเงิน %@";
 "order.settle.collectShort" = "เก็บเงิน";
+
+/* #1619 AI summary: Tuần | Tháng tabs, last month */
+"weeklySummary.tabWeek" = "สัปดาห์";
+"weeklySummary.tabMonth" = "เดือน";
+"weeklySummary.loadingMonth" = "AI กำลังอ่านตัวเลขของเดือนที่แล้ว…";
+"weeklySummary.actionsMonth" = "สิ่งที่ควรทำเดือนนี้";
+"weeklySummary.noOrdersMonth" = "เดือนที่แล้วยังไม่มีออเดอร์ จึงยังไม่มีอะไรให้สรุป";
+"weeklySummary.lastYear" = "เดือนเดียวกันปีที่แล้ว";

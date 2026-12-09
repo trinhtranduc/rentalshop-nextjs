@@ -3097,7 +3097,7 @@ App 會事先提醒。";
 "authv2.country.empty" = "沒有符合的國家";
 
 /* #1612 AI weekly summary on Tổng quan (floating button and sheet) */
-"weeklySummary.title" = "每週摘要";
+"weeklySummary.title" = "摘要";
 "weeklySummary.wholeShop" = "整間店";
 "weeklySummary.unread" = "新的摘要";
 "weeklySummary.loading" = "AI 正在讀取上週的數據…";
@@ -3233,3 +3233,11 @@ App 會事先提醒。";
 "order.settle.refundAmount" = "退款 %@";
 "order.settle.collectAmount" = "收款 %@";
 "order.settle.collectShort" = "收款";
+
+/* #1619 AI summary: Tuần | Tháng tabs, last month */
+"weeklySummary.tabWeek" = "週";
+"weeklySummary.tabMonth" = "月";
+"weeklySummary.loadingMonth" = "AI 正在讀取上個月的數據…";
+"weeklySummary.actionsMonth" = "本月建議";
+"weeklySummary.noOrdersMonth" = "上個月沒有訂單，暫時沒有可總結的內容。";
+"weeklySummary.lastYear" = "去年同月";

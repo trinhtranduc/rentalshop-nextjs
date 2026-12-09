@@ -275,3 +275,104 @@ describe('POST /api/analytics/weekly-summary', () => {
     expect(mockWriter).not.toHaveBeenCalled();
   });
 });
+
+// #1619 ?period=month: last full calendar month, stored under weekStart = YYYY-MM; no period = the week as before
+describe('period=month', () => {
+  const month = { start: '2026-11-01', end: '2026-11-30' };
+  beforeEach(() => {
+    jest.setSystemTime(new Date('2026-12-09T03:00:00Z')); // Wednesday 09/12 10:00 in Vietnam
+    mockNumbers.mockResolvedValue({ ...numbers(160), week: month, previousWeek: { start: '2026-10-01', end: '2026-10-31' } });
+  });
+
+  it('GET: last month, row key YYYY-MM, range and next writing day; no AI call', async () => {
+    ctx = merchant;
+    const res: any = await GET(req('vi', '?period=month'));
+    expect(res.status).toBe(200);
+    expect(mockPrisma.aiWeeklySummary.findUnique).toHaveBeenCalledWith({
+      where: { scopeKey_weekStart: { scopeKey: 'm:2', weekStart: '2026-11' } },
+    });
+    expect(res.body.data).toMatchObject({
+      available: true,
+      period: 'MONTH',
+      range: month,
+      week: month,
+      nextStart: '2027-01-01',
+      nextWeekStart: '2027-01-01',
+      status: 'NONE',
+      summary: null,
+    });
+    expect(mockWriter).not.toHaveBeenCalled();
+  });
+
+  it('GET without period: the week, plus period / range / nextStart', async () => {
+    ctx = merchant;
+    const res: any = await GET(req());
+    const week = { start: '2026-11-30', end: '2026-12-06' };
+    expect(mockPrisma.aiWeeklySummary.findUnique).toHaveBeenCalledWith({
+      where: { scopeKey_weekStart: { scopeKey: 'm:2', weekStart: '2026-11-30' } },
+    });
+    expect(res.body.data).toMatchObject({ period: 'WEEK', week, range: week, nextWeekStart: '2026-12-14', nextStart: '2026-12-14' });
+  });
+
+  it('period=week is the week; any other value → 400 INVALID_QUERY', async () => {
+    ctx = merchant;
+    const week: any = await GET(req('vi', '?period=week'));
+    expect(week.body.data.period).toBe('WEEK');
+    const bad: any = await GET(req('vi', '?period=year'));
+    expect(bad.status).toBe(400);
+    expect(bad.body.code).toBe('INVALID_QUERY');
+    const badPost: any = await POST(req('vi', '?period=year'));
+    expect(badPost.status).toBe(400);
+    expect(mockWriter).not.toHaveBeenCalled();
+  });
+
+  it('POST: figures of the month against the month before and the same month last year; monthly prompt; stored as 2026-11', async () => {
+    ctx = merchant;
+    const res: any = await POST(req('en', '?period=month'));
+    expect(res.status).toBe(200);
+    expect(mockNumbers.mock.calls[0][2]).toMatchObject({
+      week: month,
+      previous: { start: '2026-10-01', end: '2026-10-31' },
+      lastYear: { start: '2025-11-01', end: '2025-11-30' },
+      todayKey: '2026-12-09',
+    });
+    expect(mockWriter.mock.calls[0][0].system).toContain('monthly');
+    expect(mockWriter.mock.calls[0][0].user).toContain('Figures of the month');
+    expect(mockPrisma.aiWeeklySummary.create.mock.calls[0][0].data).toMatchObject({ scopeKey: 'm:2', weekStart: '2026-11', status: 'READY' });
+    expect(res.body.data).toMatchObject({ period: 'MONTH', range: month, status: 'READY' });
+  });
+
+  it('POST week: no last-year figures, the week before as before', async () => {
+    ctx = merchant;
+    mockNumbers.mockResolvedValue(numbers(42));
+    await POST(req());
+    expect(mockNumbers.mock.calls[0][2]).toMatchObject({
+      week: { start: '2026-11-30', end: '2026-12-06' },
+      previous: { start: '2026-11-23', end: '2026-11-29' },
+      lastYear: null,
+    });
+    expect(mockPrisma.aiWeeklySummary.create.mock.calls[0][0].data.weekStart).toBe('2026-11-30');
+  });
+
+  it('a week and a month written at the same time are two AI calls (different rows)', async () => {
+    ctx = merchant;
+    const [w, m]: any[] = await Promise.all([POST(req()), POST(req('vi', '?period=month'))]);
+    expect(mockWriter).toHaveBeenCalledTimes(2);
+    expect(w.body.data.period).toBe('WEEK');
+    expect(m.body.data.period).toBe('MONTH');
+  });
+
+  it('a month with no orders: NO_ORDERS, no AI call', async () => {
+    ctx = merchant;
+    mockNumbers.mockResolvedValue({ ...numbers(0), week: month });
+    const res: any = await POST(req('vi', '?period=month'));
+    expect(mockWriter).not.toHaveBeenCalled();
+    expect(res.body.data).toMatchObject({ period: 'MONTH', status: 'NO_ORDERS' });
+  });
+
+  it('branch manager: month of the own branch', async () => {
+    ctx = outletAdmin;
+    await POST(req('vi', '?period=month'));
+    expect(mockPrisma.aiWeeklySummary.create.mock.calls[0][0].data).toMatchObject({ scopeKey: 'o:4', outletId: 4, weekStart: '2026-11' });
+  });
+});

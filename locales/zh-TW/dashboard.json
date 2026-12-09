@@ -213,8 +213,8 @@
   },
   "home": {
     "aiSummary": {
-      "button": "每週摘要",
-      "title": "每週摘要",
+      "button": "摘要",
+      "title": "摘要",
       "wholeShop": "整間店",
       "newDot": "新的摘要",
       "loading": "AI 正在讀取上週的數據…",
@@ -236,7 +236,13 @@
       "footer": "數據由 AnyRent 計算。帶 ✦ 的句子由 AI 撰寫，可能有誤。",
       "written": "撰寫於 {at} · 下一份 {next}",
       "noOrders": "上週沒有訂單，因此沒有可摘要的內容。",
-      "failed": "無法產生摘要。"
+      "failed": "無法產生摘要。",
+      "tabWeek": "週",
+      "tabMonth": "月",
+      "loadingMonth": "AI 正在讀取上個月的數據…",
+      "actionsMonth": "本月建議",
+      "noOrdersMonth": "上個月沒有訂單，暫時沒有可總結的內容。",
+      "lastYear": "去年同月"
     },
     "title": "總覽",
     "comparedToPrevious": "與上一期相比",

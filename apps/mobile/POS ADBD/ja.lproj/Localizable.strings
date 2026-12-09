@@ -3079,7 +3079,7 @@
 "authv2.country.empty" = "該当する国・地域がありません";
 
 /* #1612 AI weekly summary on Tổng quan (floating button and sheet) */
-"weeklySummary.title" = "週間まとめ";
+"weeklySummary.title" = "まとめ";
 "weeklySummary.wholeShop" = "店舗全体";
 "weeklySummary.unread" = "新しいまとめ";
 "weeklySummary.loading" = "AIが先週の数字を読んでいます…";
@@ -3215,3 +3215,11 @@
 "order.settle.refundAmount" = "%@ を返金";
 "order.settle.collectAmount" = "%@ を集金";
 "order.settle.collectShort" = "集金";
+
+/* #1619 AI summary: Tuần | Tháng tabs, last month */
+"weeklySummary.tabWeek" = "週";
+"weeklySummary.tabMonth" = "月";
+"weeklySummary.loadingMonth" = "AIが先月の数字を読んでいます…";
+"weeklySummary.actionsMonth" = "今月やること";
+"weeklySummary.noOrdersMonth" = "先月は注文がなかったため、まとめる内容がありません。";
+"weeklySummary.lastYear" = "前年同月";

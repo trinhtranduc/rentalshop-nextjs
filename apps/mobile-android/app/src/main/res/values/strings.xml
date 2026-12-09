@@ -2620,7 +2620,7 @@
     <!-- #1545 the language of the strings on screen ("en" here, "vi" in values-vi): the shop language sent at sign-up -->
     <string name="signup_app_language">en</string>
     <!-- #1612 AI weekly summary on Tổng quan (button, sheet) -->
-    <string name="weekly_summary_title">Weekly summary</string>
+    <string name="weekly_summary_title">Summary</string>
     <string name="weekly_summary_whole_shop">Whole shop</string>
     <string name="weekly_summary_loading">AI is reading last week\'s figures…</string>
     <string name="weekly_summary_loading_hint">A few seconds</string>
@@ -2636,6 +2636,12 @@
     <string name="weekly_summary_footer_written">Written %1$s · next one %2$s</string>
     <string name="weekly_summary_no_orders">There were no orders last week, so there is nothing to summarize.</string>
     <string name="weekly_summary_error">Could not write the summary.</string>
+    <string name="weekly_summary_tab_week">Week</string>
+    <string name="weekly_summary_tab_month">Month</string>
+    <string name="weekly_summary_loading_month">AI is reading last month’s figures…</string>
+    <string name="weekly_summary_actions_month">To do this month</string>
+    <string name="weekly_summary_no_orders_month">Last month had no orders, so there is nothing to summarize yet.</string>
+    <string name="weekly_summary_last_year">Same month last year</string>
     <string name="weekly_summary_ai_tag" translatable="false">AI</string>
     <plurals name="weekly_summary_times">
         <item quantity="one">%1$d time</item>

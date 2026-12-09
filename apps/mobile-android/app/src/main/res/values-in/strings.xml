@@ -2517,7 +2517,7 @@
         <item>bool.false|Tidak</item>
     </string-array>
     <!-- #1612 AI weekly summary on Tổng quan (button, sheet) -->
-    <string name="weekly_summary_title">Ringkasan mingguan</string>
+    <string name="weekly_summary_title">Ringkasan</string>
     <string name="weekly_summary_whole_shop">Seluruh toko</string>
     <string name="weekly_summary_loading">AI sedang membaca angka minggu lalu…</string>
     <string name="weekly_summary_loading_hint">Beberapa detik</string>
@@ -2533,6 +2533,12 @@
     <string name="weekly_summary_footer_written">Ditulis %1$s · berikutnya %2$s</string>
     <string name="weekly_summary_no_orders">Minggu lalu tidak ada pesanan, jadi tidak ada yang perlu diringkas.</string>
     <string name="weekly_summary_error">Ringkasan belum bisa dibuat.</string>
+    <string name="weekly_summary_tab_week">Minggu</string>
+    <string name="weekly_summary_tab_month">Bulan</string>
+    <string name="weekly_summary_loading_month">AI sedang membaca angka bulan lalu…</string>
+    <string name="weekly_summary_actions_month">Yang perlu dilakukan bulan ini</string>
+    <string name="weekly_summary_no_orders_month">Bulan lalu belum ada pesanan, jadi belum ada yang bisa diringkas.</string>
+    <string name="weekly_summary_last_year">Bulan yang sama tahun lalu</string>
     <plurals name="weekly_summary_times">
         <item quantity="other">%1$d kali</item>
     </plurals>

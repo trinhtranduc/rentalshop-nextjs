@@ -2601,10 +2601,12 @@ final class AnyRentE2ETests: XCTestCase {
         sleep(2)
     }
 
-    /// #1612 AI weekly summary (mockup variant D): owner and branch manager get "✦ Tóm tắt tuần" bottom right, with a
-    /// red dot (button value "Có bản tóm tắt mới") until last week's summary is opened; the sheet spins while the AI
-    /// writes, then shows the summary. Staff and warehouse get no button. Screenshots 76a–76e. To see the first open
-    /// again, delete the scope's row: delete from "AiWeeklySummary" where "scopeKey" in ('m:1','o:1').
+    /// #1612 AI weekly summary (mockup variant D): owner and branch manager get "✦ Tóm tắt" bottom right, with a
+    /// red dot (button value "Có bản tóm tắt mới") until last week's (#1619: or last month's) summary is opened; the
+    /// sheet spins while the AI writes, then shows the summary. #1619: tabs Tuần | Tháng, the sheet opens on Tháng
+    /// while last month is unread; the month has no day bars and a "Cùng tháng năm ngoái" row only with last-year
+    /// data. Staff and warehouse get no button. Screenshots 76a–76h. To see the first open again, delete the scope's
+    /// rows: delete from "AiWeeklySummary" where "scopeKey" in ('m:1','o:1').
     func test7xWeeklySummary() throws {
         try e2e.requireFlag("newOverview")
         try e2e.start()
@@ -2618,7 +2620,7 @@ final class AnyRentE2ETests: XCTestCase {
             XCTAssertFalse(button.exists, "no weekly summary button for \(e2e.role)")
             return
         }
-        XCTAssertTrue(button.waitForExistence(timeout: 20), "✦ Tóm tắt tuần on Overview")
+        XCTAssertTrue(button.waitForExistence(timeout: 20), "✦ Tóm tắt on Overview")
         sleep(1)
         let unread = !((button.value as? String) ?? "").isEmpty
         e2e.note("WEEKLY button label=\(button.label) unread=\(unread)")
@@ -2631,13 +2633,42 @@ final class AnyRentE2ETests: XCTestCase {
             e2e.note("WEEKLY no loading state (summary already written this week)")
         }
         let lede = app.staticTexts["weeklySummary.lede"]
-        let noOrders = e2e.element(labelBeginsWith: ["Tuần trước chưa có đơn", "There were no orders"], type: .staticText)
+        let noOrders = e2e.element(labelBeginsWith: ["Tuần trước chưa có đơn", "Tháng trước chưa có đơn", "There were no orders", "Last month had no orders"], type: .staticText)
         let failed = e2e.element(labelBeginsWith: ["Chưa tạo được", "Could not write"], type: .staticText)
-        let deadline = Date().addingTimeInterval(40)
-        while Date() < deadline, !lede.exists, !noOrders.exists, !failed.exists { sleep(1) }
-        sleep(1)
+        func waitWritten() {
+            let deadline = Date().addingTimeInterval(40)
+            while Date() < deadline, !lede.exists, !noOrders.exists, !failed.exists { sleep(1) }
+            sleep(1)
+        }
+        // #1619 tabs Tuần | Tháng (only when the API answers a month)
+        let weekTab = app.buttons["weeklySummary.tab.week"]
+        let monthTab = app.buttons["weeklySummary.tab.month"]
+        if monthTab.waitForExistence(timeout: 5) {
+            e2e.note("MONTH tabs shown; month selected=\(monthTab.isSelected) unread=\(unread)")
+            waitWritten()
+            e2e.shot("76f-summary-month")
+            XCTAssertFalse(failed.exists, "the month summary was written")
+            let subtitle = e2e.element(labelBeginsWith: ["Cả shop · Tháng", "Whole shop · ", "Tháng "], type: .staticText)
+            e2e.note("MONTH subtitle=\(subtitle.exists ? subtitle.label : "-")")
+            e2e.soft(e2e.element(labelBeginsWith: ["Nên làm tháng này", "NÊN LÀM THÁNG NÀY", "To do this month", "TO DO THIS MONTH"], type: .staticText).exists, "month actions header")
+            let lastYear = app.descendants(matching: .any).matching(identifier: "weeklySummary.lastYear").firstMatch
+            e2e.note("MONTH lastYear row=\(lastYear.exists)")
+            if lede.exists {
+                app.scrollViews["weeklySummary.scroll"].swipeUp()
+                sleep(1)
+                e2e.shot("76g-summary-month-figures")
+                app.scrollViews["weeklySummary.scroll"].swipeDown()
+            }
+            weekTab.tap()
+            sleep(1)
+            e2e.soft(weekTab.isSelected, "Tuần selected after tap")
+        } else {
+            e2e.note("MONTH no tabs (API without the month summary)")
+        }
+        waitWritten()
         e2e.shot("76c-summary-top")
         XCTAssertFalse(failed.exists, "the summary was written")
+        e2e.soft(e2e.element(labelBeginsWith: ["Nên làm tuần này", "NÊN LÀM TUẦN NÀY", "To do this week", "TO DO THIS WEEK"], type: .staticText).exists || !lede.exists, "week actions header")
         if lede.exists {
             e2e.note("WEEKLY lede=\(lede.label)")
             e2e.note("WEEKLY branch rows=\(app.descendants(matching: .any).matching(identifier: "weeklySummary.branch").count)")
@@ -2653,6 +2684,13 @@ final class AnyRentE2ETests: XCTestCase {
         sleep(2)
         e2e.shot("76e-overview-after-summary")
         e2e.soft(((button.value as? String) ?? "").isEmpty, "red dot gone after opening the summary")
+        if monthTab.exists || unread {
+            button.tap()
+            sleep(2)
+            e2e.soft(!monthTab.exists || weekTab.isSelected, "opens on Tuần once both were read")
+            e2e.shot("76h-summary-reopen")
+            e2e.tapIfExists(app.buttons["weeklySummary.close"], timeout: 3)
+        }
     }
 
 
