@@ -14,6 +14,7 @@ import { useFormatCurrency } from '@rentalshop/ui';
 import { useAuth, useOutletsData } from '@rentalshop/hooks';
 import { analyticsApi } from '@rentalshop/utils';
 import { FilterMenu, Skeleton, TableFooter, cardClass, outlineBtn, type T } from '../../orders/list/parts';
+import { StatTile } from '../../dashboard/overview/StatTile';
 import { ProductsTabs } from '../list/ProductsTabs';
 import { useProductsListHref } from '../list/useProductsListHref';
 import {
@@ -51,23 +52,11 @@ function useStockValue(enabled: boolean, outletId: number | null, page: number, 
 }
 
 const th = 'px-2 py-2 text-xs font-bold uppercase tracking-[0.06em] text-ar-muted';
-
-function Tile({ label, value, note, noteClass = 'text-ar-muted', valueClass = 'text-ar-ink', testId }: {
-  label: string;
-  value: string;
-  note?: string | null;
-  noteClass?: string;
-  valueClass?: string;
-  testId: string;
-}) {
-  return (
-    <div className={`${cardClass} flex flex-col gap-1 px-5 py-4`} data-testid={testId}>
-      <span className="text-sm text-ar-muted">{label}</span>
-      <span className={`text-[22px] font-bold tabular-nums ${valueClass}`}>{value}</span>
-      {note && <span className={`text-sm ${noteClass}`}>{note}</span>}
-    </div>
-  );
-}
+/**
+ * #1756: the tiles of Tổng quan (StatTile), 3 in a row on a wide screen. Wider than its KPI row (240px) so a cost total
+ * in the billions ("2,340,400,000") is not cut; a narrow window wraps the third tile instead.
+ */
+const tilesGrid = 'grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-4';
 
 export default function StockValuePage() {
   const router = useRouter();
@@ -126,10 +115,10 @@ export default function StockValuePage() {
 
       {state.kind === 'loading' && (
         <>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Skeleton className="h-24 w-full rounded-2xl" />
-            <Skeleton className="h-24 w-full rounded-2xl" />
-            <Skeleton className="h-24 w-full rounded-2xl" />
+          <div className={tilesGrid}>
+            <Skeleton className="h-40 w-full rounded-2xl" />
+            <Skeleton className="h-40 w-full rounded-2xl" />
+            <Skeleton className="h-40 w-full rounded-2xl" />
           </div>
           <Skeleton className="h-64 w-full rounded-2xl" />
         </>
@@ -179,16 +168,20 @@ function Report({
   const costText = none ? '—' : money(s.costTotal);
   return (
     <>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Tile testId="stock-value-count" label={t('value.products')} value={t('value.count', { products: s.productCount, units: s.unitCount })} />
-        <Tile
+      <div className={tilesGrid}>
+        <StatTile
+          testId="stock-value-count"
+          label={t('value.products')}
+          value={t('value.productCount', { count: s.productCount })}
+          note={t('value.unitCount', { count: s.unitCount })}
+        />
+        <StatTile
           testId="stock-value-cost"
           label={t('value.costTotal')}
           value={costText}
-          note={missing !== null ? t('value.missingCost', { count: missing }) : null}
-          noteClass="text-ar-late"
+          chips={missing !== null ? [{ tone: 'warn', text: t('value.missingChip', { count: missing }) }] : []}
         />
-        <Tile testId="stock-value-earned" label={t('value.earned')} value={money(s.rentEarned)} valueClass="text-ar-done" note={t('value.earnedNote')} />
+        <StatTile testId="stock-value-earned" label={t('value.earned')} value={money(s.rentEarned)} valueClass="text-ar-done" note={t('value.earnedNote')} />
       </div>
 
       {none && (

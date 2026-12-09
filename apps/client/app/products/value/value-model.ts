@@ -52,7 +52,7 @@ export function lacksEveryCost(summary: StockValueSummary): boolean {
   return summary.productCount > 0 && summary.missingCostCount >= summary.productCount;
 }
 
-/** "n mẫu chưa nhập giá vốn, chưa cộng vào" when some (not all) products lack a cost; null otherwise */
+/** The Tổng vốn tile chip "n mẫu chưa có giá vốn" (#1756) when some (not all) products lack a cost; null otherwise */
 export function missingCount(summary: StockValueSummary): number | null {
   return summary.missingCostCount > 0 && !lacksEveryCost(summary) ? summary.missingCostCount : null;
 }
