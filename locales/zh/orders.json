@@ -857,6 +857,11 @@
       "pickup": "最早取货",
       "total": "金额最高"
     },
+    "state": {
+      "label": "进度",
+      "ready": "已备货",
+      "received": "已收货，未退款"
+    },
     "search": {
       "result": "“{q}”的搜索结果",
       "clear": "清除搜索"

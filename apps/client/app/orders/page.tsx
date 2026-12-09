@@ -32,6 +32,7 @@ import {
   ORDERS_TABS,
   SORT_KEYS,
   SORTS,
+  STATE_TAGS,
   STATUS_CHIPS,
   addDaysKey,
   buildOpsRows,
@@ -45,15 +46,17 @@ import {
   parseDateFilter,
   parsePageSize,
   parseSort,
-  parseStatusChip,
+  parseStateTag,
+  parseStatus,
   parseTab,
   parseType,
+  listStateFilter,
   rowBranchName,
-  statusChipFilter,
   type CreatedPreset,
   type PickupPreset,
   type OrderRow,
   type OrderRowLike,
+  type OrderStateTag,
   type OrderTypeFilter,
   type SortKey,
 } from './orders-model';
@@ -102,8 +105,11 @@ function useOrdersPage(filters: OrderFilters | null, nonce: number): ListState {
   return state;
 }
 
-/** Count per status chip under the other filters (one `limit=1` request each; `total` is the count). */
-function useStatusCounts(base: OrderFilters | null, nonce: number): Record<string, number | null> {
+/**
+ * Count per status chip under the other filters and the Tình trạng tag (#1751), one `limit=1` request each (`total`
+ * is the count). A chip the tag cannot match counts 0 without a request.
+ */
+function useStatusCounts(base: OrderFilters | null, state: OrderStateTag, nonce: number): Record<string, number | null> {
   const [counts, setCounts] = useState<Record<string, number | null>>({});
   const key = base ? JSON.stringify(base) : '';
   useEffect(() => {
@@ -112,21 +118,26 @@ function useStatusCounts(base: OrderFilters | null, nonce: number): Record<strin
     const filters = JSON.parse(key) as OrderFilters;
     const keys = STATUS_CHIPS;
     Promise.all(
-      keys.map((chip) =>
-        ordersApi
-          .searchOrders({ ...filters, ...statusChipFilter(chip), page: 1, limit: 1 })
+      keys.map((chip) => {
+        const chipFilter = listStateFilter(chip, state);
+        if (!chipFilter) return Promise.resolve(0);
+        return ordersApi
+          .searchOrders({ ...filters, ...chipFilter, page: 1, limit: 1 })
           .then((res) => (res.success && res.data ? (res.data as { total?: number }).total ?? null : null))
-          .catch(() => null),
-      ),
+          .catch(() => null);
+      }),
     ).then((totals) => {
       if (!cancelled) setCounts(Object.fromEntries(keys.map((k, i) => [k, totals[i]])));
     });
     return () => {
       cancelled = true;
     };
-  }, [key, nonce]);
+  }, [key, state, nonce]);
   return counts;
 }
+
+/** The list when the chip and the tag cannot match (#1751): nothing to ask the API */
+const NO_ORDERS: ListState = { rows: [], total: 0, totalPages: 1, loading: false, failed: false };
 
 
 /** "dd/mm – dd/mm" shown on a custom-range filter button */
@@ -149,9 +160,11 @@ function OrdersListView({ switcher }: { switcher: React.ReactNode }) {
 
   // URL state
   const tab = parseTab(searchParams.get('tab'));
-  // #1744 `status=ITEMS_RECEIVED` is the "Đã nhận đồ" chip (PICKUPED + itemsReceived, filtered by the API)
-  const status = parseStatusChip(searchParams.get('status'));
-  const chipFilter = useMemo(() => statusChipFilter(status), [status]);
+  const status = parseStatus(searchParams.get('status'));
+  // #1751 Tình trạng tag (`?state=`); an older link `?status=ITEMS_RECEIVED` (#1744 chip) opens `received`
+  const state = parseStateTag(searchParams.get('state'), searchParams.get('status'));
+  // null: the chip and the tag cannot match (e.g. Đang thuê + Đã soạn đồ), 0 orders without a request
+  const chipFilter = useMemo(() => listStateFilter(status, state), [status, state]);
   const type = parseType(searchParams.get('type'));
   // #1369: "Ngày tạo" and "Ngày giao" exclude each other (one `dateField` per request)
   const { kind: dateKind, preset } = parseDateFilter(searchParams.get('created'), searchParams.get('pickup'));
@@ -220,15 +233,16 @@ function OrdersListView({ switcher }: { switcher: React.ReactNode }) {
     }),
     [q, type, dateKind, range, outletIds],
   );
-  const pageFilters: OrderFilters = useMemo(
-    () => ({ ...base, ...chipFilter, page, limit, ...SORTS[sort] }),
+  const pageFilters: OrderFilters | null = useMemo(
+    () => (chipFilter ? { ...base, ...chipFilter, page, limit, ...SORTS[sort] } : null),
     [base, chipFilter, page, limit, sort],
   );
 
   const [nonce, setNonce] = useState(0);
   const retry = useCallback(() => setNonce((n) => n + 1), []);
-  const list = useOrdersPage(tab === 'all' && branchesReady ? pageFilters : null, nonce);
-  const counts = useStatusCounts(tab === 'all' && branchesReady ? base : null, nonce);
+  const fetched = useOrdersPage(tab === 'all' && branchesReady ? pageFilters : null, nonce);
+  const list = pageFilters ? fetched : NO_ORDERS;
+  const counts = useStatusCounts(tab === 'all' && branchesReady ? base : null, state, nonce);
   const ops = useOutletOperations(outletIds, branchesReady);
   const badges = opsCounts(ops.data);
 
@@ -309,7 +323,7 @@ function OrdersListView({ switcher }: { switcher: React.ReactNode }) {
 
   const scope = exportScope(selected.size, allFiltered, list.total);
   // "Cả bộ lọc" only means something for the filter it was chosen under
-  const filterKey = [tab, status, type, dateKind, range?.startDate, range?.endDate, outletIds?.join(','), q].join('|');
+  const filterKey = [tab, status, state, type, dateKind, range?.startDate, range?.endDate, outletIds?.join(','), q].join('|');
   useEffect(() => setAllFiltered(false), [filterKey]);
 
   const [exporting, setExporting] = useState(false);
@@ -324,7 +338,7 @@ function OrdersListView({ switcher }: { switcher: React.ReactNode }) {
               format: 'excel',
               dateField: dateKind === 'pickup' ? ('pickupDay' as const) : ('createdAt' as const),
               ...(range ? { period: 'custom' as const, startDate: range.startDate, endDate: range.endDate } : { period: '1year' as const }),
-              status: chipFilter.status,
+              status: status || undefined,
               orderType: type || undefined,
               outletIds,
             },
@@ -434,8 +448,8 @@ function OrdersListView({ switcher }: { switcher: React.ReactNode }) {
         >
           <span className="flex flex-wrap items-center gap-x-2 text-sm text-ar-primary-ink">
             <b>{scope.kind === 'filtered' ? t('select.allChosen', { count: scope.count }) : t('select.count', { count: scope.count })}</b>
-            {/* #1744 the export has no "Đã nhận đồ" filter, so that chip never offers the whole filter */}
-            {offersSelectAllFiltered(selected.size, allFiltered, list.total, filterExportMatchesList({ rangeEnd: range?.endDate ?? null, todayKey, hasSearch: !!q || !!chipFilter.itemsReceived, filteredTotal: list.total })) && (
+            {/* #1744 / #1751 the export has no Tình trạng filter, so a tag never offers the whole filter */}
+            {offersSelectAllFiltered(selected.size, allFiltered, list.total, filterExportMatchesList({ rangeEnd: range?.endDate ?? null, todayKey, hasSearch: !!q || !!state, filteredTotal: list.total })) && (
               <button type="button" onClick={() => setAllFiltered(true)} className="font-semibold underline">
                 {t('select.all', { count: list.total })}
               </button>
@@ -466,7 +480,8 @@ function OrdersListView({ switcher }: { switcher: React.ReactNode }) {
                       key={s || 'all'}
                       type="button"
                       aria-pressed={active}
-                      onClick={() => update({ status: s || null })}
+                      // the tag stays (also when it came from an older `?status=ITEMS_RECEIVED` link)
+                      onClick={() => update({ status: s || null, state: state || null })}
                       className={`h-9 whitespace-nowrap rounded-full px-3 text-sm ${
                         active ? 'bg-ar-ink font-semibold text-ar-page' : 'border border-ar-line bg-ar-surface text-ar-ink hover:bg-ar-subtle'
                       }`}
@@ -510,6 +525,32 @@ function OrdersListView({ switcher }: { switcher: React.ReactNode }) {
                   options={SORT_KEYS.map((v) => ({ value: v, label: t(`sort.${v}`) }))}
                   onChange={(v) => update({ sort: v === 'newest' ? null : v })}
                 />
+                {/* #1751 Tình trạng (option B): one tap filters, a tap on the dark tag clears it */}
+                <div role="group" aria-label={t('state.label')} className="flex flex-wrap gap-2" data-state-tags>
+                  {STATE_TAGS.map((tag) => {
+                    const active = state === tag;
+                    return (
+                      <button
+                        key={tag}
+                        type="button"
+                        aria-pressed={active}
+                        data-state-tag={tag}
+                        onClick={() =>
+                          update({
+                            state: active ? null : tag,
+                            // drop an older `?status=ITEMS_RECEIVED` with the tag it stood for
+                            ...(searchParams.get('status') === 'ITEMS_RECEIVED' ? { status: null } : {}),
+                          })
+                        }
+                        className={`h-9 whitespace-nowrap rounded-full px-3 text-sm ${
+                          active ? 'bg-ar-ink font-semibold text-ar-page' : 'border border-ar-line bg-ar-surface text-ar-ink hover:bg-ar-subtle'
+                        }`}
+                      >
+                        {t(`state.${tag}`)}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
             {preset === 'custom' && (

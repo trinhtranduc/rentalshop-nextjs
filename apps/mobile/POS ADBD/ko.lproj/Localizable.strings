@@ -3223,3 +3223,7 @@
 "weeklySummary.actionsMonth" = "이번 달 할 일";
 "weeklySummary.noOrdersMonth" = "지난달에는 주문이 없어 요약할 내용이 없어요.";
 "weeklySummary.lastYear" = "작년 같은 달";
+/* #1751 Lọc & sắp xếp: Tình trạng */
+"orders.v2.filter.state" = "진행 상태";
+"orders.v2.state.ready" = "준비 완료";
+"orders.v2.state.received" = "물건 받음, 환불 전";

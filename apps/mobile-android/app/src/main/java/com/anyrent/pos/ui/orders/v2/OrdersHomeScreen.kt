@@ -89,11 +89,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
@@ -145,13 +143,12 @@ private object BoardColors {
 
 private val BoardLineHeight = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
 
-/** A chip of "Tất cả đơn": a status, or #1744 "Đã nhận đồ" ([itemsReceived], after "Đang thuê" like iOS) */
-private data class StatusChipEntry(val status: String?, val itemsReceived: Boolean = false)
+/** The status chips of "Tất cả đơn" (#1751: the #1744 chip "Đã nhận đồ" left the row; it is a Tình trạng tag now) */
+internal val ChipStatuses: List<String?> = listOf(null, "RESERVED", "PICKUPED", "RETURNED", "CANCELLED")
 
-private val ChipStatuses = listOf(
-    StatusChipEntry(null), StatusChipEntry("RESERVED"), StatusChipEntry("PICKUPED"),
-    StatusChipEntry("PICKUPED", itemsReceived = true), StatusChipEntry("RETURNED"), StatusChipEntry("CANCELLED"),
-)
+/** #1751 (mockup "ordersfilter"): the green "<tag> ✕" pill under the sort line */
+private val StatePillFill = Color(0xFFECFDF5)
+private val StatePillText = Color(0xFF047857)
 
 /**
  * Redesigned orders tab (#371), shown when the `newOrders` feature is on. Boards (#401): Main ("Việc cần làm"),
@@ -324,7 +321,7 @@ fun OrdersHomeScreen(
         HorizontalDivider(color = DS.Colors.Border)
 
         if (!searchMode && state.segment == OrdersSegment.RENT) {
-            ListControls(state, onStatus = viewModel::selectStatus, onItemsReceived = viewModel::selectItemsReceived, onSort = { showFilter = true })
+            ListControls(state, onStatus = viewModel::selectStatus, onClearState = viewModel::clearState, onSort = { showFilter = true })
         }
         if (searchMode && state.isSearching && state.total != null) {
             Text(
@@ -425,6 +422,7 @@ fun OrdersHomeScreen(
                 showFilter = false
             },
             onDismiss = { showFilter = false },
+            showsState = true,
         )
     }
     if (showScan) {
@@ -587,22 +585,21 @@ private fun SegmentPill(text: String, selected: Boolean, badge: Int?, onClick: (
     }
 }
 
-/** Status chips, sort selector and order count of "Tất cả đơn" (board VL-tat-ca) */
+/** Status chips, sort selector and order count of "Tất cả đơn" (board VL-tat-ca); #1751 the Tình trạng pill */
 @Composable
-private fun ListControls(state: OrdersHomeState, onStatus: (String?) -> Unit, onItemsReceived: () -> Unit, onSort: () -> Unit) {
+private fun ListControls(state: OrdersHomeState, onStatus: (String?) -> Unit, onClearState: () -> Unit, onSort: () -> Unit) {
     LazyRow(
         contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.padding(top = 10.dp),
     ) {
-        items(ChipStatuses) { entry ->
+        items(ChipStatuses) { status ->
             Chip(
-                // #1744 "Đã nhận đồ": items back, money not settled
-                text = stringResource(if (entry.itemsReceived) R.string.orders_v2_status_items_received else chipLabel(entry.status)),
-                selected = if (entry.itemsReceived) state.filter.itemsReceived else !state.filter.itemsReceived && state.filter.status == entry.status,
+                text = stringResource(chipLabel(status)),
+                selected = state.filter.status == status,
                 height = 36,
                 fontSize = DS.TextSize.Secondary,
-                onClick = { if (entry.itemsReceived) onItemsReceived() else onStatus(entry.status) },
+                onClick = { onStatus(status) },
             )
         }
     }
@@ -624,7 +621,33 @@ private fun ListControls(state: OrdersHomeState, onStatus: (String?) -> Unit, on
             Text(pluralStringResource(R.plurals.orders_v2_count, it, it), fontSize = DS.TextSize.Secondary, color = DS.Colors.TextMuted)
         }
     }
+    // #1751: while Tình trạng is not Tất cả, "<tag> ✕" under the sort line; a tap sets it back to Tất cả
+    stateLabel(state.filter.state)?.let { label ->
+        val text = stringResource(label)
+        val clear = stringResource(R.string.clear)
+        Row(
+            Modifier
+                .padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(StatePillFill)
+                .clickable(onClick = onClearState)
+                .semantics { contentDescription = "$text, $clear"; role = Role.Button }
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(text, fontSize = DS.TextSize.Pill, fontWeight = FontWeight.Bold, color = StatePillText, maxLines = 1)
+            Spacer(Modifier.size(4.dp))
+            Icon(Icons.Outlined.Close, contentDescription = null, tint = StatePillText, modifier = Modifier.size(12.dp))
+        }
+    }
     HorizontalDivider(color = DS.Colors.Divider)
+}
+
+/** #1751 "Đã soạn đồ", "Đã nhận đồ, chưa hoàn tiền"; null for Tất cả */
+internal fun stateLabel(state: OrderStateTag): Int? = when (state) {
+    OrderStateTag.ALL -> null
+    OrderStateTag.READY -> R.string.orders_v2_state_ready
+    OrderStateTag.RECEIVED -> R.string.orders_v2_state_received
 }
 
 private fun chipLabel(status: String?): Int = when (status) {
@@ -1350,6 +1373,8 @@ internal fun FilterSheet(
     onApply: (RentOrdersFilter) -> Unit,
     onDismiss: () -> Unit,
     showsRange: Boolean = true,
+    /** #1751 the Tình trạng group: Tất cả đơn only (a product's orders have no status) */
+    showsState: Boolean = false,
 ) {
     var filter by remember { mutableStateOf(initial) }
     var total by remember { mutableStateOf<Int?>(null) }
@@ -1382,21 +1407,26 @@ internal fun FilterSheet(
                     color = DS.Colors.Text,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = { filter = RentOrdersFilter(status = filter.status, itemsReceived = filter.itemsReceived) }) {
+                // Đặt lại: sort, range and Tình trạng; the status chip stays
+                TextButton(onClick = { filter = RentOrdersFilter(status = filter.status) }) {
                     Text(stringResource(R.string.reset), fontSize = DS.TextSize.Body, fontWeight = FontWeight.SemiBold, color = DS.Colors.Primary)
                 }
             }
-            // #888: one date for the order and the range (Ngày lấy / Ngày trả / Ngày tạo)
+            // #888: one date for the order and the range (Ngày lấy / Ngày trả / Ngày tạo); #1751 tags, one tap each
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SheetLabel(stringResource(R.string.orders_v2_filter_sort_by).uppercase())
-                SegmentTrack(SortDate.entries.map { stringResource(sortDateLabel(it)) }, SortDate.entries.indexOf(filter.sortDate)) {
-                    filter = filter.copy(sortDate = SortDate.entries[it])
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SortDate.entries.forEach { date ->
+                        Chip(stringResource(sortDateLabel(date)), filter.sortDate == date, height = 40, fontSize = DS.TextSize.Body, onClick = { filter = filter.copy(sortDate = date) })
+                    }
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SheetLabel(stringResource(R.string.orders_v2_filter_order).uppercase())
-                SegmentTrack(SortDirection.entries.map { stringResource(directionLabel(filter.sortDate, it)) }, SortDirection.entries.indexOf(filter.direction)) {
-                    filter = filter.copy(direction = SortDirection.entries[it])
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SortDirection.entries.forEach { direction ->
+                        Chip(stringResource(directionLabel(filter.sortDate, direction)), filter.direction == direction, height = 40, fontSize = DS.TextSize.Body, onClick = { filter = filter.copy(direction = direction) })
+                    }
                 }
             }
             if (showsRange) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1422,17 +1452,22 @@ internal fun FilterSheet(
                         onClick = { pickDates = true },
                     )
                 }
-                // Board: "Sắp xếp và khoảng ngày cùng tính theo **ngày lấy**."
-                val hint = stringResource(R.string.orders_v2_filter_same_date, dateName)
-                val at = hint.lastIndexOf(dateName)
-                Text(
-                    buildAnnotatedString {
-                        append(hint)
-                        if (at >= 0) addStyle(SpanStyle(fontWeight = FontWeight.Bold, color = DS.Colors.Text), at, at + dateName.length)
-                    },
-                    fontSize = DS.TextSize.Secondary,
-                    color = DS.Colors.TextMuted,
-                )
+                // #1751: the title "Khoảng ngày lấy / trả / tạo" says which date counts; the hint line is gone
+            }
+            // #1751 Tình trạng: Tất cả / Đã soạn đồ / Đã nhận đồ, chưa hoàn tiền (one choice)
+            if (showsState) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SheetLabel(stringResource(R.string.orders_v2_filter_state).uppercase())
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OrderStateTag.entries.forEach { tag ->
+                        Chip(
+                            stringResource(stateLabel(tag) ?: R.string.orders_v2_status_all),
+                            filter.state == tag,
+                            height = 40,
+                            fontSize = DS.TextSize.Body,
+                            onClick = { filter = filter.copy(state = tag) },
+                        )
+                    }
+                }
             }
             Surface(
                 onClick = { onApply(filter) },
@@ -1469,35 +1504,6 @@ internal fun FilterSheet(
     }
 }
 
-/** #888 a segmented track (board Loc): grey track, the selected segment white with a light shadow */
-@Composable
-private fun SegmentTrack(labels: List<String>, selectedIndex: Int, onSelect: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(BoardColors.Track).padding(4.dp)) {
-        labels.forEachIndexed { index, label ->
-            val selected = index == selectedIndex
-            val shape = RoundedCornerShape(9.dp)
-            Box(
-                Modifier
-                    .weight(1f)
-                    .height(40.dp)
-                    .then(if (selected) Modifier.shadow(1.dp, shape) else Modifier)
-                    .clip(shape)
-                    .background(if (selected) DS.Colors.Surface else Color.Transparent)
-                    .clickable { onSelect(index) }
-                    .semantics { this.selected = selected; role = Role.RadioButton },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    label,
-                    fontSize = DS.TextSize.Body,
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                    color = if (selected) DS.Colors.Text else DS.Colors.TextMuted,
-                    maxLines = 1,
-                )
-            }
-        }
-    }
-}
 
 @Composable
 private fun SheetLabel(text: String) {

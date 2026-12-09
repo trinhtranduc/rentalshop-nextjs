@@ -3441,3 +3441,7 @@
 "weeklySummary.actionsMonth" = "To do this month";
 "weeklySummary.noOrdersMonth" = "Last month had no orders, so there is nothing to summarize yet.";
 "weeklySummary.lastYear" = "Same month last year";
+/* #1751 Lọc & sắp xếp: Tình trạng */
+"orders.v2.filter.state" = "Stage";
+"orders.v2.state.ready" = "Packed";
+"orders.v2.state.received" = "Items received, not refunded";

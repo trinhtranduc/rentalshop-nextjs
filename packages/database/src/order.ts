@@ -1792,9 +1792,12 @@ export const simplifiedOrders = {
     includeDepositPlan?: boolean;
     /** #1744: true = items received (money not settled), false = not received */
     itemsReceived?: boolean;
+    /** #1751: true = marked prepared ("Đã soạn đồ" sends it with status RESERVED), false = not prepared */
+    isReadyToDeliver?: boolean;
   }) => {
     const {
       itemsReceived,
+      isReadyToDeliver,
       includeInstallments,
       includeRevenuePlan,
       includeDepositPlan,
@@ -1837,6 +1840,10 @@ export const simplifiedOrders = {
     // #1744 "Đã nhận đồ" chip
     if (itemsReceived !== undefined) {
       where.itemsReceivedAt = itemsReceived ? { not: null } : null;
+    }
+    // #1751 "Đã soạn đồ" tag (absent = no key, the list as before)
+    if (isReadyToDeliver !== undefined) {
+      where.isReadyToDeliver = isReadyToDeliver;
     }
     
     // Filter by product (through order items)

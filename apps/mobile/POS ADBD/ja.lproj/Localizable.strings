@@ -3223,3 +3223,7 @@
 "weeklySummary.actionsMonth" = "今月やること";
 "weeklySummary.noOrdersMonth" = "先月は注文がなかったため、まとめる内容がありません。";
 "weeklySummary.lastYear" = "前年同月";
+/* #1751 Lọc & sắp xếp: Tình trạng */
+"orders.v2.filter.state" = "進み具合";
+"orders.v2.state.ready" = "準備済み";
+"orders.v2.state.received" = "受け取り済み、未返金";

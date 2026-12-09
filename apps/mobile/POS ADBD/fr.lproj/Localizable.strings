@@ -3223,3 +3223,7 @@
 "weeklySummary.actionsMonth" = "À faire ce mois-ci";
 "weeklySummary.noOrdersMonth" = "Aucune commande le mois dernier, il n’y a donc rien à résumer.";
 "weeklySummary.lastYear" = "Même mois l’an dernier";
+/* #1751 Lọc & sắp xếp: Tình trạng */
+"orders.v2.filter.state" = "Avancement";
+"orders.v2.state.ready" = "Préparée";
+"orders.v2.state.received" = "Articles repris, non remboursé";

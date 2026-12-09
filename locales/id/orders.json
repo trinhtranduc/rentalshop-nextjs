@@ -857,6 +857,11 @@
       "pickup": "Tanggal serah terima paling awal",
       "total": "Total tertinggi"
     },
+    "state": {
+      "label": "Tahap",
+      "ready": "Sudah disiapkan",
+      "received": "Barang diterima, uang belum dikembalikan"
+    },
     "search": {
       "result": "Hasil untuk “{q}”",
       "clear": "Hapus pencarian"

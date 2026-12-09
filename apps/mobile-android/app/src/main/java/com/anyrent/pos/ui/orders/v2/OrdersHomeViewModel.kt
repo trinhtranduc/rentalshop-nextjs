@@ -182,6 +182,7 @@ val LiveOrdersPageLoader = OrdersPageLoader { query ->
             sortOrder = query.sortOrder,
             dateField = query.dateField,
             itemsReceived = query.itemsReceived,
+            isReadyToDeliver = query.isReadyToDeliver,
         )
     }
 }
@@ -306,15 +307,19 @@ class OrdersHomeViewModel(
         if (_state.value.segment == OrdersSegment.RENT && !_state.value.isSearching) reload()
     }
 
-    /** Status chip of "Tất cả đơn" */
-    fun selectStatus(status: String?) = applyFilter(_state.value.filter.copy(status = status, itemsReceived = false))
+    /** Status chip of "Tất cả đơn"; the Tình trạng tag stays (#1751) */
+    fun selectStatus(status: String?) = applyFilter(_state.value.filter.copy(status = status))
 
-    /** #1744 chip "Đã nhận đồ": rentals whose items came back, money not settled */
-    fun selectItemsReceived() = applyFilter(_state.value.filter.copy(status = "PICKUPED", itemsReceived = true))
+    /** #1751 the "<tag> ✕" pill under the sort line: back to Tình trạng "Tất cả" */
+    fun clearState() = applyFilter(_state.value.filter.copy(state = OrderStateTag.ALL))
 
     /** "Xem N đơn" of the filter sheet: the size of the rent list with [filter] (the caller cancels older requests) */
     suspend fun count(filter: RentOrdersFilter): Int? =
-        orders.load(OrdersBoardLogic.rentQuery(filter, now = now(), zone = zone())).getOrNull()?.total
+        load(OrdersBoardLogic.rentQuery(filter, now = now(), zone = zone())).getOrNull()?.total
+
+    /** #1751: a chip and a tag that cannot match answer an empty page at once, without a request */
+    private suspend fun load(query: OrdersQuery): Result<ApiClient.PageResult<OrderSummary>> =
+        if (query.matchesNothing) Result.success(ApiClient.PageResult(emptyList(), hasMore = false, total = 0)) else orders.load(query)
 
     /** Search as you type; waits [searchDelayMs] after the last change */
     fun onQueryChange(text: String) {
@@ -419,7 +424,7 @@ class OrdersHomeViewModel(
             current.segment == OrdersSegment.SALE -> OrdersQuery(orderType = "SALE", page = pageToLoad)
             else -> OrdersBoardLogic.rentQuery(current.filter, pageToLoad, now(), zone())
         }.copy(limit = PAGE_SIZE * pages)
-        orders.load(query).onSuccess { result ->
+        load(query).onSuccess { result ->
             val known = loaded.map { it.id }.toSet()
             loaded = if (pageToLoad == 1) result.items else loaded + result.items.filter { it.id !in known }
             page = if (pageToLoad == 1) pages else pageToLoad

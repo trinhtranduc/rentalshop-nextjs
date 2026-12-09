@@ -72,6 +72,8 @@ export const ordersApi = {
     if (filters.orderType) params.append('orderType', filters.orderType);
     // #1744 chip "Đã nhận đồ": rentals whose items came back, money not settled
     if (typeof filters.itemsReceived === 'boolean') params.append('itemsReceived', String(filters.itemsReceived));
+    // #1751 tag "Đã soạn đồ" (sent with status=RESERVED)
+    if (typeof filters.isReadyToDeliver === 'boolean') params.append('isReadyToDeliver', String(filters.isReadyToDeliver));
     
     // Add pagination parameters
     if (filters.limit) params.append('limit', filters.limit.toString());

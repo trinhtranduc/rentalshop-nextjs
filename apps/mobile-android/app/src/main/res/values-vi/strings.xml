@@ -2722,4 +2722,8 @@
     <string name="order_settle_refund_amount">Hoàn tiền %1$s</string>
     <string name="order_settle_collect_amount">Thu tiền %1$s</string>
     <string name="orders_v2_tag_settle_collect">Thu tiền</string>
+    <!-- #1751 Lọc & sắp xếp: Tình trạng -->
+    <string name="orders_v2_filter_state">Tình trạng</string>
+    <string name="orders_v2_state_ready">Đã soạn đồ</string>
+    <string name="orders_v2_state_received">Đã nhận đồ, chưa hoàn tiền</string>
 </resources>

@@ -3223,3 +3223,7 @@
 "weeklySummary.actionsMonth" = "Yang perlu dilakukan bulan ini";
 "weeklySummary.noOrdersMonth" = "Bulan lalu belum ada pesanan, jadi belum ada yang bisa diringkas.";
 "weeklySummary.lastYear" = "Bulan yang sama tahun lalu";
+/* #1751 Lọc & sắp xếp: Tình trạng */
+"orders.v2.filter.state" = "Tahap";
+"orders.v2.state.ready" = "Sudah disiapkan";
+"orders.v2.state.received" = "Barang diterima, uang belum dikembalikan";

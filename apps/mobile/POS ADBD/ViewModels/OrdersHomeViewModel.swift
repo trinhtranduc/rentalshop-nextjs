@@ -56,10 +56,12 @@ struct RentOrdersFilter: Equatable {
         case any, today, next7Days, thisMonth
         case custom(from: Date, to: Date)
     }
+    /// #1751 "Tình trạng" of the sheet, one choice: Tất cả / Đã soạn đồ (RESERVED + `isReadyToDeliver`) /
+    /// Đã nhận đồ, chưa hoàn tiền (#1744: PICKUPED + `itemsReceived`). It replaces the #1744 chip "Đã nhận đồ".
+    enum State: CaseIterable { case all, ready, received }
 
     var status: OrderStatus?
-    /// #1744 chip "Đã nhận đồ": rentals whose items came back, money not settled (with `status` = .pickuped)
-    var itemsReceived = false
+    var state: State = .all
     var sortDate: SortDate = .pickup
     var direction: Direction = .nearestFirst
     var dateRange: DateRange = .any
@@ -167,8 +169,12 @@ struct OrdersQuery: Equatable {
     var startDate: Date?
     var endDate: Date?
     var dateField: String?
-    /// #1744 chip "Đã nhận đồ"
+    /// #1744 "Đã nhận đồ, chưa hoàn tiền" (#1751 Tình trạng tag)
     var itemsReceived: Bool?
+    /// #1751 "Đã soạn đồ" (sent with status RESERVED)
+    var isReadyToDeliver: Bool?
+    /// #1751: the status chip and the Tình trạng tag cannot match (e.g. Đang thuê + Đã soạn đồ): 0 orders, no request
+    var matchesNothing = false
     var page = 1
     /// Page size; a quiet refresh asks for every loaded page at once (#674)
     var limit = OrdersHomeViewModel.pageSize
@@ -676,11 +682,35 @@ enum OrdersHomeLogic {
         }
     }
 
+    /// #1751 what a status chip plus a Tình trạng tag ask the API for. "Đã soạn đồ" = RESERVED + `isReadyToDeliver`
+    /// (the flag stays true after the hand-over, so the status is needed); "Đã nhận đồ, chưa hoàn tiền" = PICKUPED +
+    /// `itemsReceived` (#1744). The tag adds to the chip: chip "Tất cả" or the tag's own status gives the tag's list;
+    /// any other chip cannot match and gives nil (0 orders, no request).
+    static func stateQuery(status: OrderStatus?, state: RentOrdersFilter.State)
+        -> (status: OrderStatus?, isReadyToDeliver: Bool?, itemsReceived: Bool?)? {
+        switch state {
+        case .all:
+            return (status, nil, nil)
+        case .ready:
+            guard status == nil || status == .reserved else { return nil }
+            return (.reserved, true, nil)
+        case .received:
+            guard status == nil || status == .pickuped else { return nil }
+            return (.pickuped, nil, true)
+        }
+    }
+
     /// The rent list request for a filter
     static func rentQuery(_ filter: RentOrdersFilter, page: Int = 1, now: Date = Date(), timeZone: TimeZone = Date.shopTimeZone) -> OrdersQuery {
         var query = OrdersQuery(keyword: nil, orderType: .rent, status: filter.status, sortBy: filter.sortBy,
                                 sortOrder: filter.sortOrder, page: page)
-        if filter.itemsReceived { query.itemsReceived = true }
+        if let state = stateQuery(status: filter.status, state: filter.state) {
+            query.status = state.status
+            query.isReadyToDeliver = state.isReadyToDeliver
+            query.itemsReceived = state.itemsReceived
+        } else {
+            query.matchesNothing = true
+        }
         if let bounds = dayBounds(filter.dateRange, now: now, timeZone: timeZone) {
             query.startDate = bounds.start
             query.endDate = bounds.end
@@ -712,7 +742,8 @@ struct LiveOrdersHomeDataSource: OrdersHomeDataSource {
                                        keyword: query.keyword, page: query.page, limit: query.limit,
                                        orderType: query.orderType, sortBy: query.sortBy, sortOrder: query.sortOrder,
                                        status: query.status, dateField: query.dateField,
-                                       itemsReceived: query.itemsReceived) { response, error in
+                                       itemsReceived: query.itemsReceived,
+                                       isReadyToDeliver: query.isReadyToDeliver) { response, error in
             if let data = response?.data {
                 completion(data, nil)
             } else {
@@ -872,19 +903,17 @@ final class OrdersHomeViewModel {
         if segment == .rent && !isSearching { reload() }
     }
 
-    /// Status chip of "Tất cả đơn"
+    /// Status chip of "Tất cả đơn"; the Tình trạng tag stays (#1751)
     func selectStatus(_ status: OrderStatus?) {
         var next = filter
         next.status = status
-        next.itemsReceived = false
         applyFilter(next)
     }
 
-    /// #1744 chip "Đã nhận đồ": rentals whose items came back, money not settled
-    func selectItemsReceived() {
+    /// #1751 the "<tag> ✕" pill next to the sort line: back to Tình trạng "Tất cả"
+    func clearState() {
         var next = filter
-        next.status = .pickuped
-        next.itemsReceived = true
+        next.state = .all
         applyFilter(next)
     }
 
@@ -892,7 +921,7 @@ final class OrdersHomeViewModel {
     func count(for candidate: RentOrdersFilter, completion: @escaping (Int?) -> Void) {
         countGeneration += 1
         let current = countGeneration
-        dataSource.loadOrders(OrdersHomeLogic.rentQuery(candidate, now: now(), timeZone: timeZone())) { [weak self] data, _ in
+        load(OrdersHomeLogic.rentQuery(candidate, now: now(), timeZone: timeZone())) { [weak self] data, _ in
             guard let self, current == self.countGeneration else { return }
             completion(data?.total)
         }
@@ -969,6 +998,13 @@ final class OrdersHomeViewModel {
 
     // MARK: Private
 
+    /// #1751: a chip and a tag that cannot match answer an empty page at once, without a request
+    private func load(_ query: OrdersQuery, completion: @escaping (OrdersData?, NSError?) -> Void) {
+        guard query.matchesNothing else { return dataSource.loadOrders(query, completion: completion) }
+        completion(OrdersData(orders: [], total: 0, page: 1, limit: query.limit, offset: 0, hasMore: false, totalPages: 1,
+                              customer: nil, summary: nil), nil)
+    }
+
     private func query(page: Int) -> OrdersQuery {
         if isSearching {
             return OrdersQuery(keyword: searchText, orderType: nil, status: nil, sortBy: "createdAt", page: page)
@@ -984,7 +1020,7 @@ final class OrdersHomeViewModel {
         var request = query(page: pageToLoad)
         request.limit = Self.pageSize * pages
         let key = currentKey
-        dataSource.loadOrders(request) { [weak self] data, error in
+        load(request) { [weak self] data, error in
             guard let self, current == self.generation else { return }
             self.isLoadingMore = false
             if let data {

@@ -5,6 +5,8 @@
 //  "Lọc & sắp xếp" of the rent list (board Loc, #401): sort, date range and "Xem N đơn".
 //  #888: one "Xếp theo" date (Ngày lấy / Ngày trả / Ngày tạo) for both the order and the range.
 //  The status is chosen with the chips on the list itself.
+//  #1751 (owner, mockup "ordersfilter"): every choice is a single-tap tag (no segmented track); a "Tình trạng" group
+//  (Tất cả / Đã soạn đồ / Đã nhận đồ, chưa hoàn tiền) on Tất cả đơn; "Chọn ngày" opens the cart's range calendar.
 //
 
 import UIKit
@@ -15,30 +17,31 @@ final class OrdersFilterSheet: UIViewController {
     /// Size of the list for a filter (nil while unknown)
     var countProvider: ((RentOrdersFilter, @escaping (Int?) -> Void) -> Void)?
 
-    private static let outline = UIColor(hexString: "CBD5E1")
     private static let chipBorder = UIColor(hexString: "E2E8F0")
-    private static let selectedFill = UIColor(hexString: "EFF6FF")
-    private static let selectedText = UIColor(hexString: "1E40AF")
-    private static let trackFill = UIColor(hexString: "F1F5F9")
 
     private var filter: RentOrdersFilter
     /// #1025: the orders of one product only sort (the screen has its own period), so no range part
     private let showsRange: Bool
+    /// #1751: the Tình trạng group, Tất cả đơn only (a product's orders have no status)
+    private let showsState: Bool
     private let dates = RentOrdersFilter.SortDate.allCases
     private let directions = RentOrdersFilter.Direction.allCases
+    private let states = RentOrdersFilter.State.allCases
     private let presets: [RentOrdersFilter.DateRange] = [.any, .today, .next7Days, .thisMonth]
     private var dateButtons: [UIButton] = []
     private var directionButtons: [UIButton] = []
+    private var stateButtons: [UIButton] = []
     private let rangeLabel = UILabel()
-    private let sameDateHint = UILabel()
     private var presetButtons: [UIButton] = []
     private let customButton = UIButton(type: .system)
     private let applyButton = V2.primaryButton("")
     private let contentStack = UIStackView()
+    private var tagWidth: CGFloat { UIScreen.main.bounds.width - 2 * DS.Spacing.lg }
 
-    init(filter: RentOrdersFilter, showsRange: Bool = true) {
+    init(filter: RentOrdersFilter, showsRange: Bool = true, showsState: Bool = false) {
         self.filter = filter
         self.showsRange = showsRange
+        self.showsState = showsState
         super.init(nibName: nil, bundle: nil)
         if let sheet = sheetPresentationController {
             sheet.detents = [.large()]
@@ -72,41 +75,43 @@ final class OrdersFilterSheet: UIViewController {
         let titleRow = UIStackView(arrangedSubviews: [title, UIView(), reset])
         titleRow.alignment = .center
 
+        // #1751: Xếp theo and Thứ tự are tags like Khoảng ngày (bold selected title fits: `wrap` leaves room)
         dateButtons = dates.enumerated().map { index, date in
-            makeButton(OrdersHomeLogic.sortDateTitle(date), size: DS.TextSize.body, tag: index, action: #selector(dateTapped(_:)))
+            tag(OrdersHomeLogic.sortDateTitle(date), index: index, action: #selector(dateTapped(_:)))
         }
-        directionButtons = directions.enumerated().map { index, _ in
-            makeButton("", size: DS.TextSize.body, tag: index, action: #selector(directionTapped(_:)))
+        directionButtons = directions.enumerated().map { index, direction in
+            tag(OrdersHomeLogic.directionTitle(filter.sortDate, direction), index: index, action: #selector(directionTapped(_:)))
         }
         presetButtons = presets.enumerated().map { index, preset in
-            let button = makeButton(Self.presetTitle(preset), size: DS.TextSize.body, tag: index, action: #selector(presetTapped(_:)))
-            stylePill(button)
+            tag(Self.presetTitle(preset), index: index, action: #selector(presetTapped(_:)))
+        }
+        stateButtons = states.enumerated().map { index, state in
+            let button = tag(Self.stateTitle(state), index: index, action: #selector(stateTapped(_:)))
+            button.accessibilityIdentifier = "orders.filter.state.\(state)"
             return button
         }
         customButton.setImage(DS.symbol("calendar", 16), for: .normal)
         customButton.titleLabel?.font = Utils.regularFont(size: DS.TextSize.body)
         customButton.imageEdgeInsets = UIEdgeInsets(top: 0, left: -3, bottom: 0, right: 3)
         customButton.titleEdgeInsets = UIEdgeInsets(top: 0, left: 3, bottom: 0, right: -3)
+        customButton.accessibilityIdentifier = "orders.filter.customRange"
         customButton.addTarget(self, action: #selector(customTapped), for: .touchUpInside)
         stylePill(customButton)
-
-        let presetLines = wrap(presetButtons + [customButton], width: UIScreen.main.bounds.width - 2 * DS.Spacing.lg)
 
         applyButton.addTarget(self, action: #selector(applyTapped), for: .touchUpInside)
 
         rangeLabel.font = Utils.boldFont(size: DS.TextSize.secondary)
         rangeLabel.textColor = DS.Color.textMuted
-        sameDateHint.font = Utils.regularFont(size: DS.TextSize.secondary)
-        sameDateHint.textColor = DS.Color.textMuted
-        sameDateHint.numberOfLines = 0
-        let sortSection = section(sectionLabel("orders.v2.filter.sortBy".localized()), track(dateButtons))
-        let orderSection = section(sectionLabel("orders.v2.filter.order".localized()), track(directionButtons))
-        let rangeSection = section(rangeLabel, presetLines)
-        rangeSection.addArrangedSubview(sameDateHint)
+        let sortSection = section(sectionLabel("orders.v2.filter.sortBy".localized()), wrap(dateButtons, width: tagWidth))
+        let orderSection = section(sectionLabel("orders.v2.filter.order".localized()), wrap(directionButtons, width: tagWidth))
+        // #1751: the title "Khoảng ngày lấy / trả / tạo" says which date counts; the hint line below it is gone
+        let rangeSection = section(rangeLabel, wrap(presetButtons + [customButton], width: tagWidth))
         rangeSection.isHidden = !showsRange
+        let stateSection = section(sectionLabel("orders.v2.filter.state".localized()), wrap(stateButtons, width: tagWidth))
+        stateSection.isHidden = !showsState
 
         let stack = contentStack
-        [titleRow, sortSection, orderSection, rangeSection, applyButton].forEach { stack.addArrangedSubview($0) }
+        [titleRow, sortSection, orderSection, rangeSection, stateSection, applyButton].forEach { stack.addArrangedSubview($0) }
         stack.axis = .vertical
         stack.spacing = DS.Spacing.lg
         view.addSubview(stack)
@@ -140,6 +145,15 @@ final class OrdersFilterSheet: UIViewController {
         }
     }
 
+    /// #1751 "Tất cả", "Đã soạn đồ", "Đã nhận đồ, chưa hoàn tiền"
+    static func stateTitle(_ state: RentOrdersFilter.State) -> String {
+        switch state {
+        case .all: return "orders.v2.status.all".localized()
+        case .ready: return "orders.v2.state.ready".localized()
+        case .received: return "orders.v2.state.received".localized()
+        }
+    }
+
     // MARK: - Building blocks
 
     private func sectionLabel(_ text: String) -> UILabel {
@@ -159,39 +173,14 @@ final class OrdersFilterSheet: UIViewController {
         return stack
     }
 
-    /// A segmented track (board Loc): grey rounded track, the selected segment white with a light shadow
-    private func track(_ buttons: [UIButton]) -> UIStackView {
-        buttons.forEach { button in
-            button.layer.cornerRadius = 9
-            button.snp.makeConstraints { make in make.height.equalTo(40) }
-        }
-        let track = UIStackView(arrangedSubviews: buttons)
-        track.distribution = .fillEqually
-        track.backgroundColor = Self.trackFill
-        track.layer.cornerRadius = 12
-        track.isLayoutMarginsRelativeArrangement = true
-        track.layoutMargins = UIEdgeInsets(top: 4, left: 4, bottom: 4, right: 4)
-        return track
-    }
-
-    private func styleSegment(_ button: UIButton, selected: Bool) {
-        button.backgroundColor = selected ? DS.Color.surface : .clear
-        button.setTitleColor(selected ? DS.Color.text : DS.Color.textMuted, for: .normal)
-        button.titleLabel?.font = selected ? Utils.boldFont(size: DS.TextSize.body) : Utils.regularFont(size: DS.TextSize.body)
-        button.layer.shadowColor = DS.Color.text.cgColor
-        button.layer.shadowOpacity = selected ? 0.08 : 0
-        button.layer.shadowRadius = 1
-        button.layer.shadowOffset = CGSize(width: 0, height: 1)
-        button.accessibilityTraits = selected ? (UIAccessibilityTraitButton | UIAccessibilityTraitSelected) : UIAccessibilityTraitButton
-    }
-
-    private func makeButton(_ title: String, size: CGFloat, tag: Int, action: Selector) -> UIButton {
+    /// One tag of the sheet (board Loc): a 40pt pill, dark when chosen
+    private func tag(_ title: String, index: Int, action: Selector) -> UIButton {
         let button = UIButton(type: .system)
-        button.tag = tag
+        button.tag = index
         button.setTitle(title, for: .normal)
-        button.titleLabel?.font = Utils.regularFont(size: size)
-        button.titleLabel?.adjustsFontSizeToFitWidth = true
+        button.titleLabel?.font = Utils.regularFont(size: DS.TextSize.body)
         button.addTarget(self, action: action, for: .touchUpInside)
+        stylePill(button)
         return button
     }
 
@@ -228,22 +217,17 @@ final class OrdersFilterSheet: UIViewController {
 
     private func refresh() {
         for (index, button) in dateButtons.enumerated() {
-            styleSegment(button, selected: dates[index] == filter.sortDate)
+            stylePillState(button, selected: dates[index] == filter.sortDate)
         }
         for (index, button) in directionButtons.enumerated() {
             button.setTitle(OrdersHomeLogic.directionTitle(filter.sortDate, directions[index]), for: .normal)
-            styleSegment(button, selected: directions[index] == filter.direction)
+            stylePillState(button, selected: directions[index] == filter.direction)
+        }
+        for (index, button) in stateButtons.enumerated() {
+            stylePillState(button, selected: states[index] == filter.state)
         }
         let dateName = OrdersHomeLogic.sortDateTitle(filter.sortDate).lowercased()
         setSectionText(rangeLabel, String(format: "orders.v2.filter.rangeOf".localized(), dateName))
-        // Board: "Sắp xếp và khoảng ngày cùng tính theo **ngày lấy**."
-        let hint = String(format: "orders.v2.filter.sameDate".localized(), dateName)
-        let attributed = NSMutableAttributedString(string: hint)
-        if let range = hint.range(of: dateName, options: .backwards) {
-            attributed.addAttribute(.font, value: Utils.boldFont(size: DS.TextSize.secondary), range: NSRange(range, in: hint))
-            attributed.addAttribute(.foregroundColor, value: DS.Color.text, range: NSRange(range, in: hint))
-        }
-        sameDateHint.attributedText = attributed
         var customSelected = false
         if case .custom = filter.dateRange { customSelected = true }
         for (index, button) in presetButtons.enumerated() {
@@ -292,17 +276,26 @@ final class OrdersFilterSheet: UIViewController {
         refresh()
     }
 
+    @objc private func stateTapped(_ sender: UIButton) {
+        filter.state = states[sender.tag]
+        refresh()
+    }
+
+    /// #1751: the cart's range calendar (tap the first day, then the last; past days allowed, no time). FSCalendar
+    /// draws the phone's days: the range's shop days are selected there, and a picked day comes back as a shop day.
     @objc private func customTapped() {
-        let picker = OrdersDateRangePicker()
+        let picker = DatePickerViewController.instance()
+        picker.delegate = self
+        var start: Date?
+        var end: Date?
         if case .custom(let from, let to) = filter.dateRange {
-            picker.from = from
-            picker.to = to
+            start = from.devicePickFromShopDay()
+            end = to.devicePickFromShopDay()
         }
-        picker.onDone = { [weak self] from, to in
-            guard let self else { return }
-            self.filter.dateRange = .custom(from: from, to: to)
-            self.refresh()
-        }
+        let now = Date()
+        picker.configureForDateRange(startDate: start, endDate: end,
+                                     minimumDate: Calendar.current.date(byAdding: .year, value: -10, to: now),
+                                     maximumDate: Calendar.current.date(byAdding: .year, value: 2, to: now))
         present(picker, animated: true)
     }
 
@@ -319,55 +312,17 @@ final class OrdersFilterSheet: UIViewController {
     }
 }
 
-/// "Chọn ngày": two day pickers (from, to)
-final class OrdersDateRangePicker: UIViewController {
-    var from = Date()
-    var to = Date()
-    var onDone: ((Date, Date) -> Void)?
-
-    private let fromPicker = UIDatePicker()
-    private let toPicker = UIDatePicker()
-
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        view.backgroundColor = DS.Color.surface
-        if let sheet = sheetPresentationController {
-            sheet.detents = [.medium()]
-            sheet.prefersGrabberVisible = true
-        }
-        let title = V2.label("Select date".localized(), size: 20, weight: .bold)
-        [fromPicker, toPicker].forEach { picker in
-            picker.datePickerMode = .date
-            picker.preferredDatePickerStyle = .compact
-            picker.timeZone = Date.shopTimeZone
-        }
-        fromPicker.date = from
-        toPicker.date = to
-        let done = V2.primaryButton("Done".localized())
-        done.addTarget(self, action: #selector(doneTapped), for: .touchUpInside)
-        let stack = UIStackView(arrangedSubviews: [
-            title,
-            row("orders.v2.range.from".localized(), fromPicker),
-            row("orders.v2.range.to".localized(), toPicker),
-            done,
-        ])
-        stack.axis = .vertical
-        stack.spacing = DS.Spacing.lg
-        view.addSubview(stack)
-        stack.snp.makeConstraints { make in
-            make.top.equalToSuperview().offset(DS.Spacing.xl)
-            make.leading.trailing.equalToSuperview().inset(DS.Spacing.lg)
-        }
+extension OrdersFilterSheet: DatePickerViewControllerDelegate {
+    /// One day tapped then confirmed: that day only
+    func didSelectDate(_ date: Date, sender: DatePickerViewController) {
+        let day = date.shopDayFromDevicePick()
+        filter.dateRange = .custom(from: day, to: day)
+        refresh()
     }
 
-    private func row(_ title: String, _ picker: UIDatePicker) -> UIView {
-        let row = UIStackView(arrangedSubviews: [V2.label(title, size: DS.TextSize.body), UIView(), picker])
-        row.alignment = .center
-        return row
-    }
-
-    @objc private func doneTapped() {
-        onDone?(fromPicker.date, toPicker.date)
-        dismiss(animated: true)
+    func didSelectDateRange(start: Date, end: Date, sender: DatePickerViewController) {
+        let days = [start.shopDayFromDevicePick(), end.shopDayFromDevicePick()].sorted()
+        filter.dateRange = .custom(from: days[0], to: days[1])
+        refresh()
     }
 }
