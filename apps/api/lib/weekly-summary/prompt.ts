@@ -155,7 +155,8 @@ export function summaryUserMessage(
 
 /** #1619 the month's figures; per-day counts are left out (30 numbers the summary does not need) */
 function monthlyUserMessage(numbers: WeeklyNumbers, shop: SummaryShop, todayKey: string): string {
-  const { byDay: _byDay, ...orders } = numbers.orders;
+  const { new: newOrders, rent, sale, cancelled } = numbers.orders;
+  const orders = { new: newOrders, rent, sale, cancelled };
   const payload = {
     today: todayKey,
     shop: {
