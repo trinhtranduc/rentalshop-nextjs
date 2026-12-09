@@ -72,7 +72,8 @@ Every role that sees an order detail or prints / shares a bill. iOS, Android, we
   without fees had no block (#1633 cases A and G); they still have none when the rent did not change (agent).
 - 2026-12-09 — The detail shows the row only while the order is out (PICKUPED), where the return amount is computed; a
   RETURNED order's detail is unchanged. Bills show it for any rental that is not cancelled (agent).
-- 2026-12-09 — Not changed, noted for the owner: the share image's "Thu khi giao" box of a handed-over order is still
-  `totalAmount − deposit`, so after an extension it includes the extra rent (iOS `ShareMoneyRule.collectOnDelivery`,
-  Android `ShareMoneyRule`). The old payment screen (`OrderViewModel.calculateReturnPayment`, flag-off path) is not
-  touched (agent).
+- 2026-12-09 — The old payment screen (`OrderViewModel.calculateReturnPayment`, flag-off path) is not touched (agent).
+- 2026-12-09 — Found in the e2e run (iOS share image of an extended order): "Thu khi giao 500.000" (`totalAmount − deposit`)
+  above the new "Tiền thuê thay đổi +200.000 / Thu thêm 200.000" counted the extra rent twice. Once handed over, the image's
+  "Thu khi giao" is now the rent at hand-over minus the deposit (300.000), on iOS and Android; the web slip has no such
+  box. A booked order and an order without `pickupTotalAmount` keep `totalAmount − deposit` (agent).

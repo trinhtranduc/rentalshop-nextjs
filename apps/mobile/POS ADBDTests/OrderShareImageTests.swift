@@ -1401,4 +1401,31 @@ final class BillReturnRentChangeTests: XCTestCase {
         let lowered = try XCTUnwrap(block(total: 400_000))
         XCTAssertTrue(String(decoding: BillReturnRule.printData(lowered), as: UTF8.self).contains("Tien thue thay doi: -\(n(100_000))"))
     }
+
+    /// #1750 (found in the e2e run): once handed over, "Thu khi giao" is the rent at hand-over minus the deposit, so the image
+    /// does not count the rent change twice (200.000 deposit + 300.000 at hand-over + 200.000 at return = the new 700.000)
+    func testCollectOnDeliveryIsTheRentAtHandOver() {
+        func collects(_ source: OrderShareSource) -> [String] {
+            OrderShareModel.make(source, language: vi, now: now, currency: .vnd).money.compactMap { entry -> String? in
+                if case .collect(let label, let value) = entry { return "\(label)|\(value)" }
+                return nil
+            }
+        }
+        var source = OrderShareImageTests.rent(status: .pickuped)
+        source.total = 700_000
+        source.deposit = 200_000
+        source.collateralPapers = nil
+        source.collateralMoney = 0
+        source.pickupTotal = 500_000
+        XCTAssertEqual(collects(source), ["Thu khi giao|300.000đ", "Thu thêm|200.000đ"])
+        source.status = .returned
+        XCTAssertEqual(collects(source).first, "Thu khi giao|300.000đ")
+        // booked: nothing went out yet, the total counts (as before)
+        source.status = .reserved
+        XCTAssertEqual(collects(source), ["Thu khi giao|500.000đ"])
+        // no hand-over total (handed over before #505): as before
+        source.status = .pickuped
+        source.pickupTotal = nil
+        XCTAssertEqual(collects(source), ["Thu khi giao|500.000đ"])
+    }
 }

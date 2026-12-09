@@ -21,7 +21,10 @@ Inputs of a rental: `totalAmount` (T), `pickupTotalAmount` (P, may be null), `de
 6. **Bills** ("Khi nhận trả" block of the share image and printed bill on iOS / Android, web slip): rows Thế chân, Cọc dư
    (now `X`), Phí trễ, Phụ thu, Tiền thuê thay đổi (signed, only when `Δ ≠ 0`); result "Thu thêm" when
    `L + S + Δ − C − X > 0`, else "Trả khách |…|". The block shows when `L + S > 0` **or** `Δ ≠ 0`. Cancelled orders keep the
-   #1491 block; sales and drafts have none.
+   #1491 block; sales and drafts have none. P (and so Δ) counts only once the order was handed over (PICKUPED, RETURNED).
+   On the share image of a handed-over order "Thu khi giao" is `(P ?? T) − D` (the plan's stages instead of D when it has
+   one), so deposit + Thu khi giao + the return block add up to the new total (R1: 200.000 + 300.000 + 200.000 = 700.000).
+   A booked order and an order with P null keep `T − D`.
 7. **Words.** "Tiền thuê thay đổi" / "Rent change" in all 12 app and web languages (vi, en, ja, ko, zh, zh-TW, fr, de, ru,
    th, id, es): iOS `order.rentChange`, Android `detail_rent_change`, web `orders.web.detail.pay.rentChange`,
    `orders.web.detail.dialog.rows.rentChange`, `orders.web.receipt.return.rentChange`.
@@ -41,7 +44,6 @@ Inputs of a rental: `totalAmount` (T), `pickupTotalAmount` (P, may be null), `de
 ## Out of scope
 
 - The API, the schema, `amountDue` of the detail route (it stays `calculateAmountDue`).
-- The share image's "Thu khi giao" box of a handed-over order (intent, decision log).
 - The legacy payment screen (`OrderViewModel.calculateReturnPayment`, iOS flag-off path).
 - "Sửa đơn đang thuê" (L2+).
 

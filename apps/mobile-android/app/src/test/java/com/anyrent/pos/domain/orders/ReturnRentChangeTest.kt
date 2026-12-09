@@ -184,6 +184,23 @@ class ReturnRentChangeTest {
         assertFalse("no hand-over total: as before", flat(order(pickupTotal = null)).any { it.startsWith("HEADING") })
     }
 
+    /**
+     * #1750 (found in the e2e run): once handed over, "Thu khi giao" is the rent at hand-over minus the deposit, so the image
+     * does not count the rent change twice (200.000 deposit + 300.000 at hand-over + 200.000 at return = the new 700.000)
+     */
+    @Test
+    fun `Thu khi giao of a handed-over order is the rent at hand-over`() {
+        val collects = { o: OrderDetail -> flat(o).filter { it.startsWith("COLLECT") } }
+        assertEquals(listOf("COLLECT Thu khi giao|300.000đ", "COLLECT Thu thêm|200.000đ"), collects(order()))
+        val returned = order().let { it.copy(summary = it.summary.copy(status = "RETURNED")) }
+        assertEquals("COLLECT Thu khi giao|300.000đ", collects(returned).first())
+        // booked: nothing went out yet, the total counts (as before)
+        val booked = order().let { it.copy(summary = it.summary.copy(status = "RESERVED")) }
+        assertEquals(listOf("COLLECT Thu khi giao|500.000đ"), collects(booked))
+        // no hand-over total (handed over before #505): as before
+        assertEquals(listOf("COLLECT Thu khi giao|500.000đ"), collects(order(pickupTotal = null)))
+    }
+
     private val ids: (ShareText) -> String = { t -> if (t is ShareText.Res) "R${t.id}" else (t as? ShareText.Plain)?.text.orEmpty() }
 
     @Test

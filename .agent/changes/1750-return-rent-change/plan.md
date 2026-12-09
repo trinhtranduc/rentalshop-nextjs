@@ -21,14 +21,15 @@ Issue: #1750 · Status: in-progress · Spec: ./spec.md
    - `Viewcontrollers/OrderDetail/OrderDetailViewController.swift`: the row, the settle button.
    - `Viewcontrollers/OrderDetail/OrderHandOverSheetViewController.swift`: the row in the Nhận trả sheet.
    - `Model/OrderShareImage.swift`: `BillReturnRule` (rent row, excess at hand-over, guard), `OrderShareSource.pickupTotal`,
-     signed rows on the image and the printer.
+     signed rows on the image and the printer; "Thu khi giao" of a handed-over order from the hand-over total (e2e finding).
    - Strings `order.rentChange` in 12 `*.lproj/Localizable.strings` (append, check `wc -l`, `plutil -lint`).
 3. **Android** (matches iOS):
    - `data/model/Models.kt` `OrderDetail.pickupTotalAmount`; `data/ApiClient.kt` `parseOrderDetail`.
    - `domain/orders/OrderDetailLogic.kt`: `ReturnMoney.rentChange`, `returnMoney`, `balance`, `moneyBlock`,
      `OrderMoneyLine.RentChange`.
    - `ui/orders/v2/OrderDetailV2Screen.kt` (row, settle button), `ui/orders/v2/OrderDetailV2Sheets.kt` (sheet row).
-   - `domain/orders/OrderShareModel.kt` `BillReturnRule` (+ image row), `print/ThermalPrinter.kt` (signed row).
+   - `domain/orders/OrderShareModel.kt` `BillReturnRule` (+ image row, "Thu khi giao" from the hand-over total),
+     `print/ThermalPrinter.kt` (signed row).
    - Strings `detail_rent_change` in 12 `values*/strings.xml` (`xmllint --noout`).
 4. **Web**:
    - `apps/client/app/orders/orders-model.ts`: `OrderDetailLike.pickupTotalAmount`, `ReturnMoney.rentChange`,
