@@ -308,6 +308,7 @@
       "pickupTag": "Entregar",
       "returnTag": "Devolución",
       "installmentTag": "Cobrar anticipo",
+      "settleTag": "Liquidar",
       "stage": "Anticipo {n}",
       "late": "{days} días de retraso",
       "collect": "{amount}",

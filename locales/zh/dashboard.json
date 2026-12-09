@@ -308,6 +308,7 @@
       "pickupTag": "待交货",
       "returnTag": "待还货",
       "installmentTag": "收订金",
+      "settleTag": "结算",
       "stage": "第 {n} 期订金",
       "late": "超期 {days} 天",
       "collect": "{amount}",

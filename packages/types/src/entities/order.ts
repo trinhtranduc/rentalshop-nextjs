@@ -531,6 +531,8 @@ export interface OrderFilters {
   minAmount?: number;
   maxAmount?: number;
   isReadyToDeliver?: boolean;
+  /** #1744: true lists rentals whose items came back while the money is settled later (`itemsReceivedAt` set) */
+  itemsReceived?: boolean;
   page?: number;
   limit?: number;
   offset?: number;  // Added missing offset property

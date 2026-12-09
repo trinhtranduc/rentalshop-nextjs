@@ -815,6 +815,7 @@
       "all": "Semua",
       "RESERVED": "Dipesan",
       "PICKUPED": "Sedang disewa",
+      "ITEMS_RECEIVED": "Barang kembali",
       "RETURNED": "Dikembalikan",
       "COMPLETED": "Selesai",
       "CANCELLED": "Dibatalkan"
@@ -875,6 +876,7 @@
       "returnOn": "Kembali {day}",
       "dueOn": "Batas kembali {day}",
       "returnedOn": "Dikembalikan {day}",
+      "receivedOn": "Barang kembali {day}",
       "saleOn": "Jual {day}",
       "cancelledOn": "Dibatalkan {day}",
       "walkIn": "Pelanggan umum"
@@ -883,7 +885,9 @@
       "late": "Terlambat {days} hari",
       "overduePickup": "Lewat {days} hari · sebaiknya hubungi pelanggan",
       "unprepared": "Barang belum disiapkan",
-      "sale": "Pesanan jual"
+      "sale": "Pesanan jual",
+      "itemsComplete": "Lengkap",
+      "itemsMissing": "Barang kurang"
     },
     "pay": {
       "due": "masih ditagih {amount}",
@@ -926,6 +930,7 @@
         "RESERVED": "Dipesan",
         "PICKUP": "Serah terima",
         "RETURN": "Pengembalian",
+        "ITEMS_RECEIVED": "Barang kembali",
         "today": "Hari ini · {day}",
         "late": "Lewat batas · {day}"
       },
@@ -979,6 +984,8 @@
         "returnBtn": "Pengembalian · tagih {amount}",
         "returnBtnRefund": "Pengembalian · kembalikan {amount}",
         "returnBtnFree": "Pengembalian",
+        "settleBtn": "Lunasi · tagih {amount}",
+        "settleBtnRefund": "Lunasi · kembalikan {amount}",
         "pickupHelp": "Buka konfirmasi: jumlah tagihan dan jaminan yang diterima.",
         "returnHelp": "Buka konfirmasi: biaya tambahan, tagihan tambahan, atau pengembalian dana.",
         "lateHelp": "Sebaiknya hubungi pelanggan dulu."
@@ -1001,6 +1008,8 @@
         "collectAtPickup": "Tagih saat serah terima",
         "returnRefund": "Saat pengembalian: kembalikan ke pelanggan",
         "returnCollect": "Saat pengembalian: tagih tambahan",
+        "settleRefund": "Saat pelunasan: kembalikan",
+        "settleCollect": "Saat pelunasan: tagih",
         "saleCollected": "Sudah ditagih",
         "saleTotal": "Total pesanan",
         "saleDue": "Masih ditagih",
@@ -1285,6 +1294,17 @@
       "label": "Tampilan",
       "table": "Tabel",
       "calendar": "Kalender"
+    },
+    "received": {
+      "group": "Barang kembali · belum lunas · {count}",
+      "settle": "Lunasi",
+      "complete": "Semua barang kembali",
+      "noteOptional": "Catatan (opsional)",
+      "noteMissing": "Apa yang kurang? (wajib)",
+      "noteRequired": "Tulis yang kurang untuk menerima barang dulu",
+      "later": "Terima barang, bayar nanti",
+      "done": "Barang diterima",
+      "waiting": "Barang diterima · menunggu pelunasan"
     }
   }
 }

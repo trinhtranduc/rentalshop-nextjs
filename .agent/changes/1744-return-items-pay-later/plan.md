@@ -16,6 +16,10 @@ Status: in-progress
    in en / vi-VN (append safely).
 8. Run locally: seed DB, db push, API, simulator; screenshot each case; publish to the mockup page.
 9. Android + web parity (after the owner checks the iOS screenshots). LOG row in `.agent/api-changes/LOG.md`.
+   Done 09/12: Android (`domain/orders/ItemsReceived.kt`, sheet, detail, Việc cần làm, chip) and web
+   (`app/orders/items-received-model.ts`, return dialog, detail, Việc cần làm band, chip, Tổng quan rows); both run end to end
+   on a local API. `RETURN_NOTE_REQUIRED` added to the iOS catalog. Known gap: `GET /api/calendar/orders/by-date` has no
+   `itemsReceivedAt`, so a past day in the web calendar can still call a received order late (follow-up).
 
 Verify: `npx tsc --noEmit -p apps/api/tsconfig.json`, `yarn --cwd tests test items-received outlet-operations`,
 iOS build, Android `assembleDebug`, web type-check.

@@ -308,6 +308,7 @@
       "pickupTag": "Выдать",
       "returnTag": "Принять возврат",
       "installmentTag": "Получить предоплату",
+      "settleTag": "Расчёт",
       "stage": "Предоплата {n}",
       "late": "Просрочка {days} дн.",
       "collect": "{amount}",

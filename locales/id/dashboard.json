@@ -308,6 +308,7 @@
       "pickupTag": "Perlu diserahkan",
       "returnTag": "Perlu dikembalikan",
       "installmentTag": "Tagih uang muka",
+      "settleTag": "Lunasi",
       "stage": "Uang muka {n}",
       "late": "Terlambat {days} hari",
       "collect": "{amount}",

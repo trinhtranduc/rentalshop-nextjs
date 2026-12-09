@@ -35,9 +35,9 @@ describe('getClientCapabilities / hasCapability (#1200)', () => {
 });
 
 describe('web client header (#1200)', () => {
-  it('declares block-pricing (#1189), installments (#1199), branch-listing (#1341) and no-past-orders (#1684), so authenticatedFetch sends the header', () => {
-    expect(CLIENT_CAPABILITIES).toEqual(['block-pricing', 'installments', 'branch-listing', 'no-past-orders']);
-    expect(clientCapabilitiesHeader()).toEqual({ 'X-Client-Capabilities': 'block-pricing,installments,branch-listing,no-past-orders' });
+  it('declares block-pricing (#1189), installments (#1199), branch-listing (#1341) and no-past-orders (#1684) and items-received (#1744), so authenticatedFetch sends the header', () => {
+    expect(CLIENT_CAPABILITIES).toEqual(['block-pricing', 'installments', 'branch-listing', 'no-past-orders', 'items-received']);
+    expect(clientCapabilitiesHeader()).toEqual({ 'X-Client-Capabilities': 'block-pricing,installments,branch-listing,no-past-orders,items-received' });
   });
 
   it('sends no header for an empty list', () => {

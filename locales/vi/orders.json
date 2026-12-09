@@ -815,6 +815,7 @@
       "all": "Tất cả",
       "RESERVED": "Đã đặt",
       "PICKUPED": "Đang thuê",
+      "ITEMS_RECEIVED": "Đã nhận đồ",
       "RETURNED": "Đã trả",
       "COMPLETED": "Hoàn thành",
       "CANCELLED": "Đã huỷ"
@@ -875,6 +876,7 @@
       "returnOn": "Trả {day}",
       "dueOn": "Hạn trả {day}",
       "returnedOn": "Đã trả {day}",
+      "receivedOn": "Đã nhận đồ {day}",
       "saleOn": "Bán {day}",
       "cancelledOn": "Huỷ {day}",
       "walkIn": "Khách lẻ"
@@ -883,7 +885,9 @@
       "late": "Trễ {days} ngày",
       "overduePickup": "Quá {days} ngày · nên gọi khách",
       "unprepared": "Chưa soạn đồ",
-      "sale": "Đơn bán"
+      "sale": "Đơn bán",
+      "itemsComplete": "Đủ đồ",
+      "itemsMissing": "Thiếu đồ"
     },
     "pay": {
       "due": "còn thu {amount}",
@@ -926,6 +930,7 @@
         "RESERVED": "Đã đặt",
         "PICKUP": "Giao đồ",
         "RETURN": "Trả đồ",
+        "ITEMS_RECEIVED": "Đã nhận đồ",
         "today": "Hôm nay · {day}",
         "late": "Quá hạn · {day}"
       },
@@ -979,6 +984,8 @@
         "returnBtn": "Nhận trả · thu {amount}",
         "returnBtnRefund": "Nhận trả · hoàn {amount}",
         "returnBtnFree": "Nhận trả",
+        "settleBtn": "Trả tiền · thu {amount}",
+        "settleBtnRefund": "Trả tiền · hoàn {amount}",
         "pickupHelp": "Mở hộp xác nhận: số tiền thu và thế chân nhận.",
         "returnHelp": "Mở hộp xác nhận: phụ phí, tiền thu thêm hoặc hoàn lại.",
         "lateHelp": "Nên gọi khách trước."
@@ -1001,6 +1008,8 @@
         "collectAtPickup": "Thu khi giao",
         "returnRefund": "Khi nhận trả: trả khách",
         "returnCollect": "Khi nhận trả: thu thêm",
+        "settleRefund": "Khi trả tiền: trả khách",
+        "settleCollect": "Khi trả tiền: thu thêm",
         "saleCollected": "Đã thu",
         "saleTotal": "Tổng đơn hàng",
         "saleDue": "Còn thu",
@@ -1285,6 +1294,17 @@
       "label": "Dạng xem",
       "table": "Bảng",
       "calendar": "Lịch"
+    },
+    "received": {
+      "group": "Đã nhận đồ · chờ trả tiền · {count}",
+      "settle": "Trả tiền",
+      "complete": "Đã nhận đủ đồ",
+      "noteOptional": "Ghi chú (không bắt buộc)",
+      "noteMissing": "Thiếu gì? (bắt buộc)",
+      "noteRequired": "Ghi thiếu gì để nhận đồ trước",
+      "later": "Nhận đồ, trả sau",
+      "done": "Đã nhận đồ",
+      "waiting": "Đã nhận đồ · chờ trả tiền"
     }
   }
 }

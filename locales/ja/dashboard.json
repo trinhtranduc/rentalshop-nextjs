@@ -308,6 +308,7 @@
       "pickupTag": "お渡し",
       "returnTag": "返却",
       "installmentTag": "内金回収",
+      "settleTag": "精算",
       "stage": "内金{n}",
       "late": "{days}日延滞",
       "collect": "{amount}",

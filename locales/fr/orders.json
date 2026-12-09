@@ -815,6 +815,7 @@
       "all": "Tous",
       "RESERVED": "Réservée",
       "PICKUPED": "En location",
+      "ITEMS_RECEIVED": "Articles rendus",
       "RETURNED": "Retournée",
       "COMPLETED": "Terminée",
       "CANCELLED": "Annulée"
@@ -875,6 +876,7 @@
       "returnOn": "Retour {day}",
       "dueOn": "Échéance de retour {day}",
       "returnedOn": "Retourné le {day}",
+      "receivedOn": "Articles rendus le {day}",
       "saleOn": "Vendu le {day}",
       "cancelledOn": "Annulée le {day}",
       "walkIn": "Client de passage"
@@ -883,7 +885,9 @@
       "late": "{days} jours de retard",
       "overduePickup": "{days} jours dépassés · appeler le client",
       "unprepared": "Articles non préparés",
-      "sale": "Vente"
+      "sale": "Vente",
+      "itemsComplete": "Complet",
+      "itemsMissing": "Articles manquants"
     },
     "pay": {
       "due": "reste à encaisser {amount}",
@@ -926,6 +930,7 @@
         "RESERVED": "Réservée",
         "PICKUP": "Remise",
         "RETURN": "Retour",
+        "ITEMS_RECEIVED": "Articles rendus",
         "today": "Aujourd'hui · {day}",
         "late": "En retard · {day}"
       },
@@ -979,6 +984,8 @@
         "returnBtn": "Retour · encaisser {amount}",
         "returnBtnRefund": "Retour · rembourser {amount}",
         "returnBtnFree": "Retour",
+        "settleBtn": "Régler · encaisser {amount}",
+        "settleBtnRefund": "Régler · rembourser {amount}",
         "pickupHelp": "Ouvre la fenêtre de confirmation : montant à encaisser et dépôt de garantie à recevoir.",
         "returnHelp": "Ouvre la fenêtre de confirmation : frais supplémentaires, montant à encaisser ou à rembourser.",
         "lateHelp": "Mieux vaut appeler le client d'abord."
@@ -1001,6 +1008,8 @@
         "collectAtPickup": "Encaissé à la remise",
         "returnRefund": "Au retour : rembourser le client",
         "returnCollect": "Au retour : encaisser un supplément",
+        "settleRefund": "Au règlement : rendre",
+        "settleCollect": "Au règlement : encaisser",
         "saleCollected": "Encaissé",
         "saleTotal": "Total de la commande",
         "saleDue": "Reste à encaisser",
@@ -1285,6 +1294,17 @@
       "label": "Affichage",
       "table": "Tableau",
       "calendar": "Calendrier"
+    },
+    "received": {
+      "group": "Articles rendus · à régler · {count}",
+      "settle": "Régler",
+      "complete": "Tout est rendu",
+      "noteOptional": "Note (facultatif)",
+      "noteMissing": "Qu’est-ce qui manque ? (obligatoire)",
+      "noteRequired": "Indiquez ce qui manque pour reprendre les articles d’abord",
+      "later": "Reprendre, régler plus tard",
+      "done": "Articles repris",
+      "waiting": "Articles repris · à régler"
     }
   }
 }

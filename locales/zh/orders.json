@@ -815,6 +815,7 @@
       "all": "全部",
       "RESERVED": "已预订",
       "PICKUPED": "租赁中",
+      "ITEMS_RECEIVED": "已收货",
       "RETURNED": "已归还",
       "COMPLETED": "已完成",
       "CANCELLED": "已取消"
@@ -875,6 +876,7 @@
       "returnOn": "归还 {day}",
       "dueOn": "应还 {day}",
       "returnedOn": "已于 {day} 归还",
+      "receivedOn": "已于 {day} 收货",
       "saleOn": "销售 {day}",
       "cancelledOn": "取消于 {day}",
       "walkIn": "散客"
@@ -883,7 +885,9 @@
       "late": "超期 {days} 天",
       "overduePickup": "超期 {days} 天未取货 · 建议联系客户",
       "unprepared": "未备货",
-      "sale": "销售订单"
+      "sale": "销售订单",
+      "itemsComplete": "齐全",
+      "itemsMissing": "有缺件"
     },
     "pay": {
       "due": "尚收 {amount}",
@@ -926,6 +930,7 @@
         "RESERVED": "已预订",
         "PICKUP": "取货",
         "RETURN": "归还",
+        "ITEMS_RECEIVED": "已收货",
         "today": "今天 · {day}",
         "late": "超期 · {day}"
       },
@@ -979,6 +984,8 @@
         "returnBtn": "归还 · 收取 {amount}",
         "returnBtnRefund": "归还 · 退还 {amount}",
         "returnBtnFree": "归还",
+        "settleBtn": "结算 · 收取 {amount}",
+        "settleBtnRefund": "结算 · 退还 {amount}",
         "pickupHelp": "打开确认框：查看需收取的金额和押金。",
         "returnHelp": "打开确认框：查看附加费、需补收或退还的金额。",
         "lateHelp": "建议先联系客户。"
@@ -1001,6 +1008,8 @@
         "collectAtPickup": "取货时收取",
         "returnRefund": "归还时：退还客户",
         "returnCollect": "归还时：另行收取",
+        "settleRefund": "结算时：退还",
+        "settleCollect": "结算时：补收",
         "saleCollected": "已收款",
         "saleTotal": "订单总额",
         "saleDue": "尚收",
@@ -1285,6 +1294,17 @@
       "label": "视图",
       "table": "表格",
       "calendar": "日历"
+    },
+    "received": {
+      "group": "已收货 · 待结算 · {count}",
+      "settle": "结算",
+      "complete": "已收齐",
+      "noteOptional": "备注（可选）",
+      "noteMissing": "缺了什么？（必填）",
+      "noteRequired": "先写明缺了什么，才能先收货",
+      "later": "先收货，后结算",
+      "done": "已收货",
+      "waiting": "已收货 · 待结算"
     }
   }
 }

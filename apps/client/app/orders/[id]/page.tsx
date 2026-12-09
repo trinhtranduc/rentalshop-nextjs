@@ -7,7 +7,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import {
   COLLATERAL_CODES,
@@ -56,13 +56,24 @@ import {
   canCancelOrder,
   decidePhotoSend,
   photoRoom,
-  returnFeesUpdate,
+  receiveBody,
+  returnSaveBody,
   scheduleRange,
   showPickupPhotosCard,
   uploadWarningCount,
   pickupPhotosForm,
 } from '../detail/actions-model';
 import { PhotoUploadWarning, PickupPhotosCard } from '../detail/photos';
+import {
+  isItemsReceived,
+  opensSettleDialog,
+  receivedByLine,
+  receivedState,
+  receivedStateText,
+  returnDialogMode,
+  type ItemsReceivedLike,
+  type ReceivedView,
+} from '../items-received-model';
 import { InstallmentsCard } from '../../installments/InstallmentsCard';
 import { CancelOutcomeCard } from '../../installments/CancelOutcomeCard';
 import { CancelWithKeptDialog, CollectDialog, EditPlanDialog, UnpaidStages } from '../../installments/InstallmentDialogs';
@@ -111,6 +122,7 @@ function settingsOf(order: AnyOrder): SettingsForm {
 export default function OrderDetailPage() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const orderNumber = String(params.id || '');
   const t = useTranslations('orders.web') as unknown as T;
   const to = useOrderTranslations();
@@ -181,6 +193,14 @@ export default function OrderDetailPage() {
   const settingsRef = useRef<HTMLDivElement>(null);
   const [photoJob, setPhotoJob] = useState<PhotoJob | null>(null);
 
+  // #1744 Việc cần làm › "Trả tiền" opens the order with `?act=settle`: open the return dialog once, then drop the param
+  const act = searchParams.get('act');
+  useEffect(() => {
+    if (!opensSettleDialog(act, order as ItemsReceivedLike | null)) return;
+    setTakeBack(true);
+    router.replace(`/orders/${encodeURIComponent(orderNumber)}`, { scroll: false });
+  }, [act, order, orderNumber, router]);
+
   if (loading && !order) return <DetailSkeleton />;
 
   if (!order || !settings) {
@@ -219,8 +239,17 @@ export default function OrderDetailPage() {
   const pay = buildPaySummary(detail);
   const history = attachHistoryActors(buildHistory(detail), changes);
 
+  // #1744 "Nhận đồ, trả sau": items back, money not settled (never late, no Huỷ đơn, the next step is "Trả tiền")
+  const itemsReceived = isItemsReceived(detail);
+  const received: ReceivedView | null = itemsReceived
+    ? {
+        by: receivedByLine(detail, getLocalDateKey),
+        state: receivedStateText(receivedState(detail), { complete: t('note.itemsComplete'), missing: t('note.itemsMissing') }),
+        missing: receivedState(detail).missing,
+      }
+    : null;
   const canEdit = (isRent && status === 'RESERVED') || (!isRent && status === 'COMPLETED');
-  const canCancel = canCancelOrder(order.orderType, status, canManageOrders);
+  const canCancel = canCancelOrder(order.orderType, status, canManageOrders, itemsReceived);
   const canDelete = canDeleteOrders && status === 'CANCELLED';
   const settingsOpen = isRent && status !== 'CANCELLED';
 
@@ -369,10 +398,10 @@ export default function OrderDetailPage() {
       setBusy(false);
     }
   };
-  const confirmReturn = (fees: { lateFee: number; damageFee: number }) =>
+  const confirmReturn = (fees: { lateFee: number; damageFee: number }, note: string | null) =>
     changeStatus(async () => {
-      // returnOrder only changes the status: like iOS, PUT both fees first when either was changed
-      const update = returnFeesUpdate(order, fees);
+      // returnOrder only changes the status: like iOS, PUT both fees first when either was changed (#1744: and a new return note)
+      const update = returnSaveBody(detail, fees, note);
       if (update) {
         // PUT /api/orders/[id] stores lateFee (db.orders.update whitelist); the client type does not list it
         const saved = await ordersApi.updateOrderSettings(order.id, update);
@@ -380,6 +409,20 @@ export default function OrderDetailPage() {
       }
       return ordersApi.returnOrder(order.id);
     });
+  // #1744 "Nhận đồ, trả sau": PUT itemsReceived with the tick, the note and the surcharge; the order stays PICKUPED
+  const receiveItems = async (input: { complete: boolean; note: string; fees: { lateFee: number; damageFee: number } }) => {
+    setBusy(true);
+    try {
+      const res = await ordersApi.receiveItems(order.id, receiveBody(detail, input));
+      await done(res.success);
+      return res.success;
+    } catch {
+      toastError(to('messages.updateFailed'));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const toggleReady = async (value: boolean) => {
     setReady(value);
@@ -525,6 +568,7 @@ export default function OrderDetailPage() {
           {next && (
             <NextStepCard
               next={next}
+              received={received}
               busy={busy}
               onAct={() => (next.kind === 'pickup' ? setHandover(true) : setTakeBack(true))}
               weekdays={weekdays}
@@ -579,6 +623,8 @@ export default function OrderDetailPage() {
         lateDays={lateDays}
         pickupPhotos={pickupPhotos}
         onConfirm={confirmReturn}
+        onReceive={returnDialogMode(detail) === 'receive' ? receiveItems : undefined}
+        received={received}
         t={t}
         money={money}
       />

@@ -16,6 +16,7 @@ import {
   type ToDayKey,
 } from '../orders-model';
 import { Skeleton, cardClass, outlineBtn, type Money, type T } from '../list/parts';
+import type { ReceivedView } from '../items-received-model';
 
 const h2Class = 'm-0 text-lg font-bold text-ar-ink';
 
@@ -83,8 +84,11 @@ export function ProgressCard({ steps, weekdays, t }: { steps: ProgressStep[]; we
         const w = s.when;
         let text = '';
         let tone = 'text-ar-muted';
-        if (w.kind === 'done') text = w.key ? `${w.clock} ${w.key.slice(8, 10)}/${w.key.slice(5, 7)}` : '';
-        else if (w.kind === 'plan') {
+        if (w.kind === 'done') {
+          text = w.key ? `${w.clock} ${w.key.slice(8, 10)}/${w.key.slice(5, 7)}` : '';
+          // #1744 items back, money not settled: the receive time in orange
+          if (s.received) tone = 'font-semibold text-ar-unprepared';
+        } else if (w.kind === 'plan') {
           const day = formatDayLabel(w.key, weekdays);
           if (w.today) {
             text = t('detail.progress.today', { day });
@@ -95,9 +99,11 @@ export function ProgressCard({ steps, weekdays, t }: { steps: ProgressStep[]; we
           } else text = day;
         }
         return (
-          <div key={s.step} className="flex min-w-0 flex-col gap-2">
-            <span className={`h-1 rounded-full ${s.reached ? 'bg-ar-primary' : 'bg-ar-line'}`} />
-            <span className={`text-[15px] font-semibold ${s.reached ? 'text-ar-ink' : 'text-ar-muted'}`}>{t(`detail.progress.${s.step}`)}</span>
+          <div key={s.step} className="flex min-w-0 flex-col gap-2" data-step={s.received ? 'ITEMS_RECEIVED' : s.step}>
+            <span className={`h-1 rounded-full ${s.received ? 'bg-ar-unprepared' : s.reached ? 'bg-ar-primary' : 'bg-ar-line'}`} />
+            <span className={`text-[15px] font-semibold ${s.reached ? 'text-ar-ink' : 'text-ar-muted'}`}>
+              {t(s.received ? 'detail.progress.ITEMS_RECEIVED' : `detail.progress.${s.step}`)}
+            </span>
             <span className={`text-sm tabular-nums ${tone}`}>{text}</span>
           </div>
         );
@@ -282,7 +288,24 @@ export function HistoryCard({ events, toDayKey, t, money }: { events: HistoryEve
 // Right column
 // ----------------------------------------------------------------------------
 
-export function NextStepCard({ next, onAct, busy, weekdays, t, money }: { next: NextStep; onAct: () => void; busy: boolean; weekdays: string[]; t: T; money: Money }) {
+export function NextStepCard({
+  next,
+  onAct,
+  busy,
+  weekdays,
+  t,
+  money,
+  received,
+}: {
+  next: NextStep;
+  onAct: () => void;
+  busy: boolean;
+  weekdays: string[];
+  t: T;
+  money: Money;
+  /** #1744 the items came back: "Đã nhận đồ · chờ trả tiền" in orange, and the button settles ("Trả tiền") */
+  received?: ReceivedView | null;
+}) {
   const day = next.day ? formatDayLabel(next.day, weekdays) : '';
   const late = next.lateDays > 0;
   const title =
@@ -297,11 +320,18 @@ export function NextStepCard({ next, onAct, busy, weekdays, t, money }: { next: 
         : next.today || !day
           ? t('detail.next.returnToday')
           : t('detail.next.returnOn', { day });
+  const settle = next.kind === 'return' && !!next.received;
   const button =
     next.kind === 'pickup'
       ? next.amount > 0
         ? t('detail.next.pickupBtn', { amount: money(next.amount) })
         : t('detail.next.pickupBtnFree')
+      : settle
+        ? next.refund > 0
+          ? t('detail.next.settleBtnRefund', { amount: money(next.refund) })
+          : next.amount > 0
+            ? t('detail.next.settleBtn', { amount: money(next.amount) })
+            : t('received.settle')
       : next.refund > 0
         ? t('detail.next.returnBtnRefund', { amount: money(next.refund) })
         : next.amount > 0
@@ -310,7 +340,19 @@ export function NextStepCard({ next, onAct, busy, weekdays, t, money }: { next: 
   return (
     <section className={`${cardClass} flex flex-col gap-3 px-5 py-4`}>
       <span className="text-sm text-ar-muted">{t('detail.next.label')}</span>
-      <span className={`text-lg font-bold ${late ? 'text-ar-danger' : 'text-ar-ink'}`}>{title}</span>
+      {settle ? (
+        <div data-items-received className="flex flex-col gap-1 rounded-xl border border-ar-unprepared/30 bg-ar-unprepared-bg/60 px-3 py-2.5">
+          <span className="text-lg font-bold text-ar-unprepared">{t('received.waiting')}</span>
+          {received?.by && <span className="text-sm tabular-nums text-ar-unprepared">{received.by}</span>}
+          {received && (
+            <span className={`whitespace-pre-wrap break-words text-[15px] ${received.missing ? 'font-semibold text-ar-unprepared' : 'text-ar-ink'}`}>
+              {received.state}
+            </span>
+          )}
+        </div>
+      ) : (
+        <span className={`text-lg font-bold ${late ? 'text-ar-danger' : 'text-ar-ink'}`}>{title}</span>
+      )}
       <button
         type="button"
         onClick={onAct}
@@ -331,9 +373,9 @@ export function NextStepCard({ next, onAct, busy, weekdays, t, money }: { next: 
 export function PaymentCard({ summary, t, money }: { summary: PaySummary; t: T; money: Money }) {
   const total = summary.total;
   const totalTone =
-    total?.key === 'collectAtPickup' || total?.key === 'returnCollect' || total?.key === 'saleDue'
+    total?.key === 'collectAtPickup' || total?.key === 'returnCollect' || total?.key === 'settleCollect' || total?.key === 'saleDue'
       ? 'text-ar-unprepared'
-      : total?.key === 'returnRefund'
+      : total?.key === 'returnRefund' || total?.key === 'settleRefund'
         ? 'text-ar-renting'
         : total?.key === 'saleCollected' || total?.key === 'cancelKept'
           ? 'text-ar-done'

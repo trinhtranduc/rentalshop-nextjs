@@ -815,6 +815,7 @@
       "all": "全部",
       "RESERVED": "已預訂",
       "PICKUPED": "租借中",
+      "ITEMS_RECEIVED": "已收貨",
       "RETURNED": "已歸還",
       "COMPLETED": "已完成",
       "CANCELLED": "已取消"
@@ -875,6 +876,7 @@
       "returnOn": "歸還 {day}",
       "dueOn": "應歸還 {day}",
       "returnedOn": "已於 {day} 歸還",
+      "receivedOn": "已於 {day} 收貨",
       "saleOn": "銷售 {day}",
       "cancelledOn": "取消於 {day}",
       "walkIn": "散客"
@@ -883,7 +885,9 @@
       "late": "逾期 {days} 天",
       "overduePickup": "已超過 {days} 天 · 建議聯絡客戶",
       "unprepared": "尚未備貨",
-      "sale": "銷售訂單"
+      "sale": "銷售訂單",
+      "itemsComplete": "齊全",
+      "itemsMissing": "有缺件"
     },
     "pay": {
       "due": "待收 {amount}",
@@ -926,6 +930,7 @@
         "RESERVED": "已預訂",
         "PICKUP": "交付",
         "RETURN": "歸還",
+        "ITEMS_RECEIVED": "已收貨",
         "today": "今天 · {day}",
         "late": "逾期 · {day}"
       },
@@ -979,6 +984,8 @@
         "returnBtn": "歸還 · 收取 {amount}",
         "returnBtnRefund": "歸還 · 退還 {amount}",
         "returnBtnFree": "歸還",
+        "settleBtn": "結算 · 收取 {amount}",
+        "settleBtnRefund": "結算 · 退還 {amount}",
         "pickupHelp": "開啟確認視窗：應收金額與押金。",
         "returnHelp": "開啟確認視窗：額外費用，以及應再收或應退還的金額。",
         "lateHelp": "建議先聯絡客戶。"
@@ -1001,6 +1008,8 @@
         "collectAtPickup": "交付時收取",
         "returnRefund": "歸還時：退還客戶",
         "returnCollect": "歸還時：再收取",
+        "settleRefund": "結算時：退還",
+        "settleCollect": "結算時：補收",
         "saleCollected": "已收",
         "saleTotal": "訂單總額",
         "saleDue": "待收",
@@ -1285,6 +1294,17 @@
       "label": "檢視",
       "table": "表格",
       "calendar": "日曆"
+    },
+    "received": {
+      "group": "已收貨 · 待結算 · {count}",
+      "settle": "結算",
+      "complete": "已收齊",
+      "noteOptional": "備註（選填）",
+      "noteMissing": "缺了什麼？（必填）",
+      "noteRequired": "先寫明缺了什麼，才能先收貨",
+      "later": "先收貨，後結算",
+      "done": "已收貨",
+      "waiting": "已收貨 · 待結算"
     }
   }
 }

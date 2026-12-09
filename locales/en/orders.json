@@ -815,6 +815,7 @@
       "all": "All",
       "RESERVED": "Reserved",
       "PICKUPED": "Renting",
+      "ITEMS_RECEIVED": "Items back",
       "RETURNED": "Returned",
       "COMPLETED": "Completed",
       "CANCELLED": "Cancelled"
@@ -875,6 +876,7 @@
       "returnOn": "Return {day}",
       "dueOn": "Due {day}",
       "returnedOn": "Returned {day}",
+      "receivedOn": "Items back {day}",
       "saleOn": "Sold {day}",
       "cancelledOn": "Cancelled {day}",
       "walkIn": "Walk-in customer"
@@ -883,7 +885,9 @@
       "late": "{days} days late",
       "overduePickup": "{days} days overdue · call the customer",
       "unprepared": "Not prepared",
-      "sale": "Sale"
+      "sale": "Sale",
+      "itemsComplete": "All items",
+      "itemsMissing": "Items missing"
     },
     "pay": {
       "due": "to collect {amount}",
@@ -926,6 +930,7 @@
         "RESERVED": "Reserved",
         "PICKUP": "Pick up",
         "RETURN": "Return",
+        "ITEMS_RECEIVED": "Items back",
         "today": "Today · {day}",
         "late": "Overdue · {day}"
       },
@@ -979,6 +984,8 @@
         "returnBtn": "Take back · collect {amount}",
         "returnBtnRefund": "Take back · refund {amount}",
         "returnBtnFree": "Take back",
+        "settleBtn": "Settle · collect {amount}",
+        "settleBtnRefund": "Settle · refund {amount}",
         "pickupHelp": "Opens the confirmation: amount to collect and security deposit received.",
         "returnHelp": "Opens the confirmation: extra fee, amount to collect or refund.",
         "lateHelp": "Call the customer first."
@@ -1001,6 +1008,8 @@
         "collectAtPickup": "Collect at hand-over",
         "returnRefund": "At return: give back",
         "returnCollect": "At return: collect",
+        "settleRefund": "At settling: give back",
+        "settleCollect": "At settling: collect",
         "saleCollected": "Collected",
         "saleTotal": "Order total",
         "saleDue": "To collect",
@@ -1285,6 +1294,17 @@
       "label": "View",
       "table": "Table",
       "calendar": "Calendar"
+    },
+    "received": {
+      "group": "Items back · to settle · {count}",
+      "settle": "Settle",
+      "complete": "All items are back",
+      "noteOptional": "Note (optional)",
+      "noteMissing": "What is missing? (required)",
+      "noteRequired": "Write what is missing to take the items first",
+      "later": "Take items, settle later",
+      "done": "Items received",
+      "waiting": "Items received · money to settle"
     }
   }
 }

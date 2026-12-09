@@ -815,6 +815,7 @@
       "all": "Todos",
       "RESERVED": "Reservado",
       "PICKUPED": "En alquiler",
+      "ITEMS_RECEIVED": "Prendas devueltas",
       "RETURNED": "Devuelto",
       "COMPLETED": "Completado",
       "CANCELLED": "Cancelado"
@@ -875,6 +876,7 @@
       "returnOn": "Devolución {day}",
       "dueOn": "Vence la devolución {day}",
       "returnedOn": "Devuelto {day}",
+      "receivedOn": "Prendas devueltas {day}",
       "saleOn": "Vendido {day}",
       "cancelledOn": "Cancelado {day}",
       "walkIn": "Cliente ocasional"
@@ -883,7 +885,9 @@
       "late": "{days} días de retraso",
       "overduePickup": "Vencido hace {days} días · llame al cliente",
       "unprepared": "No preparado",
-      "sale": "Venta"
+      "sale": "Venta",
+      "itemsComplete": "Completo",
+      "itemsMissing": "Faltan prendas"
     },
     "pay": {
       "due": "por cobrar {amount}",
@@ -926,6 +930,7 @@
         "RESERVED": "Reservado",
         "PICKUP": "Entrega",
         "RETURN": "Devolución",
+        "ITEMS_RECEIVED": "Prendas devueltas",
         "today": "Hoy · {day}",
         "late": "Vencido · {day}"
       },
@@ -979,6 +984,8 @@
         "returnBtn": "Recibir devolución · cobrar {amount}",
         "returnBtnRefund": "Recibir devolución · devolver {amount}",
         "returnBtnFree": "Recibir devolución",
+        "settleBtn": "Liquidar · cobrar {amount}",
+        "settleBtnRefund": "Liquidar · devolver {amount}",
         "pickupHelp": "Abre la confirmación: monto a cobrar y depósito de garantía recibido.",
         "returnHelp": "Abre la confirmación: cargo extra, monto a cobrar o a devolver.",
         "lateHelp": "Llame primero al cliente."
@@ -1001,6 +1008,8 @@
         "collectAtPickup": "Cobrar al entregar",
         "returnRefund": "Al recibir: devolver al cliente",
         "returnCollect": "Al recibir: cobrar más",
+        "settleRefund": "Al liquidar: devolver",
+        "settleCollect": "Al liquidar: cobrar",
         "saleCollected": "Cobrado",
         "saleTotal": "Total del pedido",
         "saleDue": "Por cobrar",
@@ -1285,6 +1294,17 @@
       "label": "Vista",
       "table": "Tabla",
       "calendar": "Calendario"
+    },
+    "received": {
+      "group": "Prendas devueltas · por liquidar · {count}",
+      "settle": "Liquidar",
+      "complete": "Todo devuelto",
+      "noteOptional": "Nota (opcional)",
+      "noteMissing": "¿Qué falta? (obligatorio)",
+      "noteRequired": "Escribe qué falta para recibir primero las prendas",
+      "later": "Recibir prendas, cobrar después",
+      "done": "Prendas recibidas",
+      "waiting": "Prendas recibidas · pendiente de liquidar"
     }
   }
 }

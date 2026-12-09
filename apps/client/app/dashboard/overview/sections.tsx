@@ -582,7 +582,9 @@ export function TodayOrders({
                   ? { text: t('home.orders.pickupTag'), cls: 'bg-ar-reserved-bg text-ar-reserved' }
                   : r.kind === 'installment'
                     ? { text: t('home.orders.installmentTag'), cls: 'bg-ar-primary-soft text-ar-primary-ink' }
-                    : { text: t('home.orders.returnTag'), cls: 'bg-ar-subtle text-ar-ink-2' };
+                    : r.kind === 'settle'
+                      ? { text: t('home.orders.settleTag'), cls: 'bg-ar-unprepared-bg text-ar-unprepared' } // #1744 items back, money to settle
+                      : { text: t('home.orders.returnTag'), cls: 'bg-ar-subtle text-ar-ink-2' };
             const amount = r.money ? t(`home.orders.${r.money.kind}`, { amount: money(r.money.amount) }) : '—';
             const tagEl = (extra: string) => (
               <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${tag.cls} ${extra}`}>{tag.text}</span>

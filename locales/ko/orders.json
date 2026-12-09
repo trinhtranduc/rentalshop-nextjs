@@ -815,6 +815,7 @@
       "all": "전체",
       "RESERVED": "예약됨",
       "PICKUPED": "대여 중",
+      "ITEMS_RECEIVED": "물건 받음",
       "RETURNED": "반납 완료",
       "COMPLETED": "완료",
       "CANCELLED": "취소됨"
@@ -875,6 +876,7 @@
       "returnOn": "반납 {day}",
       "dueOn": "반납 기한 {day}",
       "returnedOn": "{day} 반납 완료",
+      "receivedOn": "{day} 물건 받음",
       "saleOn": "{day} 판매",
       "cancelledOn": "{day} 취소",
       "walkIn": "비회원 고객"
@@ -883,7 +885,9 @@
       "late": "{days}일 지연",
       "overduePickup": "{days}일 경과 · 고객에게 연락하십시오",
       "unprepared": "준비 안 됨",
-      "sale": "판매"
+      "sale": "판매",
+      "itemsComplete": "전부",
+      "itemsMissing": "누락 있음"
     },
     "pay": {
       "due": "{amount} 수금 필요",
@@ -926,6 +930,7 @@
         "RESERVED": "예약됨",
         "PICKUP": "대여 처리",
         "RETURN": "반납 처리",
+        "ITEMS_RECEIVED": "물건 받음",
         "today": "오늘 · {day}",
         "late": "연체 · {day}"
       },
@@ -979,6 +984,8 @@
         "returnBtn": "반납 처리 · {amount} 수금",
         "returnBtnRefund": "반납 처리 · {amount} 환불",
         "returnBtnFree": "반납 처리",
+        "settleBtn": "정산 · {amount} 수금",
+        "settleBtnRefund": "정산 · {amount} 환불",
         "pickupHelp": "확인 창을 엽니다: 수금액과 받을 보증금을 확인하십시오.",
         "returnHelp": "확인 창을 엽니다: 추가 요금, 수금 또는 환불 금액을 확인하십시오.",
         "lateHelp": "먼저 고객에게 연락하십시오."
@@ -1001,6 +1008,8 @@
         "collectAtPickup": "대여 처리 시 수금",
         "returnRefund": "반납 시: 고객에게 환불",
         "returnCollect": "반납 시: 추가 수금",
+        "settleRefund": "정산 시: 환불",
+        "settleCollect": "정산 시: 추가 수납",
         "saleCollected": "수금 완료",
         "saleTotal": "주문 총액",
         "saleDue": "수금 예정",
@@ -1285,6 +1294,17 @@
       "label": "보기",
       "table": "표",
       "calendar": "캘린더"
+    },
+    "received": {
+      "group": "물건 받음 · 정산 대기 · {count}",
+      "settle": "정산",
+      "complete": "모두 반납됨",
+      "noteOptional": "메모 (선택)",
+      "noteMissing": "무엇이 빠졌나요? (필수)",
+      "noteRequired": "먼저 받으려면 빠진 것을 적어 주세요",
+      "later": "물건 받고 나중에 정산",
+      "done": "물건 받음",
+      "waiting": "물건 받음 · 정산 대기"
     }
   }
 }
