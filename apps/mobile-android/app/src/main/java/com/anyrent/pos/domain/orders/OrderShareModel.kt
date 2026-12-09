@@ -101,13 +101,11 @@ object BillReturnRule {
         }
         val late = maxOf(0.0, lateFee)
         val surcharge = maxOf(0.0, damageFee)
-        // the hand-over total counts once the items went out (the API's rule; a booked order has none to count)
-        val handedOver = status.uppercase().let { it == "PICKUPED" || it == "PICKED_UP" || it == "RETURNED" }
-        val handOverTotal = if (handedOver) pickupTotal else null
-        val rentChange = OrderDetailLogic.rentChange(total, handOverTotal)
+        val atHandOver = handOverTotal(status, pickupTotal)
+        val rentChange = OrderDetailLogic.rentChange(total, atHandOver)
         if (late + surcharge <= 0.0 && rentChange == 0.0) return null
         val collateral = maxOf(0.0, collateralMoney)
-        val excess = maxOf(0.0, deposit - (handOverTotal ?: total))
+        val excess = maxOf(0.0, deposit - (atHandOver ?: total))
         val rows = buildList {
             if (collateral > 0) add(Row(R.string.detail_collateral_money_row, collateral))
             if (excess > 0) add(Row(R.string.bill_return_excess_deposit, excess))
@@ -124,6 +122,13 @@ object BillReturnRule {
         )
     }
 
+    /**
+     * #1750 the rent at hand-over (#505 `pickupTotalAmount`) once the items went out (the API's rule); null while booked or
+     * when it was not recorded (handed over before #505): then the total counts, as before (iOS `handOverTotal`)
+     */
+    fun handOverTotal(status: String, pickupTotal: Double?): Double? =
+        if (status.uppercase().let { it == "PICKUPED" || it == "PICKED_UP" || it == "RETURNED" }) pickupTotal else null
+
     /** The block of an order from GET /api/orders/{id} */
     fun of(order: OrderDetail): Block? = block(
         orderType = order.summary.orderType, isDraft = false, status = order.summary.status,
@@ -139,7 +144,8 @@ object BillReturnRule {
  * #1345 "Thu khi giao" of the image, fixed by the plan so it reads the same before and after hand-over (iOS
  * `ShareMoneyRule`): the total minus the stages of the plan (void and the "rest" stage left out), or minus the single
  * deposit when the order has no plan. Never below zero, rounded to the currency's smallest unit. It does not add the
- * collateral (its own row) and, unlike the order detail's `HandOverMoney`, does not drop to what is unpaid.
+ * collateral (its own row) and, unlike the order detail's `HandOverMoney`, does not drop to what is unpaid. #1750: once
+ * handed over, the total is the rent at hand-over ([BillReturnRule.handOverTotal]); a later change is in the return block.
  */
 object ShareMoneyRule {
     /** The stages shown and counted: not void, not the "rest"; empty when the order has no plan */
@@ -294,8 +300,10 @@ data class OrderShareModel(
                     summary.depositAmount > 0 -> row(R.string.share_deposit_paid, money(summary.depositAmount, currency))
                     else -> entries += ShareMoney.Muted(ShareText.Res(R.string.share_deposit_label), ShareText.Res(R.string.share_deposit_none))
                 }
+                // #1750: a handed-over order counts the rent at hand-over; the change since is in the return block below
+                val rentAtHandOver = BillReturnRule.handOverTotal(summary.status, order.pickupTotalAmount) ?: summary.totalAmount
                 val collect = ShareMoneyRule.collectOnDelivery(
-                    summary.totalAmount, summary.depositAmount, order.deposit?.hasPlan, order.deposit?.installments, currency,
+                    rentAtHandOver, summary.depositAmount, order.deposit?.hasPlan, order.deposit?.installments, currency,
                 )
                 // #1368: with a collateral in money the box says what is left of the rental, and the collateral and the cash follow
                 val cash = ShareMoneyRule.cashAtHandover(collect, order.securityDeposit, currency)

@@ -31,7 +31,8 @@ struct ShareLanguage {
 /// #1345 "Thu khi giao" of the image, fixed by the plan so it reads the same before and after hand-over (Android
 /// `ShareMoneyRule`): the total minus the stages of the plan (void and the "rest" stage left out), or minus the single
 /// deposit when the order has no plan. Never below zero, rounded to the currency's smallest unit. It does not add the
-/// collateral (its own row) and, unlike the order detail's `HandOverMoney`, does not drop to what is unpaid.
+/// collateral (its own row) and, unlike the order detail's `HandOverMoney`, does not drop to what is unpaid. #1750: once
+/// handed over, the total is the rent at hand-over (`BillReturnRule.handOverTotal`); a later change is in the return block.
 enum ShareMoneyRule {
     /// The stages shown and counted: not void, not the "rest"; empty when the order has no plan
     static func planStages(hasPlan: Bool?, stages: [OrderInstallment]?) -> [OrderInstallment] {
@@ -114,12 +115,11 @@ enum BillReturnRule {
         }
         let late = max(0, lateFee)
         let surcharge = max(0, damageFee)
-        // the hand-over total counts once the items went out (the API's rule; a booked order has none to count)
-        let handOverTotal = status == .pickuped || status == .returned ? pickupTotal : nil
-        let rentChange = OrderDetailLogic.rentChange(total: total, pickupTotal: handOverTotal)
+        let atHandOver = Self.handOverTotal(status: status, pickupTotal: pickupTotal)
+        let rentChange = OrderDetailLogic.rentChange(total: total, pickupTotal: atHandOver)
         guard late + surcharge > 0 || rentChange != 0 else { return nil }
         let collateral = max(0, collateralMoney)
-        let excess = max(0, deposit - (handOverTotal ?? total))
+        let excess = max(0, deposit - (atHandOver ?? total))
         var rows: [Row] = []
         if collateral > 0 { rows.append(Row(label: text("bill.return.collateral"), amount: collateral)) }
         if excess > 0 { rows.append(Row(label: text("bill.return.excessDeposit"), amount: excess)) }
@@ -135,6 +135,12 @@ enum BillReturnRule {
 }
 
 extension BillReturnRule {
+    /// #1750 the rent at hand-over (#505 `pickupTotalAmount`) once the items went out (the API's rule); nil while booked or
+    /// when it was not recorded (handed over before #505): then the total counts, as before
+    static func handOverTotal(status: OrderStatus, pickupTotal: Double?) -> Double? {
+        status == .pickuped || status == .returned ? pickupTotal : nil
+    }
+
     /// A row's amount on the printer; #1750 the rent change keeps its sign (+200,000 / -100,000)
     static func printed(_ row: Row) -> String {
         guard row.signed, row.amount != 0 else { return row.amount.formatStringInCommon() }
@@ -491,7 +497,9 @@ struct OrderShareModel: Equatable {
         let subtotal = OrderDetailLogic.saleSubtotal(itemTotals: source.items.map(\.total))
 
         let collateral = collateralText(papers: source.collateralPapers, money: source.collateralMoney, currency: currency)
-        let collect = ShareMoneyRule.collectOnDelivery(total: source.total, deposit: source.deposit, hasPlan: source.hasDepositPlan,
+        // #1750: a handed-over order counts the rent at hand-over; the change since is in the return block below
+        let rentAtHandOver = BillReturnRule.handOverTotal(status: source.status, pickupTotal: source.pickupTotal) ?? source.total
+        let collect = ShareMoneyRule.collectOnDelivery(total: rentAtHandOver, deposit: source.deposit, hasPlan: source.hasDepositPlan,
                                                        stages: source.stages, currency: currency)
         var entries: [Money] = []
         func row(_ key: String, _ value: String) { entries.append(.row(Row(label: t.text(key), value: value))) }
