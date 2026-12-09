@@ -582,5 +582,6 @@
   "PLAN_NOT_PURCHASABLE": "Paket ini belum bisa dibeli sekarang.",
   "POLAR_CUSTOMER_NOT_FOUND": "Belum ada langganan kartu untuk dikelola.",
   "POLAR_REQUEST_FAILED": "Halaman pembayaran tidak dapat dibuka. Silakan coba lagi.",
-  "PICKUP_DATE_IN_PAST": "Pilih tanggal pengambilan mulai hari ini. Pesanan untuk hari yang sudah lewat tidak dapat dibuat."
+  "PICKUP_DATE_IN_PAST": "Pilih tanggal pengambilan mulai hari ini. Pesanan untuk hari yang sudah lewat tidak dapat dibuat.",
+  "RETURN_NOTE_REQUIRED": "Tulis apa yang kurang untuk menerima barang sebelum pelunasan."
 }

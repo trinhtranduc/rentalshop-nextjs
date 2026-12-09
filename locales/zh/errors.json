@@ -582,5 +582,6 @@
   "PLAN_NOT_PURCHASABLE": "该套餐目前无法购买。",
   "POLAR_CUSTOMER_NOT_FOUND": "暂无可管理的银行卡订阅。",
   "POLAR_REQUEST_FAILED": "无法打开付款页面。请重试。",
-  "PICKUP_DATE_IN_PAST": "取货日期须为今天或之后。无法创建过去日期的订单。"
+  "PICKUP_DATE_IN_PAST": "取货日期须为今天或之后。无法创建过去日期的订单。",
+  "RETURN_NOTE_REQUIRED": "请写明缺少的物品，才能先收货后结算。"
 }

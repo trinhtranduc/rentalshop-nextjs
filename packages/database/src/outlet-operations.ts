@@ -22,6 +22,11 @@ const orderRowSelect = {
   depositAmount: true,
   securityDeposit: true,
   isReadyToDeliver: true,
+  // #1744 "Đã nhận đồ · chờ trả tiền"
+  itemsReceivedAt: true,
+  itemsReceivedByName: true,
+  itemsComplete: true,
+  returnNotes: true,
   // Money due at the counter and the item list for the mobile "Việc cần làm" (#362)
   orderType: true,
   status: true,
@@ -53,6 +58,11 @@ export interface OutletOperationsQuery {
   tomorrowEnd?: Date;
   /** #938: also list the rentals out with collateral (`collateralHeld`); only with `includeCash` */
   withCollateralHeld?: boolean;
+  /**
+   * #1744 (client capability `items-received`): rentals whose items came back ("Nhận đồ, trả sau") leave the return
+   * lists (today, late, soon, tomorrow) and are listed in `itemsReceived`. Off = the lists as before.
+   */
+  splitReceived?: boolean;
 }
 
 async function listWithCount(where: any, orderBy: any, take = LIST_LIMIT) {
@@ -63,22 +73,27 @@ async function listWithCount(where: any, orderBy: any, take = LIST_LIMIT) {
   return { count, orders };
 }
 
-export async function getOutletOperations({ outletIds, start, end, soonEnd, includeCash, trendDays = [], tomorrowStart, tomorrowEnd, withCollateralHeld = false }: OutletOperationsQuery) {
+export async function getOutletOperations({ outletIds, start, end, soonEnd, includeCash, trendDays = [], tomorrowStart, tomorrowEnd, withCollateralHeld = false, splitReceived = false }: OutletOperationsQuery) {
   const base = { orderType: 'RENT' as const, deletedAt: null, outletId: { in: outletIds } };
+  // #1744: a return task only while the items are still out
+  const notReceived = splitReceived ? { itemsReceivedAt: null } : {};
+  const itemsReceivedWhere = { ...base, status: 'PICKUPED' as const, itemsReceivedAt: { not: null } };
 
   const pickupsTodayWhere = { ...base, status: 'RESERVED' as const, pickupPlanAt: { gte: start, lte: end } };
-  const returnsTodayWhere = { ...base, status: 'PICKUPED' as const, returnPlanAt: { gte: start, lte: end } };
-  const overdueWhere = { ...base, status: 'PICKUPED' as const, returnPlanAt: { lt: start } };
+  // Money due back today (cash) keeps every rental due today, received or not
+  const dueBackTodayWhere = { ...base, status: 'PICKUPED' as const, returnPlanAt: { gte: start, lte: end } };
+  const returnsTodayWhere = { ...dueBackTodayWhere, ...notReceived };
+  const overdueWhere = { ...base, status: 'PICKUPED' as const, returnPlanAt: { lt: start }, ...notReceived };
   const noShowWhere = { ...base, status: 'RESERVED' as const, pickupPlanAt: { lt: start } };
-  const returnsSoonWhere = { ...base, status: 'PICKUPED' as const, returnPlanAt: { gt: end, lte: soonEnd } };
+  const returnsSoonWhere = { ...base, status: 'PICKUPED' as const, returnPlanAt: { gt: end, lte: soonEnd }, ...notReceived };
 
   // Handovers and returns already done today: the "done" part of the progress bars
   const doneBase = { ...base, status: { not: 'CANCELLED' as const } };
 
   const hasTomorrow = Boolean(tomorrowStart && tomorrowEnd);
   const tomorrowPickupsWhere = { ...base, status: 'RESERVED' as const, pickupPlanAt: { gte: tomorrowStart, lte: tomorrowEnd } };
-  const tomorrowReturnsWhere = { ...base, status: 'PICKUPED' as const, returnPlanAt: { gte: tomorrowStart, lte: tomorrowEnd } };
-  const [pickupsToday, returnsToday, overdueReturns, noShows, returnsSoon, pickedUpToday, returnedToday, newOrderCounts, tomorrowLists] =
+  const tomorrowReturnsWhere = { ...base, status: 'PICKUPED' as const, returnPlanAt: { gte: tomorrowStart, lte: tomorrowEnd }, ...notReceived };
+  const [pickupsToday, returnsToday, overdueReturns, noShows, returnsSoon, pickedUpToday, returnedToday, newOrderCounts, tomorrowLists, itemsReceived] =
     await Promise.all([
       listWithCount(pickupsTodayWhere, { pickupPlanAt: 'asc' }),
       listWithCount(returnsTodayWhere, { returnPlanAt: 'asc' }),
@@ -100,7 +115,10 @@ export async function getOutletOperations({ outletIds, start, end, soonEnd, incl
             listWithCount(tomorrowReturnsWhere, { returnPlanAt: 'asc' }),
           ])
         : Promise.resolve(null),
+      splitReceived ? listWithCount(itemsReceivedWhere, { itemsReceivedAt: 'asc' }) : Promise.resolve(null),
     ]);
+  // #1744: only for a client that splits them out
+  const received = itemsReceived ? { itemsReceived } : {};
   const tomorrowPickups = tomorrowLists ? tomorrowLists[0] : null;
   const tomorrowReturns = tomorrowLists ? tomorrowLists[1] : null;
   const tomorrow = tomorrowLists ? { pickups: tomorrowLists[0].count, returns: tomorrowLists[1].count } : null;
@@ -112,6 +130,7 @@ export async function getOutletOperations({ outletIds, start, end, soonEnd, incl
     // #938: no money right, no held-collateral list (null when asked, so the caller can tell)
     return {
       pickupsToday, returnsToday, overdueReturns, noShows, returnsSoon, doneToday, newOrdersByDay, tomorrow, tomorrowPickups, tomorrowReturns,
+      ...received,
       ...(withCollateralHeld ? { collateralHeld: null } : {}),
       cash: null,
     };
@@ -126,7 +145,7 @@ export async function getOutletOperations({ outletIds, start, end, soonEnd, incl
       _sum: depositSum,
       _count: { _all: true },
     }),
-    prisma.order.aggregate({ where: returnsTodayWhere, _sum: depositSum, _count: { _all: true } }),
+    prisma.order.aggregate({ where: dueBackTodayWhere, _sum: depositSum, _count: { _all: true } }),
     prisma.order.aggregate({
       where: { outletId: { in: outletIds }, deletedAt: null, status: { not: 'CANCELLED' }, returnedAt: { gte: start, lte: end } },
       _sum: { lateFee: true, damageFee: true },
@@ -158,6 +177,7 @@ export async function getOutletOperations({ outletIds, start, end, soonEnd, incl
     tomorrow,
     tomorrowPickups,
     tomorrowReturns,
+    ...received,
     ...(collateralHeldList ? { collateralHeld: collateralHeldList } : {}),
     cash: {
       depositsHeld: {

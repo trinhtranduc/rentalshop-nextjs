@@ -582,5 +582,6 @@
   "PLAN_NOT_PURCHASABLE": "Ce forfait ne peut pas être acheté pour le moment.",
   "POLAR_CUSTOMER_NOT_FOUND": "Aucun abonnement par carte à gérer pour l'instant.",
   "POLAR_REQUEST_FAILED": "Impossible d'ouvrir la page de paiement. Veuillez réessayer.",
-  "PICKUP_DATE_IN_PAST": "Choisissez une date de retrait à partir d'aujourd'hui. Impossible de créer une commande pour un jour passé."
+  "PICKUP_DATE_IN_PAST": "Choisissez une date de retrait à partir d'aujourd'hui. Impossible de créer une commande pour un jour passé.",
+  "RETURN_NOTE_REQUIRED": "Indiquez ce qui manque pour reprendre les articles avant de régler."
 }

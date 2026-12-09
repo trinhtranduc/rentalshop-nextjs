@@ -344,6 +344,8 @@ export const ordersQuerySchema = z.object({
   // nearestTask (#389): late tasks first, then the nearest planned pickup/return, closed orders last; ignores sortOrder
   sortBy: z.enum(['createdAt', 'orderNumber', 'status', 'totalAmount', 'pickupPlanAt', 'returnPlanAt', 'nearestTask']).default('createdAt'),
   sortOrder: z.enum(['asc', 'desc']).default('desc'),
+  // #1744 chip "Đã nhận đồ": true = items received, money not settled yet; false = not received
+  itemsReceived: z.enum(['true', 'false']).optional(),
 });
 
 const orderItemSchema = z.object({

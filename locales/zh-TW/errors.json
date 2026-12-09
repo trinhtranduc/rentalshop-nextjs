@@ -582,5 +582,6 @@
   "PLAN_NOT_PURCHASABLE": "此方案目前無法購買。",
   "POLAR_CUSTOMER_NOT_FOUND": "目前沒有可管理的信用卡訂閱。",
   "POLAR_REQUEST_FAILED": "無法開啟付款頁面。請再試一次。",
-  "PICKUP_DATE_IN_PAST": "取貨日期須為今天或之後。無法建立過去日期的訂單。"
+  "PICKUP_DATE_IN_PAST": "取貨日期須為今天或之後。無法建立過去日期的訂單。",
+  "RETURN_NOTE_REQUIRED": "請寫明缺少的物品，才能先收貨後結算。"
 }
