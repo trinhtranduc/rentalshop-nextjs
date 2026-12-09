@@ -72,3 +72,38 @@ describe('calendar by-date money fields (#389)', () => {
     expect(res.body.data.orders[0]).toMatchObject({ id: 1, status: 'RESERVED', totalAmount: 500000, orderItems: [] });
   });
 });
+
+describe('calendar by-date itemsReceivedAt (#1752)', () => {
+  const receivedAt = new Date('2026-10-03T08:30:00Z');
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    ctx = merchant;
+    mockDb.prisma.payment.groupBy.mockResolvedValue([]);
+  });
+
+  it('sends the time the items came back (#1744), null when they did not', async () => {
+    mockDb.orders.searchWithItems.mockResolvedValue({
+      data: [
+        { ...orders[1], id: 5, itemsReceivedAt: receivedAt, itemsReceivedByName: 'Lan', itemsComplete: true },
+        { ...orders[1], id: 6, itemsReceivedAt: null },
+        { ...orders[0], id: 7 }, // a row read before the column existed: no key at all
+      ],
+      total: 3,
+    });
+    const res: any = await GET(req('?date=2026-10-04&kind=return'));
+    expect(res.body.data.orders.map((o: any) => [o.id, o.itemsReceivedAt])).toEqual([
+      [5, '2026-10-03T08:30:00.000Z'],
+      [6, null],
+      [7, null],
+    ]);
+  });
+
+  it('adds only that key: who received and what is missing stay on the order detail', async () => {
+    mockDb.orders.searchWithItems.mockResolvedValue({ data: [{ ...orders[1], id: 5, itemsReceivedAt: receivedAt, itemsReceivedByName: 'Lan', itemsComplete: false }], total: 1 });
+    const res: any = await GET(req('?date=2026-10-04&kind=return'));
+    const row = res.body.data.orders[0];
+    expect(row).not.toHaveProperty('itemsReceivedByName');
+    expect(row).not.toHaveProperty('itemsComplete');
+  });
+});

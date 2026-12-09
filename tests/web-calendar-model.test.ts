@@ -124,6 +124,35 @@ describe('calendar day rows', () => {
     expect(late.money).toEqual({ kind: 'fee', amount: 80000 });
     expect(mergeReturns([onTime], [late, onTime]).map((r) => r.id)).toEqual([3, 4]);
   });
+
+  // #1752: by-date sends `itemsReceivedAt` (#1744 "Nhận đồ, trả sau"); such a rental is received, never late
+  describe('a return row whose items came back (#1752)', () => {
+    const received = { id: 9, orderNumber: '758523', status: 'PICKUPED', orderType: 'RENT', pickupPlanAt: vnMidnight('2026-10-01'), returnPlanAt: vnMidnight('2026-10-02') };
+
+    it('on a past day: "Đã nhận đồ <Vietnam day>", not late, the settle button, money unchanged', () => {
+      // 18:30Z on 4 Oct is 01:30 on 5 Oct in Vietnam
+      const row = buildDayRow({ ...received, itemsReceivedAt: '2026-10-04T18:30:00.000Z', refundDue: 300000 }, 'return', '2026-10-06', toDayKey);
+      expect(row.sub).toEqual({ kind: 'received', day: '2026-10-05' });
+      expect(row.action).toBe('settle');
+      expect(row.money).toEqual({ kind: 'refund', amount: 300000 });
+    });
+
+    it('received before its return day: received too (not "giao <day>")', () => {
+      const row = buildDayRow({ ...received, returnPlanAt: vnMidnight('2026-10-09'), itemsReceivedAt: '2026-10-06T03:00:00.000Z', amountDue: 200000 }, 'return', '2026-10-06', toDayKey);
+      expect(row.sub).toEqual({ kind: 'received', day: '2026-10-06' });
+      expect(row.action).toBe('settle');
+      expect(row.money).toEqual({ kind: 'fee', amount: 200000 });
+    });
+
+    it('not received, or a row without status (outlet-operations, older API): as before', () => {
+      const open = buildDayRow({ ...received, itemsReceivedAt: null }, 'return', '2026-10-06', toDayKey);
+      expect(open.sub).toEqual({ kind: 'late', day: '2026-10-02', days: 4 });
+      expect(open.action).toBe('return');
+      const noStatus = buildDayRow({ ...received, status: undefined, itemsReceivedAt: '2026-10-04T03:00:00.000Z' }, 'return', '2026-10-06', toDayKey);
+      expect(noStatus.sub).toEqual({ kind: 'late', day: '2026-10-02', days: 4 });
+      expect(noStatus.action).toBe('return');
+    });
+  });
 });
 
 describe('availability day strip', () => {
