@@ -2633,6 +2633,8 @@
     <string name="stock_value_detail_note">Depuis le début, commandes retirées seulement</string>
     <string name="stock_value_empty">Aucun produit pour l’instant</string>
     <string name="stock_value_error">Impossible de charger la valeur du stock. Tirez vers le bas pour réessayer.</string>
+    <string name="stock_value_products">%d produits</string>
+    <string name="stock_value_missing_chip">%d sans prix de revient</string>
     <!-- #1744 take the items back now, settle the money later -->
     <string name="order_receive_complete">Tout est rendu</string>
     <string name="order_receive_note_optional">Note (facultatif)</string>

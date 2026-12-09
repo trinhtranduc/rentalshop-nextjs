@@ -2629,6 +2629,8 @@
     <string name="stock_value_detail_note">시작 이후, 인도된 주문만</string>
     <string name="stock_value_empty">아직 상품이 없습니다</string>
     <string name="stock_value_error">재고 가치를 불러오지 못했습니다. 아래로 당겨 다시 시도하세요.</string>
+    <string name="stock_value_products">상품 %d개</string>
+    <string name="stock_value_missing_chip">원가 미입력 %d개</string>
     <!-- #1744 take the items back now, settle the money later -->
     <string name="order_receive_complete">모두 반납됨</string>
     <string name="order_receive_note_optional">메모 (선택)</string>

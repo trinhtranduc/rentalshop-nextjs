@@ -2629,6 +2629,8 @@
     <string name="stock_value_detail_note">ตั้งแต่เริ่มต้น เฉพาะออเดอร์ที่ส่งมอบแล้ว</string>
     <string name="stock_value_empty">ยังไม่มีสินค้า</string>
     <string name="stock_value_error">โหลดมูลค่าสินค้าไม่ได้ ดึงลงเพื่อลองอีกครั้ง</string>
+    <string name="stock_value_products">%d รายการ</string>
+    <string name="stock_value_missing_chip">%d รายการยังไม่มีราคาทุน</string>
     <!-- #1744 take the items back now, settle the money later -->
     <string name="order_receive_complete">ได้ของคืนครบ</string>
     <string name="order_receive_note_optional">หมายเหตุ (ไม่บังคับ)</string>

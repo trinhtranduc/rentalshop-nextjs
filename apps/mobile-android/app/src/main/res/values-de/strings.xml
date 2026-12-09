@@ -2633,6 +2633,8 @@
     <string name="stock_value_detail_note">Seit Beginn, nur abgeholte Aufträge</string>
     <string name="stock_value_empty">Noch keine Produkte</string>
     <string name="stock_value_error">Warenwert konnte nicht geladen werden. Zum Aktualisieren nach unten ziehen.</string>
+    <string name="stock_value_products">%d Produkte</string>
+    <string name="stock_value_missing_chip">%d ohne Einkaufspreis</string>
     <!-- #1744 take the items back now, settle the money later -->
     <string name="order_receive_complete">Alle Teile zurück</string>
     <string name="order_receive_note_optional">Notiz (optional)</string>

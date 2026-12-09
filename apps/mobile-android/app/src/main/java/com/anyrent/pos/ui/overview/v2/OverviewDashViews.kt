@@ -198,7 +198,10 @@ internal fun OVStackedBar(parts: List<Pair<Double, Color>>) {
     }
 }
 
-/** KPI tile: title, value, the forecast bar of Thực thu, then its chips */
+/**
+ * KPI tile: title, value, the forecast bar of Thực thu, then its chips.
+ * #1756 Vốn hàng reuses it as a number-only tile: [valueColor], a [note] line under the value, no [onClick].
+ */
 @Composable
 internal fun OVTile(
     title: String,
@@ -209,18 +212,23 @@ internal fun OVTile(
     pills: List<Pair<String, OverviewChipTone>>,
     description: String,
     modifier: Modifier,
-    onClick: () -> Unit,
+    valueColor: Color = OV.Ink,
+    note: String? = null,
+    onClick: (() -> Unit)? = null,
 ) {
     Column(
         modifier.heightIn(min = 108.dp).clip(RoundedCornerShape(14.dp)).background(OV.Surface)
             .border(1.dp, OV.Line, RoundedCornerShape(14.dp))
-            .clickable(role = Role.Button, onClick = onClick)
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .semantics(mergeDescendants = true) { contentDescription = description }
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(title, fontSize = DS.TextSize.Secondary, color = OV.Ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(if (loading) "…" else value, fontSize = DS.TextSize.Amount, fontWeight = FontWeight.Bold, color = OV.Ink, maxLines = 1)
+        Text(if (loading) "…" else value, fontSize = DS.TextSize.Amount, fontWeight = FontWeight.Bold, color = valueColor, maxLines = 1)
+        if (!loading && note != null) {
+            Text(note, fontSize = DS.TextSize.Pill, color = OV.Muted, lineHeight = 15.sp)
+        }
         if (!loading && forecast != null && forecastText != null) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 OVForecastBar(forecast.collectedShare)

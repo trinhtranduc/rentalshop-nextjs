@@ -2700,6 +2700,8 @@
     <string name="stock_value_detail_note">Từ trước tới nay, đơn đã giao đồ</string>
     <string name="stock_value_empty">Chưa có sản phẩm nào</string>
     <string name="stock_value_error">Không tải được Vốn hàng. Kéo xuống để thử lại.</string>
+    <string name="stock_value_products">%d mẫu</string>
+    <string name="stock_value_missing_chip">%d mẫu chưa có giá vốn</string>
     <!-- #1744 take the items back now, settle the money later -->
     <string name="order_receive_complete">Đã nhận đủ đồ</string>
     <string name="order_receive_note_optional">Ghi chú (không bắt buộc)</string>

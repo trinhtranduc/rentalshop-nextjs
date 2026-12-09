@@ -2641,6 +2641,8 @@
     <string name="stock_value_detail_note">С начала работы, только выданные заказы</string>
     <string name="stock_value_empty">Товаров пока нет</string>
     <string name="stock_value_error">Не удалось загрузить стоимость товара. Потяните вниз, чтобы повторить.</string>
+    <string name="stock_value_products">Товаров: %d</string>
+    <string name="stock_value_missing_chip">Без себестоимости: %d</string>
     <!-- #1744 take the items back now, settle the money later -->
     <string name="order_receive_complete">Всё возвращено</string>
     <string name="order_receive_note_optional">Заметка (необязательно)</string>

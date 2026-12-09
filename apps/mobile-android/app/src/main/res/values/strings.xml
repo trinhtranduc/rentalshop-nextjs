@@ -2737,6 +2737,8 @@
     <string name="stock_value_detail_note">Since the start, picked-up orders only</string>
     <string name="stock_value_empty">No products yet</string>
     <string name="stock_value_error">Could not load stock value. Pull down to try again.</string>
+    <string name="stock_value_products">%d products</string>
+    <string name="stock_value_missing_chip">%d missing a cost price</string>
     <!-- #1744 take the items back now, settle the money later -->
     <string name="order_receive_complete">All items are back</string>
     <string name="order_receive_note_optional">Note (optional)</string>

@@ -2633,6 +2633,8 @@
     <string name="stock_value_detail_note">Desde el inicio, solo pedidos entregados</string>
     <string name="stock_value_empty">Aún no hay productos</string>
     <string name="stock_value_error">No se pudo cargar el valor del stock. Desliza hacia abajo para reintentar.</string>
+    <string name="stock_value_products">%d productos</string>
+    <string name="stock_value_missing_chip">%d sin precio de costo</string>
     <!-- #1744 take the items back now, settle the money later -->
     <string name="order_receive_complete">Todo devuelto</string>
     <string name="order_receive_note_optional">Nota (opcional)</string>

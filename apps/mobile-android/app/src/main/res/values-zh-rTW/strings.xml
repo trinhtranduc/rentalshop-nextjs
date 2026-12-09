@@ -2629,6 +2629,8 @@
     <string name="stock_value_detail_note">自開始以來，僅已交付的訂單</string>
     <string name="stock_value_empty">還沒有商品</string>
     <string name="stock_value_error">無法載入庫存價值。下拉重試。</string>
+    <string name="stock_value_products">%d 個商品</string>
+    <string name="stock_value_missing_chip">%d 個商品未填成本價</string>
     <!-- #1744 take the items back now, settle the money later -->
     <string name="order_receive_complete">已收齊</string>
     <string name="order_receive_note_optional">備註（選填）</string>

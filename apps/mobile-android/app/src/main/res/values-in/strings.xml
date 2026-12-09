@@ -2629,6 +2629,8 @@
     <string name="stock_value_detail_note">Sejak awal, hanya pesanan yang sudah diambil</string>
     <string name="stock_value_empty">Belum ada produk</string>
     <string name="stock_value_error">Gagal memuat nilai stok. Tarik ke bawah untuk mencoba lagi.</string>
+    <string name="stock_value_products">%d produk</string>
+    <string name="stock_value_missing_chip">%d belum ada harga modal</string>
     <!-- #1744 take the items back now, settle the money later -->
     <string name="order_receive_complete">Semua barang kembali</string>
     <string name="order_receive_note_optional">Catatan (opsional)</string>

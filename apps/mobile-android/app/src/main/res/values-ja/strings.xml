@@ -2629,6 +2629,8 @@
     <string name="stock_value_detail_note">開始以来、受け渡し済みの注文のみ</string>
     <string name="stock_value_empty">商品はまだありません</string>
     <string name="stock_value_error">在庫価値を読み込めませんでした。下に引いて再試行してください。</string>
+    <string name="stock_value_products">%d商品</string>
+    <string name="stock_value_missing_chip">原価未入力 %d商品</string>
     <!-- #1744 take the items back now, settle the money later -->
     <string name="order_receive_complete">全品返却済み</string>
     <string name="order_receive_note_optional">メモ（任意）</string>
