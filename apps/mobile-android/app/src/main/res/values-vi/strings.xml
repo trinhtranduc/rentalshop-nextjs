@@ -2724,4 +2724,6 @@
     <string name="orders_v2_filter_state">Tình trạng</string>
     <string name="orders_v2_state_ready">Đã soạn đồ</string>
     <string name="orders_v2_state_received">Đã nhận đồ, chưa hoàn tiền</string>
+    <!-- #1750 the rent change since hand-over, settled at return -->
+    <string name="detail_rent_change">Tiền thuê thay đổi</string>
 </resources>

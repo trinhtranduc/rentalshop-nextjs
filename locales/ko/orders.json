@@ -1010,6 +1010,7 @@
         "excessDeposit": "대여료를 초과하는 예약금",
         "lateFee": "연체료",
         "damageFee": "추가 요금",
+        "rentChange": "대여료 변경",
         "collectAtPickup": "대여 처리 시 수금",
         "returnRefund": "반납 시: 고객에게 환불",
         "returnCollect": "반납 시: 추가 수금",
@@ -1061,6 +1062,7 @@
           "collateralMoney": "추가 보증금",
           "paidBefore": "사전 수금 완료",
           "fees": "추가 요금",
+          "rentChange": "대여료 변경",
           "collateralHeld": "보관 중인 보증금",
           "settledBefore": "사전 결제 완료",
           "excessDeposit": "대여료를 초과하는 예약금"
@@ -1147,6 +1149,7 @@
         "excessDeposit": "예약금 초과분",
         "lateFee": "연체료",
         "surcharge": "추가 요금",
+        "rentChange": "대여료 변경",
         "kept": "추가 요금",
         "giveBack": "고객에게 돌려주기",
         "collect": "추가 수금",

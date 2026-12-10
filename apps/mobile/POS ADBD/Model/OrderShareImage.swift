@@ -31,7 +31,8 @@ struct ShareLanguage {
 /// #1345 "Thu khi giao" of the image, fixed by the plan so it reads the same before and after hand-over (Android
 /// `ShareMoneyRule`): the total minus the stages of the plan (void and the "rest" stage left out), or minus the single
 /// deposit when the order has no plan. Never below zero, rounded to the currency's smallest unit. It does not add the
-/// collateral (its own row) and, unlike the order detail's `HandOverMoney`, does not drop to what is unpaid.
+/// collateral (its own row) and, unlike the order detail's `HandOverMoney`, does not drop to what is unpaid. #1750: once
+/// handed over, the total is the rent at hand-over (`BillReturnRule.handOverTotal`); a later change is in the return block.
 enum ShareMoneyRule {
     /// The stages shown and counted: not void, not the "rest"; empty when the order has no plan
     static func planStages(hasPlan: Bool?, stages: [OrderInstallment]?) -> [OrderInstallment] {
@@ -74,15 +75,19 @@ enum ShareMoneyRule {
 
 /// #1633 the "Khi nhận trả" / "Đã huỷ" block of every bill: the share image and the printed bill (Android
 /// `BillReturnRule`, web `billReturnBlock`; cases A–H of `.agent/changes/1633-bill-return-fees/spec.md`). Pure.
-/// A rental with a late fee or a surcharge: Thế chân, Cọc dư, Phí trễ, Phụ thu (each only above 0), then "Thu thêm" or
-/// "Trả khách" = fees − collateral money − excess deposit, the whole return (RETURN_ADJUSTMENT payments are not taken off:
-/// after the return they are this settlement). A cancelled rental that kept a surcharge: "Phụ thu" and "Hoàn cho khách"
+/// A rental with a late fee, a surcharge or a rent change since hand-over (#1750): Thế chân, Cọc dư, Phí trễ, Phụ thu (each
+/// only above 0), Tiền thuê thay đổi (signed, only when not 0), then "Thu thêm" or "Trả khách" = fees + rent change −
+/// collateral money − excess deposit, the whole return (RETURN_ADJUSTMENT payments are not taken off: after the return they
+/// are this settlement). The rent change is `total − pickupTotal` (#505) and the excess deposit is measured against the rent at
+/// hand-over, as the API's `computeOrderBalance`. A cancelled rental that kept a surcharge: "Phụ thu" and "Hoàn cho khách"
 /// = collected − kept, as the order detail (#1491). nil (no block, the bill as before): a sale, a draft, a rental without
 /// fees even with a collateral, a cancelled order that kept nothing.
 enum BillReturnRule {
     struct Row: Equatable {
         let label: String
         let amount: Double
+        /// #1750 "Tiền thuê thay đổi": printed with its sign (+200.000 / −100.000)
+        var signed: Bool = false
     }
 
     struct Block: Equatable {
@@ -97,7 +102,8 @@ enum BillReturnRule {
     /// `text` translates a key: the app language on the printed bill, the image's language on the image
     static func block(orderType: OrderType, isDraft: Bool, status: OrderStatus, total: Double, deposit: Double,
                       collateralMoney: Double, lateFee: Double, damageFee: Double, cancelKept: Double?,
-                      hasPlan: Bool?, collected: Double?, text: (String) -> String = { $0.localized() }) -> Block? {
+                      hasPlan: Bool?, collected: Double?, pickupTotal: Double? = nil,
+                      text: (String) -> String = { $0.localized() }) -> Block? {
         guard orderType == .rent, !isDraft else { return nil }
         if status == .cancelled {
             let kept = max(0, cancelKept ?? 0)
@@ -109,15 +115,18 @@ enum BillReturnRule {
         }
         let late = max(0, lateFee)
         let surcharge = max(0, damageFee)
-        guard late + surcharge > 0 else { return nil }
+        let atHandOver = Self.handOverTotal(status: status, pickupTotal: pickupTotal)
+        let rentChange = OrderDetailLogic.rentChange(total: total, pickupTotal: atHandOver)
+        guard late + surcharge > 0 || rentChange != 0 else { return nil }
         let collateral = max(0, collateralMoney)
-        let excess = max(0, deposit - total)
+        let excess = max(0, deposit - (atHandOver ?? total))
         var rows: [Row] = []
         if collateral > 0 { rows.append(Row(label: text("bill.return.collateral"), amount: collateral)) }
         if excess > 0 { rows.append(Row(label: text("bill.return.excessDeposit"), amount: excess)) }
         if late > 0 { rows.append(Row(label: text("Late fee"), amount: late)) }
         if surcharge > 0 { rows.append(Row(label: text("Surcharge"), amount: surcharge)) }
-        let net = late + surcharge - collateral - excess
+        if rentChange != 0 { rows.append(Row(label: text("order.rentChange"), amount: rentChange, signed: true)) }
+        let net = late + surcharge + rentChange - collateral - excess
         let givesBack = net <= 0
         return Block(title: text("bill.return.title"), rows: rows,
                      resultLabel: text(givesBack ? "bill.return.giveBack" : "Collect more"),
@@ -126,6 +135,18 @@ enum BillReturnRule {
 }
 
 extension BillReturnRule {
+    /// #1750 the rent at hand-over (#505 `pickupTotalAmount`) once the items went out (the API's rule); nil while booked or
+    /// when it was not recorded (handed over before #505): then the total counts, as before
+    static func handOverTotal(status: OrderStatus, pickupTotal: Double?) -> Double? {
+        status == .pickuped || status == .returned ? pickupTotal : nil
+    }
+
+    /// A row's amount on the printer; #1750 the rent change keeps its sign (+200,000 / -100,000)
+    static func printed(_ row: Row) -> String {
+        guard row.signed, row.amount != 0 else { return row.amount.formatStringInCommon() }
+        return (row.amount > 0 ? "+" : "-") + abs(row.amount).formatStringInCommon()
+    }
+
     /// ESC/POS bytes of the block, as `DepositPlanReceipt.printData`: a rule, the title, "Nhãn: số" rows, the result in bold
     static func printData(_ block: Block) -> Data {
         var data = Data()
@@ -137,7 +158,7 @@ extension BillReturnRule {
         // accents off first, then upper-case (as SUBTOTAL / TOTAL): the printer has no Vietnamese capitals
         line(block.title.formatStringOriginalCharacter().uppercased())
         data.append(PrinterCommand.selectOrCancleBoldModel(0))
-        for row in block.rows { line("\(row.label): \(row.amount.formatStringInCommon())") }
+        for row in block.rows { line("\(row.label): \(printed(row))") }
         data.append(PrinterCommand.selectOrCancleBoldModel(1))
         line("\(block.resultLabel.formatStringOriginalCharacter().uppercased()): \(block.result.formatStringInCommon())")
         data.append(PrinterCommand.selectOrCancleBoldModel(0))
@@ -189,6 +210,8 @@ struct OrderShareSource {
     var lateFee: Double = 0
     var damageFee: Double = 0
     var cancelKept: Double? = nil
+    /// #1750 the order's `pickupTotalAmount` (#505): the rent change since hand-over is in the return block; nil = not recorded
+    var pickupTotal: Double? = nil
 }
 
 /// #1354 "Hiện ghi chú đơn trên ảnh chia sẻ": who sets it, and when the order's note is on the image (Android `ShareOrderNoteRule`)
@@ -474,7 +497,9 @@ struct OrderShareModel: Equatable {
         let subtotal = OrderDetailLogic.saleSubtotal(itemTotals: source.items.map(\.total))
 
         let collateral = collateralText(papers: source.collateralPapers, money: source.collateralMoney, currency: currency)
-        let collect = ShareMoneyRule.collectOnDelivery(total: source.total, deposit: source.deposit, hasPlan: source.hasDepositPlan,
+        // #1750: a handed-over order counts the rent at hand-over; the change since is in the return block below
+        let rentAtHandOver = BillReturnRule.handOverTotal(status: source.status, pickupTotal: source.pickupTotal) ?? source.total
+        let collect = ShareMoneyRule.collectOnDelivery(total: rentAtHandOver, deposit: source.deposit, hasPlan: source.hasDepositPlan,
                                                        stages: source.stages, currency: currency)
         var entries: [Money] = []
         func row(_ key: String, _ value: String) { entries.append(.row(Row(label: t.text(key), value: value))) }
@@ -530,9 +555,14 @@ struct OrderShareModel: Equatable {
                                             collateralMoney: source.collateralMoney, lateFee: source.lateFee,
                                             damageFee: source.damageFee, cancelKept: source.cancelKept,
                                             hasPlan: source.hasDepositPlan, collected: source.stageSummary?.collected,
-                                            text: t.text) {
+                                            pickupTotal: source.pickupTotal, text: t.text) {
             entries.append(.heading(block.title))
-            for item in block.rows { entries.append(.row(Row(label: item.label, value: fmt(item.amount)))) }
+            for item in block.rows {
+                // #1750: the rent change keeps its sign ("+ 200.000đ" / "− 100.000đ", as the discount's "− 300.000đ")
+                let value = !item.signed ? fmt(item.amount)
+                    : item.amount < 0 ? minus(item.amount, currency: currency) : "+ " + fmt(item.amount)
+                entries.append(.row(Row(label: item.label, value: value)))
+            }
             entries.append(block.givesBack ? .giveBack(label: block.resultLabel, value: fmt(block.result))
                                            : .collect(label: block.resultLabel, value: fmt(block.result)))
         }
@@ -649,6 +679,7 @@ extension OrderShareSource {
         lateFee = detail.lateFee
         damageFee = detail.damageFee
         cancelKept = detail.cancelKeptAmount
+        pickupTotal = detail.pickupTotalAmount
     }
 
     /// An order (old preview screen when the detail cannot load)
@@ -671,6 +702,7 @@ extension OrderShareSource {
         lateFee = order.lateFee
         damageFee = order.damageFee
         cancelKept = order.cancelKeptAmount
+        pickupTotal = order.pickupTotalAmount
     }
 
     /// The cart before it is an order (draft): no number, no QR

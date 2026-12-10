@@ -2657,4 +2657,6 @@
     <string name="orders_v2_filter_state">Stand</string>
     <string name="orders_v2_state_ready">Gepackt</string>
     <string name="orders_v2_state_received">Teile angenommen, noch nicht erstattet</string>
+    <!-- #1750 the rent change since hand-over, settled at return -->
+    <string name="detail_rent_change">Mietänderung</string>
 </resources>

@@ -488,6 +488,8 @@ export interface PaymentLike {
 
 export interface OrderDetailLike extends OrderRowLike {
   depositAmount?: Num;
+  /** #505 the total collected at hand-over; null = not recorded. #1750: `totalAmount − pickupTotalAmount` is settled at return */
+  pickupTotalAmount?: Num;
   securityDeposit?: Num;
   lateFee?: Num;
   damageFee?: Num;
@@ -528,9 +530,11 @@ export interface ReturnMoney {
   damageFee: number;
   collateral: number;
   settledBefore: number;
-  /** #1490: the deposit above the rent, held since booking and given back at return; 0 for a deposit up to the rent */
+  /** #1490: the deposit above the rent at hand-over, held since booking and given back at return; 0 for a deposit up to that rent */
   excessDeposit: number;
-  /** late + damage − thế chân − completed RETURN_ADJUSTMENT payments − excess deposit; negative = give back */
+  /** #1750 `totalAmount − pickupTotalAmount` (#505): a Gia hạn's extra rent (+) or a lowered total (−); 0 when not recorded */
+  rentChange: number;
+  /** late + damage + rent change − thế chân − completed RETURN_ADJUSTMENT payments − excess deposit; negative = give back */
   net: number;
   collect: number;
   refund: number;
@@ -542,9 +546,17 @@ export function returnMoney(o: OrderDetailLike, fees?: { lateFee?: number; damag
   const damageFee = pos(fees?.damageFee ?? o.damageFee);
   const collateral = pos(o.securityDeposit);
   const settledBefore = paidOf(o, 'RETURN_ADJUSTMENT');
-  const excessDeposit = Math.max(0, pos(o.depositAmount) - pos(o.totalAmount));
-  const net = lateFee + damageFee - collateral - settledBefore - excessDeposit;
-  return { lateFee, damageFee, collateral, settledBefore, excessDeposit, net, collect: Math.max(0, net), refund: Math.max(0, -net) };
+  // #1750 (as the API's computeOrderBalance): the rent change since hand-over, and the excess deposit against the rent then
+  const handOverTotal = o.pickupTotalAmount == null ? null : pos(o.pickupTotalAmount);
+  const rentChange = rentChangeOf(o);
+  const excessDeposit = Math.max(0, pos(o.depositAmount) - (handOverTotal ?? pos(o.totalAmount)));
+  const net = lateFee + damageFee + rentChange - collateral - settledBefore - excessDeposit;
+  return { lateFee, damageFee, collateral, settledBefore, excessDeposit, rentChange, net, collect: Math.max(0, net), refund: Math.max(0, -net) };
+}
+
+/** #1750 `totalAmount − pickupTotalAmount`, 0 when no hand-over total was recorded (API `computeOrderBalance`) */
+export function rentChangeOf(o: { totalAmount?: Num; pickupTotalAmount?: Num }): number {
+  return o.pickupTotalAmount == null ? 0 : pos(o.totalAmount) - pos(o.pickupTotalAmount);
 }
 
 /** Same rule as the API (`apps/api/lib/order-balance.ts`), so the page and the list agree. */
@@ -641,7 +653,9 @@ export type PayRowKey =
   | 'settledBefore'
   | 'excessDeposit'
   | 'lateFee'
-  | 'damageFee';
+  | 'damageFee'
+  /** #1750 signed: the rent change since hand-over */
+  | 'rentChange';
 
 export type PayTotalKey =
   | 'collectAtPickup'
@@ -706,6 +720,7 @@ export function buildPaySummary(o: OrderDetailLike): PaySummary {
   if (pos(o.damageFee) > 0) rows.push({ key: 'damageFee', amount: pos(o.damageFee) });
   if (o.status === 'PICKUPED') {
     const m = returnMoney(o);
+    if (m.rentChange !== 0) rows.push({ key: 'rentChange', amount: m.rentChange });
     if (m.settledBefore > 0) rows.push({ key: 'settledBefore', amount: m.settledBefore });
     if (m.excessDeposit > 0) rows.push({ key: 'excessDeposit', amount: m.excessDeposit });
     const received = isItemsReceived(o);

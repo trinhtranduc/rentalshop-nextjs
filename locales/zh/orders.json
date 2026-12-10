@@ -1010,6 +1010,7 @@
         "excessDeposit": "订金超出租金部分",
         "lateFee": "超期费",
         "damageFee": "附加费",
+        "rentChange": "租金变动",
         "collectAtPickup": "取货时收取",
         "returnRefund": "归还时：退还客户",
         "returnCollect": "归还时：另行收取",
@@ -1061,6 +1062,7 @@
           "collateralMoney": "另收押金",
           "paidBefore": "已提前收款",
           "fees": "附加费",
+          "rentChange": "租金变动",
           "collateralHeld": "持有押金",
           "settledBefore": "已提前结清",
           "excessDeposit": "订金超出租金部分"
@@ -1147,6 +1149,7 @@
         "excessDeposit": "多付订金",
         "lateFee": "超期费",
         "surcharge": "附加费",
+        "rentChange": "租金变动",
         "kept": "附加费",
         "giveBack": "退还客户",
         "collect": "补收",

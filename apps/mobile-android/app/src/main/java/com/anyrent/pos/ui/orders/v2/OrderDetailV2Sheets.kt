@@ -180,7 +180,9 @@ internal fun ReturnSheet(
     var surchargeText by remember { mutableStateOf((detail.lateFee + detail.damageFee).toLong().takeIf { it > 0 }?.toString().orEmpty()) }
     var error by remember { mutableStateOf<String?>(null) }
     val surcharge = surchargeText.toDoubleOrNull() ?: 0.0
-    val money = OrderDetailLogic.returnMoney(0.0, surcharge, detail.securityDeposit, detail.balancePayments(), s.depositAmount, s.totalAmount)
+    val money = OrderDetailLogic.returnMoney(
+        0.0, surcharge, detail.securityDeposit, detail.balancePayments(), s.depositAmount, s.totalAmount, detail.pickupTotalAmount,
+    )
     // #1744: a received order is never late
     val lateDays = OrdersHomeLogic.lateDays(
         s.orderType, s.status, OrdersHomeLogic.parseInstant(s.pickupPlanAt), OrdersHomeLogic.parseInstant(s.returnPlanAt),
@@ -222,6 +224,13 @@ internal fun ReturnSheet(
         FeeField(stringResource(R.string.surcharge), surchargeText, { surchargeText = it }, Modifier.fillMaxWidth())
         MoneyBox {
             MoneyRow(stringResource(R.string.surcharge), formatMoneyVnd(money.fees))
+            // #1750: a Gia hạn's extra rent (+) or a total lowered after hand-over (−)
+            if (money.rentChange != 0.0) {
+                MoneyRow(
+                    stringResource(R.string.detail_rent_change),
+                    if (money.rentChange > 0) "+" + formatMoneyVnd(money.rentChange) else formatMoneyVnd(money.rentChange),
+                )
+            }
             if (money.collateralMoney > 0) MoneyRow(stringResource(R.string.detail_collateral_held), formatMoneyVnd(-money.collateralMoney))
             if (money.settledBefore > 0) MoneyRow(stringResource(R.string.detail_settled_before), formatMoneyVnd(-money.settledBefore))
             if (money.excessDeposit > 0) MoneyRow(stringResource(R.string.detail_excess_deposit), formatMoneyVnd(-money.excessDeposit))

@@ -54,6 +54,9 @@ sealed interface OrderMoneyLine {
     data class LateFee(val amount: Double) : OrderMoneyLine
     data class DamageFee(val amount: Double) : OrderMoneyLine
 
+    /** #1750 "Tiền thuê thay đổi" of a rented order: `totalAmount − pickupTotalAmount`, signed (iOS `.rentChange`) */
+    data class RentChange(val amount: Double) : OrderMoneyLine
+
     /** "Trả lại thế chân" of a rented order */
     data class CollateralBack(val amount: Double) : OrderMoneyLine
 
@@ -95,15 +98,20 @@ data class OrderMoneyBlock(
         get() = (lines + listOfNotNull(returnLine)).any { it.isLarge }
 }
 
-/** Return money: late + damage − collateral money − already settled − excess deposit (#1490); [net] < 0 is a refund */
+/**
+ * Return money: late + damage + the rent change since hand-over (#1750) − collateral money − already settled − excess deposit
+ * (#1490); [net] < 0 is a refund. Same rule as the API's `computeOrderBalance` for a picked-up rental.
+ */
 data class ReturnMoney(
     val lateFee: Double,
     val damageFee: Double,
     val collateralMoney: Double,
     val settledBefore: Double,
     val net: Double,
-    /** #1490 deposit above the rent, held since booking; 0 for a deposit up to the rent */
+    /** #1490 deposit above the rent at hand-over, held since booking; 0 for a deposit up to that rent */
     val excessDeposit: Double = 0.0,
+    /** #1750 `totalAmount − pickupTotalAmount` (#505): a Gia hạn's extra rent (+) or a lowered total (−); 0 when not recorded */
+    val rentChange: Double = 0.0,
 ) {
     val fees: Double get() = lateFee + damageFee
     val collect: Double get() = net.coerceAtLeast(0.0)
@@ -189,6 +197,8 @@ object OrderDetailLogic {
         lateFee: Double,
         damageFee: Double,
         payments: List<BalancePayment>,
+        /** #1750 the order's `pickupTotalAmount` (#505) */
+        pickupTotal: Double? = null,
     ): OrderBalance {
         val type = orderType.uppercase()
         val st = status.uppercase()
@@ -199,7 +209,7 @@ object OrderDetailLogic {
             return OrderBalance(handOver(totalAmount, depositAmount, securityDeposit, payments).collectNow, 0.0)
         }
         if (type == "RENT" && st == "PICKUPED") {
-            val r = returnMoney(lateFee, damageFee, securityDeposit, payments, depositAmount, totalAmount)
+            val r = returnMoney(lateFee, damageFee, securityDeposit, payments, depositAmount, totalAmount, pickupTotal)
             return OrderBalance(r.collect, r.refund)
         }
         return OrderBalance(0.0, 0.0)
@@ -322,6 +332,8 @@ object OrderDetailLogic {
         collateralShown: Boolean,
         cancelKept: Double?,
         currency: com.anyrent.pos.domain.money.ShopCurrency,
+        /** #1750 the order's `pickupTotalAmount` (#505): the rent change is a line of a rented order */
+        pickupTotal: Double? = null,
     ): OrderMoneyBlock {
         val st = status.uppercase().let { if (it == "PICKED_UP") "PICKUPED" else it }
         val pickedUp = st == "PICKUPED"
@@ -342,7 +354,7 @@ object OrderDetailLogic {
         lines += OrderMoneyLine.RentalTotal(total)
         // Picked up: the return lines below already settle deposit and collateral (board CT-qua-han)
         // #1490: a deposit above the rent still shows after pick-up, so the refund at return can be read
-        if ((!pickedUp || deposit > total) && deposit > 0 && !hasPlan) lines += OrderMoneyLine.DepositPaid(deposit)
+        if ((!pickedUp || deposit > (pickupTotal ?: total)) && deposit > 0 && !hasPlan) lines += OrderMoneyLine.DepositPaid(deposit)
         if (hasPlan) {
             lines += OrderMoneyLine.Stages
             lines += cancelRows // the shop kept / gave back lines read under the stages
@@ -368,9 +380,10 @@ object OrderDetailLogic {
             }
             "CANCELLED" -> if (!hasPlan) lines += cancelRows
             "PICKUPED" -> {
-                val money = returnMoney(lateFee, damageFee, securityDeposit, payments, deposit, total)
+                val money = returnMoney(lateFee, damageFee, securityDeposit, payments, deposit, total, pickupTotal)
                 if (money.lateFee > 0) lines += OrderMoneyLine.LateFee(money.lateFee)
                 if (money.damageFee > 0) lines += OrderMoneyLine.DamageFee(money.damageFee)
+                if (money.rentChange != 0.0) lines += OrderMoneyLine.RentChange(money.rentChange)
                 if (money.collateralMoney > 0) lines += OrderMoneyLine.CollateralBack(money.collateralMoney)
                 if (money.settledBefore > 0) lines += OrderMoneyLine.SettledBefore(money.settledBefore)
                 val line = if (money.refund > 0) OrderMoneyLine.GiveBackAtReturn(money.refund) else OrderMoneyLine.CollectAtReturn(money.collect)
@@ -400,12 +413,19 @@ object OrderDetailLogic {
         payments: List<BalancePayment>,
         deposit: Double = 0.0,
         total: Double = 0.0,
+        /** #1750 the order's `pickupTotalAmount` (#505); null (not recorded) keeps the rule as before */
+        pickupTotal: Double? = null,
     ): ReturnMoney {
         val settled = paid(payments, "RETURN_ADJUSTMENT")
-        val excess = (deposit - total).coerceAtLeast(0.0)
-        val net = damageFee + lateFee - securityDeposit - settled - excess
-        return ReturnMoney(lateFee, damageFee, securityDeposit, settled, net, excess)
+        // #1490 + #505: the excess deposit is measured against the rent at hand-over, as the API
+        val excess = (deposit - (pickupTotal ?: total)).coerceAtLeast(0.0)
+        val change = rentChange(total, pickupTotal)
+        val net = damageFee + lateFee + change - securityDeposit - settled - excess
+        return ReturnMoney(lateFee, damageFee, securityDeposit, settled, net, excess, change)
     }
+
+    /** #1750 `totalAmount − pickupTotalAmount`, 0 when no hand-over total was recorded (API `computeOrderBalance`) */
+    fun rentChange(total: Double, pickupTotal: Double?): Double = if (pickupTotal == null) 0.0 else total - pickupTotal
 
     /**
      * Requests for saving notes: removed photos → JSON with the kept URLs first, then new files as multipart

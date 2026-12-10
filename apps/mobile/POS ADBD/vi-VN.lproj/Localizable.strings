@@ -3440,3 +3440,5 @@
 "orders.v2.filter.state" = "Tình trạng";
 "orders.v2.state.ready" = "Đã soạn đồ";
 "orders.v2.state.received" = "Đã nhận đồ, chưa hoàn tiền";
+/* #1750 the rent change since hand-over, settled at return */
+"order.rentChange" = "Tiền thuê thay đổi";

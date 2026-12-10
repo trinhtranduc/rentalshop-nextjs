@@ -1040,3 +1040,91 @@ final class OrderMoneyBlockTests: XCTestCase {
         }
     }
 }
+
+/// #1750 the rent change of a Gia hạn (`totalAmount − pickupTotalAmount`, #505) is settled at return, and the excess deposit
+/// is measured against the rent at hand-over: the same numbers as the API's `computeOrderBalance`, the web
+/// (tests/return-rent-change.test.ts) and Android (`ReturnRentChangeTest`). Cases R1–R7 of
+/// .agent/changes/1750-return-rent-change/spec.md: T 700.000 after +200.000, P 500.000, D 200.000 unless said.
+final class ReturnRentChangeTests: XCTestCase {
+    private func money(total: Double = 700_000, pickupTotal: Double? = 500_000, deposit: Double = 200_000,
+                       collateral: Double = 0, surcharge: Double = 0, payments: [OrderPaymentLine] = []) -> ReturnMoney {
+        OrderDetailLogic.returnMoney(lateFee: 0, damageFee: surcharge, securityDeposit: collateral, payments: payments,
+                                     deposit: deposit, total: total, pickupTotal: pickupTotal)
+    }
+
+    private func pair(_ money: ReturnMoney) -> [Double] { [money.collect + 0, money.refund + 0] }
+
+    func testTheReturnMoneyIsTheServerBalance() {
+        XCTAssertEqual(pair(money()), [200_000, 0], "R1: collect the extra rent")
+        XCTAssertEqual(money().rentChange, 200_000)
+        XCTAssertEqual(pair(money(collateral: 1_000_000, surcharge: 50_000)), [0, 750_000], "R2")
+        XCTAssertEqual(pair(money(total: 400_000)), [0, 100_000], "R3: total lowered after hand-over")
+        XCTAssertEqual(money(total: 400_000).rentChange, -100_000)
+        XCTAssertEqual(pair(money(pickupTotal: nil, surcharge: 50_000)), [50_000, 0], "R4: no hand-over total, as before")
+        XCTAssertEqual(money(pickupTotal: nil).rentChange, 0)
+        XCTAssertEqual(pair(money(deposit: 600_000)), [100_000, 0], "R5: deposit above the rent at hand-over")
+        XCTAssertEqual(money(deposit: 600_000).excessDeposit, 100_000)
+        let settled = OrderPaymentLine(amount: 200_000, status: "COMPLETED", notes: "RETURN_ADJUSTMENT")
+        XCTAssertEqual(pair(money(payments: [settled])), [0, 0], "R6: already settled")
+    }
+
+    func testBalanceCountsTheRentChange() {
+        let balance = OrderDetailLogic.balance(orderType: .rent, status: .pickuped, total: 700_000, deposit: 200_000,
+                                               securityDeposit: 0, lateFee: 0, damageFee: 0, payments: [], pickupTotal: 500_000)
+        XCTAssertEqual([balance.amountDue, balance.refundDue], [200_000, 0])
+    }
+
+    /// R7: the #1744 settle button of a received order
+    func testTheSettleButtonCountsTheRentChange() {
+        let fmt: (Double) -> String = { String(Int($0)) }
+        XCTAssertEqual(OrderDetailLogic.settleButtonTitle(money(collateral: 1_000_000, surcharge: 50_000), format: fmt),
+                       String(format: "order.settle.refundAmount".localized(), "750000"))
+        XCTAssertEqual(OrderDetailLogic.settleButtonTitle(money(), format: fmt),
+                       String(format: "order.settle.collectAmount".localized(), "200000"))
+    }
+
+    func testTheMoneyBlockOfARentedOrderShowsTheRentChange() {
+        func block(_ status: OrderStatus = .pickuped, total: Double = 700_000, pickupTotal: Double?, collateral: Double = 0,
+                   damage: Double = 0, collateralShown: Bool = true) -> OrderMoneyBlock {
+            OrderDetailLogic.moneyBlock(status: status, subtotal: total, discount: 0, total: total, deposit: 200_000,
+                                        securityDeposit: collateral, lateFee: 0, damageFee: damage, payments: [],
+                                        hasPlan: false, stages: nil, summary: nil, collateralShown: collateralShown,
+                                        cancelKept: nil, currency: .vnd, pickupTotal: pickupTotal)
+        }
+        let r2 = block(pickupTotal: 500_000, collateral: 1_000_000, damage: 50_000)
+        XCTAssertEqual(r2.lines, [.subtotal(700_000), .rentalTotal(700_000), .depositPaid(200_000), .damageFee(50_000),
+                                  .rentChange(200_000)])
+        XCTAssertEqual(r2.returnLine, .giveBackAtReturn(750_000))
+        XCTAssertEqual(Array(block(pickupTotal: 500_000, collateralShown: false).lines.suffix(2)),
+                       [.rentChange(200_000), .collectAtReturn(200_000)])
+        XCTAssertEqual(Array(block(total: 400_000, pickupTotal: 500_000, collateralShown: false).lines.suffix(2)),
+                       [.rentChange(-100_000), .giveBackAtReturn(100_000)])
+        // no hand-over total, or no change: the block as before
+        for pickupTotal in [nil, 700_000.0] {
+            XCTAssertFalse(block(pickupTotal: pickupTotal, damage: 50_000).lines.contains { if case .rentChange = $0 { return true } else { return false } })
+            XCTAssertEqual(block(pickupTotal: pickupTotal, damage: 50_000).returnLine, .collectAtReturn(50_000))
+        }
+        // a returned order's detail is unchanged
+        XCTAssertFalse(block(.returned, pickupTotal: 500_000).lines.contains { if case .rentChange = $0 { return true } else { return false } })
+    }
+
+    /// GET /api/orders/{id} sends `pickupTotalAmount` (#505): a number, null, or nothing on an older API
+    func testTheDetailDecodesTheHandOverTotal() throws {
+        func detail(_ field: String) throws -> OrderDetail {
+            let json = OrderDetailDeletedCreatorTests.payload.replacingOccurrences(of: #""totalAmount":700000,"#,
+                                                                                    with: #""totalAmount":700000,\#(field)"#)
+            return try XCTUnwrap(JSONDecoder.shared.decode(APIResponse<OrderDetail>.self, from: Data(json.utf8)).data)
+        }
+        XCTAssertEqual(try detail(#""pickupTotalAmount":500000,"#).pickupTotalAmount, 500_000)
+        XCTAssertNil(try detail(#""pickupTotalAmount":null,"#).pickupTotalAmount)
+        XCTAssertNil(try detail("").pickupTotalAmount)
+        XCTAssertEqual(Order.from(detail: try detail(#""pickupTotalAmount":500000,"#)).pickupTotalAmount, 500_000)
+    }
+
+    func testTheRowIsTranslated() {
+        for (language, expected) in [("vi-VN", "Tiền thuê thay đổi"), ("en", "Rent change")] {
+            let bundle = Bundle(path: Bundle.main.path(forResource: language, ofType: "lproj") ?? "")
+            XCTAssertEqual(bundle?.localizedString(forKey: "order.rentChange", value: nil, table: nil), expected)
+        }
+    }
+}

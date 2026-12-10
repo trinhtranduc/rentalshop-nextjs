@@ -3224,3 +3224,5 @@
 "orders.v2.filter.state" = "進み具合";
 "orders.v2.state.ready" = "準備済み";
 "orders.v2.state.received" = "受け取り済み、未返金";
+/* #1750 the rent change since hand-over, settled at return */
+"order.rentChange" = "レンタル料の変更";

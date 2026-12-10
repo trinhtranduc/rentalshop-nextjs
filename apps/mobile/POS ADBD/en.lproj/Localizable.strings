@@ -3442,3 +3442,5 @@
 "orders.v2.filter.state" = "Stage";
 "orders.v2.state.ready" = "Packed";
 "orders.v2.state.received" = "Items received, not refunded";
+/* #1750 the rent change since hand-over, settled at return */
+"order.rentChange" = "Rent change";

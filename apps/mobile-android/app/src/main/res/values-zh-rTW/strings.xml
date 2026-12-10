@@ -2653,4 +2653,6 @@
     <string name="orders_v2_filter_state">進度</string>
     <string name="orders_v2_state_ready">已備貨</string>
     <string name="orders_v2_state_received">已收貨，未退款</string>
+    <!-- #1750 the rent change since hand-over, settled at return -->
+    <string name="detail_rent_change">租金變動</string>
 </resources>

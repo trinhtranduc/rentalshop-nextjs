@@ -22,7 +22,17 @@ export const MAX_NOTE_IMAGES = 3;
 export const noteCountLabel = (count: number) => (count > MAX_NOTE_IMAGES ? String(count) : `${count}/${MAX_NOTE_IMAGES}`);
 
 export type HandOverRowKey = 'orderTotal' | 'depositPaid' | 'collateralMoney' | 'paidBefore';
-export type ReturnRowKey = 'fees' | 'collateralHeld' | 'settledBefore' | 'excessDeposit';
+/** `rentChange` (#1750) is signed: a Gia hạn's extra rent (+) or a total lowered after hand-over (−) */
+export type ReturnRowKey = 'fees' | 'rentChange' | 'collateralHeld' | 'settledBefore' | 'excessDeposit';
+
+/** #1750 the rows whose amount keeps its sign on screen ("+200.000đ" / "−100.000đ"); every other row names its direction */
+export const SIGNED_ROWS: readonly string[] = ['rentChange'];
+
+/** #1750 the amount of a row as shown: signed for `SIGNED_ROWS`, else as `money` writes it */
+export function rowAmountText(key: string, amount: number, money: (amount: number) => string): string {
+  if (!SIGNED_ROWS.includes(key) || amount === 0) return money(amount);
+  return amount > 0 ? `+${money(amount)}` : `\u2212${money(-amount)}`;
+}
 
 export interface MoneyRow<K extends string> {
   key: K;
@@ -55,6 +65,7 @@ export interface ReturnView {
 export function returnView(o: OrderDetailLike, fees: { lateFee: number; damageFee: number }): ReturnView {
   const m = returnMoney(o, fees);
   const rows: MoneyRow<ReturnRowKey>[] = [{ key: 'fees', amount: m.lateFee + m.damageFee }];
+  if (m.rentChange !== 0) rows.push({ key: 'rentChange', amount: m.rentChange });
   if (m.collateral > 0) rows.push({ key: 'collateralHeld', amount: m.collateral });
   if (m.settledBefore > 0) rows.push({ key: 'settledBefore', amount: m.settledBefore });
   if (m.excessDeposit > 0) rows.push({ key: 'excessDeposit', amount: m.excessDeposit });

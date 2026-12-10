@@ -3227,3 +3227,5 @@
 "orders.v2.filter.state" = "进度";
 "orders.v2.state.ready" = "已备货";
 "orders.v2.state.received" = "已收货，未退款";
+/* #1750 the rent change since hand-over, settled at return */
+"order.rentChange" = "租金变动";

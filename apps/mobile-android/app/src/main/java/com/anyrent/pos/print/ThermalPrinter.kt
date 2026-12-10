@@ -309,7 +309,15 @@ object ThermalPrinter {
                 bold(true)
                 text(planText(ShareText.Res(back.title)).uppercase(Locale.getDefault()))
                 bold(false)
-                back.rows.forEach { text("${planText(ShareText.Res(it.label))}: ${money.format(it.amount)}") }
+                back.rows.forEach {
+                    // #1750: the rent change keeps its sign (+200.000 / -100.000); iOS `BillReturnRule.printed`
+                    val amount = if (it.signed && it.amount != 0.0) {
+                        (if (it.amount > 0) "+" else "-") + money.format(kotlin.math.abs(it.amount))
+                    } else {
+                        money.format(it.amount)
+                    }
+                    text("${planText(ShareText.Res(it.label))}: $amount")
+                }
                 bold(true)
                 text("${planText(ShareText.Res(back.resultLabel)).uppercase(Locale.getDefault())}: ${money.format(back.result)}")
                 bold(false)

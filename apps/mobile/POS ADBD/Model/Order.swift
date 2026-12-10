@@ -227,6 +227,9 @@ struct Order: Codable {
     var itemsReceivedAt: Date? = nil
     var itemsReceivedByName: String? = nil
     var itemsComplete: Bool? = nil
+    /// #505 the total collected at hand-over; `totalAmount − pickupTotalAmount` is the rent change settled at return (#1750).
+    /// nil = not recorded (handed over before #505, not handed over, or an older payload)
+    var pickupTotalAmount: Double? = nil
     /// #1252: the stages and totals of the order, kept from the detail (`Order.from(detail:)`) for the bill and share image
     var stages: [OrderInstallment]? = nil
     var stageSummary: InstallmentSummary? = nil
@@ -310,6 +313,7 @@ struct Order: Codable {
         case hasDepositPlan
         case cancelKeptAmount
         case itemsReceivedAt, itemsReceivedByName, itemsComplete
+        case pickupTotalAmount
     }
 
     /// Nested objects returned by list/search endpoints (not flattened).
@@ -468,6 +472,7 @@ struct Order: Codable {
         itemsReceivedAt = (try? nestedContainer.decodeIfPresent(Date.self, forKey: .itemsReceivedAt)) ?? nil
         itemsReceivedByName = (try? nestedContainer.decodeIfPresent(String.self, forKey: .itemsReceivedByName)) ?? nil
         itemsComplete = (try? nestedContainer.decodeIfPresent(Bool.self, forKey: .itemsComplete)) ?? nil
+        pickupTotalAmount = (try? nestedContainer.decodeIfPresent(Double.self, forKey: .pickupTotalAmount)) ?? nil
     }
     
     var amountDue: Double {
@@ -679,6 +684,9 @@ struct OrderDetail: Codable {
     var hasDepositPlan: Bool? = nil
     /// What the shop kept when it cancelled (null = refunded everything / not cancelled)
     var cancelKeptAmount: Double? = nil
+    /// #505 the total collected at hand-over (null = not recorded: handed over before #505, or not handed over). #1750: the
+    /// rent change `totalAmount − pickupTotalAmount` is settled at return, as the API's `computeOrderBalance`
+    var pickupTotalAmount: Double? = nil
     /// #1744 "Nhận đồ, trả sau": when the items came back and who took them; nil = not received (or an older API)
     var itemsReceivedAt: Date? = nil
     var itemsReceivedByName: String? = nil
@@ -795,6 +803,7 @@ extension Order {
         order.itemsReceivedAt = detail.itemsReceivedAt
         order.itemsReceivedByName = detail.itemsReceivedByName
         order.itemsComplete = detail.itemsComplete
+        order.pickupTotalAmount = detail.pickupTotalAmount
         return order
     }
 }
@@ -1552,7 +1561,7 @@ extension Order {
         if let block = BillReturnRule.block(orderType: orderType, isDraft: false, status: status, total: totalAmount,
                                             deposit: depositAmount, collateralMoney: securityDeposit, lateFee: lateFee,
                                             damageFee: damageFee, cancelKept: cancelKeptAmount, hasPlan: hasDepositPlan,
-                                            collected: stageSummary?.collected) {
+                                            collected: stageSummary?.collected, pickupTotal: pickupTotalAmount) {
             data.append(BillReturnRule.printData(block))
         }
 

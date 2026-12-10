@@ -3224,3 +3224,5 @@
 "orders.v2.filter.state" = "Tahap";
 "orders.v2.state.ready" = "Sudah disiapkan";
 "orders.v2.state.received" = "Barang diterima, uang belum dikembalikan";
+/* #1750 the rent change since hand-over, settled at return */
+"order.rentChange" = "Perubahan sewa";

@@ -3224,3 +3224,5 @@
 "orders.v2.filter.state" = "진행 상태";
 "orders.v2.state.ready" = "준비 완료";
 "orders.v2.state.received" = "물건 받음, 환불 전";
+/* #1750 the rent change since hand-over, settled at return */
+"order.rentChange" = "대여료 변경";

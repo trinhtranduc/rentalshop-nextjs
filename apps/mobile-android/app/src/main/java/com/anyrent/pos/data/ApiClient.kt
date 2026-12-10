@@ -1740,6 +1740,7 @@ class ApiClient(
                 ?.optBoolean("printBankQr"),
             deposit = com.anyrent.pos.domain.deposit.DepositPlanInfo.fromJson(root),
             returnNotes = root.nullableString("returnNotes"), // #1744
+            pickupTotalAmount = optionalAmount(root, "pickupTotalAmount"), // #1750 (#505): absent or null = not recorded
         )
     }
 
