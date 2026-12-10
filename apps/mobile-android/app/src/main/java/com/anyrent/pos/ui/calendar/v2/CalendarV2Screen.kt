@@ -439,6 +439,7 @@ private fun DayRow(
     val (pickupLabel, returnLabel) = com.anyrent.pos.ui.orders.v2.chipLabels()
     val ready = stringResource(R.string.calendar_v2_ready)
     val notPrepared = stringResource(R.string.orders_v2_not_prepared)
+    val received = stringResource(R.string.orders_v2_status_items_received)
     // #893 (owner, mockup "Lịch"): lean row like Việc cần làm: line 1 name + the tag; line 2 the day task's date chip
     // and, on hand-overs, "Sẵn sàng giao" / "Chưa soạn đồ"; right the total and the note under it. No "#code · tạo".
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = DS.TouchTarget).padding(horizontal = 16.dp, vertical = 12.dp)) {
@@ -451,7 +452,8 @@ private fun DayRow(
                 )
                 // #1740 (owner, 07/12): the Giao đồ / Nhận trả button where the tag was; "✓ Đã giao" / "✓ Đã trả" once done
                 when {
-                    state is CalendarRowState.Action && onQuickAction != null -> RowActionButton(state.action) { onQuickAction(state.action) }
+                    state is CalendarRowState.Action && onQuickAction != null ->
+                        RowActionButton(state.action, collect = CalendarLogic.settleCollects(row)) { onQuickAction(state.action) }
                     state == CalendarRowState.HandedOver || state == CalendarRowState.Returned -> Text(
                         "✓ " + stringResource(if (state == CalendarRowState.HandedOver) R.string.calendar_v2_handed_over else R.string.calendar_v2_returned),
                         fontSize = DS.TextSize.Pill, fontWeight = FontWeight.Bold, color = DS.Status.Done.text, maxLines = 1,
@@ -491,6 +493,7 @@ private fun DayRow(
                                 return@forEach
                             }
                             CalendarLogic.RowChipKind.READY -> ready to DS.Status.Done
+                            CalendarLogic.RowChipKind.RECEIVED -> received to DS.Status.Done // #1752
                         }
                         Text(
                             text, fontSize = DS.TextSize.Secondary, fontWeight = FontWeight.Medium, color = colors.text, maxLines = 1,

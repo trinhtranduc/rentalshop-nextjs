@@ -171,4 +171,38 @@ class CalendarLogicTest {
         }
         assertTrue(CalendarLogic.lateReturnsFromJson(JSONObject("{}")).isEmpty())
     }
+
+    /** #1752: by-date sends `itemsReceivedAt` (#1744); a received Trả row is never late, shows "Đã nhận đồ" and the settle button (iOS) */
+    @Test
+    fun `a return row whose items came back is received, never late`() {
+        val orders = CalendarLogic.dayOrdersFromJson(
+            JSONObject(
+                """{"orders":[
+                {"id":1,"orderNumber":"758523","status":"PICKUPED","orderType":"RENT","totalAmount":700000,"amountDue":200000,"returnPlanAt":"2026-12-03T17:00:00.000Z","itemsReceivedAt":"2026-12-05T03:00:00.000Z"},
+                {"id":2,"orderNumber":"606507","status":"PICKUPED","orderType":"RENT","totalAmount":700000,"amountDue":0,"refundDue":300000,"returnPlanAt":"2026-12-03T17:00:00.000Z","itemsReceivedAt":"2026-12-05T03:00:00.000Z"},
+                {"id":3,"orderNumber":"853860","status":"PICKUPED","orderType":"RENT","totalAmount":700000,"returnPlanAt":"2026-12-03T17:00:00.000Z","itemsReceivedAt":null},
+                {"id":4,"orderNumber":"392487","status":"PICKUPED","orderType":"RENT","totalAmount":700000,"returnPlanAt":"2026-12-03T17:00:00.000Z"}]}""",
+            ),
+        )
+        assertEquals(java.time.Instant.parse("2026-12-05T03:00:00Z"), orders[0].itemsReceivedAt)
+        assertNull(orders[2].itemsReceivedAt)
+        assertNull("older API: no key", orders[3].itemsReceivedAt)
+        assertEquals(listOf(true, true, false, false), orders.map { CalendarLogic.isItemsReceived(it) })
+
+        val zone = java.time.ZoneId.of("Asia/Ho_Chi_Minh")
+        val rows = CalendarLogic.rows("2026-12-04", "2026-12-09", emptyList(), orders, zone = zone)
+        assertEquals(listOf(0, 0, 5, 5), rows.map { it.lateDays })
+        assertEquals(CalendarNote.None, CalendarLogic.note(rows[0]))
+        assertEquals(CalendarNote.Late(5, null), CalendarLogic.note(rows[2]))
+
+        val settle = CalendarRowState.Action(com.anyrent.pos.domain.orders.RowQuickAction.SETTLE)
+        val takeReturn = CalendarRowState.Action(com.anyrent.pos.domain.orders.RowQuickAction.TAKE_RETURN)
+        assertEquals(listOf(settle, settle, takeReturn, takeReturn), rows.map { CalendarLogic.rowState(it) })
+        // "Thu tiền" while the customer still pays, "Hoàn tiền" otherwise (Việc cần làm rule)
+        assertEquals(listOf(true, false), rows.take(2).map { CalendarLogic.settleCollects(it) })
+
+        assertEquals(listOf(CalendarLogic.RowChipKind.RETURN, CalendarLogic.RowChipKind.RECEIVED), CalendarLogic.rowChips(rows[0], zone = zone).map { it.kind })
+        assertEquals("04/12/26", CalendarLogic.rowChips(rows[0], zone = zone)[0].date)
+        assertEquals(listOf(CalendarLogic.RowChipKind.RETURN), CalendarLogic.rowChips(rows[2], zone = zone).map { it.kind })
+    }
 }

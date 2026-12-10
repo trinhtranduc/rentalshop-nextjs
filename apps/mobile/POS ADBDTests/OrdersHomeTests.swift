@@ -1876,6 +1876,48 @@ final class OrderRowItemsTests: XCTestCase {
         expansion.toggle(7)
         XCTAssertFalse(expansion.isOpen(7))
     }
+
+    // MARK: #1752 a Trả row whose items came back (#1744) is received, never late
+
+    private func byDateRow(_ received: String?, amountDue: Double = 0) throws -> CalendarDayOrder {
+        let mark = received.map { #","itemsReceivedAt":"\#($0)""# } ?? #","itemsReceivedAt":null"#
+        let json = #"{"id":\#(Int.random(in: 1...999_999)),"orderNumber":"758523","status":"PICKUPED","orderType":"RENT","totalAmount":700000,"amountDue":\#(amountDue),"returnPlanAt":"2026-12-03T17:00:00.000Z"\#(mark),"orderItems":[]}"#
+        return try JSONDecoder.shared.decode(CalendarDayOrder.self, from: Data(json.utf8))
+    }
+
+    func testByDateDecodesItemsReceivedAt() throws {
+        XCTAssertEqual(try byDateRow("2026-12-05T03:00:00.000Z").itemsReceivedAt, iso.date(from: "2026-12-05T03:00:00Z"))
+        XCTAssertNil(try byDateRow(nil).itemsReceivedAt)
+        // An older API sends no key
+        let old = #"{"id":1,"orderNumber":"1","status":"PICKUPED","orderType":"RENT","totalAmount":1,"orderItems":[]}"#
+        XCTAssertNil(try JSONDecoder.shared.decode(CalendarDayOrder.self, from: Data(old.utf8)).itemsReceivedAt)
+    }
+
+    func testReceivedReturnRowIsNeverLate() throws {
+        let received = try byDateRow("2026-12-05T03:00:00.000Z")
+        let open = try byDateRow(nil)
+        // The Trả list of 04/12 seen on 09/12: the open rental is 5 days late, the received one is not
+        let rows = CalendarV2Logic.rows(dayKey: "2026-12-04", todayKey: "2026-12-09", pickups: [], returns: [received, open])
+        XCTAssertEqual(rows.map(\.lateDays), [0, 5])
+        XCTAssertEqual(CalendarV2Logic.note(rows[0], hidesMoney: false), .none)
+        XCTAssertEqual(CalendarV2Logic.note(rows[1], hidesMoney: false), .late(days: 5, fee: nil))
+        XCTAssertTrue(CalendarV2Logic.isItemsReceived(received))
+        XCTAssertFalse(CalendarV2Logic.isItemsReceived(open))
+    }
+
+    func testReceivedReturnRowHasTheSettleButtonAndAReceivedChip() throws {
+        let received = CalendarDayRow(kind: .takeBack, order: try byDateRow("2026-12-05T03:00:00.000Z", amountDue: 200000), lateDays: 0)
+        let refund = CalendarDayRow(kind: .takeBack, order: try byDateRow("2026-12-05T03:00:00.000Z"), lateDays: 0)
+        let open = CalendarDayRow(kind: .takeBack, order: try byDateRow(nil), lateDays: 0)
+        XCTAssertEqual(CalendarV2Logic.rowState(received), .action(.settle))
+        XCTAssertEqual(CalendarV2Logic.rowState(open), .action(.takeReturn))
+        // "Thu tiền" while the customer still pays, "Hoàn tiền" otherwise (Việc cần làm rule)
+        XCTAssertTrue(CalendarV2Logic.settleCollects(received))
+        XCTAssertFalse(CalendarV2Logic.settleCollects(refund))
+        XCTAssertEqual(OrdersHomeLogic.calendarChips(received, timeZone: vietnam).map(\.text),
+                       ["orders.chip.return".localized() + " 04/12/26", "orders.v2.status.itemsReceived".localized()])
+        XCTAssertEqual(OrdersHomeLogic.calendarChips(open, timeZone: vietnam).map(\.text), ["orders.chip.return".localized() + " 04/12/26"])
+    }
 }
 
 /// #1751 Lọc & sắp xếp: Tình trạng tags (spec 4–6, 9–11, 14–16 of .agent/changes/1751-orders-filter-tags/spec.md)

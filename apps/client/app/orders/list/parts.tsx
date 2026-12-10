@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { ICONS, ShellIcon } from '../../components/shell/Icon';
 import { PageSizeControl } from './page-size-control';
 import { formatDayLabel, pageWindow, rangeOf, type OrderRow, type RowNote, type RowPay, type Schedule } from '../orders-model';
-import { receivedStateText } from '../items-received-model';
+import { receivedStateText, settleHref } from '../items-received-model';
 import { rowActionHref, type RowAction } from '../row-actions-model';
 
 /** `t` from `useTranslations('orders')`, scoped to `web.*` by the caller. */
@@ -113,6 +113,23 @@ export function RowActionLink({ orderNumber, action, t }: { orderNumber: string;
     >
       <span aria-hidden="true">{pickup ? '↗' : '↩'}</span>
       {t(pickup ? 'detail.next.pickupBtnFree' : 'detail.next.returnBtnFree')}
+    </Link>
+  );
+}
+
+/**
+ * #1744 "Thu tiền" (the customer still pays) / "Hoàn tiền" at the end of a row whose items came back: a link to the order
+ * with `?act=settle`, kept out of the row click. Việc cần làm and, #1752, a Lịch Trả row. `t` is `orders.web`.
+ */
+export function SettleLink({ orderNumber, collects, t }: { orderNumber: string; collects: boolean; t: T }) {
+  return (
+    <Link
+      href={settleHref(orderNumber)}
+      onClick={(e) => e.stopPropagation()}
+      data-settle
+      className="inline-flex h-8 items-center whitespace-nowrap rounded-lg bg-ar-primary px-3 text-sm font-semibold text-ar-on-primary no-underline hover:opacity-95"
+    >
+      {t(collects ? 'received.collect' : 'received.settle')}
     </Link>
   );
 }

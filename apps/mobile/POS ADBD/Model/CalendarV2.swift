@@ -79,10 +79,12 @@ struct CalendarDayOrder: Decodable, Equatable {
     var lateDays: Int? = nil
     /// #1740: the real hand-over time ("✓ Đã giao", "↗ 07/12/26 09:15"); by-date sends it
     var pickedUpAt: Date? = nil
+    /// #1752: the items came back (#1744 "Nhận đồ, trả sau"); by-date sends it, nil when not received or on an older API
+    var itemsReceivedAt: Date? = nil
 
     enum CodingKeys: String, CodingKey {
         case id, orderNumber, customerName, status, orderType, totalAmount, orderItems, amountDue, refundDue, lateFee
-        case createdAt, pickupPlanAt, returnPlanAt, isReadyToDeliver, lateDays, items, pickedUpAt
+        case createdAt, pickupPlanAt, returnPlanAt, isReadyToDeliver, lateDays, items, pickedUpAt, itemsReceivedAt
     }
 
     /// outlet-operations rows name their items `items: [{ name, quantity }]` (#938)
@@ -130,6 +132,7 @@ struct CalendarDayOrder: Decodable, Equatable {
         isReadyToDeliver = (try? c.decodeIfPresent(Bool.self, forKey: .isReadyToDeliver)) ?? nil
         lateDays = (try? c.decodeIfPresent(Int.self, forKey: .lateDays)) ?? nil
         pickedUpAt = (try? c.decodeIfPresent(Date.self, forKey: .pickedUpAt)) ?? nil
+        itemsReceivedAt = (try? c.decodeIfPresent(Date.self, forKey: .itemsReceivedAt)) ?? nil
     }
 }
 
@@ -302,16 +305,28 @@ enum CalendarV2Logic {
                      returns: [CalendarDayOrder], late lateReturns: [CalendarDayOrder] = [],
                      timeZone: TimeZone = Date.shopTimeZone) -> [CalendarDayRow] {
         let late = lateDays(dayKey: dayKey, todayKey: todayKey)
+        // #1752: a rental whose items came back (#1744) is never late
         var rows = pickups.map { CalendarDayRow(kind: .handOver, order: $0, lateDays: late) }
-            + returns.map { CalendarDayRow(kind: .takeBack, order: $0, lateDays: late) }
+            + returns.map { CalendarDayRow(kind: .takeBack, order: $0, lateDays: isItemsReceived($0) ? 0 : late) }
         guard dayKey == todayKey else { return rows }
         var seen = Set(rows.map(\.order.id))
         for order in lateReturns where seen.insert(order.id).inserted {
-            let days = order.lateDays
+            let days = isItemsReceived(order) ? 0 : order.lateDays
                 ?? order.returnPlanAt.map { lateDays(dayKey: DayFormatter.key($0, timeZone: timeZone), todayKey: todayKey) } ?? 0
             rows.append(CalendarDayRow(kind: .takeBack, order: order, lateDays: days))
         }
         return rows
+    }
+
+    /// #1752: items back, money still to settle (#1744): a PICKUPED rental with `itemsReceivedAt` (same rule as
+    /// `OrdersHomeLogic.lateDays` and the web `isItemsReceived`)
+    static func isItemsReceived(_ order: CalendarDayOrder) -> Bool {
+        order.status?.uppercased() == "PICKUPED" && order.itemsReceivedAt != nil
+    }
+
+    /// #1752: the settle button of a received row says "Thu tiền" while the customer still pays, else "Hoàn tiền"
+    static func settleCollects(_ row: CalendarDayRow) -> Bool {
+        (row.order.amountDue ?? 0) > 0
     }
 
     /// Owner rule (#893): only a late order gets a note ("Trễ N ngày", plus the stored fee unless money is hidden).
@@ -329,7 +344,7 @@ enum CalendarV2Logic {
         switch (row.kind, row.order.status?.uppercased()) {
         case (.handOver, "RESERVED"): return .action(.handOver)
         case (.handOver, "PICKUPED"), (.handOver, "RETURNED"), (.handOver, "COMPLETED"): return .handedOver
-        case (.takeBack, "PICKUPED"): return .action(.takeReturn)
+        case (.takeBack, "PICKUPED"): return isItemsReceived(row.order) ? .action(.settle) : .action(.takeReturn) // #1752
         case (.takeBack, "RETURNED"), (.takeBack, "COMPLETED"): return .returned
         default: return .tag
         }

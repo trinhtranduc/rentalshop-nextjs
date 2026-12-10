@@ -39,6 +39,8 @@ export interface CalendarOrderSummary {
   amountDue?: number;
   refundDue?: number;
   lateFee?: number;
+  /** #1752: when the items of a PICKUPED rental came back (#1744 "Nhận đồ, trả sau"); null when they did not */
+  itemsReceivedAt?: string | null;
   // Product summary for calendar display
   productName?: string;
   productCount?: number;

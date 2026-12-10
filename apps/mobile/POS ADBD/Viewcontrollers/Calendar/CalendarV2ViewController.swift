@@ -812,13 +812,14 @@ final class CalendarDayRowCell: UITableViewCell {
     }
 
     /// #1740: the right side of line 1: the button, "✓ Đã giao" / "✓ Đã trả", or the task tag as before
-    private func applyState(_ state: CalendarRowState, kind: CalendarRowKind) {
+    /// #1752 `collects`: a received row's settle button says "Thu tiền" (else "Hoàn tiền")
+    private func applyState(_ state: CalendarRowState, kind: CalendarRowKind, collects: Bool = false) {
         tagLabel.isHidden = true
         actionButton.isHidden = true
         doneLabel.isHidden = true
         switch state {
         case .action(let action) where onQuickAction != nil:
-            actionButton.configure(action)
+            actionButton.configure(action, collects: collects)
             actionButton.isHidden = false
         case .handedOver, .returned:
             let text = "✓ " + (state == .handedOver ? "calendar.v2.handedOver" : "calendar.v2.returned").localized()
@@ -840,7 +841,7 @@ final class CalendarDayRowCell: UITableViewCell {
     func configure(_ row: CalendarDayRow, hidesMoney: Bool, expansion: RowItemsExpansion? = nil) {
         self.expansion = expansion
         orderId = row.order.id
-        applyState(CalendarV2Logic.rowState(row), kind: row.kind)
+        applyState(CalendarV2Logic.rowState(row), kind: row.kind, collects: CalendarV2Logic.settleCollects(row))
         items = expansion == nil ? [] : RowItemsLogic.items(row.order)
         itemsChip.isHidden = items.isEmpty
         itemsBox.isHidden = true

@@ -514,6 +514,10 @@ enum OrdersHomeLogic {
             let day = real != nil ? DayFormatter.dmyTime(date, timeZone: timeZone) : DayFormatter.dmy(date, timeZone: timeZone)
             chips.append(WorkChip(text: label + " " + day, colors: chipKind.colors, dateKind: chipKind, date: day))
         }
+        // #1752: a Trả row whose items came back (#1744): "Đã nhận đồ" after its date, never "Trễ N ngày"
+        if !handOver, CalendarV2Logic.isItemsReceived(row.order) {
+            chips.append(WorkChip(text: "orders.v2.status.itemsReceived".localized(), colors: DS.Status.done))
+        }
         if handOver, state == .action(.handOver) || state == .tag && !CalendarV2Logic.isClosed(row) {
             let tappable = canToggleReady && state == .action(.handOver)
             if row.order.isReadyToDeliver == true {
