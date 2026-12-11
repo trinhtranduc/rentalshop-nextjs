@@ -7,6 +7,7 @@ import {
   aggregateConflictingQuantities,
   buildAvailabilityMetrics,
   mapAvailabilityOrderDisplay,
+  peakHeldInWindow,
   resolveAvailabilityQueryWindow,
   resolveTotalAvailableStock,
   AVAILABILITY_CALENDAR_TIMEZONE,
@@ -403,12 +404,21 @@ export async function GET(
         }
       });
 
-      // Build conflict order IDs set for marking
+      // Build conflict order IDs set for marking. The sum of every touching order is not
+      // how many units the period blocks: that is the busiest civil day (both ends included).
       const {
-        conflictingQuantity,
         reservedConflictQuantity,
         conflictOrderIds,
       } = aggregateConflictingQuantities(productId, finalOutletId, conflictingOrders);
+      const conflictingQuantity = peakHeldInWindow({
+        fromYmd: resolvedWindow.fromYmd,
+        toYmd: resolvedWindow.toYmd,
+        orders: conflictingOrders.map((order) => ({
+          pickupPlanAt: order.pickupPlanAt,
+          returnPlanAt: order.returnPlanAt,
+          quantity: order.orderItems.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0),
+        })),
+      });
 
       // 6. Calculate conflicts for single outlet with precise time analysis
       const outletConflicts = {

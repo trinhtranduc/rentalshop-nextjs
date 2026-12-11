@@ -422,8 +422,9 @@ describe('POST /api/products/other-outlets-availability — by day', () => {
     const month = await post({ startDate: '2026-11-29T17:00:00.000Z', endDate: '2026-12-01T16:59:59.999Z', products: [{ productId: 11, quantity: 1 }], outletId: 1 });
     expect(names(month, 11)).toEqual(['Quận 7:4', 'Thủ Đức:4']);
     const year = await post({ startDate: '2025-12-31T17:00:00.000Z', endDate: '2026-12-31T16:59:59.999Z', products: [{ productId: 11, quantity: 1 }], outletId: 1 });
-    // B holds 2 + 1 (cancelled / sale ignored), C holds 4 (+ the soft-deleted one is ignored)
-    expect(names(year, 11)).toEqual(['Quận 7:2']);
+    // B's two holds (2 on 02–04/11, 1 on 30/11–02/12) are different days, so the busiest day is 2 and 3 are left.
+    // C holds 4 on 05/11 (the soft-deleted order is ignored), so C is not listed.
+    expect(names(year, 11)).toEqual(['Quận 7:3']);
   });
 
   it('SALE: no days needed; open sale orders of the other branch are taken off', async () => {

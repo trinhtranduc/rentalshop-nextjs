@@ -2,6 +2,7 @@ import { formatFullName } from '@rentalshop/utils';
 export {
   AVAILABILITY_CALENDAR_TIMEZONE,
   calendarDayAvailability,
+  peakHeldInWindow,
   getAvailabilityCivilDayBounds,
   getAvailabilityCivilRangeBounds,
   occupiedDateKeysForRange,
