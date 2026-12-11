@@ -142,12 +142,21 @@ export const POST = withPermissions(['products.view'], { requireActiveSubscripti
             outletId: true,
             orderType: true,
             status: true,
+            pickupPlanAt: true,
+            returnPlanAt: true,
             orderItems: { where: { productId: { in: productIds } }, select: { productId: true, quantity: true } },
           },
         })
       : [];
 
-    const results = buildOtherOutletsResults({ productIds, outlets: others, stocks, heldOrders, orderType });
+    const results = buildOtherOutletsResults({
+      productIds,
+      outlets: others,
+      stocks,
+      heldOrders,
+      orderType,
+      window: window ? { fromYmd: window.fromYmd, toYmd: window.toYmd } : null,
+    });
     // Answer in the order the caller sent them (duplicates answered once)
     return NextResponse.json(ResponseBuilder.success('OTHER_OUTLETS_AVAILABILITY_CHECKED', { results }));
   } catch (error) {
