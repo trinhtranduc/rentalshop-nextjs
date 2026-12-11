@@ -241,6 +241,35 @@ export function calendarDayAvailability(input: {
   });
 }
 
+/**
+ * Units held on the busiest civil day of [fromYmd, toYmd].
+ * This is what a rental blocks: orders on different days are not added together.
+ * An order with no return day stays held from its pickup day through toYmd.
+ * Both ends count, including a same-day rental. An empty window holds nothing.
+ */
+export function peakHeldInWindow(input: {
+  orders: Array<{ pickupPlanAt: Date | null; returnPlanAt: Date | null; quantity?: number }>;
+  fromYmd: string;
+  toYmd: string;
+}): number {
+  const windowEnd = getAvailabilityCivilDayBounds(input.toYmd);
+  const orders = input.orders.map((order) => {
+    if (order.pickupPlanAt && !order.returnPlanAt && windowEnd) {
+      return { ...order, returnPlanAt: new Date(windowEnd.end.getTime() - 1) };
+    }
+    return order;
+  });
+  const days = calendarDayAvailability({
+    stock: 0,
+    orders,
+    fromYmd: input.fromYmd,
+    toYmd: input.toYmd,
+  });
+  let peak = 0;
+  for (const day of days) if (day.booked > peak) peak = day.booked;
+  return peak;
+}
+
 export function occupiedDateKeysForRange(
   orders: Array<{ pickupPlanAt: Date | null; returnPlanAt: Date | null; quantity?: number }>,
   fromYmd: string,

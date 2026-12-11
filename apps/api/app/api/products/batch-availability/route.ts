@@ -3,7 +3,7 @@ import { withPermissions } from '@rentalshop/auth/server';
 import { db } from '@rentalshop/database';
 import { ORDER_TYPE, ORDER_STATUS, USER_ROLE, isOutletRole } from '@rentalshop/constants';
 import { handleApiError, ResponseBuilder, formatFullName } from '@rentalshop/utils';
-import { calculateEffectivelyAvailable, resolveTotalAvailableStock, resolveAvailabilityQueryWindow, AVAILABILITY_CALENDAR_TIMEZONE } from '../../../../lib/availability';
+import { calculateEffectivelyAvailable, peakHeldInWindow, resolveTotalAvailableStock, resolveAvailabilityQueryWindow, AVAILABILITY_CALENDAR_TIMEZONE } from '../../../../lib/availability';
 import { z } from 'zod';
 
 // Validation schema for batch availability request
@@ -186,6 +186,8 @@ export const POST = withPermissions(['products.view'], { requireActiveSubscripti
       // VN civil days of the window, end exclusive: what the conflict query uses (#590)
       let dayBoundsStart: Date | null = null;
       let dayBoundsEnd: Date | null = null;
+      let rentalFromYmd: string | null = null;
+      let rentalToYmd: string | null = null;
       let durationMs = 0;
       let durationHours = 0;
       let durationDays = 0;
@@ -204,6 +206,8 @@ export const POST = withPermissions(['products.view'], { requireActiveSubscripti
         rentalEnd = resolvedWindow.end;
         dayBoundsStart = resolvedWindow.bounds.start;
         dayBoundsEnd = resolvedWindow.bounds.end;
+        rentalFromYmd = resolvedWindow.fromYmd;
+        rentalToYmd = resolvedWindow.toYmd;
 
         // Validate date range
         if (rentalStart > rentalEnd) {
@@ -536,8 +540,25 @@ export const POST = withPermissions(['products.view'], { requireActiveSubscripti
             });
           });
 
-          // Calculate final availability using product-specific quantity
-          const conflictingQuantity = outletConflicts.conflictingQuantity;
+          // RENT blocks the busiest civil day, not the sum of every order that touches the window.
+          // SALE has no rental days: the sum of open sale lines is the stock they hold.
+          const conflictingQuantity = orderType === 'RENT' && rentalFromYmd && rentalToYmd
+            ? peakHeldInWindow({
+                fromYmd: rentalFromYmd,
+                toYmd: rentalToYmd,
+                orders: productConflicts
+                  .filter((order) => order.outletId === finalOutletId
+                    && order.orderType === ORDER_TYPE.RENT
+                    && (order.status === ORDER_STATUS.RESERVED || order.status === ORDER_STATUS.PICKUPED))
+                  .map((order) => ({
+                    pickupPlanAt: order.pickupPlanAt,
+                    returnPlanAt: order.returnPlanAt,
+                    quantity: order.orderItems
+                      .filter((item: { productId: number; quantity: number }) => item.productId === productId)
+                      .reduce((sum: number, item: { quantity: number }) => sum + (Number(item.quantity) || 0), 0),
+                  })),
+              })
+            : outletConflicts.conflictingQuantity;
           const reservedConflictQuantity = outletConflicts.reservedConflictQuantity;
           const effectivelyAvailable = calculateEffectivelyAvailable({
             totalStock,
