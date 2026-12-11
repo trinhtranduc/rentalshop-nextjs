@@ -5,7 +5,7 @@
  * Units left at a branch = `calculateEffectivelyAvailable` (stock minus what open orders hold on the days), the same
  * count `POST /api/products/batch-availability` gives, so the hint and the cart never disagree.
  */
-import { aggregateConflictingQuantities, calculateEffectivelyAvailable } from './availability';
+import { calculateEffectivelyAvailable, peakHeldInWindow } from './availability';
 
 /** Roles that see the other branches. OUTLET_STAFF does not (owner 2026-10-30). Widen here, not in the route. */
 const OTHER_OUTLETS_ROLES = ['MERCHANT', 'ADMIN', 'OUTLET_ADMIN', 'OUTLET_INVENTORY'] as const;
@@ -19,6 +19,8 @@ export type HeldOrder = {
   outletId: number;
   orderType: string;
   status: string;
+  pickupPlanAt?: Date | null;
+  returnPlanAt?: Date | null;
   orderItems: Array<{ productId: number | null; quantity: number }>;
 };
 
@@ -65,6 +67,29 @@ export function heldOrdersWhere(input: {
   };
 }
 
+/** Units of one product that open RENT orders hold at one branch on the busiest day of the window.
+ *  Orders without a pickup day (callers that only know a quantity) count as held on every day. */
+function heldByRent(
+  productId: number,
+  outletId: number,
+  orders: HeldOrder[],
+  window: { fromYmd: string; toYmd: string } | null,
+): number {
+  let undated = 0;
+  const dated: Array<{ pickupPlanAt: Date | null; returnPlanAt: Date | null; quantity: number }> = [];
+  for (const order of orders) {
+    if (order.outletId !== outletId || order.orderType !== 'RENT') continue;
+    if (order.status !== 'RESERVED' && order.status !== 'PICKUPED') continue;
+    let quantity = 0;
+    for (const item of order.orderItems) if (item.productId === productId) quantity += item.quantity;
+    if (quantity <= 0) continue;
+    if (!window || !order.pickupPlanAt) undated += quantity;
+    else dated.push({ pickupPlanAt: order.pickupPlanAt, returnPlanAt: order.returnPlanAt ?? null, quantity });
+  }
+  const peak = window ? peakHeldInWindow({ orders: dated, fromYmd: window.fromYmd, toYmd: window.toYmd }) : 0;
+  return peak + undated;
+}
+
 /** Units of one product that open SALE orders hold at one branch. */
 function heldBySales(productId: number, outletId: number, orders: HeldOrder[]): number {
   let total = 0;
@@ -86,6 +111,8 @@ export function buildOtherOutletsResults(input: {
   stocks: Array<{ productId: number; outletId: number; stock: number; isListed: boolean }>;
   heldOrders: HeldOrder[];
   orderType: 'RENT' | 'SALE';
+  /** Vietnam civil days of the rental. Without it, each rent order counts as held on every day. */
+  window?: { fromYmd: string; toYmd: string } | null;
 }): Array<{ productId: number; outlets: OtherOutletHint[] }> {
   return input.productIds.map((productId) => {
     const hints: OtherOutletHint[] = [];
@@ -95,7 +122,7 @@ export function buildOtherOutletsResults(input: {
       const held =
         input.orderType === 'SALE'
           ? heldBySales(productId, outlet.id, input.heldOrders)
-          : aggregateConflictingQuantities(productId, outlet.id, input.heldOrders).conflictingQuantity;
+          : heldByRent(productId, outlet.id, input.heldOrders, input.window ?? null);
       const available = calculateEffectivelyAvailable({
         totalStock: row.stock,
         totalAvailableStock: row.stock,
