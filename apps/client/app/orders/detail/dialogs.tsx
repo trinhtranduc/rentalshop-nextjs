@@ -26,6 +26,7 @@ export function ActionDialog({
   children,
   footer,
   initialFocus,
+  roomy = false,
 }: {
   open: boolean;
   title: string;
@@ -37,6 +38,8 @@ export function ActionDialog({
   footer: React.ReactNode;
   /** #1498 `button`: focus the safe button, not the first input (no keyboard opens by itself) */
   initialFocus?: 'input' | 'button';
+  /** #1772 dialogs with money (Giao đồ, Nhận trả, xác nhận đơn, đợt cọc): 640px like the roomy `Modal`; others 480px */
+  roomy?: boolean;
 }) {
   const id = useId();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -85,7 +88,7 @@ export function ActionDialog({
         aria-modal="true"
         aria-labelledby={id}
         tabIndex={-1}
-        className="relative flex max-h-[92vh] w-full flex-col rounded-t-2xl bg-ar-surface text-ar-ink shadow-xl outline-none sm:max-w-[460px] sm:rounded-2xl"
+        className={`relative flex max-h-[92vh] w-full flex-col rounded-t-2xl bg-ar-surface text-ar-ink shadow-xl outline-none sm:rounded-2xl ${roomy ? 'sm:max-w-[640px]' : 'sm:max-w-[480px]'}`}
       >
         <div className="flex items-start justify-between gap-3 px-5 pb-2 pt-5">
           <div className="flex min-w-0 flex-col gap-1">
@@ -232,6 +235,7 @@ export function HandOverDialog({
     <ActionDialog
       open={p.open}
       title={p.t('detail.dialog.handover.title')}
+      roomy
       subtitle={p.subtitle}
       onClose={p.onClose}
       closeLabel={p.t('detail.dialog.close')}
@@ -261,7 +265,11 @@ const feeInput =
   'h-11 w-full min-w-0 rounded-xl border border-ar-line bg-ar-surface px-3 text-right text-[15px] tabular-nums text-ar-ink placeholder:text-ar-faint focus:border-ar-primary focus:outline-none focus:ring-2 focus:ring-ar-primary-soft';
 const noteInput =
   'h-11 w-full min-w-0 rounded-xl border border-ar-line bg-ar-surface px-3 text-[15px] text-ar-ink placeholder:text-ar-faint focus:border-ar-primary focus:outline-none focus:ring-2 focus:ring-ar-primary-soft';
-const laterBtn = `inline-flex h-11 w-full items-center justify-center rounded-xl border border-ar-primary bg-ar-surface px-4 text-[15px] font-semibold text-ar-primary-ink hover:bg-ar-primary-soft disabled:opacity-40 ${ring}`;
+const laterBtn = `inline-flex h-11 w-full items-center justify-center rounded-xl border border-ar-primary bg-ar-surface px-4 text-[15px] font-semibold text-ar-primary-ink hover:bg-ar-primary-soft disabled:opacity-40 sm:w-auto sm:whitespace-nowrap ${ring}`;
+/** #1772 Đóng · "Nhận đồ, hoàn tiền sau" · the usual return: one row on the 640px dialog like every other footer, stacked full
+ * width with the main action on top on a phone */
+const threeButtonRow = 'flex w-full flex-col-reverse gap-2.5 sm:w-auto sm:flex-row sm:justify-end';
+const stackedBtn = 'w-full flex-none whitespace-nowrap sm:w-auto';
 
 export function ReturnDialog({
   onConfirm,
@@ -313,33 +321,36 @@ export function ReturnDialog({
         : p.t('detail.dialog.takeBack.confirmFree');
   const surchargeId = useId();
   const canLater = canReceiveLater(complete, note);
-  const buttons = (
-    <>
-      <button type="button" onClick={p.onClose} disabled={submitting} className={closeBtn}>
-        {p.t('detail.dialog.close')}
-      </button>
-      <button
-        type="button"
-        onClick={() => run(() => onConfirm(fees, offersLater ? note : null))}
-        disabled={submitting}
-        className={`${okBtn} bg-ar-primary text-ar-on-primary hover:opacity-95`}
-      >
-        {confirm}
-      </button>
-    </>
+  const later = offersLater && !!onReceive;
+  const closeButton = (
+    <button type="button" onClick={p.onClose} disabled={submitting} className={later ? `${closeBtn} ${stackedBtn}` : closeBtn}>
+      {p.t('detail.dialog.close')}
+    </button>
+  );
+  const confirmButton = (
+    <button
+      type="button"
+      onClick={() => run(() => onConfirm(fees, offersLater ? note : null))}
+      disabled={submitting}
+      className={`${okBtn} bg-ar-primary text-ar-on-primary hover:opacity-95${later ? ` ${stackedBtn}` : ''}`}
+    >
+      {confirm}
+    </button>
   );
   return (
     <ActionDialog
       open={p.open}
       title={p.t('detail.dialog.takeBack.title')}
+      roomy
       subtitle={p.subtitle}
       onClose={p.onClose}
       closeLabel={p.t('detail.dialog.close')}
       busy={submitting}
       footer={
-        offersLater && onReceive ? (
-          // #1744 "Nhận đồ, trả sau" above Đóng | the usual return
-          <div className="flex w-full flex-col gap-2.5">
+        later && onReceive ? (
+          // #1744 Đóng · "Nhận đồ, hoàn tiền sau" · the usual return (#1772)
+          <div data-return-footer className={threeButtonRow}>
+            {closeButton}
             <button
               type="button"
               data-receive-later
@@ -349,10 +360,13 @@ export function ReturnDialog({
             >
               {p.t('received.later')}
             </button>
-            <div className="flex gap-2.5 sm:justify-end">{buttons}</div>
+            {confirmButton}
           </div>
         ) : (
-          buttons
+          <>
+            {closeButton}
+            {confirmButton}
+          </>
         )
       }
     >
