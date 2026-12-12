@@ -22,6 +22,8 @@ import { ORDER_SCHEDULE_CONFLICT } from '../../../../lib/schedule-conflict';
 import { checkOrderRefsInMerchant } from '../../../../lib/order-scope';
 import { hasCapability } from '../../../../lib/client-capabilities';
 import { staffCannotCancelReturned } from '../../../../lib/order-cancel-returned';
+import { rejectsPastPickupChange } from '../../../../lib/order-pickup-day';
+import { readOrderSettings } from '../../../../lib/order-settings';
 import { ITEMS_RECEIVED_SERVER_KEYS, itemsReceivedJson, planItemsReceived } from '../../../../lib/items-received';
 import { shapeOrderInstallments, loadShop, unpaidAtPickupBody, unpaidStagesBlockingPickup, recomputeDepositFromPayments, installmentsView, parseCancelRequest, planCancellation, recordPlanCancellation, cancelAuditDescription, keepsCancelAmount, type PlanCancellation } from '../../../../lib/installments';
 import { parseDepositPlan, recalcAfterTotalChange } from '../../../../../../packages/utils/src/core/deposit-plan';
@@ -815,6 +817,25 @@ export const PUT = async (
 
       const existingOutlet = await db.outlets.findById(existingOrder.outletId);
       const merchantId = existingOutlet?.merchantId;
+
+      // #1767: with "Cho chọn ngày quá khứ" off, an edit cannot MOVE a rental's pickup to a Vietnam day before today. The day
+      // the order already has stays (compared as Vietnam days, not instants); Gia hạn and status bodies send no pickup. The
+      // setting is read only when the edit would otherwise be refused, before anything is written.
+      if (
+        rejectsPastPickupChange(
+          validUpdateData.orderType ?? existingOrder.orderType,
+          existingOrder.pickupPlanAt,
+          validUpdateData.pickupPlanAt
+        )
+      ) {
+        const settingsRow =
+          merchantId != null
+            ? await db.prisma.merchant.findUnique({ where: { id: merchantId }, select: { settings: true } })
+            : null;
+        if (!readOrderSettings(settingsRow?.settings).allowPastDates) {
+          return NextResponse.json(ResponseBuilder.error('PICKUP_DATE_IN_PAST'), { status: 400 });
+        }
+      }
 
       // #1199 staged deposits. The plan columns are never written through this route (the MERCHANT edits the plan on
       // PUT .../deposit-plan); for a plan order the server owns `depositAmount` (sum of the collected stages), so the

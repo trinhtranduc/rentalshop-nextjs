@@ -100,6 +100,7 @@ jest.mock('../../apps/api/lib/analytics-days', () => ({ readAnalyticsTimeZone: j
 jest.mock('../../apps/api/lib/push-notifications', () => ({ notifyOutletOrderEvent: jest.fn() }));
 
 import { POST } from '../../apps/api/app/api/orders/route';
+import { freezeClock } from '../api-compat/load-route';
 
 const merchant = { user: { id: 2, role: 'MERCHANT', merchantId: 2, email: 'm@x' }, userScope: { merchantId: 2 } };
 const staff = { user: { id: 9, role: 'OUTLET_STAFF', merchantId: 2, outletId: 3, email: 's@x' }, userScope: { merchantId: 2, outletId: 3 } };
@@ -126,6 +127,11 @@ function post(body: any, capabilities: string | null = 'installments'): any {
   };
 }
 const stored = () => mockDb.orders.createOnce.mock.calls[0][1];
+
+// #1767 a pickup before today (Vietnam day) is refused for every client: these cases were written with future pickups,
+// so the clock stays on 25 Oct 2026 (the orders' createdAt), before their 14 Nov pickups (only Date is faked)
+beforeAll(() => freezeClock(new Date('2026-10-25T03:00:00.000Z')));
+afterAll(() => jest.useRealTimers());
 
 beforeEach(() => {
   jest.clearAllMocks();

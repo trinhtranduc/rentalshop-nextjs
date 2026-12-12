@@ -52,3 +52,6 @@ Không. Một điểm nhỏ ghi ở decision log (ngày trả trước hôm nay 
 - 2026-12-12 — Lịch sửa đơn (cài đặt tắt) cho chọn: ngày giao cũ của đơn + từ hôm nay. Các ngày khác trước hôm nay bị tắt,
   kể cả làm ngày trả (lịch Android M3 không đổi ngày được chọn giữa lần chạm đầu và lần chạm cuối, nên ba nền tảng làm giống
   nhau). Ngày trả cũ đã qua vẫn giữ nếu không đụng lịch; muốn nhập ngày cũ thì bật cài đặt. (agent, chờ chủ shop xem)
+- 2026-12-12 — Không làm trong #1767 (ngoài plan): route cũ `PUT /api/orders?id=N` (`apps/api/app/api/orders/route.ts` `PUT`)
+  vẫn đổi được ngày giao mà không xét. Không client nào trên `main-real` gọi nó (web, iOS, Android dùng
+  `PUT /api/orders/[orderId]`), nên chỉ gọi tay mới tới được. Đề xuất issue riêng nếu chủ shop muốn chặn cả đường này. (agent)

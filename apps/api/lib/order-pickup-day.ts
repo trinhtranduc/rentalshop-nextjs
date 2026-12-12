@@ -2,16 +2,18 @@
  * #1684 no rental order for a day before today. The day is the Vietnam civil day (`timezone-dates`): today is always
  * allowed, even when the hour of the pickup has passed, because a same-day pickup and return still occupies today.
  *
- * Only a client that sends the `no-past-orders` capability is held to it. The iOS / Android builds installed on
- * `main-real` never send it, so for them nothing changes. Import-light on purpose: unit tests do not need the utils barrel.
+ * #1767: the rule holds for every client (installed apps and calls without the `no-past-orders` capability too), and an
+ * edit may not MOVE a pickup to a day before today. #1698: a shop that turned on "Cho chọn ngày quá khứ"
+ * (`allowPastDates`) is never refused. Import-light on purpose: unit tests do not need the utils barrel.
  */
-import { hasCapability } from './client-capabilities';
 import { toAvailabilityCivilDateKey } from './availability-calendar-days';
 
 const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
 
+type PickupValue = string | Date | null | undefined;
+
 /** The Vietnam day key of a pickup sent as an instant or as a `YYYY-MM-DD` day; null when it is missing or unreadable. */
-function pickupDayKey(pickupPlanAt: string | Date | null | undefined): string | null {
+function pickupDayKey(pickupPlanAt: PickupValue): string | null {
   if (pickupPlanAt == null || pickupPlanAt === '') return null;
   if (typeof pickupPlanAt === 'string' && DAY_KEY.test(pickupPlanAt.trim())) return pickupPlanAt.trim();
   const at = pickupPlanAt instanceof Date ? pickupPlanAt : new Date(pickupPlanAt);
@@ -19,22 +21,36 @@ function pickupDayKey(pickupPlanAt: string | Date | null | undefined): string | 
 }
 
 /** True when the pickup day is before today (both Vietnam days). A missing or unreadable pickup is not "in the past". */
-export function isPickupBeforeToday(pickupPlanAt: string | Date | null | undefined, now: Date = new Date()): boolean {
+export function isPickupBeforeToday(pickupPlanAt: PickupValue, now: Date = new Date()): boolean {
   const pickup = pickupDayKey(pickupPlanAt);
   return pickup !== null && pickup < toAvailabilityCivilDateKey(now);
 }
 
-/**
- * What `POST /api/orders` asks: a capable client, a rental, a pickup day before today.
- * #1698: a shop that turned on "Cho chọn ngày quá khứ" (`allowPastDates`) is never refused.
- */
+/** What `POST /api/orders` asks: a rental with a pickup day before today, in a shop that does not allow past days. */
 export function rejectsPastPickup(
-  request: { headers?: { get(name: string): string | null } | null },
   orderType: string | undefined,
-  pickupPlanAt: string | Date | null | undefined,
+  pickupPlanAt: PickupValue,
   now: Date = new Date(),
   allowPastDates = false
 ): boolean {
   if (allowPastDates) return false;
-  return hasCapability(request, 'no-past-orders') && orderType === 'RENT' && isPickupBeforeToday(pickupPlanAt, now);
+  return orderType === 'RENT' && isPickupBeforeToday(pickupPlanAt, now);
+}
+
+/**
+ * What `PUT /api/orders/[orderId]` asks (#1767): the body moves a rental's pickup to another Vietnam day, and that day is
+ * before today. The day the order already has is never refused, whatever the instant sent for it (iOS rewrites it to the
+ * start of the day), so an old order stays editable. No pickup in the body (Gia hạn, a status change) is not a change.
+ */
+export function rejectsPastPickupChange(
+  orderType: string | undefined,
+  storedPickupPlanAt: PickupValue,
+  sentPickupPlanAt: PickupValue,
+  now: Date = new Date(),
+  allowPastDates = false
+): boolean {
+  if (allowPastDates || orderType !== 'RENT') return false;
+  const sent = pickupDayKey(sentPickupPlanAt);
+  if (sent === null || sent === pickupDayKey(storedPickupPlanAt)) return false;
+  return isPickupBeforeToday(sent, now);
 }
