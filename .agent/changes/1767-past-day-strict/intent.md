@@ -55,3 +55,4 @@ Không. Một điểm nhỏ ghi ở decision log (ngày trả trước hôm nay 
 - 2026-12-12 — Không làm trong #1767 (ngoài plan): route cũ `PUT /api/orders?id=N` (`apps/api/app/api/orders/route.ts` `PUT`)
   vẫn đổi được ngày giao mà không xét. Không client nào trên `main-real` gọi nó (web, iOS, Android dùng
   `PUT /api/orders/[orderId]`), nên chỉ gọi tay mới tới được. Đề xuất issue riêng nếu chủ shop muốn chặn cả đường này. (agent)
+- 2026-12-12 — Owner agreed: with the setting off, the edit calendar offers today onward plus the order's own pickup day (other past days off, return day included); to enter old orders the shop turns the setting on. The existing `PICKUP_DATE_IN_PAST` text stays unchanged for edits. (owner)
