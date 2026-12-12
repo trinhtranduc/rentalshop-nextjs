@@ -332,7 +332,8 @@ export function OrderEditor({ order }: { order?: OrderLike & { id: number; order
   const [securityDeposit] = useState(draft?.securityDeposit ?? 0);
   // #1199 "Thu cọc theo giai đoạn": a new rental of a shop in staged mode shows the stages in place of "Cọc"
   const { settings: depositSettings } = useDepositSettings(!editing);
-  const { settings: orderSettings } = useOrderSettings(!editing);
+  // #1767: read when editing too (the pickup day of an edited rental is held to the same rule)
+  const { settings: orderSettings } = useOrderSettings();
   const staged = !editing && orderType === 'RENT' && isStagedMode(depositSettings);
   const planTemplates = useMemo(() => templatesOf(depositSettings), [depositSettings]);
   const firstReference = useRef(newReference());
@@ -626,9 +627,10 @@ export function OrderEditor({ order }: { order?: OrderLike & { id: number; order
   const discountTooHigh = discountExceeds(discountType, discountValue, totals.subtotal)
     ? t('editor.money.discountTooHigh', { limit: discountType === 'percentage' ? '100%' : money(totals.subtotal) })
     : null;
-  // #1684: a new rental cannot start before today (Vietnam day); an order being edited keeps the days it has
-  // #1698: a shop that allows past days (to enter old orders) has no minimum
-  const minDay = minPickupDay(editing, todayKey, orderSettings?.allowPastDates);
+  // #1684: a rental cannot start before today (Vietnam day); #1698: a shop that allows past days (to enter old orders)
+  // has no minimum. #1767: the same when editing, but the pickup day the edited order already has stays pickable.
+  const minDay = minPickupDay(todayKey, orderSettings?.allowPastDates);
+  const keepDay = editing ? draft?.pickup || undefined : undefined;
   const missing = firstMissing({
     orderType,
     pickup,
@@ -637,6 +639,7 @@ export function OrderEditor({ order }: { order?: OrderLike & { id: number; order
     outletId,
     lines,
     minDay,
+    keepDay,
   });
   const itemCount = lines.reduce((s, l) => s + l.quantity, 0);
 
@@ -1322,6 +1325,7 @@ export function OrderEditor({ order }: { order?: OrderLike & { id: number; order
         weekdays={weekdays}
         maxDays={BUSINESS.MAX_RENTAL_DAYS}
         minDay={minDay}
+        keepDay={keepDay}
         onApply={(a, b) => {
           setPickup(a);
           setRet(b);

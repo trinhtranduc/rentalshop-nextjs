@@ -75,9 +75,12 @@ export function rangeDays(from: string, to: string): number {
   return Math.round((keyMs(to) - keyMs(from)) / 86_400_000) + 1;
 }
 
-/** Whether a day can be picked, given optional first / last allowed day keys. */
-export function dayAllowed(key: string, limits: { min?: string; max?: string } = {}): boolean {
-  if (limits.min && key < limits.min) return false;
+/**
+ * Whether a day can be picked, given optional first / last allowed day keys. `keep` (#1767) is one day before `min` that
+ * stays pickable: the pickup day an edited order already has.
+ */
+export function dayAllowed(key: string, limits: { min?: string; max?: string; keep?: string } = {}): boolean {
+  if (limits.min && key < limits.min && key !== limits.keep) return false;
   if (limits.max && key > limits.max) return false;
   return true;
 }
