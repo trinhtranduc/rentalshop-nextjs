@@ -51,6 +51,7 @@ export function CreateConfirmDialog({
     <ActionDialog
       open={open}
       title={t(`editor.confirm.${view.titleKey}`)}
+      roomy
       onClose={onClose}
       closeLabel={t('editor.close')}
       busy={busy}
