@@ -494,7 +494,9 @@ extension DatePickerViewController: FSCalendarDelegate {
     }
 
     func calendar(_ calendar: FSCalendar, shouldDeselect date: Date, at monthPosition: FSCalendarMonthPosition) -> Bool {
-        guard selectionMode == .extend else { return true }
+        // #1767: a refused day inside the chosen range (the edited order's old days) does nothing either; a tap on an
+        // allowed day of the range still clears it, as before
+        guard selectionMode == .extend else { return isAllowed(date) }
         if isExtensionDay(date) {
             selectExtension(to: date)
             onExtendDayChange?(date)
