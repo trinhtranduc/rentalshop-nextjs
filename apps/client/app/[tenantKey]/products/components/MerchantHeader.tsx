@@ -43,7 +43,7 @@ export function MerchantHeader({ merchant, outlets = [], selected, onSelect }: M
 
   return (
     <header className="w-full border-b border-slate-200 bg-white">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-start gap-3 sm:items-center px-4 py-4 sm:gap-5 sm:px-5 sm:py-6">
+      <div className="mx-auto flex max-w-[1280px] flex-wrap items-start gap-3 sm:items-center px-4 py-4 sm:gap-5 sm:px-5 sm:py-6">
         <div className="flex h-[52px] w-[52px] flex-none items-center justify-center rounded-2xl bg-blue-700 text-xl font-extrabold text-white sm:h-16 sm:w-16 sm:text-2xl">
           {shopInitials(merchant.name)}
         </div>
