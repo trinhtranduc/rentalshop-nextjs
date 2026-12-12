@@ -847,7 +847,8 @@ fun CartV2Screen(
             initialStart = pickup,
             initialEnd = ret,
             onDismiss = { showDates = false },
-            minDate = CartStore.minPickupDay(), // #1685: no pickup day before today on a new order
+            minDate = CartStore.minPickupDay(), // #1685: no pickup day before today (#1767: when editing too)
+            keepDate = CartStore.keptPickupDay(), // #1767: the edited order's own pickup day stays
             onConfirm = { start, end ->
                 CartStore.setPickup(start)
                 CartStore.setReturn(end)

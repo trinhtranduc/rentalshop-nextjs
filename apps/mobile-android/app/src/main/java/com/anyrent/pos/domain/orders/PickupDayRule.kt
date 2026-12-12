@@ -7,15 +7,19 @@ import java.time.LocalDate
 /**
  * #1685 (API #1684): a new rental cannot be picked up on a day before today. The days are Vietnam civil days
  * ([ShopTime], never the phone's zone), so today stays allowed after any hour and 00:30 Vietnam is still today.
- * Editing an existing order and a sale (no pickup day) have no minimum.
+ * #1767 (iOS `PickupDayRule.canPick`): an edited rental cannot MOVE its pickup to a day before today either (the API
+ * refuses it); the pickup day the order already has stays pickable ([keptPickupDay]). A sale has no pickup day.
  */
 object PickupDayRule {
     /**
-     * First day a calendar may offer for the pickup: today for a new rental, null (no minimum) when editing or when the
-     * shop allows past days (#1698, [PastDatesSetting]; false while unknown, so a failed read keeps the #1685 rule)
+     * First day a calendar may offer for the pickup: today, for a new or an edited rental; null (no minimum) when the shop
+     * allows past days (#1698, [PastDatesSetting]; false while unknown, so a failed read keeps the rule)
      */
-    fun minPickupDay(editing: Boolean, allowPast: Boolean = false, today: LocalDate = ShopTime.today()): LocalDate? =
-        if (editing || allowPast) null else today
+    fun minPickupDay(allowPast: Boolean = false, today: LocalDate = ShopTime.today()): LocalDate? =
+        if (allowPast) null else today
+
+    /** #1767: the pickup day of the order being edited, offered even before [minPickupDay]; null for a new order */
+    fun keptPickupDay(editing: Boolean, original: LocalDate?): LocalDate? = if (editing) original else null
 
     /** True when [pickup] is a day before [today] */
     fun isPast(pickup: LocalDate, today: LocalDate = ShopTime.today()): Boolean = pickup.isBefore(today)
