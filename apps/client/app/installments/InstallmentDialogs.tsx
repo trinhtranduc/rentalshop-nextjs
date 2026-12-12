@@ -109,6 +109,7 @@ export function CollectDialog({
     <ActionDialog
       open={open}
       title={td('collectTitle', { n: stageNumber(list, stage.key) })}
+      roomy
       subtitle={subtitle}
       onClose={onClose}
       closeLabel={closeLabel}
@@ -207,6 +208,7 @@ export function EditPlanDialog({
     <ActionDialog
       open={open}
       title={td(canEdit ? 'editTitle' : 'viewTitle')}
+      roomy
       onClose={onClose}
       closeLabel={closeLabel}
       busy={busy}

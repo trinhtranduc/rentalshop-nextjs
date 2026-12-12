@@ -277,7 +277,7 @@ export function PublicProductGrid({
     }`;
 
   return (
-    <main className={`mx-auto w-full max-w-6xl px-4 sm:px-5 ${barShown ? 'pb-24 lg:pb-0' : ''}`}>
+    <main className={`mx-auto w-full max-w-[1280px] px-4 sm:px-5 ${barShown ? 'pb-24 lg:pb-0' : ''}`}>
       <div className="sticky top-0 z-10 bg-slate-50 pb-2.5 pt-4">
         <label className="flex h-[46px] items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5">
           <Search className="h-[18px] w-[18px] flex-none text-slate-500" aria-hidden />
@@ -341,7 +341,7 @@ export function PublicProductGrid({
         <div className="mb-3 mt-1.5 text-[13px] text-slate-600">{tp('count', { count: pagination.total })}</div>
       )}
 
-      <div className={bookingOn ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-5' : ''}>
+      <div className={bookingOn ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-5' : ''}>
       <div data-testid="public-product-list" aria-busy={loading} className={`min-w-0 transition-opacity ${loading ? 'pointer-events-none opacity-50' : ''}`}>
       {products.length > 0 ? (
         <>
