@@ -3180,7 +3180,7 @@
 "stockValue.allBranches" = "全部门店";
 "stockValue.costTotal" = "成本合计";
 "stockValue.earned" = "租赁收入";
-"stockValue.earned.note" = "自开始以来 · 仅已交付的订单 · 不含定金、押金和附加费";
+"stockValue.earned.note" = "自开始以来 · 仅已交付的订单 · 不含订金、押金和附加费";
 "stockValue.noCost.title" = "还没有商品填写成本价";
 "stockValue.noCost.body" = "打开商品 › 编辑 › 成本价 进行填写。成本合计会显示在这里。";
 "stockValue.list.products" = "商品";

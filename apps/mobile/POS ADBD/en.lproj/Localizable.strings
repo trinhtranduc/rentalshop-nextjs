@@ -3395,7 +3395,7 @@
 "stockValue.allBranches" = "All branches";
 "stockValue.costTotal" = "Total cost";
 "stockValue.earned" = "Earned from rentals";
-"stockValue.earned.note" = "Since the start · picked-up orders only · deposits, collateral and fees not included";
+"stockValue.earned.note" = "Since the start · picked-up orders only · booking deposits, security deposits and extra fees not included";
 "stockValue.noCost.title" = "No product has a cost price yet";
 "stockValue.noCost.body" = "Open a product › Edit › Cost price to enter it. The total cost will show here.";
 "stockValue.list.products" = "Products";
