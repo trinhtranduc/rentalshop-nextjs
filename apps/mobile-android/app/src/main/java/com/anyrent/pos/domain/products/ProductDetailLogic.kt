@@ -97,7 +97,8 @@ object ProductDetailLogic {
             }
             ProductOrdersChip.RENTING -> {
                 val ret = parse(order.returnPlanAt) ?: return ProductOrderRowState.Status
-                val late = OrdersHomeLogic.lateDays(order.orderType, order.status, parse(order.pickupPlanAt), ret, now, zone)
+                // #1744: a rental whose items came back is never late
+                val late = OrdersHomeLogic.lateDays(order.orderType, order.status, parse(order.pickupPlanAt), ret, now, zone, order.itemsReceivedAt)
                 when {
                     late > 0 -> ProductOrderRowState.Late(late)
                     ret.atZone(zone).toLocalDate() == today -> ProductOrderRowState.ReturnToday

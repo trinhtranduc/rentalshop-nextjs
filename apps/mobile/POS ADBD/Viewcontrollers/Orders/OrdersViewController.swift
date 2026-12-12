@@ -16,9 +16,18 @@ import DraftOrderActivity
 final class OrdersViewController: BaseViewControler {
     private static let chipBorder = UIColor(hexString: "E2E8F0")
     private static let trackFill = UIColor(hexString: "F1F5F9")
+    /// #1751: the #1744 chip "Đã nhận đồ" left this row (it is the Tình trạng tag of the filter sheet)
     private static let statuses: [OrderStatus?] = [nil, .reserved, .pickuped, .returned, .cancelled]
+    /// #1751 (mockup "ordersfilter"): the green "<tag> ✕" pill under the sort line
+    private static let statePillFill = UIColor(hexString: "ECFDF5")
+    private static let statePillText = UIColor(hexString: "047857")
 
     private let viewModel = OrdersHomeViewModel()
+    /// #1740: the rows whose "N món" box is open
+    private let itemsExpansion = RowItemsExpansion()
+    private let rowHeights = RowHeightCache() // #1740
+    /// #1740: "Sẵn sàng giao" just tapped on a row, shown until the reloaded list says the same
+    private var readyOverrides: [Int: Bool] = [:]
     private var isPullRefreshing = false
     /// Search mode (board VL-tim): the field has focus or holds a query
     private var isSearchMode = false
@@ -45,6 +54,9 @@ final class OrdersViewController: BaseViewControler {
     private var chipButtons: [UIButton] = []
     private let sortButton = UIButton(type: .system)
     private let countLabel = UILabel()
+    /// #1751 "Đã soạn đồ ✕" / "Đã nhận đồ, chưa hoàn tiền ✕" while Tình trạng is not Tất cả; a tap clears it
+    private let statePill = UIButton(type: .system)
+    private let statePillRow = UIStackView()
     private let searchSummary = UIView()
     private let searchSummaryLabel = UILabel()
     private let listView = UITableView(frame: .zero, style: .plain)
@@ -428,6 +440,25 @@ final class OrdersViewController: BaseViewControler {
         sortRow.isLayoutMarginsRelativeArrangement = true
         sortRow.layoutMargins = UIEdgeInsets(top: 6, left: DS.Spacing.lg, bottom: 6, right: DS.Spacing.lg)
 
+        // #1751: the Tình trạng pill under the sort line, the ✕ after the text
+        statePill.titleLabel?.font = Utils.boldFont(size: DS.TextSize.pill)
+        statePill.setTitleColor(Self.statePillText, for: .normal)
+        statePill.tintColor = Self.statePillText
+        statePill.backgroundColor = Self.statePillFill
+        statePill.setImage(DS.symbol("xmark", 11, weight: .bold), for: .normal)
+        statePill.semanticContentAttribute = .forceRightToLeft
+        statePill.imageEdgeInsets = UIEdgeInsets(top: 0, left: 4, bottom: 0, right: -4)
+        statePill.contentEdgeInsets = UIEdgeInsets(top: 4, left: 10, bottom: 4, right: 14)
+        statePill.layer.cornerRadius = 13
+        statePill.accessibilityIdentifier = "orders.statePill"
+        statePill.addTarget(self, action: #selector(statePillTapped), for: .touchUpInside)
+        statePill.snp.makeConstraints { make in make.height.equalTo(26) }
+        statePillRow.addArrangedSubview(statePill)
+        statePillRow.addArrangedSubview(UIView())
+        statePillRow.isLayoutMarginsRelativeArrangement = true
+        statePillRow.layoutMargins = UIEdgeInsets(top: 0, left: DS.Spacing.lg, bottom: 8, right: DS.Spacing.lg)
+        statePillRow.isHidden = true
+
         let divider = UIView()
         divider.backgroundColor = DS.Color.divider
         divider.snp.makeConstraints { make in make.height.equalTo(1) }
@@ -439,7 +470,7 @@ final class OrdersViewController: BaseViewControler {
             make.leading.trailing.bottom.equalToSuperview()
         }
         listControls.axis = .vertical
-        [chipsWrap, sortRow, divider].forEach { listControls.addArrangedSubview($0) }
+        [chipsWrap, sortRow, statePillRow, divider].forEach { listControls.addArrangedSubview($0) }
         listControls.backgroundColor = DS.Color.surface
     }
 
@@ -503,8 +534,8 @@ final class OrdersViewController: BaseViewControler {
         todaySegment.badge = viewModel.todayBadge > 0 ? "\(viewModel.todayBadge)" : nil
         updateWidgetHint()
 
-        for (index, chip) in chipButtons.enumerated() {
-            let selected = Self.statuses[index] == viewModel.filter.status
+        for chip in chipButtons {
+            let selected = Self.statuses[chip.tag] == viewModel.filter.status
             chip.backgroundColor = selected ? DS.Color.text : DS.Color.surface
             chip.layer.borderWidth = selected ? 0 : 1
             chip.layer.borderColor = Self.chipBorder.cgColor
@@ -514,6 +545,10 @@ final class OrdersViewController: BaseViewControler {
         }
         // #888: always says how the list is sorted: "Xếp theo ngày lấy · mới nhất trước ▾"
         sortButton.setTitle(OrdersHomeLogic.sortBarText(viewModel.filter), for: .normal)
+        let state = viewModel.filter.state
+        statePillRow.isHidden = state == .all
+        statePill.setTitle(state == .all ? nil : OrdersFilterSheet.stateTitle(state), for: .normal)
+        statePill.accessibilityLabel = state == .all ? nil : OrdersFilterSheet.stateTitle(state) + ", " + "Clear".localized()
         countLabel.text = viewModel.total.map { PluralText.format("orders.v2.count", count: $0, $0) }
         if let total = viewModel.total {
             searchSummaryLabel.text = PluralText.format("orders.v2.search.summary", count: total, total, viewModel.searchText)
@@ -528,6 +563,7 @@ final class OrdersViewController: BaseViewControler {
     private func render() {
         updateHeader()
         rowsShowFullPhone = RowPhoneSetting.showsFull
+        dropSettledReadyOverrides()
         listView.reloadData()
         switch viewModel.state {
         case .loading where !isPullRefreshing:
@@ -585,8 +621,14 @@ final class OrdersViewController: BaseViewControler {
         listView.setContentOffset(.zero, animated: false)
     }
 
+    /// #1751: the pill's ✕ sets Tình trạng back to Tất cả
+    @objc private func statePillTapped() {
+        viewModel.clearState()
+        listView.setContentOffset(.zero, animated: false)
+    }
+
     @objc private func filterTapped() {
-        let sheet = OrdersFilterSheet(filter: viewModel.filter)
+        let sheet = OrdersFilterSheet(filter: viewModel.filter, showsState: true)
         sheet.onApply = { [weak self] filter in self?.viewModel.applyFilter(filter) }
         sheet.countProvider = { [weak self] filter, completion in self?.viewModel.count(for: filter, completion: completion) }
         present(sheet, animated: true)
@@ -651,11 +693,44 @@ final class OrdersViewController: BaseViewControler {
         UIApplication.shared.open(url)
     }
 
-    /// Same flow as a push notification: load the detail by numeric id, then the current detail screen
-    private func openOrder(id: Int) {
+    /// #1740: a tapped "Sẵn sàng giao" stays until the list from the server says the same
+    private func dropSettledReadyOverrides() {
+        guard !readyOverrides.isEmpty else { return }
+        var serverReady: [Int: Bool] = [:]
+        for section in viewModel.sections {
+            for row in section.rows {
+                if case .work(let work, .handOver) = row { serverReady[work.id] = work.isReadyToDeliver }
+            }
+        }
+        readyOverrides = readyOverrides.filter { id, ready in serverReady[id].map { $0 != ready } ?? false }
+    }
+
+    /// #1740: "Chưa soạn đồ" ↔ "Sẵn sàng giao" from a Việc cần làm row: the detail switch's request, shown at once,
+    /// undone with the error when it fails
+    private func setReady(orderId: Int, ready: Bool) {
+        readyOverrides[orderId] = ready
+        listView.reloadData()
+        OrderService.shared.updateOrder(orderId: orderId, request: UpdateOrderRequest.updateReadyToDeliver(ready)) { [weak self] _, error in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                if let error {
+                    self.readyOverrides[orderId] = nil
+                    self.listView.reloadData()
+                    UIAlertController.errorAlert(parent: self, error: error)
+                    return
+                }
+                OrdersChangeSignal.post()
+                self.viewModel.reload(quiet: true)
+            }
+        }
+    }
+
+    /// Same flow as a push notification: load the detail by numeric id, then the current detail screen.
+    /// #1740: `start` opens the hand-over / return sheet at once and comes back here after it
+    private func openOrder(id: Int, start: RowQuickAction? = nil) {
         if OrderDetailRouter.usesNewDetail {
             // The new detail loads the order itself; its actions post the orders-changed signal (#674)
-            let detail = OrderDetailViewController(orderId: id)
+            let detail = OrderDetailViewController(orderId: id, startAction: start?.primary)
             detail.hidesBottomBarWhenPushed = true
             navigationController?.pushViewController(detail, animated: true)
             return
@@ -680,7 +755,7 @@ final class OrdersViewController: BaseViewControler {
         if viewModel.isSearching { return .search }
         switch section.kind {
         case .late: return .work(isLate: true)
-        case .today, .tomorrow: return .work(isLate: false)
+        case .received, .today, .tomorrow: return .work(isLate: false)
         case .day: return .sale
         // #888: "Tất cả đơn" rows show Lấy · Trả with the sorted date marked
         case .plain: return viewModel.segment == .rent ? .rentList(sortedBy: viewModel.filter.sortDate) : .list
@@ -695,6 +770,8 @@ final class OrdersViewController: BaseViewControler {
             let text = String(format: "orders.v2.band.work".localized(), counts.handOver, counts.takeBack)
             // #1231: " · thu N" only when the band has deposit stages
             return counts.collect > 0 ? text + String(format: "orders.v2.band.collect".localized(), counts.collect) : text
+        case .received:
+            return nil // #1744: the count is in the title
         case .day:
             let sum = OrdersHomeLogic.saleDaySummary(section.rows)
             let count = PluralText.format("orders.v2.count", count: sum.count, sum.count)
@@ -719,7 +796,21 @@ extension OrdersViewController: UITableViewDataSource, UITableViewDelegate {
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = listView.dequeueReusableCell(withIdentifier: OrderRowCell.reuseId, for: indexPath) as! OrderRowCell
         let section = viewModel.sections[indexPath.section]
-        cell.configure(section.rows[indexPath.row], context: context(for: section), hidesMoney: hidesMoney)
+        let row = section.rows[indexPath.row]
+        // #1740: Giao đồ / Nhận trả on a Việc cần làm row (the new detail runs it); "Chưa soạn đồ" with orders.update
+        cell.onQuickAction = nil
+        cell.onToggleReady = nil
+        cell.readyOverride = nil
+        if case .work(let work, let kind) = row, !viewModel.isSearching {
+            if OrderDetailRouter.usesNewDetail {
+                cell.onQuickAction = { [weak self] action in self?.openOrder(id: work.id, start: action) }
+            }
+            if kind == .handOver, PermissionManager.shared.hasPermission("orders.update") {
+                cell.onToggleReady = { [weak self] ready in self?.setReady(orderId: work.id, ready: ready) }
+                cell.readyOverride = readyOverrides[work.id]
+            }
+        }
+        cell.configure(row, context: context(for: section), hidesMoney: hidesMoney, expansion: itemsExpansion)
         cell.onCall = { [weak self] phone in self?.call(phone) }
         return cell
     }
@@ -745,7 +836,12 @@ extension OrdersViewController: UITableViewDataSource, UITableViewDelegate {
         0
     }
 
+    func tableView(_ tableView: UITableView, estimatedHeightForRowAt indexPath: IndexPath) -> CGFloat {
+        rowHeights.height(at: indexPath, fallback: tableView.estimatedRowHeight)
+    }
+
     func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath) {
+        rowHeights.store(cell, at: indexPath)
         let before = viewModel.sections[..<indexPath.section].reduce(0) { $0 + $1.rows.count }
         let total = viewModel.sections.reduce(0) { $0 + $1.rows.count }
         viewModel.loadMoreIfNeeded(displayedIndex: before + indexPath.row, total: total)

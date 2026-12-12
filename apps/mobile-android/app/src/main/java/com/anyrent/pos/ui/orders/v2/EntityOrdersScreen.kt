@@ -104,6 +104,8 @@ fun EntityOrdersScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
+    // #1740: the rows whose "N món" box is open
+    val itemsExpansion = rememberRowItemsExpansion()
     var orders by remember { mutableStateOf<List<OrderSummary>>(emptyList()) }
     var total by remember { mutableIntStateOf(0) }
     var hasMore by remember { mutableStateOf(false) }
@@ -327,7 +329,7 @@ fun EntityOrdersScreen(
             }
             else -> LazyColumn(Modifier.fillMaxWidth().weight(1f), state = listState) {
                 items(OrdersHomeLogic.orderRows(orders).filterIsInstance<OrdersRow.Order>(), key = { it.key }) { row ->
-                    OrderListRow(row, sortedBy = ProductOrdersSort.boldDate(isProduct, sort), onClick = { onOpenOrder(row.orderId) })
+                    OrderListRow(row, sortedBy = ProductOrdersSort.boldDate(isProduct, sort), expansion = itemsExpansion, onClick = { onOpenOrder(row.orderId) })
                 }
                 if (loadingMore) {
                     item {

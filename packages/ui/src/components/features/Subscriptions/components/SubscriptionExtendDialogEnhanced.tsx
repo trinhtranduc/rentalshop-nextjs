@@ -24,11 +24,14 @@ import type { Subscription, BillingInterval, PlanLimitAddon } from '@rentalshop/
 import { subscriptionsApi } from '@rentalshop/utils';
 import { BILLING_CYCLES_ARRAY } from '@rentalshop/constants';
 import {
-  extensionBaseKey,
   extensionEndKeyForMonths,
   defaultCustomExtensionKey,
   extensionEndInstant,
+  isEndCorrection,
+  correctionDaysRemoved,
+  correctionMinKey,
 } from './subscription-dates';
+import { todayShopKey } from '../../Availability/availability-days';
 // Type assertion for calculateExtensionPrice (newly added function)
 const api = subscriptionsApi as typeof subscriptionsApi & {
   calculateExtensionPrice: (id: number, newEndDate: Date | string, options?: { billingInterval?: string }) => Promise<any>;
@@ -44,6 +47,8 @@ interface SubscriptionExtendDialogEnhancedProps {
     method: string;
     description?: string;
     sendEmail?: boolean;
+    /** #1741 the end moves back (a past day included): no money, no email */
+    correction?: boolean;
   }) => void;
   loading?: boolean;
 }
@@ -208,6 +213,12 @@ export function SubscriptionExtendDialogEnhanced({
       setCalculation(null);
       return;
     }
+    // #1741 an earlier day is a correction: nothing to charge, the extension price API would refuse it
+    if (extensionMode === 'custom' && isEndCorrection(newEndDate, subscription.currentPeriodEnd)) {
+      setCalculation(null);
+      setCalculating(false);
+      return;
+    }
 
     const calculatePrice = async () => {
       try {
@@ -273,10 +284,23 @@ export function SubscriptionExtendDialogEnhanced({
     // Debounce calculation
     const timeoutId = setTimeout(calculatePrice, 500);
     return () => clearTimeout(timeoutId);
-  }, [subscription, newEndDate, billingPeriod, isOpen]);
+  }, [subscription, newEndDate, billingPeriod, isOpen, extensionMode]);
 
   const handleSubmit = () => {
-    if (!subscription || !newEndDate || !calculation) return;
+    if (!subscription || !newEndDate) return;
+    // #1741 correction: the end moves back to 23:59:59.999 Vietnam time of the chosen day; no price, no email
+    if (extensionMode === 'custom' && isEndCorrection(newEndDate, subscription.currentPeriodEnd)) {
+      onConfirm(subscription, {
+        newEndDate: extensionEndInstant(newEndDate),
+        amount: 0,
+        method: 'ADMIN_EXTENSION',
+        description: description.trim() || undefined,
+        sendEmail: false,
+        correction: true,
+      });
+      return;
+    }
+    if (!calculation) return;
     
     // 23:59:59.999 Vietnam time of the chosen day (was 23:59:59 in the browser zone)
     const calculatedEndDate = extensionEndInstant(newEndDate);
@@ -312,8 +336,12 @@ export function SubscriptionExtendDialogEnhanced({
 
   if (!subscription) return null;
 
-  // Earliest pickable end day: the Vietnam day of the current end (or Vietnam today)
-  const minEndKey = extensionBaseKey(subscription.currentPeriodEnd);
+  // #1741 Custom Date takes any day from the period start on: a day before the base day (the current end, or today once it
+  // has passed) corrects the end back instead of extending it.
+  const minEndKey = correctionMinKey(subscription.currentPeriodStart);
+  const correction = extensionMode === 'custom' && isEndCorrection(newEndDate, subscription.currentPeriodEnd);
+  const correctionDays = correction ? correctionDaysRemoved(newEndDate, subscription.currentPeriodEnd) : 0;
+  const correctionInPast = correction && newEndDate < todayShopKey();
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
@@ -466,7 +494,19 @@ export function SubscriptionExtendDialogEnhanced({
                 />
               </div>
               
-              {/* Extension Price - Editable */}
+              {correction ? (
+                <div className="space-y-1 rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900" data-testid="end-correction">
+                  <div className="font-semibold">End date correction</div>
+                  <div>
+                    {subscription.currentPeriodEnd ? formatDate(subscription.currentPeriodEnd) : 'N/A'} → {formatDate(newEndDate)} · {correctionDays} day{correctionDays !== 1 ? 's' : ''} earlier
+                  </div>
+                  <div>No payment, no email. A history line is kept.</div>
+                  {correctionInPast && (
+                    <div className="font-medium text-red-700">This day has passed: the plan ends now.</div>
+                  )}
+                </div>
+              ) : (
+              /* Extension Price - Editable */
               <div className="space-y-1.5">
                 <Label htmlFor="extensionPrice" className="text-xs font-medium">
                   Extension Price *
@@ -527,6 +567,7 @@ export function SubscriptionExtendDialogEnhanced({
                   </div>
                 )}
               </div>
+              )}
             </div>
           )}
 
@@ -558,6 +599,7 @@ export function SubscriptionExtendDialogEnhanced({
 
           {/* Method, Note & Send Email - Compact Grid */}
           <div className="grid grid-cols-1 gap-3">
+            {!correction && (
             <div className="space-y-1.5">
               <Label htmlFor="method" className="text-xs font-medium">Method</Label>
               <select
@@ -576,6 +618,7 @@ export function SubscriptionExtendDialogEnhanced({
                 “Payment Received” and “Manual Extension” record the Extension Price as a payment (it counts in Plan revenue). “Admin Extension” and “Compensation” are free.
               </p>
             </div>
+            )}
             <div className="space-y-1.5">
               <Label htmlFor="description" className="text-xs font-medium">Note (Optional)</Label>
               <Input
@@ -586,6 +629,7 @@ export function SubscriptionExtendDialogEnhanced({
                 className="w-full text-sm max-md:min-h-11"
               />
             </div>
+            {!correction && (
             <div className="flex items-end">
               <Label htmlFor="sendEmail" className="flex items-center gap-2 w-full text-xs font-normal cursor-pointer max-md:min-h-11">
                 <input
@@ -598,6 +642,7 @@ export function SubscriptionExtendDialogEnhanced({
                 Send email notification
               </Label>
             </div>
+            )}
           </div>
         </div>
 
@@ -606,7 +651,7 @@ export function SubscriptionExtendDialogEnhanced({
           className="ar-dialog-footer md:border-t md:border-ar-line md:pt-3 max-md:-mx-4"
           summaryLabel="Extension Price"
           summaryAmount={
-            calculation && manualPrice && Number.isFinite(parseFloat(manualPrice))
+            !correction && calculation && manualPrice && Number.isFinite(parseFloat(manualPrice))
               ? formatCurrency(parseFloat(manualPrice), calculation.currency as any)
               : undefined
           }
@@ -616,12 +661,18 @@ export function SubscriptionExtendDialogEnhanced({
             </Button>
           }
           primary={
+            correction ? (
+              <Button onClick={handleSubmit} disabled={loading || !newEndDate}>
+                {loading ? 'Saving...' : 'Correct End Date'}
+              </Button>
+            ) : (
             <Button
               onClick={handleSubmit}
               disabled={loading || !newEndDate || !calculation || calculating || !manualPrice}
             >
               {loading ? 'Extending...' : 'Extend Subscription'}
             </Button>
+            )
           }
         />
       </DialogContent>

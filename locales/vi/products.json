@@ -788,6 +788,17 @@
       "hidden": "Chưa hiện",
       "shown": "Hiện",
       "totalStock": "Tổng tồn"
+    },
+    "value": {
+      "scope": "Từ trước tới nay · đơn đã giao đồ",
+      "productsTitle": "Số mẫu",
+      "productCount": "{count, number} mẫu",
+      "unitCount": "{count, number} cái",
+      "costTotal": "Tổng vốn",
+      "missingChip": "{count, number} mẫu chưa có giá vốn",
+      "earned": "Đã cho thuê được",
+      "earnedNote": "Không tính cọc, thế chân, phụ thu",
+      "noCostTitle": "Chưa có sản phẩm nào có giá vốn"
     }
   },
   "public": {

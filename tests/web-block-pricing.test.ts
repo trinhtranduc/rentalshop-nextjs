@@ -30,7 +30,7 @@ import {
   lineModes,
   blockLineSnapshot,
 } from '../apps/client/app/orders/create/create-model';
-import { buildReceipt, itemCalcText } from '../apps/client/app/orders/receipt/receipt-model';
+import { buildReceipt } from '../apps/client/app/orders/receipt/receipt-model';
 import { productPrices } from '../apps/client/app/products/list/list-model';
 import { buildPayload as buildFormPayload, formFromProduct, turnOffBlock } from '../apps/client/app/products/form/form-model';
 import { blockLineText } from '../packages/utils/src/core/block-line-text';
@@ -224,31 +224,14 @@ describe('cart: a BLOCK line follows the order days (golden)', () => {
   });
 });
 
-describe('receipt and order detail text from pricingSnapshot', () => {
-  const words = { perDay: '/ngày', days: '{n} ngày', perHour: '/giờ', hours: '{n} giờ', block: 'Khối {n} ngày', blockExtra: 'Khối {n} ngày + {m} ngày thêm' };
+describe('the bill hides the day-block text (#1738)', () => {
   const snapshot = { type: 'BLOCK', days: 5, quantity: 1, unitPrice: 160000, totalPrice: 160000, basePrice: 120000, extraDays: 2, extraAmount: 40000, extraPrice: 20000 };
 
-  it('prints the label and the formula', () => {
-    expect(itemCalcText({ quantity: 1, unitPrice: 160000, totalPrice: 160000, pricingType: 'BLOCK', pricingSnapshot: snapshot }, true, words)).toBe(
-      'Khối 3 ngày + 2 ngày thêm\n120.000đ (3 ngày) + 2 × 20.000đ = 160.000đ'
-    );
-  });
-
-  it('inside the table: no extra part; quantity 2 shows 2 × (...)', () => {
-    const inside = { type: 'BLOCK', days: 2, quantity: 2, unitPrice: 100000, totalPrice: 200000, basePrice: 100000, extraDays: 0, extraAmount: 0 };
-    expect(itemCalcText({ quantity: 2, unitPrice: 100000, totalPrice: 200000, pricingType: 'BLOCK', pricingSnapshot: inside }, true, words)).toBe(
-      'Khối 2 ngày\n2 × (100.000đ (2 ngày)) = 200.000đ'
-    );
-  });
-
-  it('a line without a snapshot (or words) prints as before', () => {
-    expect(itemCalcText({ quantity: 1, unitPrice: 160000, totalPrice: 160000, pricingType: 'BLOCK' }, true, words)).toBe('1 × 160.000đ = 160.000đ');
-    expect(itemCalcText({ quantity: 1, unitPrice: 160000, totalPrice: 160000, pricingType: 'BLOCK', pricingSnapshot: snapshot }, true, { perDay: '/ngày', days: '{n} ngày', perHour: '/giờ', hours: '{n} giờ' })).toBe('1 × 160.000đ = 160.000đ');
-  });
-
-  it('buildReceipt gives the line the block text', () => {
-    const r = buildReceipt({ orderType: 'RENT', orderNumber: '1', totalAmount: 160000, orderItems: [{ quantity: 1, unitPrice: 160000, totalPrice: 160000, pricingType: 'BLOCK', productName: 'Áo', pricingSnapshot: snapshot }] }, {}, words);
-    expect(r.items[0].calc).toContain('Khối 3 ngày + 2 ngày thêm');
+  it('a block line prints x1 and its total, not the block name or the formula', () => {
+    const item = { quantity: 1, unitPrice: 160000, totalPrice: 160000, pricingType: 'BLOCK', productName: 'Áo', pricingSnapshot: snapshot };
+    const r = buildReceipt({ orderType: 'RENT', orderNumber: '1', totalAmount: 160000, orderItems: [item] }, {});
+    expect(r.items[0]).toEqual({ index: 1, name: 'Áo', note: '', qty: 'x1', total: '160.000đ' });
+    expect(JSON.stringify(r.items)).not.toMatch(/Khối|×|ngày/);
   });
 });
 

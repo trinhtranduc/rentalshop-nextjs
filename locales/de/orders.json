@@ -815,6 +815,7 @@
       "all": "Alle",
       "RESERVED": "Reserviert",
       "PICKUPED": "In Vermietung",
+      "ITEMS_RECEIVED": "Teile zurück",
       "RETURNED": "Zurückgegeben",
       "COMPLETED": "Abgeschlossen",
       "CANCELLED": "Storniert"
@@ -856,6 +857,11 @@
       "pickup": "Früheste Übergabe",
       "total": "Höchste Summe"
     },
+    "state": {
+      "label": "Stand",
+      "ready": "Gepackt",
+      "received": "Teile angenommen, noch nicht erstattet"
+    },
     "search": {
       "result": "Ergebnisse für „{q}“",
       "clear": "Suche löschen"
@@ -875,6 +881,7 @@
       "returnOn": "Rückgabe {day}",
       "dueOn": "Rückgabe fällig {day}",
       "returnedOn": "Zurückgegeben {day}",
+      "receivedOn": "Teile zurück {day}",
       "saleOn": "Verkauft {day}",
       "cancelledOn": "Storniert {day}",
       "walkIn": "Laufkunde"
@@ -883,7 +890,9 @@
       "late": "{days} Tage zu spät",
       "overduePickup": "{days} Tage überfällig · Kunde anrufen",
       "unprepared": "Nicht vorbereitet",
-      "sale": "Verkauf"
+      "sale": "Verkauf",
+      "itemsComplete": "Vollständig",
+      "itemsMissing": "Teile fehlen"
     },
     "pay": {
       "due": "noch einzuziehen {amount}",
@@ -926,6 +935,7 @@
         "RESERVED": "Reserviert",
         "PICKUP": "Übergabe",
         "RETURN": "Rückgabe",
+        "ITEMS_RECEIVED": "Teile zurück",
         "today": "Heute · {day}",
         "late": "Überfällig · {day}"
       },
@@ -979,6 +989,8 @@
         "returnBtn": "Rücknahme · {amount} einziehen",
         "returnBtnRefund": "Rücknahme · {amount} erstatten",
         "returnBtnFree": "Rückgabe annehmen",
+        "settleBtn": "{amount} kassieren",
+        "settleBtnRefund": "{amount} erstatten",
         "pickupHelp": "Öffnet die Bestätigung: einzuziehender Betrag und erhaltene Kaution.",
         "returnHelp": "Öffnet die Bestätigung: Zusatzgebühr sowie einzuziehender oder zu erstattender Betrag.",
         "lateHelp": "Kunden zuerst anrufen."
@@ -998,9 +1010,12 @@
         "excessDeposit": "Anzahlung über der Miete",
         "lateFee": "Verspätungsgebühr",
         "damageFee": "Zuschlag",
+        "rentChange": "Mietänderung",
         "collectAtPickup": "Bei Übergabe einziehen",
         "returnRefund": "Bei Rückgabe: an den Kunden erstatten",
         "returnCollect": "Bei Rückgabe: zusätzlich einziehen",
+        "settleRefund": "Bei Erstattung: zurückgeben",
+        "settleCollect": "Beim Kassieren: nachkassieren",
         "saleCollected": "Eingezogen",
         "saleTotal": "Auftragssumme",
         "saleDue": "Einzuziehen",
@@ -1047,6 +1062,7 @@
           "collateralMoney": "Zusätzliche Kaution",
           "paidBefore": "Bereits eingezogen",
           "fees": "Zuschlag",
+          "rentChange": "Mietänderung",
           "collateralHeld": "Einbehaltene Kaution",
           "settledBefore": "Bereits beglichen",
           "excessDeposit": "Anzahlung über der Miete"
@@ -1133,6 +1149,7 @@
         "excessDeposit": "Anzahlung über der Miete",
         "lateFee": "Verspätungsgebühr",
         "surcharge": "Zuschlag",
+        "rentChange": "Mietänderung",
         "kept": "Zuschlag",
         "giveBack": "An Kunden zurück",
         "collect": "Nachkassieren",
@@ -1285,6 +1302,18 @@
       "label": "Ansicht",
       "table": "Tabelle",
       "calendar": "Kalender"
+    },
+    "received": {
+      "group": "Teile angenommen · noch nicht erstattet · {count}",
+      "settle": "Erstatten",
+      "collect": "Kassieren",
+      "complete": "Alle Teile zurück",
+      "noteOptional": "Notiz (optional)",
+      "noteMissing": "Was fehlt? (Pflicht)",
+      "noteRequired": "Notieren, was fehlt, um die Teile zuerst anzunehmen",
+      "later": "Teile annehmen, später erstatten",
+      "done": "Teile angenommen",
+      "waiting": "Teile angenommen · noch nicht erstattet"
     }
   }
 }

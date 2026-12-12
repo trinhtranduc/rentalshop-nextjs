@@ -3,6 +3,7 @@
 /**
  * #1612 "✦ Tóm tắt tuần" on Tổng quan: a button at the top of the page (red dot until this week is opened) and a
  * right-side panel with last week's AI summary. Figures come from the API; lines marked ✦ are AI text.
+ * #1619 the button is "✦ Tóm tắt" and the panel has tabs Tuần | Tháng (last calendar month).
  */
 import React from 'react';
 import { analyticsApi, getLocalDateKey } from '@rentalshop/utils';
@@ -11,11 +12,15 @@ import { formatDayLabel } from '../overview-model';
 import {
   countBadge,
   dayBars,
+  hasMonth,
+  initialTab,
+  monthLabel,
   percentBadge,
   showsNewDot,
   showsSummaryButton,
   weekLabel,
   type Change,
+  type SummaryTab,
   type WeeklySummaryLike,
 } from '../weekly-summary-model';
 import { DrawerShell } from './DetailDrawer';
@@ -23,14 +28,14 @@ import type { Money, T } from './sections';
 
 const TONE = { good: 'text-ar-done', bad: 'text-ar-late' } as const;
 
-/** GET once when the page can read it; other roles get 403 and the button stays hidden */
-export function useWeeklySummary(enabled: boolean, nonce: number) {
+/** GET once when the page can read it; other roles get 403 and the button stays hidden. #1619 period month. */
+export function useWeeklySummary(enabled: boolean, nonce: number, period: 'week' | 'month' = 'week') {
   const [data, setData] = React.useState<WeeklySummaryLike | null>(null);
   React.useEffect(() => {
     if (!enabled) return;
     let alive = true;
     analyticsApi
-      .getWeeklySummary()
+      .getWeeklySummary(period)
       .then((res) => {
         if (alive) setData(res.success ? (res.data as WeeklySummaryLike) : null);
       })
@@ -40,13 +45,23 @@ export function useWeeklySummary(enabled: boolean, nonce: number) {
     return () => {
       alive = false;
     };
-  }, [enabled, nonce]);
+  }, [enabled, nonce, period]);
   return { data, setData };
 }
 
-export function WeeklySummaryButton({ data, onOpen, t }: { data: WeeklySummaryLike | null; onOpen: () => void; t: T }) {
-  if (!showsSummaryButton(data)) return null;
-  const dot = showsNewDot(data);
+export function WeeklySummaryButton({
+  data,
+  month,
+  onOpen,
+  t,
+}: {
+  data: WeeklySummaryLike | null;
+  month?: WeeklySummaryLike | null;
+  onOpen: () => void;
+  t: T;
+}) {
+  if (!showsSummaryButton(data, month)) return null;
+  const dot = showsNewDot(data, month);
   return (
     <button
       type="button"
@@ -103,6 +118,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 export function WeeklySummaryDrawer({
   initial,
+  month,
   onLoaded,
   onClose,
   t,
@@ -110,45 +126,37 @@ export function WeeklySummaryDrawer({
   weekdays,
   locale,
 }: {
-  initial: WeeklySummaryLike;
-  onLoaded: (data: WeeklySummaryLike) => void;
+  /** Last week (GET); null when only the month answered */
+  initial: WeeklySummaryLike | null;
+  /** #1619 last month (GET ?period=month); the Tháng tab shows only when the API answered a month */
+  month?: WeeklySummaryLike | null;
+  onLoaded: (data: WeeklySummaryLike, tab: SummaryTab) => void;
   onClose: () => void;
   t: T;
   money: Money;
   weekdays: string[];
   locale: string;
 }) {
-  const [data, setData] = React.useState<WeeklySummaryLike | null>(initial.status === 'NONE' ? null : initial);
-  const [failed, setFailed] = React.useState(false);
-  const [nonce, setNonce] = React.useState(0);
-  const loaded = React.useRef(onLoaded);
-  loaded.current = onLoaded;
-
-  // POST returns the stored summary at once, or writes it now (a few seconds)
-  React.useEffect(() => {
-    let alive = true;
-    setFailed(false);
-    analyticsApi
-      .writeWeeklySummary()
-      .then((res) => {
-        if (!alive) return;
-        if (res.success && res.data) {
-          setData(res.data as WeeklySummaryLike);
-          loaded.current(res.data as WeeklySummaryLike);
-        } else setFailed(true);
-      })
-      .catch(() => alive && setFailed(true));
-    return () => {
-      alive = false;
-    };
-  }, [nonce]);
-
+  const withMonth = hasMonth(month);
+  const [tab, setTab] = React.useState<SummaryTab>(() => initialTab(initial, month));
+  const current = tab === 'MONTH' && withMonth ? month : initial;
   const titleId = 'weekly-summary-title';
-  const scope = initial.branchName ?? t('home.aiSummary.wholeShop');
-  const numbers = data?.summary?.numbers ?? null;
-  const content = data?.summary?.content ?? null;
-  const timeOf = (iso: string) =>
-    new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(iso));
+  const scope = (initial ?? month)?.branchName ?? t('home.aiSummary.wholeShop');
+  const shown = tab === 'MONTH' && withMonth ? 'MONTH' : 'WEEK';
+  const range = current?.range ?? current?.week;
+  const label = !range ? '' : shown === 'MONTH' ? monthLabel(range.start, locale) : weekLabel(range, weekdays);
+  const tabButton = (value: SummaryTab, text: string) => (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={shown === value}
+      data-testid={`weekly-summary-tab-${value.toLowerCase()}`}
+      onClick={() => setTab(value)}
+      className={`h-8 flex-1 rounded-lg px-3 text-[13px] ${shown === value ? 'bg-ar-surface font-semibold text-ar-ink shadow-ar' : 'text-ar-ink-2 hover:text-ar-ink'}`}
+    >
+      {text}
+    </button>
+  );
 
   return (
     <DrawerShell
@@ -160,12 +168,86 @@ export function WeeklySummaryDrawer({
           <span id={titleId} className="text-lg font-bold">
             {t('home.aiSummary.title')}
           </span>
-          <span className="text-sm text-ar-ink-2">
-            {scope} · {weekLabel(initial.week, weekdays)}
+          <span className="text-sm text-ar-ink-2" data-testid="weekly-summary-range">
+            {scope}
+            {label ? ` · ${label}` : ''}
           </span>
         </>
       }
     >
+      {withMonth && (
+        <div role="tablist" aria-label={t('home.aiSummary.title')} className="mb-3 flex rounded-[10px] bg-ar-subtle p-[3px]">
+          {tabButton('WEEK', t('home.aiSummary.tabWeek'))}
+          {tabButton('MONTH', t('home.aiSummary.tabMonth'))}
+        </div>
+      )}
+      <SummaryBody
+        key={shown}
+        tab={shown}
+        initial={current ?? null}
+        onLoaded={onLoaded}
+        t={t}
+        money={money}
+        weekdays={weekdays}
+        locale={locale}
+      />
+    </DrawerShell>
+  );
+}
+
+/** One period of the panel: POST when shown (stored at once, or written now), then the figures and the AI lines */
+function SummaryBody({
+  tab,
+  initial,
+  onLoaded,
+  t,
+  money,
+  weekdays,
+  locale,
+}: {
+  tab: SummaryTab;
+  initial: WeeklySummaryLike | null;
+  onLoaded: (data: WeeklySummaryLike, tab: SummaryTab) => void;
+  t: T;
+  money: Money;
+  weekdays: string[];
+  locale: string;
+}) {
+  const isMonth = tab === 'MONTH';
+  const [data, setData] = React.useState<WeeklySummaryLike | null>(initial && initial.status !== 'NONE' ? initial : null);
+  const [failed, setFailed] = React.useState(false);
+  const [nonce, setNonce] = React.useState(0);
+  const loaded = React.useRef(onLoaded);
+  loaded.current = onLoaded;
+
+  // POST returns the stored summary at once, or writes it now (a few seconds)
+  React.useEffect(() => {
+    let alive = true;
+    setFailed(false);
+    analyticsApi
+      .writeWeeklySummary(isMonth ? 'month' : 'week')
+      .then((res) => {
+        if (!alive) return;
+        if (res.success && res.data) {
+          setData(res.data as WeeklySummaryLike);
+          loaded.current(res.data as WeeklySummaryLike, tab);
+        } else setFailed(true);
+      })
+      .catch(() => alive && setFailed(true));
+    return () => {
+      alive = false;
+    };
+  }, [nonce, isMonth, tab]);
+
+  const numbers = data?.summary?.numbers ?? null;
+  const content = data?.summary?.content ?? null;
+  const timeOf = (iso: string) =>
+    new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(iso));
+
+  const lastYear = isMonth ? numbers?.lastYear : undefined;
+
+  return (
+    <>
       {failed ? (
         <div className="flex flex-col items-start gap-3 py-8 text-sm text-ar-ink-2" data-testid="weekly-summary-failed">
           {t('home.aiSummary.failed')}
@@ -176,12 +258,12 @@ export function WeeklySummaryDrawer({
       ) : !data ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-2 py-16 text-center text-sm text-ar-ink-2" data-testid="weekly-summary-loading">
           <span aria-hidden="true" className="h-8 w-8 animate-spin rounded-full border-[3px] border-ar-line border-t-ar-primary motion-reduce:animate-none" />
-          {t('home.aiSummary.loading')}
+          {t(isMonth ? 'home.aiSummary.loadingMonth' : 'home.aiSummary.loading')}
           <span className="text-xs text-ar-muted">{t('home.aiSummary.loadingHint')}</span>
         </div>
       ) : data.status === 'NO_ORDERS' || !content || !numbers ? (
         <p className="m-0 py-16 text-center text-sm text-ar-ink-2" data-testid="weekly-summary-empty">
-          {t('home.aiSummary.noOrders')}
+          {t(isMonth ? 'home.aiSummary.noOrdersMonth' : 'home.aiSummary.noOrders')}
         </p>
       ) : (
         <div className="flex flex-col gap-3" data-testid="weekly-summary-ready">
@@ -189,7 +271,7 @@ export function WeeklySummaryDrawer({
 
           <section className="flex flex-col gap-2 border-t border-ar-line pt-3">
             <h3 className="m-0 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-ar-muted">
-              {t('home.aiSummary.actions')}
+              {t(isMonth ? 'home.aiSummary.actionsMonth' : 'home.aiSummary.actions')}
               <span className="rounded-md bg-ar-primary-soft px-1.5 text-[10.5px] normal-case tracking-normal text-ar-primary-ink">AI</span>
             </h3>
             <ol className="m-0 flex list-none flex-col gap-1.5 p-0">
@@ -233,6 +315,19 @@ export function WeeklySummaryDrawer({
                 ))}
               </ul>
             )}
+            {lastYear && (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-ar-subtle px-2.5 py-1.5 text-[13px]" data-testid="weekly-summary-last-year">
+                <span className="font-semibold text-ar-ink">{t('home.aiSummary.lastYear')}</span>
+                <span className="text-ar-ink-2">
+                  {t('home.kpi.orderValue')}
+                  <Badge change={lastYear.orderValue} t={t} />
+                </span>
+                <span className="text-ar-ink-2">
+                  {t('home.aiSummary.newOrders')}
+                  <Badge change={lastYear.newOrders} t={t} />
+                </span>
+              </div>
+            )}
             <AiLine text={content.revenueNote} />
           </Section>
 
@@ -253,18 +348,20 @@ export function WeeklySummaryDrawer({
                 <CountBadge change={numbers.rentals?.late} upIsBad /> · {numbers.rentals?.notPickedUp ?? 0}
               </Tile>
             </div>
-            <div role="img" aria-label={t('home.aiSummary.byDay')} className="flex h-16 items-end gap-1.5 px-0.5">
-              {dayBars(numbers.orders?.byDay, weekdays).map((bar) => (
-                <span key={bar.date} className={`flex h-full flex-1 flex-col items-center justify-end gap-0.5 text-[10.5px] ${bar.top ? 'font-bold text-ar-ink' : 'text-ar-muted'}`}>
-                  <span
-                    title={`${formatDayLabel(bar.date, weekdays)}: ${bar.count}`}
-                    className={`block w-full rounded-t ${bar.top ? 'bg-ar-chart-blue' : 'bg-ar-chart-blue-soft'}`}
-                    style={{ height: `${bar.height * 0.42}px` }}
-                  />
-                  {bar.label}
-                </span>
-              ))}
-            </div>
+            {!isMonth && (
+              <div role="img" aria-label={t('home.aiSummary.byDay')} className="flex h-16 items-end gap-1.5 px-0.5">
+                {dayBars(numbers.orders?.byDay, weekdays).map((bar) => (
+                  <span key={bar.date} className={`flex h-full flex-1 flex-col items-center justify-end gap-0.5 text-[10.5px] ${bar.top ? 'font-bold text-ar-ink' : 'text-ar-muted'}`}>
+                    <span
+                      title={`${formatDayLabel(bar.date, weekdays)}: ${bar.count}`}
+                      className={`block w-full rounded-t ${bar.top ? 'bg-ar-chart-blue' : 'bg-ar-chart-blue-soft'}`}
+                      style={{ height: `${bar.height * 0.42}px` }}
+                    />
+                    {bar.label}
+                  </span>
+                ))}
+              </div>
+            )}
             <AiLine text={content.ordersNote} />
           </Section>
 
@@ -294,13 +391,13 @@ export function WeeklySummaryDrawer({
               {t('home.aiSummary.footer')}{' '}
               {t('home.aiSummary.written', {
                 at: `${formatDayLabel(getLocalDateKey(data.summary.generatedAt), weekdays)} ${timeOf(data.summary.generatedAt)}`,
-                next: formatDayLabel(data.nextWeekStart, weekdays),
+                next: formatDayLabel(data.nextStart ?? data.nextWeekStart, weekdays),
               })}
             </p>
           )}
         </div>
       )}
-    </DrawerShell>
+    </>
   );
 }
 

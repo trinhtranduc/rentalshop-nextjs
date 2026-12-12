@@ -815,6 +815,7 @@
       "all": "全部",
       "RESERVED": "已預訂",
       "PICKUPED": "租借中",
+      "ITEMS_RECEIVED": "已收貨",
       "RETURNED": "已歸還",
       "COMPLETED": "已完成",
       "CANCELLED": "已取消"
@@ -856,6 +857,11 @@
       "pickup": "最早交付日",
       "total": "總金額最高"
     },
+    "state": {
+      "label": "進度",
+      "ready": "已備貨",
+      "received": "已收貨，未退款"
+    },
     "search": {
       "result": "「{q}」的搜尋結果",
       "clear": "清除搜尋"
@@ -875,6 +881,7 @@
       "returnOn": "歸還 {day}",
       "dueOn": "應歸還 {day}",
       "returnedOn": "已於 {day} 歸還",
+      "receivedOn": "已於 {day} 收貨",
       "saleOn": "銷售 {day}",
       "cancelledOn": "取消於 {day}",
       "walkIn": "散客"
@@ -883,7 +890,9 @@
       "late": "逾期 {days} 天",
       "overduePickup": "已超過 {days} 天 · 建議聯絡客戶",
       "unprepared": "尚未備貨",
-      "sale": "銷售訂單"
+      "sale": "銷售訂單",
+      "itemsComplete": "齊全",
+      "itemsMissing": "有缺件"
     },
     "pay": {
       "due": "待收 {amount}",
@@ -926,6 +935,7 @@
         "RESERVED": "已預訂",
         "PICKUP": "交付",
         "RETURN": "歸還",
+        "ITEMS_RECEIVED": "已收貨",
         "today": "今天 · {day}",
         "late": "逾期 · {day}"
       },
@@ -979,6 +989,8 @@
         "returnBtn": "歸還 · 收取 {amount}",
         "returnBtnRefund": "歸還 · 退還 {amount}",
         "returnBtnFree": "歸還",
+        "settleBtn": "收款 {amount}",
+        "settleBtnRefund": "退款 {amount}",
         "pickupHelp": "開啟確認視窗：應收金額與押金。",
         "returnHelp": "開啟確認視窗：額外費用，以及應再收或應退還的金額。",
         "lateHelp": "建議先聯絡客戶。"
@@ -998,9 +1010,12 @@
         "excessDeposit": "訂金超出租金的部分",
         "lateFee": "逾期費",
         "damageFee": "額外費用",
+        "rentChange": "租金變動",
         "collectAtPickup": "交付時收取",
         "returnRefund": "歸還時：退還客戶",
         "returnCollect": "歸還時：再收取",
+        "settleRefund": "退款時：退還",
+        "settleCollect": "收款時：補收",
         "saleCollected": "已收",
         "saleTotal": "訂單總額",
         "saleDue": "待收",
@@ -1047,6 +1062,7 @@
           "collateralMoney": "另收押金",
           "paidBefore": "先前已收",
           "fees": "附加費用",
+          "rentChange": "租金變動",
           "collateralHeld": "目前保管的押金",
           "settledBefore": "先前已結清",
           "excessDeposit": "訂金超出租金的部分"
@@ -1133,6 +1149,7 @@
         "excessDeposit": "多付訂金",
         "lateFee": "逾期費",
         "surcharge": "加收",
+        "rentChange": "租金變動",
         "kept": "加收",
         "giveBack": "退還客人",
         "collect": "補收",
@@ -1285,6 +1302,18 @@
       "label": "檢視",
       "table": "表格",
       "calendar": "日曆"
+    },
+    "received": {
+      "group": "已收貨 · 未退款 · {count}",
+      "settle": "退款",
+      "collect": "收款",
+      "complete": "已收齊",
+      "noteOptional": "備註（選填）",
+      "noteMissing": "缺了什麼？（必填）",
+      "noteRequired": "先寫明缺了什麼，才能先收貨",
+      "later": "先收貨，後退款",
+      "done": "已收貨",
+      "waiting": "已收貨 · 未退款"
     }
   }
 }

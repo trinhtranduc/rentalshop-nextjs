@@ -223,6 +223,13 @@ struct Order: Codable {
     var installmentPercentCollected: Double? = nil
     var hasDepositPlan: Bool? = nil
     var cancelKeptAmount: Double? = nil
+    /// #1744 "Nhận đồ, trả sau": the items came back, the money is not settled yet (nil = not received)
+    var itemsReceivedAt: Date? = nil
+    var itemsReceivedByName: String? = nil
+    var itemsComplete: Bool? = nil
+    /// #505 the total collected at hand-over; `totalAmount − pickupTotalAmount` is the rent change settled at return (#1750).
+    /// nil = not recorded (handed over before #505, not handed over, or an older payload)
+    var pickupTotalAmount: Double? = nil
     /// #1252: the stages and totals of the order, kept from the detail (`Order.from(detail:)`) for the bill and share image
     var stages: [OrderInstallment]? = nil
     var stageSummary: InstallmentSummary? = nil
@@ -305,6 +312,8 @@ struct Order: Codable {
         case installmentSummary
         case hasDepositPlan
         case cancelKeptAmount
+        case itemsReceivedAt, itemsReceivedByName, itemsComplete
+        case pickupTotalAmount
     }
 
     /// Nested objects returned by list/search endpoints (not flattened).
@@ -460,6 +469,10 @@ struct Order: Codable {
         installmentPercentCollected = ((try? nestedContainer.decodeIfPresent(PercentOnly.self, forKey: .installmentSummary)) ?? nil)?.percentCollected
         hasDepositPlan = (try? nestedContainer.decodeIfPresent(Bool.self, forKey: .hasDepositPlan)) ?? nil
         cancelKeptAmount = (try? nestedContainer.decodeIfPresent(Double.self, forKey: .cancelKeptAmount)) ?? nil
+        itemsReceivedAt = (try? nestedContainer.decodeIfPresent(Date.self, forKey: .itemsReceivedAt)) ?? nil
+        itemsReceivedByName = (try? nestedContainer.decodeIfPresent(String.self, forKey: .itemsReceivedByName)) ?? nil
+        itemsComplete = (try? nestedContainer.decodeIfPresent(Bool.self, forKey: .itemsComplete)) ?? nil
+        pickupTotalAmount = (try? nestedContainer.decodeIfPresent(Double.self, forKey: .pickupTotalAmount)) ?? nil
     }
     
     var amountDue: Double {
@@ -671,6 +684,17 @@ struct OrderDetail: Codable {
     var hasDepositPlan: Bool? = nil
     /// What the shop kept when it cancelled (null = refunded everything / not cancelled)
     var cancelKeptAmount: Double? = nil
+    /// #505 the total collected at hand-over (null = not recorded: handed over before #505, or not handed over). #1750: the
+    /// rent change `totalAmount − pickupTotalAmount` is settled at return, as the API's `computeOrderBalance`
+    var pickupTotalAmount: Double? = nil
+    /// #1744 "Nhận đồ, trả sau": when the items came back and who took them; nil = not received (or an older API)
+    var itemsReceivedAt: Date? = nil
+    var itemsReceivedByName: String? = nil
+    /// "Đã nhận đủ đồ" ticked; false = something is missing (`returnNotes` says what)
+    var itemsComplete: Bool? = nil
+
+    /// #1744: items back, money still to settle
+    var itemsReceived: Bool { status == .pickuped && itemsReceivedAt != nil }
     
     // MARK: - Computed Properties
     
@@ -776,6 +800,10 @@ extension Order {
         order.stages = detail.installments
         order.stageSummary = detail.installmentSummary
         order.cancelKeptAmount = detail.cancelKeptAmount
+        order.itemsReceivedAt = detail.itemsReceivedAt
+        order.itemsReceivedByName = detail.itemsReceivedByName
+        order.itemsComplete = detail.itemsComplete
+        order.pickupTotalAmount = detail.pickupTotalAmount
         return order
     }
 }
@@ -1062,6 +1090,10 @@ struct UpdateOrderRequest: Codable {
     /// #1199 cancelling: what the shop keeps of the money collected (owner / outlet admin; 0 or nil = refund all) and why
     var cancelKeptAmount: Double? = nil
     var cancelNote: String? = nil
+    /// #1744 "Nhận đồ, trả sau": true marks the items back (status stays PICKUPED), false takes the mark back
+    var itemsReceived: Bool? = nil
+    /// #1744 "Đã nhận đủ đồ" ticked (false needs `returnNotes`)
+    var itemsComplete: Bool? = nil
 
     init(orderType: String? = nil, status: String? = nil, totalAmount: Double? = nil, depositAmount: Double? = nil, securityDeposit: Double? = nil, customerId: Int? = nil, customerName: String? = nil, customerPhone: String? = nil, customerEmail: String? = nil, outletId: Int? = nil, pickupPlanAt: String? = nil, returnPlanAt: String? = nil, pickedUpAt: String? = nil, returnedAt: String? = nil, rentalDuration: Int? = nil, isReadyToDeliver: Bool? = nil, collateralType: String? = nil, collateralDetails: String? = nil, notes: String? = nil, pickupNotes: String? = nil, returnNotes: String? = nil, damageNotes: String? = nil, damageFee: Double? = nil, discountType: String? = nil, discountValue: Double? = nil, discountAmount: Double? = nil, orderItems: [UpdateOrderItem]? = nil, notesImages: [String]? = nil, lateFee: Double? = nil) {
         self.orderType = orderType
@@ -1130,6 +1162,8 @@ struct UpdateOrderRequest: Codable {
         if let lateFee = lateFee { try container.encode(lateFee, forKey: .lateFee) }
         if let cancelKeptAmount = cancelKeptAmount { try container.encode(cancelKeptAmount, forKey: .cancelKeptAmount) }
         if let cancelNote = cancelNote { try container.encode(cancelNote, forKey: .cancelNote) }
+        if let itemsReceived = itemsReceived { try container.encode(itemsReceived, forKey: .itemsReceived) }
+        if let itemsComplete = itemsComplete { try container.encode(itemsComplete, forKey: .itemsComplete) }
     }
 
     enum CodingKeys: String, CodingKey {
@@ -1141,6 +1175,7 @@ struct UpdateOrderRequest: Codable {
         case discountType, discountValue, discountAmount
         case orderItems, notesImages, lateFee
         case cancelKeptAmount, cancelNote
+        case itemsReceived, itemsComplete
     }
 }
 
@@ -1482,14 +1517,9 @@ extension Order {
                 data.append("\(index + 1). \(item.productName.formatStringOriginalCharacter())\n".data(using: .utf8)!)
             }
             
-            // #1189: a day-block line shows how its price was reached
-            if let block = item.blockLines {
-                let text = block.formula.map { block.summary + ": " + $0 } ?? block.summary
-                data.append("   \(text.formatStringOriginalCharacter())\n".data(using: .utf8)!)
-            }
-            // Right alignment for price
+            // #1738: quantity and line total only, never how the price was reached
             data.append(PrinterCommand.selectAlignment(PrinterCommand.Alignment.right.rawValue))
-            data.append("\(item.quantity) x \(item.unitPrice.formatStringInCommon()) = \(item.totalPrice.formatStringInCommon())\n".data(using: .utf8)!)
+            data.append("\(BillItemLine.text(quantity: item.quantity, total: item.totalPrice.formatStringInCommon()))\n".data(using: .utf8)!)
             data.append(PrinterCommand.selectAlignment(PrinterCommand.Alignment.left.rawValue))
         }
         
@@ -1531,7 +1561,7 @@ extension Order {
         if let block = BillReturnRule.block(orderType: orderType, isDraft: false, status: status, total: totalAmount,
                                             deposit: depositAmount, collateralMoney: securityDeposit, lateFee: lateFee,
                                             damageFee: damageFee, cancelKept: cancelKeptAmount, hasPlan: hasDepositPlan,
-                                            collected: stageSummary?.collected) {
+                                            collected: stageSummary?.collected, pickupTotal: pickupTotalAmount) {
             data.append(BillReturnRule.printData(block))
         }
 
@@ -1583,6 +1613,14 @@ extension Order {
         data.append(PrinterCommand.cutPaper())
         
         return data
+    }
+}
+
+/// #1738: an item's price line on the paper bill, "x2" then the line total in a 13-character column (at least 2 spaces
+/// between), so the "x" lines up: "x1      650,000", "x1  125,000,000". Android `BillItemLine` prints the same.
+enum BillItemLine {
+    static func text(quantity: Int, total: String) -> String {
+        "x\(quantity)" + String(repeating: " ", count: max(2, 13 - total.count)) + total
     }
 }
 

@@ -3079,7 +3079,7 @@
 "authv2.country.empty" = "Kein passendes Land";
 
 /* #1612 AI weekly summary on Tổng quan (floating button and sheet) */
-"weeklySummary.title" = "Wochenübersicht";
+"weeklySummary.title" = "Zusammenfassung";
 "weeklySummary.wholeShop" = "Ganzer Shop";
 "weeklySummary.unread" = "Neue Übersicht";
 "weeklySummary.loading" = "Die KI liest die Zahlen der letzten Woche…";
@@ -3159,3 +3159,70 @@
 /* #1710 public price mode Theo ngày (DAILY) */
 "settings.v2.publicPage.mode.daily.subtitle" = "Kunden wählen die Tage, Preis = Tagespreis × Tage.";
 "products.detail.publicPrice.noDaily" = "Der Shop rechnet pro Tag, dieses Produkt hat keinen Tagespreis.";
+/* #1740 order rows: "N items" box, calendar week and filters */
+"orders.row.items" = "%d Artikel";
+"orders.row.items.one" = "%d Artikel";
+"orders.row.items.open" = "aufgeklappt";
+"orders.row.items.closed" = "zugeklappt";
+"calendar.v2.handedOver" = "Übergeben";
+"calendar.v2.returned" = "Zurückgegeben";
+"calendar.v2.filter.all" = "Alle";
+"calendar.v2.filter.empty" = "Keine Aufträge hier";
+"calendar.v2.showMonth" = "Ganzen Monat zeigen";
+"calendar.v2.collapse" = "Einklappen";
+"calendar.v2.prevWeek" = "Vorherige Woche";
+"calendar.v2.nextWeek" = "Nächste Woche";
+
+/* #1745 Vốn hàng (stock value) */
+"stockValue.allBranches" = "Alle Filialen";
+"stockValue.costTotal" = "Gesamtkosten";
+"stockValue.earned" = "Mit Vermietung eingenommen";
+"stockValue.earned.note" = "Seit Beginn · nur abgeholte Aufträge · ohne Anzahlung, Kaution und Gebühren";
+"stockValue.noCost.title" = "Noch kein Produkt hat einen Einkaufspreis";
+"stockValue.noCost.body" = "Produkt öffnen › Bearbeiten › Einkaufspreis eintragen. Die Gesamtkosten erscheinen dann hier.";
+"stockValue.list.products" = "Produkte";
+"stockValue.list.money" = "Kosten · Eingenommen";
+"stockValue.row.units" = "%d × %@";
+"stockValue.row.noCost" = "%d Stück · kein Einkaufspreis";
+"stockValue.row.earned" = "Eingenommen %@";
+"stockValue.empty" = "Noch keine Produkte";
+"stockValue.error" = "Warenwert konnte nicht geladen werden. Zum Aktualisieren nach unten ziehen.";
+"stockValue.products" = "%d Produkte";
+"stockValue.productsTitle" = "Anzahl Produkte";
+"stockValue.missingChip" = "%d ohne Einkaufspreis";
+/* #1744 Nhận đồ trước, trả tiền sau */
+"order.receive.complete" = "Alle Teile zurück";
+"order.receive.noteOptional" = "Notiz (optional)";
+"order.receive.noteMissing" = "Was fehlt? (Pflicht)";
+"order.receive.noteRequired" = "Notieren, was fehlt, um die Teile zuerst anzunehmen";
+"order.receive.later" = "Teile annehmen, später erstatten";
+"order.receive.done" = "Teile angenommen";
+"order.receive.waiting" = "Teile angenommen · noch nicht erstattet";
+"order.received.complete" = "Vollständig";
+"order.received.missing" = "Teile fehlen";
+"order.header.step.itemsReceived" = "Teile zurück";
+"order.settle" = "Erstatten";
+"order.settle.giveBack" = "Bei Erstattung: zurückgeben";
+"order.settle.collect" = "Beim Kassieren: nachkassieren";
+"orders.v2.section.received" = "Teile angenommen · noch nicht erstattet";
+"orders.v2.tag.settle" = "Erstatten";
+"orders.v2.pay.giveBack" = "zurück %@";
+"orders.v2.status.itemsReceived" = "Teile zurück";
+"RETURN_NOTE_REQUIRED" = "Notieren Sie, was fehlt, um die Artikel vor der Abrechnung zurückzunehmen.";
+"order.settle.refundAmount" = "%@ erstatten";
+"order.settle.collectAmount" = "%@ kassieren";
+"order.settle.collectShort" = "Kassieren";
+
+/* #1619 AI summary: Tuần | Tháng tabs, last month */
+"weeklySummary.tabWeek" = "Woche";
+"weeklySummary.tabMonth" = "Monat";
+"weeklySummary.loadingMonth" = "Die KI liest die Zahlen des letzten Monats…";
+"weeklySummary.actionsMonth" = "Diesen Monat zu tun";
+"weeklySummary.noOrdersMonth" = "Im letzten Monat gab es keine Bestellungen, daher gibt es noch nichts zusammenzufassen.";
+"weeklySummary.lastYear" = "Gleicher Monat im Vorjahr";
+/* #1751 Lọc & sắp xếp: Tình trạng */
+"orders.v2.filter.state" = "Stand";
+"orders.v2.state.ready" = "Gepackt";
+"orders.v2.state.received" = "Teile angenommen, noch nicht erstattet";
+/* #1750 the rent change since hand-over, settled at return */
+"order.rentChange" = "Mietänderung";

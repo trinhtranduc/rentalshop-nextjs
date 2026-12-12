@@ -32,7 +32,8 @@ import { ICONS, ShellIcon } from '../components/shell/Icon';
 import { formatDayLabel } from '../dashboard/overview-model';
 import { showsBranchPicker } from '../dashboard/branch-model';
 import { useBranchOptions } from '../dashboard/useBranchOptions';
-import { Skeleton, cardClass, outlineBtn, type Money, type T } from '../orders/list/parts';
+import { RowActionLink, SettleLink, Skeleton, cardClass, outlineBtn, type Money, type T } from '../orders/list/parts';
+import { settleCollects } from '../orders/items-received-model';
 import {
   buildDayRow,
   calendarOutletId,
@@ -155,6 +156,8 @@ export function CalendarContent({ embedded = false }: { embedded?: boolean }) {
   const money = useFormatCurrency() as Money;
   const { user, loading: authLoading } = useAuth();
   const td = useTranslations('dashboard') as unknown as T;
+  // #1753 the row buttons read the order words ("Giao đồ" / "Nhận trả")
+  const to = useTranslations('orders.web') as unknown as T;
   // #852: owner with 2+ branches: one branch (`?outlet=`) or all; outlet roles stay on their outlet
   const isMerchant = user?.role === 'MERCHANT';
   const branchOptions = useBranchOptions(!authLoading && isMerchant);
@@ -364,6 +367,7 @@ export function CalendarContent({ embedded = false }: { embedded?: boolean }) {
             empty={t('emptyPickups')}
             weekdays={weekdays}
             t={t}
+            to={to}
             money={money}
           />
           <DaySection
@@ -374,6 +378,7 @@ export function CalendarContent({ embedded = false }: { embedded?: boolean }) {
             empty={t('emptyReturns')}
             weekdays={weekdays}
             t={t}
+            to={to}
             money={money}
           />
         </section>
@@ -412,13 +417,15 @@ function CellCounts({ count, t }: { count: DayCount | undefined; t: T }) {
   );
 }
 
-function subText(row: DayRow, t: T, weekdays: string[]): string {
+/** `to` is `orders.web`: a received row (#1752) reads like the orders list, "Đã nhận đồ <day>" */
+function subText(row: DayRow, t: T, to: T, weekdays: string[]): string {
   const s = row.sub;
   const parts: string[] = [];
   if (s?.kind === 'returnOn') parts.push(t('sub.returnOn', { day: formatDayLabel(s.day, weekdays) }));
   else if (s?.kind === 'sameDay') parts.push(t('sub.sameDay'));
   else if (s?.kind === 'pickedOn') parts.push(t('sub.pickedOn', { day: formatDayLabel(s.day, weekdays) }));
   else if (s?.kind === 'late') parts.push(t('sub.late', { day: formatDayLabel(s.day, weekdays), days: s.days }));
+  else if (s?.kind === 'received') parts.push(to('row.receivedOn', { day: formatDayLabel(s.day, weekdays) }));
   if (row.notPrepared) parts.push(t('sub.notPrepared'));
   return [`#${row.orderNumber}`, ...parts].join(' · ');
 }
@@ -431,6 +438,7 @@ function DaySection({
   empty,
   weekdays,
   t,
+  to,
   money,
 }: {
   kind: DayRowKind;
@@ -440,8 +448,11 @@ function DaySection({
   empty: string;
   weekdays: string[];
   t: T;
+  /** `orders.web`, for the row buttons */
+  to: T;
   money: Money;
 }) {
+  const router = useRouter();
   const headColor = kind === 'pickup' ? 'text-ar-primary-ink' : 'text-ar-renting';
   return (
     <div>
@@ -468,18 +479,32 @@ function DaySection({
             const late = r.sub?.kind === 'late';
             const moneyCls =
               r.money?.kind === 'fee' ? 'text-ar-danger' : r.money?.kind === 'refund' ? 'text-ar-renting' : 'text-ar-unprepared';
+            const href = `/orders/${r.orderNumber}`;
             return (
-              <li key={`${r.kind}-${r.id}`} className="border-t border-ar-subtle">
-                <Link href={`/orders/${r.orderNumber}`} className="flex items-center gap-2.5 px-5 py-2.5 text-inherit no-underline hover:bg-ar-surface-muted">
-                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="truncate text-[15px] font-semibold text-ar-ink">{r.name || t('walkIn')}</span>
-                    <span className={`text-sm tabular-nums ${late ? 'text-ar-danger' : 'text-ar-muted'}`}>{subText(r, t, weekdays)}</span>
-                    {r.products && <span className="truncate text-xs text-ar-muted">{r.products}</span>}
-                  </span>
-                  {r.money && (
-                    <span className={`whitespace-nowrap text-sm tabular-nums ${moneyCls}`}>{t(`money.${r.money.kind}`, { amount: money(r.money.amount) })}</span>
-                  )}
+              // #1753 the row opens the order (as the Việc cần làm table); its "↗ Giao đồ" / "↩ Nhận trả" button sits beside
+              // the link, under the money, and does not run the row click
+              <li
+                key={`${r.kind}-${r.id}`}
+                onClick={() => router.push(href)}
+                className="flex cursor-pointer items-center gap-2.5 border-t border-ar-subtle px-5 py-2.5 hover:bg-ar-surface-muted"
+              >
+                <Link href={href} onClick={(e) => e.stopPropagation()} className="flex min-w-0 flex-1 flex-col gap-0.5 text-inherit no-underline">
+                  <span className="truncate text-[15px] font-semibold text-ar-ink">{r.name || t('walkIn')}</span>
+                  <span className={`text-sm tabular-nums ${late ? 'text-ar-danger' : 'text-ar-muted'}`}>{subText(r, t, to, weekdays)}</span>
+                  {r.products && <span className="truncate text-xs text-ar-muted">{r.products}</span>}
                 </Link>
+                {(r.money || r.action) && (
+                  <span className="flex flex-none flex-col items-end gap-1.5">
+                    {r.money && (
+                      <span className={`whitespace-nowrap text-sm tabular-nums ${moneyCls}`}>{t(`money.${r.money.kind}`, { amount: money(r.money.amount) })}</span>
+                    )}
+                    {r.action === 'settle' ? (
+                      <SettleLink orderNumber={r.orderNumber} collects={settleCollects(r.money?.kind)} t={to} />
+                    ) : (
+                      r.action && <RowActionLink orderNumber={r.orderNumber} action={r.action} t={to} />
+                    )}
+                  </span>
+                )}
               </li>
             );
           })}

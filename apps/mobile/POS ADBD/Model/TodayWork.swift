@@ -24,6 +24,8 @@ struct TodayWork: Codable {
     /// Missing or null on an older API: the "Ngày mai" group is hidden
     let tomorrowPickups: TodayWorkGroup?
     let tomorrowReturns: TodayWorkGroup?
+    /// #1744 "Đã nhận đồ · chờ trả tiền" (only for a client that sends `items-received`); empty on an older API
+    var itemsReceived: TodayWorkGroup = .empty
     /// #938: rentals out with collateral, only when asked (`collateralHeld=1`) and the user sees money; nil otherwise
     var collateralHeld: TodayWorkGroup? = nil
     /// #1231: deposit stages due today / late (only for a client that sends `installments`); empty on an older API or a
@@ -36,6 +38,7 @@ struct TodayWork: Codable {
 
     enum CodingKeys: String, CodingKey {
         case date, pickupsToday, returnsToday, overdueReturns, noShows, tomorrowPickups, tomorrowReturns, collateralHeld, doneToday
+        case itemsReceived
     }
     /// Read only (the rows are not re-encoded)
     private enum StageKeys: String, CodingKey { case installmentsDue, installmentsOverdue }
@@ -51,6 +54,7 @@ struct TodayWork: Codable {
         tomorrowReturns = try c.decodeIfPresent(TodayWorkGroup.self, forKey: .tomorrowReturns)
         collateralHeld = (try? c.decodeIfPresent(TodayWorkGroup.self, forKey: .collateralHeld)) ?? nil
         doneToday = ((try? c.decodeIfPresent(TodayWorkDone.self, forKey: .doneToday)) ?? nil) ?? .zero
+        itemsReceived = ((try? c.decodeIfPresent(TodayWorkGroup.self, forKey: .itemsReceived)) ?? nil) ?? .empty
         let stages = try decoder.container(keyedBy: StageKeys.self)
         installmentsDue = ((try? stages.decodeIfPresent(InstallmentReminderGroup.self, forKey: .installmentsDue)) ?? nil)?.orders ?? []
         installmentsOverdue = ((try? stages.decodeIfPresent(InstallmentReminderGroup.self, forKey: .installmentsOverdue)) ?? nil)?.orders ?? []
@@ -116,10 +120,18 @@ struct TodayWorkRow: Codable {
     /// #1378: the first item's name (no quantity) and how many items the order has, for the home-screen widget
     var firstItemName: String = ""
     var itemCount: Int = 0
+    /// #1740: the items with their note, for the "N món" box of the row; empty when the API sent only `productNames`
+    var itemLines: [WorkItemLine] = []
+    /// #1744 (capability `items-received`): the items came back, the money is settled later; nil on every other row
+    var itemsReceivedAt: Date? = nil
+    var itemsReceivedByName: String? = nil
+    var itemsComplete: Bool? = nil
+    var returnNotes: String? = nil
 
     enum CodingKeys: String, CodingKey {
         case id, orderNumber, customerName, customerPhone, pickupPlanAt, returnPlanAt
         case isReadyToDeliver, productNames, totalAmount, amountDue, refundDue, lateDays, items, securityDeposit
+        case itemsReceivedAt, itemsReceivedByName, itemsComplete, returnNotes
     }
 
     /// #1231: the row of a deposit stage that is due today or late; `id` is the order, so a tap opens its detail
@@ -132,6 +144,8 @@ struct TodayWorkRow: Codable {
     private struct Item: Codable {
         let name: String?
         let quantity: Int?
+        /// #1740: the item note (size, alterations); outlet-operations sends it since #1419
+        var notes: String? = nil
     }
 
     init(id: Int, orderNumber: String, customerName: String? = nil, customerPhone: String? = nil,
@@ -166,6 +180,10 @@ struct TodayWorkRow: Codable {
         refundDue = (try? c.decode(Double.self, forKey: .refundDue)) ?? 0
         lateDays = (try? c.decode(Int.self, forKey: .lateDays)) ?? 0
         securityDeposit = (try? c.decode(Double.self, forKey: .securityDeposit)) ?? 0
+        itemsReceivedAt = (try? c.decodeIfPresent(Date.self, forKey: .itemsReceivedAt)) ?? nil
+        itemsReceivedByName = (try? c.decodeIfPresent(String.self, forKey: .itemsReceivedByName)) ?? nil
+        itemsComplete = (try? c.decodeIfPresent(Bool.self, forKey: .itemsComplete)) ?? nil
+        returnNotes = (try? c.decodeIfPresent(String.self, forKey: .returnNotes)) ?? nil
         // Item names with quantity ("Áo dài ×2", board Main) when the API sends them; otherwise the joined names
         let items = (try? c.decode([Item].self, forKey: .items)) ?? []
         let fromItems = items.compactMap { item -> String? in
@@ -175,6 +193,11 @@ struct TodayWorkRow: Codable {
         productNames = fromItems.isEmpty
             ? ((try? c.decode(String.self, forKey: .productNames)) ?? "")
             : fromItems.joined(separator: ", ")
+        // #1740: every item line, with its note, for the "N món" box
+        itemLines = items.compactMap { item in
+            guard let name = item.name?.trimmingCharacters(in: .whitespaces), !name.isEmpty else { return nil }
+            return WorkItemLine(name: name, quantity: item.quantity ?? 1, note: item.notes)
+        }
         // The widget's "Áo dài gấm đỏ +1": from the items when the API sent them, else from the joined names
         let names = items.compactMap { $0.name }.filter { !$0.isEmpty }
         if !names.isEmpty {
@@ -202,5 +225,20 @@ struct TodayWorkRow: Codable {
         try c.encode(refundDue, forKey: .refundDue)
         try c.encode(lateDays, forKey: .lateDays)
         try c.encode(securityDeposit, forKey: .securityDeposit)
+        try c.encodeIfPresent(itemsReceivedAt, forKey: .itemsReceivedAt)
+        try c.encodeIfPresent(itemsReceivedByName, forKey: .itemsReceivedByName)
+        try c.encodeIfPresent(itemsComplete, forKey: .itemsComplete)
+        try c.encodeIfPresent(returnNotes, forKey: .returnNotes)
+        // #1740: the item lines go back out as `items`, so a decoded copy keeps its "N món" box
+        if !itemLines.isEmpty {
+            try c.encode(itemLines.map { Item(name: $0.name, quantity: $0.quantity, notes: $0.note) }, forKey: .items)
+        }
     }
+}
+
+/// #1740: one item of a Việc cần làm row ("Áo dài", 2, "Size M")
+struct WorkItemLine: Equatable {
+    let name: String
+    let quantity: Int
+    let note: String?
 }

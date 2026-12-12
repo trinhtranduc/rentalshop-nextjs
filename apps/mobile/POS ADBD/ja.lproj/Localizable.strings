@@ -3079,7 +3079,7 @@
 "authv2.country.empty" = "該当する国・地域がありません";
 
 /* #1612 AI weekly summary on Tổng quan (floating button and sheet) */
-"weeklySummary.title" = "週間まとめ";
+"weeklySummary.title" = "まとめ";
 "weeklySummary.wholeShop" = "店舗全体";
 "weeklySummary.unread" = "新しいまとめ";
 "weeklySummary.loading" = "AIが先週の数字を読んでいます…";
@@ -3159,3 +3159,70 @@
 /* #1710 public price mode Theo ngày (DAILY) */
 "settings.v2.publicPage.mode.daily.subtitle" = "お客様が日数を選び、価格は1日の料金 × 日数です。";
 "products.detail.publicPrice.noDaily" = "ショップは1日ごとの料金ですが、この商品には1日ごとの価格がありません。";
+/* #1740 order rows: "N items" box, calendar week and filters */
+"orders.row.items" = "%d点";
+"orders.row.items.one" = "%d点";
+"orders.row.items.open" = "展開中";
+"orders.row.items.closed" = "折りたたみ中";
+"calendar.v2.handedOver" = "引き渡し済み";
+"calendar.v2.returned" = "返却済み";
+"calendar.v2.filter.all" = "すべて";
+"calendar.v2.filter.empty" = "該当する注文はありません";
+"calendar.v2.showMonth" = "月全体を表示";
+"calendar.v2.collapse" = "たたむ";
+"calendar.v2.prevWeek" = "前の週";
+"calendar.v2.nextWeek" = "次の週";
+
+/* #1745 Vốn hàng (stock value) */
+"stockValue.allBranches" = "すべての店舗";
+"stockValue.costTotal" = "原価合計";
+"stockValue.earned" = "レンタル収入";
+"stockValue.earned.note" = "開始以来 · 受け渡し済みの注文のみ · 前金・保証金・追加料金は含みません";
+"stockValue.noCost.title" = "原価が入力された商品はまだありません";
+"stockValue.noCost.body" = "商品 › 編集 › 原価 で入力してください。原価合計がここに表示されます。";
+"stockValue.list.products" = "商品";
+"stockValue.list.money" = "原価 · 収入";
+"stockValue.row.units" = "%d点 × %@";
+"stockValue.row.noCost" = "%d点 · 原価未入力";
+"stockValue.row.earned" = "収入 %@";
+"stockValue.empty" = "商品はまだありません";
+"stockValue.error" = "在庫価値を読み込めませんでした。下に引いて再試行してください。";
+"stockValue.products" = "%d商品";
+"stockValue.productsTitle" = "商品数";
+"stockValue.missingChip" = "原価未入力 %d商品";
+/* #1744 Nhận đồ trước, trả tiền sau */
+"order.receive.complete" = "全品返却済み";
+"order.receive.noteOptional" = "メモ（任意）";
+"order.receive.noteMissing" = "不足品は？（必須）";
+"order.receive.noteRequired" = "先に受け取るには不足品を記入してください";
+"order.receive.later" = "受け取り、返金は後で";
+"order.receive.done" = "受け取り済み";
+"order.receive.waiting" = "受け取り済み · 未返金";
+"order.received.complete" = "全品";
+"order.received.missing" = "不足あり";
+"order.header.step.itemsReceived" = "受け取り済み";
+"order.settle" = "返金";
+"order.settle.giveBack" = "返金時：お客様へ返す";
+"order.settle.collect" = "集金時：追加請求";
+"orders.v2.section.received" = "受け取り済み · 未返金";
+"orders.v2.tag.settle" = "返金";
+"orders.v2.pay.giveBack" = "返金 %@";
+"orders.v2.status.itemsReceived" = "受け取り済み";
+"RETURN_NOTE_REQUIRED" = "清算の前に品物を受け取るには、不足している物を記入してください。";
+"order.settle.refundAmount" = "%@ を返金";
+"order.settle.collectAmount" = "%@ を集金";
+"order.settle.collectShort" = "集金";
+
+/* #1619 AI summary: Tuần | Tháng tabs, last month */
+"weeklySummary.tabWeek" = "週";
+"weeklySummary.tabMonth" = "月";
+"weeklySummary.loadingMonth" = "AIが先月の数字を読んでいます…";
+"weeklySummary.actionsMonth" = "今月やること";
+"weeklySummary.noOrdersMonth" = "先月は注文がなかったため、まとめる内容がありません。";
+"weeklySummary.lastYear" = "前年同月";
+/* #1751 Lọc & sắp xếp: Tình trạng */
+"orders.v2.filter.state" = "進み具合";
+"orders.v2.state.ready" = "準備済み";
+"orders.v2.state.received" = "受け取り済み、未返金";
+/* #1750 the rent change since hand-over, settled at return */
+"order.rentChange" = "レンタル料の変更";

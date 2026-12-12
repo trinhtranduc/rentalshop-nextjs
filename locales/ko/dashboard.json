@@ -213,8 +213,8 @@
   },
   "home": {
     "aiSummary": {
-      "button": "주간 요약",
-      "title": "주간 요약",
+      "button": "요약",
+      "title": "요약",
       "wholeShop": "매장 전체",
       "newDot": "새 요약",
       "loading": "AI가 지난주 수치를 읽고 있습니다…",
@@ -236,7 +236,13 @@
       "footer": "수치는 AnyRent가 계산합니다. ✦ 표시 줄은 AI가 작성했으며 틀릴 수 있습니다.",
       "written": "작성 {at} · 다음 요약 {next}",
       "noOrders": "지난주에는 주문이 없어 요약할 내용이 없습니다.",
-      "failed": "요약을 만들지 못했습니다."
+      "failed": "요약을 만들지 못했습니다.",
+      "tabWeek": "주간",
+      "tabMonth": "월간",
+      "loadingMonth": "AI가 지난달 수치를 읽고 있어요…",
+      "actionsMonth": "이번 달 할 일",
+      "noOrdersMonth": "지난달에는 주문이 없어 요약할 내용이 없어요.",
+      "lastYear": "작년 같은 달"
     },
     "title": "개요",
     "comparedToPrevious": "이전 기간 대비",
@@ -308,6 +314,8 @@
       "pickupTag": "대여 처리",
       "returnTag": "반납 접수",
       "installmentTag": "예약금 수금",
+      "settleTag": "환불",
+      "settleCollectTag": "수납",
       "stage": "예약금 {n}",
       "late": "{days}일 연체",
       "collect": "{amount}",

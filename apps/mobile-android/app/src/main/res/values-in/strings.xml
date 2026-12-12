@@ -2517,7 +2517,7 @@
         <item>bool.false|Tidak</item>
     </string-array>
     <!-- #1612 AI weekly summary on Tổng quan (button, sheet) -->
-    <string name="weekly_summary_title">Ringkasan mingguan</string>
+    <string name="weekly_summary_title">Ringkasan</string>
     <string name="weekly_summary_whole_shop">Seluruh toko</string>
     <string name="weekly_summary_loading">AI sedang membaca angka minggu lalu…</string>
     <string name="weekly_summary_loading_hint">Beberapa detik</string>
@@ -2533,6 +2533,12 @@
     <string name="weekly_summary_footer_written">Ditulis %1$s · berikutnya %2$s</string>
     <string name="weekly_summary_no_orders">Minggu lalu tidak ada pesanan, jadi tidak ada yang perlu diringkas.</string>
     <string name="weekly_summary_error">Ringkasan belum bisa dibuat.</string>
+    <string name="weekly_summary_tab_week">Minggu</string>
+    <string name="weekly_summary_tab_month">Bulan</string>
+    <string name="weekly_summary_loading_month">AI sedang membaca angka bulan lalu…</string>
+    <string name="weekly_summary_actions_month">Yang perlu dilakukan bulan ini</string>
+    <string name="weekly_summary_no_orders_month">Bulan lalu belum ada pesanan, jadi belum ada yang bisa diringkas.</string>
+    <string name="weekly_summary_last_year">Bulan yang sama tahun lalu</string>
     <plurals name="weekly_summary_times">
         <item quantity="other">%1$d kali</item>
     </plurals>
@@ -2590,4 +2596,63 @@
     <plurals name="public_block_beyond">
         <item quantity="other">Lebih dari %d hari</item>
     </plurals>
+    <!-- #1740 order rows: "N món" box, calendar week and filters -->
+    <plurals name="orders_row_items">
+        <item quantity="other">%1$d barang</item>
+    </plurals>
+    <string name="orders_row_items_open">terbuka</string>
+    <string name="orders_row_items_closed">tertutup</string>
+    <string name="calendar_v2_handed_over">Sudah diserahkan</string>
+    <string name="calendar_v2_returned">Sudah dikembalikan</string>
+    <string name="calendar_v2_filter_all">Semua</string>
+    <string name="calendar_v2_filter_empty">Tidak ada pesanan di sini</string>
+    <string name="calendar_v2_show_month">Lihat sebulan</string>
+    <string name="calendar_v2_collapse">Ciutkan</string>
+    <string name="calendar_v2_prev_week">Minggu sebelumnya</string>
+    <string name="calendar_v2_next_week">Minggu berikutnya</string>
+    <!-- #1745 Vốn hàng (stock value) -->
+    <string name="stock_value_all_branches">Semua cabang</string>
+    <string name="stock_value_cost_total">Total modal</string>
+    <string name="stock_value_earned">Pendapatan sewa</string>
+    <string name="stock_value_earned_note">Sejak awal · hanya pesanan yang sudah diambil · tanpa uang muka, jaminan, dan biaya</string>
+    <string name="stock_value_no_cost_title">Belum ada produk dengan harga modal</string>
+    <string name="stock_value_no_cost_body">Buka produk › Ubah › Harga modal untuk mengisinya. Total modal akan muncul di sini.</string>
+    <string name="stock_value_list_products">Produk</string>
+    <string name="stock_value_list_money">Modal · Pendapatan</string>
+    <string name="stock_value_row_units">%1$d × %2$s</string>
+    <string name="stock_value_row_no_cost">%d unit · belum ada harga modal</string>
+    <string name="stock_value_row_earned">Pendapatan %s</string>
+    <string name="stock_value_empty">Belum ada produk</string>
+    <string name="stock_value_error">Gagal memuat nilai stok. Tarik ke bawah untuk mencoba lagi.</string>
+    <string name="stock_value_products">%d produk</string>
+    <string name="stock_value_products_title">Jumlah produk</string>
+    <string name="stock_value_missing_chip">%d belum ada harga modal</string>
+    <!-- #1744 take the items back now, settle the money later -->
+    <string name="order_receive_complete">Semua barang kembali</string>
+    <string name="order_receive_note_optional">Catatan (opsional)</string>
+    <string name="order_receive_note_missing">Apa yang kurang? (wajib)</string>
+    <string name="order_receive_note_required">Tulis yang kurang untuk menerima barang dulu</string>
+    <string name="order_receive_later">Terima barang, kembalikan uang nanti</string>
+    <string name="order_receive_done">Barang diterima</string>
+    <string name="order_receive_waiting">Barang diterima · uang belum dikembalikan</string>
+    <string name="order_received_complete">Lengkap</string>
+    <string name="order_received_missing">Barang kurang</string>
+    <string name="detail_step_items_received">Barang kembali</string>
+    <string name="order_settle">Kembalikan uang</string>
+    <string name="order_settle_give_back">Saat pengembalian: kembalikan</string>
+    <string name="order_settle_collect">Saat penagihan: tagih tambahan</string>
+    <string name="orders_section_received">Barang diterima · uang belum dikembalikan</string>
+    <string name="orders_v2_tag_settle">Kembalikan uang</string>
+    <string name="orders_v2_pay_give_back">kembalikan %1$s</string>
+    <string name="orders_v2_status_items_received">Barang kembali</string>
+    <string name="api_error_return_note_required">Tulis apa yang kurang untuk menerima barang sebelum pelunasan.</string>
+    <string name="order_settle_refund_amount">Kembalikan %1$s</string>
+    <string name="order_settle_collect_amount">Tagih %1$s</string>
+    <string name="orders_v2_tag_settle_collect">Tagih</string>
+    <!-- #1751 Lọc & sắp xếp: Tình trạng -->
+    <string name="orders_v2_filter_state">Tahap</string>
+    <string name="orders_v2_state_ready">Sudah disiapkan</string>
+    <string name="orders_v2_state_received">Barang diterima, uang belum dikembalikan</string>
+    <!-- #1750 the rent change since hand-over, settled at return -->
+    <string name="detail_rent_change">Perubahan sewa</string>
 </resources>

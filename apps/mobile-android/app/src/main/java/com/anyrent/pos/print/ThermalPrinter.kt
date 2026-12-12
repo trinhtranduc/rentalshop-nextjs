@@ -1,6 +1,5 @@
 package com.anyrent.pos.print
 
-import com.anyrent.pos.domain.products.blockLines
 import com.anyrent.pos.domain.deposit.DepositReceipt
 import com.anyrent.pos.domain.orders.ShareText
 import com.anyrent.pos.domain.ShopTime
@@ -258,16 +257,9 @@ object ThermalPrinter {
                 val name = item.productName ?: "#${item.productId}"
                 val withNote = item.note?.takeIf { it.isNotBlank() }?.let { "$name ($it)" } ?: name
                 text("${index + 1}. $withNote")
-                // #1189: a day-block line shows how its price was reached (iOS prints summary + ": " + formula)
-                if (summary.orderType.equals("RENT", ignoreCase = true)) {
-                    com.anyrent.pos.AnyRentApp.instance?.resources?.let { res -> item.blockLines(res) }?.let { (head, formula) ->
-                        text("   " + (formula?.let { "$head: $it" } ?: head))
-                    }
-                }
+                // #1738: quantity and line total only, never how the price was reached
                 alignRight()
-                text(
-                    "${money.format(item.quantity)} x ${money.format(item.unitPrice)} = ${money.format(item.totalPrice)}",
-                )
+                text(BillItemLine.text(item.quantity, money.format(item.totalPrice)))
                 alignLeft()
             }
 
@@ -317,7 +309,15 @@ object ThermalPrinter {
                 bold(true)
                 text(planText(ShareText.Res(back.title)).uppercase(Locale.getDefault()))
                 bold(false)
-                back.rows.forEach { text("${planText(ShareText.Res(it.label))}: ${money.format(it.amount)}") }
+                back.rows.forEach {
+                    // #1750: the rent change keeps its sign (+200.000 / -100.000); iOS `BillReturnRule.printed`
+                    val amount = if (it.signed && it.amount != 0.0) {
+                        (if (it.amount > 0) "+" else "-") + money.format(kotlin.math.abs(it.amount))
+                    } else {
+                        money.format(it.amount)
+                    }
+                    text("${planText(ShareText.Res(it.label))}: $amount")
+                }
                 bold(true)
                 text("${planText(ShareText.Res(back.resultLabel)).uppercase(Locale.getDefault())}: ${money.format(back.result)}")
                 bold(false)

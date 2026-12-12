@@ -2517,7 +2517,7 @@
         <item>bool.false|Nein</item>
     </string-array>
     <!-- #1612 AI weekly summary on Tổng quan (button, sheet) -->
-    <string name="weekly_summary_title">Wochenübersicht</string>
+    <string name="weekly_summary_title">Zusammenfassung</string>
     <string name="weekly_summary_whole_shop">Ganzer Shop</string>
     <string name="weekly_summary_loading">KI liest die Zahlen der letzten Woche…</string>
     <string name="weekly_summary_loading_hint">Einige Sekunden</string>
@@ -2533,6 +2533,12 @@
     <string name="weekly_summary_footer_written">Geschrieben %1$s · nächste %2$s</string>
     <string name="weekly_summary_no_orders">Letzte Woche gab es keine Aufträge, daher gibt es nichts zusammenzufassen.</string>
     <string name="weekly_summary_error">Die Übersicht konnte nicht erstellt werden.</string>
+    <string name="weekly_summary_tab_week">Woche</string>
+    <string name="weekly_summary_tab_month">Monat</string>
+    <string name="weekly_summary_loading_month">Die KI liest die Zahlen des letzten Monats…</string>
+    <string name="weekly_summary_actions_month">Diesen Monat zu tun</string>
+    <string name="weekly_summary_no_orders_month">Im letzten Monat gab es keine Bestellungen, daher gibt es noch nichts zusammenzufassen.</string>
+    <string name="weekly_summary_last_year">Gleicher Monat im Vorjahr</string>
     <plurals name="weekly_summary_times">
         <item quantity="one">%1$d-mal</item>
         <item quantity="other">%1$d-mal</item>
@@ -2593,4 +2599,64 @@
         <item quantity="one">Über %d Tag</item>
         <item quantity="other">Über %d Tage</item>
     </plurals>
+    <!-- #1740 order rows: "N món" box, calendar week and filters -->
+    <plurals name="orders_row_items">
+        <item quantity="one">%1$d Artikel</item>
+        <item quantity="other">%1$d Artikel</item>
+    </plurals>
+    <string name="orders_row_items_open">aufgeklappt</string>
+    <string name="orders_row_items_closed">zugeklappt</string>
+    <string name="calendar_v2_handed_over">Übergeben</string>
+    <string name="calendar_v2_returned">Zurückgegeben</string>
+    <string name="calendar_v2_filter_all">Alle</string>
+    <string name="calendar_v2_filter_empty">Keine Aufträge hier</string>
+    <string name="calendar_v2_show_month">Ganzen Monat zeigen</string>
+    <string name="calendar_v2_collapse">Einklappen</string>
+    <string name="calendar_v2_prev_week">Vorherige Woche</string>
+    <string name="calendar_v2_next_week">Nächste Woche</string>
+    <!-- #1745 Vốn hàng (stock value) -->
+    <string name="stock_value_all_branches">Alle Filialen</string>
+    <string name="stock_value_cost_total">Gesamtkosten</string>
+    <string name="stock_value_earned">Mit Vermietung eingenommen</string>
+    <string name="stock_value_earned_note">Seit Beginn · nur abgeholte Aufträge · ohne Anzahlung, Kaution und Gebühren</string>
+    <string name="stock_value_no_cost_title">Noch kein Produkt hat einen Einkaufspreis</string>
+    <string name="stock_value_no_cost_body">Produkt öffnen › Bearbeiten › Einkaufspreis eintragen. Die Gesamtkosten erscheinen dann hier.</string>
+    <string name="stock_value_list_products">Produkte</string>
+    <string name="stock_value_list_money">Kosten · Eingenommen</string>
+    <string name="stock_value_row_units">%1$d × %2$s</string>
+    <string name="stock_value_row_no_cost">%d Stück · kein Einkaufspreis</string>
+    <string name="stock_value_row_earned">Eingenommen %s</string>
+    <string name="stock_value_empty">Noch keine Produkte</string>
+    <string name="stock_value_error">Warenwert konnte nicht geladen werden. Zum Aktualisieren nach unten ziehen.</string>
+    <string name="stock_value_products">%d Produkte</string>
+    <string name="stock_value_products_title">Anzahl Produkte</string>
+    <string name="stock_value_missing_chip">%d ohne Einkaufspreis</string>
+    <!-- #1744 take the items back now, settle the money later -->
+    <string name="order_receive_complete">Alle Teile zurück</string>
+    <string name="order_receive_note_optional">Notiz (optional)</string>
+    <string name="order_receive_note_missing">Was fehlt? (Pflicht)</string>
+    <string name="order_receive_note_required">Notieren, was fehlt, um die Teile zuerst anzunehmen</string>
+    <string name="order_receive_later">Teile annehmen, später erstatten</string>
+    <string name="order_receive_done">Teile angenommen</string>
+    <string name="order_receive_waiting">Teile angenommen · noch nicht erstattet</string>
+    <string name="order_received_complete">Vollständig</string>
+    <string name="order_received_missing">Teile fehlen</string>
+    <string name="detail_step_items_received">Teile zurück</string>
+    <string name="order_settle">Erstatten</string>
+    <string name="order_settle_give_back">Bei Erstattung: zurückgeben</string>
+    <string name="order_settle_collect">Beim Kassieren: nachkassieren</string>
+    <string name="orders_section_received">Teile angenommen · noch nicht erstattet</string>
+    <string name="orders_v2_tag_settle">Erstatten</string>
+    <string name="orders_v2_pay_give_back">zurück %1$s</string>
+    <string name="orders_v2_status_items_received">Teile zurück</string>
+    <string name="api_error_return_note_required">Notieren Sie, was fehlt, um die Artikel vor der Abrechnung zurückzunehmen.</string>
+    <string name="order_settle_refund_amount">%1$s erstatten</string>
+    <string name="order_settle_collect_amount">%1$s kassieren</string>
+    <string name="orders_v2_tag_settle_collect">Kassieren</string>
+    <!-- #1751 Lọc & sắp xếp: Tình trạng -->
+    <string name="orders_v2_filter_state">Stand</string>
+    <string name="orders_v2_state_ready">Gepackt</string>
+    <string name="orders_v2_state_received">Teile angenommen, noch nicht erstattet</string>
+    <!-- #1750 the rent change since hand-over, settled at return -->
+    <string name="detail_rent_change">Mietänderung</string>
 </resources>

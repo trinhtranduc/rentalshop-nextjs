@@ -30,12 +30,20 @@ sealed interface DateRangeChoice {
     data class Custom(val from: LocalDate, val to: LocalDate) : DateRangeChoice
 }
 
+/**
+ * #1751 "Tình trạng" of the sheet, one choice (iOS `RentOrdersFilter.State`): Tất cả / Đã soạn đồ (RESERVED +
+ * `isReadyToDeliver`) / Đã nhận đồ, chưa hoàn tiền (#1744: PICKUPED + `itemsReceived`). It replaces the #1744 chip.
+ */
+enum class OrderStateTag { ALL, READY, RECEIVED }
+
 /** Rent list query: the status chips plus the sheet */
 data class RentOrdersFilter(
     val status: String? = null,
     val sortDate: SortDate = SortDate.PICKUP,
     val direction: SortDirection = SortDirection.NEAREST_FIRST,
     val range: DateRangeChoice = DateRangeChoice.Any,
+    /** #1751 Tình trạng tag of the sheet */
+    val state: OrderStateTag = OrderStateTag.ALL,
 ) {
     /** The sheet part (sort and dates) is untouched */
     val isDefault get() = sortDate == SortDate.PICKUP && direction == SortDirection.NEAREST_FIRST && range == DateRangeChoice.Any
@@ -68,7 +76,16 @@ data class OrdersQuery(
     val page: Int = 1,
     /** Page size; a quiet refresh asks for every loaded page at once (#674) */
     val limit: Int = OrdersHomeViewModel.PAGE_SIZE,
+    /** #1744 "Đã nhận đồ, chưa hoàn tiền" (#1751 Tình trạng tag); null = no filter */
+    val itemsReceived: Boolean? = null,
+    /** #1751 "Đã soạn đồ" (with status RESERVED); null = no filter */
+    val isReadyToDeliver: Boolean? = null,
+    /** #1751: the status chip and the Tình trạng tag cannot match (e.g. Đang thuê + Đã soạn đồ): 0 orders, no request */
+    val matchesNothing: Boolean = false,
 )
+
+/** #1751 what a status chip plus a Tình trạng tag ask the API for (iOS `OrdersHomeLogic.stateQuery`) */
+data class StateQuery(val status: String?, val isReadyToDeliver: Boolean? = null, val itemsReceived: Boolean? = null)
 
 /** Right-hand line under a row total (board Main). A fully paid order has none (#458). */
 sealed interface PayLine {
@@ -176,25 +193,52 @@ object OrdersBoardLogic {
         late = lateDays > 0,
     )
 
-    /** #893 (owner): kinds of the chips on line 2 of a lean Việc cần làm row */
-    enum class WorkChipKind { PICKUP, RETURN, LATE, NOT_PREPARED, STAGE }
+    /**
+     * #893 (owner): kinds of the chips on line 2 of a lean Việc cần làm row; #1740 READY = "Sẵn sàng giao".
+     * #1744: RECEIVED_STATE = "Đủ đồ" / "Thiếu đồ · note" ([WorkChip.missing], [WorkChip.label] the note), RECEIVED_BY =
+     * "Lan · 03/12/26" ([WorkChip.label]).
+     */
+    enum class WorkChipKind { PICKUP, RETURN, LATE, NOT_PREPARED, STAGE, READY, RECEIVED_STATE, RECEIVED_BY }
 
-    /** #893: one chip; [date] for PICKUP / RETURN, [days] for LATE, [label] + [code] for STAGE (#1231 "Cọc 2 · #0053") */
+    /**
+     * #893: one chip; [date] for PICKUP / RETURN, [days] for LATE, [label] + [code] for STAGE (#1231 "Cọc 2 · #0053").
+     * #1740: [readyToggle] is the ready flag a tap switches ("Chưa soạn đồ" false, "Sẵn sàng giao" true); null when the
+     * chip is not tappable.
+     */
     data class WorkChip(
         val kind: WorkChipKind, val date: String? = null, val days: Int = 0,
-        val label: String? = null, val code: String? = null,
+        val label: String? = null, val code: String? = null, val readyToggle: Boolean? = null,
+        val missing: Boolean = false,
     )
 
     /** #1032 (owner): "Trễ N ngày" / "Chưa soạn đồ" are soft row warnings (icon + text, no box); dates are not */
     fun warning(kind: WorkChipKind): RowWarning? = when (kind) {
         WorkChipKind.LATE -> RowWarning.LATE
         WorkChipKind.NOT_PREPARED -> RowWarning.NOT_PREPARED
-        WorkChipKind.PICKUP, WorkChipKind.RETURN, WorkChipKind.STAGE -> null
+        WorkChipKind.PICKUP, WorkChipKind.RETURN, WorkChipKind.STAGE, WorkChipKind.READY,
+        WorkChipKind.RECEIVED_STATE, WorkChipKind.RECEIVED_BY -> null
     }
 
 
-    /** #893 (owner): the task's own date (Lấy for a hand-over, Trả for a take-back), "Trễ N ngày", "Chưa soạn đồ" */
-    fun workChips(work: TodayWorkRow, kind: WorkKind, zone: java.time.ZoneId = ShopTime.zone): List<WorkChip> = buildList {
+    /**
+     * #893 (owner): the task's own date (Lấy for a hand-over, Trả for a take-back), "Trễ N ngày", "Chưa soạn đồ".
+     * #1740: [canToggleReady] (orders.update) makes "Chưa soạn đồ" tappable and adds a tappable "Sẵn sàng giao" on a
+     * prepared hand-over; [ready] is the flag the screen shows (a just-tapped value before the list reloads).
+     */
+    fun workChips(
+        work: TodayWorkRow,
+        kind: WorkKind,
+        canToggleReady: Boolean = false,
+        ready: Boolean? = null,
+        zone: java.time.ZoneId = ShopTime.zone,
+    ): List<WorkChip> = buildList {
+        if (kind == WorkKind.SETTLE) {
+            // #1744: "Đủ đồ · Bẩn vạt váy" (orange "Thiếu đồ · …" when something is missing), then who and when
+            add(WorkChip(WorkChipKind.RECEIVED_STATE, label = work.returnNotes?.trim()?.takeIf { it.isNotEmpty() }, missing = work.itemsComplete == false))
+            com.anyrent.pos.domain.orders.ItemsReceivedLogic.byLine(work.itemsReceivedByName, work.itemsReceivedAt, withTime = false, zone = zone)
+                ?.let { add(WorkChip(WorkChipKind.RECEIVED_BY, label = it)) }
+            return@buildList
+        }
         if (kind == WorkKind.COLLECT) {
             // #1231: "Cọc 2 · #0053", then "Trễ N ngày" when the stage is late
             add(WorkChip(WorkChipKind.STAGE, label = work.stageLabel.orEmpty(), code = shortNumber(work.orderNumber)))
@@ -206,8 +250,34 @@ object OrdersBoardLogic {
             add(WorkChip(if (handOver) WorkChipKind.PICKUP else WorkChipKind.RETURN, date = OrderRowDates.dmy(it, zone)))
         }
         if (work.lateDays > 0) add(WorkChip(WorkChipKind.LATE, days = work.lateDays))
-        if (notPreparedApplies(kind, work.isReadyToDeliver)) add(WorkChip(WorkChipKind.NOT_PREPARED))
+        val isReady = ready ?: work.isReadyToDeliver
+        if (notPreparedApplies(kind, isReady)) {
+            add(WorkChip(WorkChipKind.NOT_PREPARED, readyToggle = if (canToggleReady) false else null))
+        } else if (kind == WorkKind.HAND_OVER && canToggleReady) {
+            add(WorkChip(WorkChipKind.READY, readyToggle = true))
+        }
     }
+
+    /** #1740: the button of a Việc cần làm row: Giao đồ / Nhận trả / #1744 Trả tiền; none on a deposit stage ("Thu cọc") */
+    fun quickAction(kind: WorkKind): com.anyrent.pos.domain.orders.RowQuickAction? = when (kind) {
+        WorkKind.HAND_OVER -> com.anyrent.pos.domain.orders.RowQuickAction.HAND_OVER
+        WorkKind.TAKE_BACK -> com.anyrent.pos.domain.orders.RowQuickAction.TAKE_RETURN
+        WorkKind.SETTLE -> com.anyrent.pos.domain.orders.RowQuickAction.SETTLE
+        WorkKind.COLLECT -> null
+    }
+
+    /**
+     * #1744 (owner 09/12): a received row's button / tag says "Thu tiền" when the customer still pays ([TodayWorkRow.amountDue]),
+     * else "Hoàn tiền" (the shop gives back, or nothing moves)
+     */
+    fun settleCollects(work: TodayWorkRow, kind: WorkKind): Boolean =
+        kind == WorkKind.SETTLE &&
+            com.anyrent.pos.domain.orders.ItemsReceivedLogic.settleButton(work.refundDue, work.amountDue).kind ==
+            com.anyrent.pos.domain.orders.SettleKind.COLLECT
+
+    /** #1744: under the total of a "Hoàn tiền" row, what the settle hands back when nothing is to collect ("trả khách N") */
+    fun settleGiveBack(work: TodayWorkRow, kind: WorkKind): Double? =
+        work.refundDue.takeIf { kind == WorkKind.SETTLE && workDue(work) == null && it > 0 }
 
     /** #893 (owner): "Chưa soạn đồ" only on a hand-over (RESERVED, waiting to be picked up) not prepared */
     fun notPreparedApplies(kind: WorkKind, isReadyToDeliver: Boolean): Boolean = kind == WorkKind.HAND_OVER && !isReadyToDeliver
@@ -215,13 +285,27 @@ object OrdersBoardLogic {
     /** #893 (owner): "còn thu N" under the total of a Việc cần làm row; null when nothing is due */
     fun workDue(work: TodayWorkRow): Double? = work.amountDue.takeIf { it > 0 }
 
-    /** #891 (option C): the chips of a rent row; [sortedBy] (Tất cả đơn only) makes that date bold */
-    fun dateChips(order: OrderSummary, sortedBy: SortDate?, pickupLabel: String = "Lấy", returnLabel: String = "Trả"): List<OrderRowDates.DateChip> =
-        OrderRowDates.chips(
-            OrdersHomeLogic.parseInstant(order.pickupPlanAt), OrdersHomeLogic.parseInstant(order.returnPlanAt),
-            boldPickup = sortedBy == SortDate.PICKUP, boldReturn = sortedBy == SortDate.RETURN,
-            pickupLabel = pickupLabel, returnLabel = returnLabel,
+    /**
+     * #891 (option C): the chips of a rent row; [sortedBy] (Tất cả đơn only) makes that date bold.
+     * #1740: once handed over / returned, the chip shows the real day and time ("↗ 07/12/26 09:15") in place of the
+     * planned day; an order not handed over / not returned keeps the planned day.
+     */
+    fun dateChips(
+        order: OrderSummary, sortedBy: SortDate?, pickupLabel: String = "Lấy", returnLabel: String = "Trả",
+        zone: ZoneId = ShopTime.zone,
+    ): List<OrderRowDates.DateChip> {
+        fun text(plan: String?, real: String?): String? =
+            OrdersHomeLogic.parseInstant(real)?.let { com.anyrent.pos.domain.DayText.dmyTime(it, zone) }
+                ?: OrdersHomeLogic.parseInstant(plan)?.let { OrderRowDates.dmy(it, zone) }
+        return listOfNotNull(
+            text(order.pickupPlanAt, order.pickedUpAt)?.let {
+                OrderRowDates.DateChip(OrderRowDates.ChipKind.PICKUP, pickupLabel, it, sortedBy == SortDate.PICKUP)
+            },
+            text(order.returnPlanAt, order.returnedAt)?.let {
+                OrderRowDates.DateChip(OrderRowDates.ChipKind.RETURN, returnLabel, it, sortedBy == SortDate.RETURN)
+            },
         )
+    }
 
     /**
      * #1041: the "↗ dd/mm/yy" chip of a sale row; in a product's sorted list ([sortedBy]) the pickup day when sorted
@@ -308,12 +392,24 @@ object OrdersBoardLogic {
         }
     }
 
+    /**
+     * #1751 "Đã soạn đồ" = RESERVED + `isReadyToDeliver` (the flag stays true after the hand-over, so the status is
+     * needed); "Đã nhận đồ, chưa hoàn tiền" = PICKUPED + `itemsReceived` (#1744). The tag adds to the chip: chip "Tất cả"
+     * or the tag's own status gives the tag's list; any other chip cannot match and gives null (0 orders, no request).
+     */
+    fun stateQuery(status: String?, state: OrderStateTag): StateQuery? = when (state) {
+        OrderStateTag.ALL -> StateQuery(status)
+        OrderStateTag.READY -> if (status == null || status == "RESERVED") StateQuery("RESERVED", isReadyToDeliver = true) else null
+        OrderStateTag.RECEIVED -> if (status == null || status == "PICKUPED") StateQuery("PICKUPED", itemsReceived = true) else null
+    }
+
     /** The rent list request for a filter */
     fun rentQuery(filter: RentOrdersFilter, page: Int = 1, now: Instant = Instant.now(), zone: ZoneId = ShopTime.zone): OrdersQuery {
         val bounds = dayBounds(filter.range, now, zone)
+        val state = stateQuery(filter.status, filter.state)
         return OrdersQuery(
             orderType = "RENT",
-            status = filter.status,
+            status = state?.status ?: filter.status,
             sortBy = filter.sortDate.apiField,
             sortOrder = filter.direction.apiOrder,
             startDate = bounds?.first?.toString(),
@@ -321,6 +417,9 @@ object OrdersBoardLogic {
             // #888: the range uses the sort date
             dateField = bounds?.let { filter.sortDate.apiField },
             page = page,
+            itemsReceived = state?.itemsReceived,
+            isReadyToDeliver = state?.isReadyToDeliver,
+            matchesNothing = state == null,
         )
     }
 }

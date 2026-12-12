@@ -139,7 +139,8 @@ object Routes {
     const val StoreInfo = "store-info"
     const val Main = "main"
     const val Inbox = "inbox"
-    const val OrderDetail = "order/{orderId}"
+    // #1740: `start` = HAND_OVER / TAKE_RETURN from a list row: the new detail opens that sheet at once, then goes back
+    const val OrderDetail = "order/{orderId}?start={start}"
     const val OrderCheck = "order-check"
     const val FindOrder = "find-order"
     // #388: optional period (overview top product); without it, every order of the entity
@@ -160,6 +161,8 @@ object Routes {
     const val Customers = "customers"
     const val Users = "users"
     const val Export = "export"
+    // #1745 Vốn hàng (Cài đặt › Quản lý)
+    const val StockValue = "stock-value"
     const val Printer = "printer"
     const val BankAccounts = "bank-accounts"
     const val AppInfo = "app-info"
@@ -184,6 +187,7 @@ object Routes {
     const val ChangeHistory = "changes/{target}/{id}?subtitle={subtitle}"
 
     fun orderDetail(id: Int) = "order/$id"
+    fun orderDetail(id: Int, start: com.anyrent.pos.domain.orders.RowQuickAction) = "order/$id?start=${start.name}"
     fun bookingDetail(id: Int) = "booking/$id"
     fun analyticsOrders(entityType: String, entityId: Int) = "analytics-orders/$entityType/$entityId"
     fun analyticsOrders(entityType: String, entityId: Int, start: String, end: String) =
@@ -354,15 +358,27 @@ fun AnyRentNavHost(
         }
         composable(
             Routes.OrderDetail,
-            arguments = listOf(navArgument("orderId") { type = NavType.IntType }),
+            arguments = listOf(
+                navArgument("orderId") { type = NavType.IntType },
+                navArgument("start") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+            ),
         ) { entry ->
             val id = entry.arguments?.getInt("orderId") ?: return@composable
+            val start = entry.arguments?.getString("start")
+                ?.let { name -> com.anyrent.pos.domain.orders.RowQuickAction.entries.firstOrNull { it.name == name } }
             // Redesigned detail behind the server flag (#372); the current screen otherwise
             val features by FeatureFlags.enabled.collectAsState()
             if (MobileFeature.NEW_ORDER_DETAIL in features) {
                 OrderDetailV2Screen(
                     orderId = id,
-                    onBack = { rootNavController.popBackStack() },
+                    startAction = start?.primary,
+                    // #1740: only while this detail is on top. The row's sheet already goes back to the list; a second tap on
+                    // ← while the screen slides out must not pop the list too (blank screen)
+                    onBack = { if (rootNavController.currentBackStackEntry?.id == entry.id) rootNavController.popBackStack() },
                     onOpenHistory = { subtitle ->
                         rootNavController.navigate(Routes.changeHistory(ChangeHistoryTarget.ORDER, id, subtitle))
                     },
@@ -797,6 +813,12 @@ fun AnyRentNavHost(
                 v2 = MobileFeature.NEW_SETTINGS in features,
             )
         }
+        composable(Routes.StockValue) {
+            com.anyrent.pos.ui.settings.v2.StockValueScreen(
+                onOpenProduct = { id -> rootNavController.navigate(Routes.productDetailV2(id)) },
+                onBack = { rootNavController.popBackStack() },
+            )
+        }
         composable(Routes.Export) {
             val features by FeatureFlags.enabled.collectAsState()
             ExportAuthScreen(onBack = { rootNavController.popBackStack() }, v2 = MobileFeature.NEW_SETTINGS in features)
@@ -1055,6 +1077,12 @@ private fun MainTabs(
                     OrdersHomeScreen(
                         onOpenOrder = { id -> rootNavController.navigate(Routes.orderDetail(id)) },
                         onOpenBookings = { rootNavController.navigate(Routes.Bookings) },
+                        // #1740: the row button needs the new detail (it opens the sheet there)
+                        onStartAction = if (MobileFeature.NEW_ORDER_DETAIL in features) {
+                            { id, action -> rootNavController.navigate(Routes.orderDetail(id, action)) }
+                        } else {
+                            null
+                        },
                     )
                     return@composable
                 }
@@ -1069,7 +1097,15 @@ private fun MainTabs(
                 // #374: redesigned calendar behind `newCalendar`; off keeps the current screen
                 val features by FeatureFlags.enabled.collectAsState()
                 if (MobileFeature.NEW_CALENDAR in features) {
-                    CalendarV2Screen(onOpenOrder = { id -> rootNavController.navigate(Routes.orderDetail(id)) })
+                    CalendarV2Screen(
+                        onOpenOrder = { id -> rootNavController.navigate(Routes.orderDetail(id)) },
+                        // #1740: the row button needs the new detail (it opens the sheet there)
+                        onStartAction = if (MobileFeature.NEW_ORDER_DETAIL in features) {
+                            { id, action -> rootNavController.navigate(Routes.orderDetail(id, action)) }
+                        } else {
+                            null
+                        },
+                    )
                     return@composable
                 }
                 CalendarScreen(onOpenOrder = { id -> rootNavController.navigate(Routes.orderDetail(id)) })
@@ -1117,6 +1153,7 @@ private fun MainTabs(
                         onOpenAttendance = { rootNavController.navigate(Routes.Attendance) { launchSingleTop = true } },
                         onOpenMyShifts = { rootNavController.navigate(Routes.MyShifts) },
                         onOpenSubscription = { rootNavController.navigate(Routes.Subscription) { launchSingleTop = true } },
+                        onOpenStockValue = { rootNavController.navigate(Routes.StockValue) { launchSingleTop = true } },
                         onOpenHome = {
                             tabNav.navigate(MainTab.Home.route) {
                                 popUpTo(tabNav.graph.findStartDestination().id) { saveState = true }

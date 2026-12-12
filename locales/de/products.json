@@ -788,6 +788,17 @@
       "hidden": "Nicht angezeigt",
       "shown": "Angezeigt",
       "totalStock": "Gesamtbestand"
+    },
+    "value": {
+      "scope": "Seit Beginn · nur abgeholte Aufträge",
+      "productsTitle": "Anzahl Produkte",
+      "productCount": "{count, number} Produkte",
+      "unitCount": "{count, number} Stück",
+      "costTotal": "Gesamtkosten",
+      "missingChip": "{count, number} ohne Einkaufspreis",
+      "earned": "Mit Vermietung eingenommen",
+      "earnedNote": "Ohne Anzahlung, Kaution und Gebühren",
+      "noCostTitle": "Noch kein Produkt hat einen Einkaufspreis"
     }
   },
   "public": {

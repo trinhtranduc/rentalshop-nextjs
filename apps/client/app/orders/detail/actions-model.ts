@@ -22,7 +22,17 @@ export const MAX_NOTE_IMAGES = 3;
 export const noteCountLabel = (count: number) => (count > MAX_NOTE_IMAGES ? String(count) : `${count}/${MAX_NOTE_IMAGES}`);
 
 export type HandOverRowKey = 'orderTotal' | 'depositPaid' | 'collateralMoney' | 'paidBefore';
-export type ReturnRowKey = 'fees' | 'collateralHeld' | 'settledBefore' | 'excessDeposit';
+/** `rentChange` (#1750) is signed: a Gia hạn's extra rent (+) or a total lowered after hand-over (−) */
+export type ReturnRowKey = 'fees' | 'rentChange' | 'collateralHeld' | 'settledBefore' | 'excessDeposit';
+
+/** #1750 the rows whose amount keeps its sign on screen ("+200.000đ" / "−100.000đ"); every other row names its direction */
+export const SIGNED_ROWS: readonly string[] = ['rentChange'];
+
+/** #1750 the amount of a row as shown: signed for `SIGNED_ROWS`, else as `money` writes it */
+export function rowAmountText(key: string, amount: number, money: (amount: number) => string): string {
+  if (!SIGNED_ROWS.includes(key) || amount === 0) return money(amount);
+  return amount > 0 ? `+${money(amount)}` : `\u2212${money(-amount)}`;
+}
 
 export interface MoneyRow<K extends string> {
   key: K;
@@ -55,6 +65,7 @@ export interface ReturnView {
 export function returnView(o: OrderDetailLike, fees: { lateFee: number; damageFee: number }): ReturnView {
   const m = returnMoney(o, fees);
   const rows: MoneyRow<ReturnRowKey>[] = [{ key: 'fees', amount: m.lateFee + m.damageFee }];
+  if (m.rentChange !== 0) rows.push({ key: 'rentChange', amount: m.rentChange });
   if (m.collateral > 0) rows.push({ key: 'collateralHeld', amount: m.collateral });
   if (m.settledBefore > 0) rows.push({ key: 'settledBefore', amount: m.settledBefore });
   if (m.excessDeposit > 0) rows.push({ key: 'excessDeposit', amount: m.excessDeposit });
@@ -81,6 +92,33 @@ export function returnFeesUpdate(
   return total !== (saved.lateFee || 0) + (saved.damageFee || 0) ? { damageFee: total, lateFee: 0 } : null;
 }
 
+/**
+ * #1744 what to save before the usual return (RETURNED), as iOS `confirm`: the surcharge when it changed, and a note typed
+ * in the dialog when it is new; null when nothing changed. `note` null: the dialog had no note field (settling).
+ */
+export function returnSaveBody(
+  saved: { lateFee?: number | null; damageFee?: number | null; returnNotes?: string | null },
+  typed: { lateFee: number; damageFee: number },
+  note: string | null,
+): { damageFee?: number; lateFee?: number; returnNotes?: string } | null {
+  const fees = returnFeesUpdate(saved, typed);
+  const text = (note ?? '').trim();
+  const noteChanged = text !== '' && text !== (saved.returnNotes ?? '').trim();
+  if (!fees && !noteChanged) return null;
+  return { ...(fees ?? {}), ...(noteChanged ? { returnNotes: text } : {}) };
+}
+
+/**
+ * #1744 body of "Nhận đồ, trả sau" (`ordersApi.receiveItems` adds `itemsReceived: true`), as iOS `receiveItems`: the
+ * tick, the note (sent as typed, so a cleared note is cleared) and the surcharge when it changed.
+ */
+export function receiveBody(
+  saved: { lateFee?: number | null; damageFee?: number | null },
+  input: { complete: boolean; note: string; fees: { lateFee: number; damageFee: number } },
+): { itemsComplete: boolean; returnNotes: string; damageFee?: number; lateFee?: number } {
+  return { itemsComplete: input.complete, returnNotes: input.note.trim(), ...(returnFeesUpdate(saved, input.fees) ?? {}) };
+}
+
 /** Pickup and return plan days (Vietnam civil days) for the dialog subtitle. */
 export function scheduleRange(o: OrderDetailLike, toDayKey: ToDayKey): { from: string; to: string } | null {
   const from = dayKeyOf(o.pickupPlanAt, toDayKey);
@@ -92,8 +130,15 @@ export function scheduleRange(o: OrderDetailLike, toDayKey: ToDayKey): { from: s
  * Huỷ đơn like iOS `OrderDetailLogic.actions` (API ORDER_STATUS_TRANSITIONS): rentals not cancelled yet (#1688: a returned one too, so it can
  * be deleted), sales not yet cancelled; for users with `orders.manage` (staff have none).
  */
-export function canCancelOrder(orderType: string | null | undefined, status: string | null | undefined, canManageOrders: boolean): boolean {
+export function canCancelOrder(
+  orderType: string | null | undefined,
+  status: string | null | undefined,
+  canManageOrders: boolean,
+  /** #1744: once the items came back (still PICKUPED) the order is not cancelled any more (owner, 09/12) */
+  itemsReceived = false,
+): boolean {
   if (!canManageOrders) return false;
+  if (orderType === 'RENT' && status === 'PICKUPED' && itemsReceived) return false;
   if (orderType === 'RENT') return status === 'RESERVED' || status === 'PICKUPED' || status === 'RETURNED';
   if (orderType === 'SALE') return status === 'RESERVED' || status === 'COMPLETED';
   return false;

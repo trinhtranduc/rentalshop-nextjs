@@ -2,8 +2,18 @@ import { USER_ROLE } from '@rentalshop/constants';
 import { resolveAnalyticsOutletFilter } from '@rentalshop/utils/server';
 import { aiSummaryAvailable, type SummaryWriter } from './claude';
 import { computeWeeklyNumbers, weekHasActivity, type Prisma, type WeeklyNumbers } from './numbers';
-import { summarySystemPrompt, summaryUserMessage, type SummaryContent } from './prompt';
-import { lastFullWeek, nextWeekStart, type WeekKeys } from './week';
+import { summarySystemPrompt, summaryUserMessage, type SummaryContent, type SummaryPeriod } from './prompt';
+import {
+  lastFullMonth,
+  lastFullWeek,
+  monthKey,
+  nextMonthStart,
+  nextWeekStart,
+  previousMonth,
+  previousWeek,
+  sameMonthLastYear,
+  type WeekKeys
+} from './week';
 
 type SummaryCreateData = Parameters<Prisma['aiWeeklySummary']['create']>[0]['data'];
 type Db = Parameters<typeof resolveAnalyticsOutletFilter>[0] & Parameters<typeof computeWeeklyNumbers>[1];
@@ -20,6 +30,13 @@ export type SummaryStatus = 'NONE' | 'READY' | 'NO_ORDERS';
 export interface WeeklySummaryData {
   /** The API has an AI key; false → the apps hide the button */
   available: boolean;
+  /** #1619 WEEK (no `period` query, as before) or MONTH */
+  period: 'WEEK' | 'MONTH';
+  /** #1619 the summarized period; same as `week` */
+  range: WeekKeys;
+  /** #1619 first day the next summary can be written; same as `nextWeekStart` */
+  nextStart: string;
+  /** The summarized period (for a month: the month, so one parser reads both) */
   week: WeekKeys;
   nextWeekStart: string;
   /** NONE = not opened yet this week (red dot) */
@@ -48,6 +65,33 @@ export function summaryScope(
   return null;
 }
 
+/** #1619 the period a summary covers on `todayKey`, its row key, and what it is compared with */
+export interface PeriodKeys {
+  period: SummaryPeriod;
+  range: WeekKeys;
+  previous: WeekKeys;
+  lastYear: WeekKeys | null;
+  /** `AiWeeklySummary.weekStart`: the Monday (YYYY-MM-DD) or the month (YYYY-MM) */
+  rowKey: string;
+  nextStart: string;
+}
+
+export function periodKeys(period: SummaryPeriod, todayKey: string): PeriodKeys {
+  if (period === 'month') {
+    const range = lastFullMonth(todayKey);
+    return {
+      period,
+      range,
+      previous: previousMonth(range),
+      lastYear: sameMonthLastYear(range),
+      rowKey: monthKey(range),
+      nextStart: nextMonthStart(todayKey)
+    };
+  }
+  const range = lastFullWeek(todayKey);
+  return { period, range, previous: previousWeek(range), lastYear: null, rowKey: range.start, nextStart: nextWeekStart(todayKey) };
+}
+
 interface SummaryRow {
   status: string;
   createdAt: Date;
@@ -62,16 +106,14 @@ async function branchNameOf(prisma: Prisma, scope: SummaryScope): Promise<string
   return outlet?.name ?? null;
 }
 
-function toData(
-  row: SummaryRow | null,
-  week: WeekKeys,
-  todayKey: string,
-  branchName: string | null
-): WeeklySummaryData {
+function toData(row: SummaryRow | null, keys: PeriodKeys, branchName: string | null): WeeklySummaryData {
   return {
     available: aiSummaryAvailable(),
-    week,
-    nextWeekStart: nextWeekStart(todayKey),
+    period: keys.period === 'month' ? 'MONTH' : 'WEEK',
+    range: keys.range,
+    nextStart: keys.nextStart,
+    week: keys.range,
+    nextWeekStart: keys.nextStart,
     status: row ? (row.status === 'NO_ORDERS' ? 'NO_ORDERS' : 'READY') : 'NONE',
     branchName,
     summary: row
@@ -85,19 +127,20 @@ function toData(
   };
 }
 
-function findRow(prisma: Prisma, scope: SummaryScope, week: WeekKeys) {
-  return prisma.aiWeeklySummary.findUnique({ where: { scopeKey_weekStart: { scopeKey: scope.key, weekStart: week.start } } });
+function findRow(prisma: Prisma, scope: SummaryScope, keys: PeriodKeys) {
+  return prisma.aiWeeklySummary.findUnique({ where: { scopeKey_weekStart: { scopeKey: scope.key, weekStart: keys.rowKey } } });
 }
 
-/** GET: the stored summary of last week, never an AI call */
+/** GET: the stored summary of last week (or, #1619, last month), never an AI call */
 export async function readWeeklySummary(
   prisma: Prisma,
   scope: SummaryScope,
-  todayKey: string
+  todayKey: string,
+  period: SummaryPeriod = 'week'
 ): Promise<WeeklySummaryData> {
-  const week = lastFullWeek(todayKey);
-  const [row, branchName] = await Promise.all([findRow(prisma, scope, week), branchNameOf(prisma, scope)]);
-  return toData(row, week, todayKey, branchName);
+  const keys = periodKeys(period, todayKey);
+  const [row, branchName] = await Promise.all([findRow(prisma, scope, keys), branchNameOf(prisma, scope)]);
+  return toData(row, keys, branchName);
 }
 
 export interface WriteParams {
@@ -107,9 +150,11 @@ export interface WriteParams {
   todayKey: string;
   timeZone: string;
   language: string;
+  /** #1619 default the week */
+  period?: SummaryPeriod;
 }
 
-/** Writes running in this process, by scope and week */
+/** Writes running in this process, by scope and period */
 const inFlight = new Map<string, Promise<WeeklySummaryData>>();
 
 /**
@@ -124,7 +169,7 @@ export function writeWeeklySummary(
   writer: SummaryWriter,
   params: WriteParams
 ): Promise<WeeklySummaryData> {
-  const key = `${params.scope.key}|${lastFullWeek(params.todayKey).start}`;
+  const key = `${params.scope.key}|${periodKeys(params.period ?? 'week', params.todayKey).rowKey}`;
   const running = inFlight.get(key);
   if (running) return running;
   const write = writeOnce(prisma, db, writer, params).finally(() => inFlight.delete(key));
@@ -139,10 +184,11 @@ async function writeOnce(
   params: WriteParams
 ): Promise<WeeklySummaryData> {
   const { scope, user, userScope, todayKey, timeZone, language } = params;
-  const week = lastFullWeek(todayKey);
+  const period = params.period ?? 'week';
+  const keys = periodKeys(period, todayKey);
   const branchName = await branchNameOf(prisma, scope);
-  const existing = await findRow(prisma, scope, week);
-  if (existing) return toData(existing, week, todayKey, branchName);
+  const existing = await findRow(prisma, scope, keys);
+  if (existing) return toData(existing, keys, branchName);
 
   const outletFilter = (await resolveAnalyticsOutletFilter(db, user, userScope)) ?? { outletId: -1 };
   let branchOutletIds: number[] | null = null;
@@ -155,7 +201,9 @@ async function writeOnce(
     if (open.length >= 2) branchOutletIds = open.map((o) => o.id);
   }
   const numbers = await computeWeeklyNumbers(prisma, db, {
-    week,
+    week: keys.range,
+    previous: keys.previous,
+    lastYear: keys.lastYear,
     todayKey,
     timeZone,
     userRole: user.role,
@@ -165,7 +213,7 @@ async function writeOnce(
   });
 
   const json = (value: unknown) => value as NonNullable<SummaryCreateData['numbers']>;
-  const base = { merchantId: scope.merchantId, outletId: scope.outletId, scopeKey: scope.key, weekStart: week.start };
+  const base = { merchantId: scope.merchantId, outletId: scope.outletId, scopeKey: scope.key, weekStart: keys.rowKey };
   let data: SummaryCreateData;
   if (!weekHasActivity(numbers)) {
     data = { ...base, status: 'NO_ORDERS', numbers: json(numbers) };
@@ -175,8 +223,8 @@ async function writeOnce(
       select: { businessType: true, country: true, city: true, currency: true }
     });
     const written = await writer({
-      system: summarySystemPrompt(language),
-      user: summaryUserMessage(numbers, { ...(shop ?? {}), branchName }, todayKey)
+      system: summarySystemPrompt(language, period),
+      user: summaryUserMessage(numbers, { ...(shop ?? {}), branchName }, todayKey, period)
     });
     data = {
       ...base,
@@ -192,12 +240,12 @@ async function writeOnce(
 
   try {
     const row = await prisma.aiWeeklySummary.create({ data });
-    return toData(row, week, todayKey, branchName);
+    return toData(row, keys, branchName);
   } catch (error) {
     // Two taps at once: the other request stored it first
     if ((error as { code?: string } | null)?.code === 'P2002') {
-      const row = await findRow(prisma, scope, week);
-      if (row) return toData(row, week, todayKey, branchName);
+      const row = await findRow(prisma, scope, keys);
+      if (row) return toData(row, keys, branchName);
     }
     throw error;
   }

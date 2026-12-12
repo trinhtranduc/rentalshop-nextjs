@@ -3079,7 +3079,7 @@
 "authv2.country.empty" = "Tidak ada negara yang cocok";
 
 /* #1612 AI weekly summary on Tổng quan (floating button and sheet) */
-"weeklySummary.title" = "Ringkasan mingguan";
+"weeklySummary.title" = "Ringkasan";
 "weeklySummary.wholeShop" = "Seluruh toko";
 "weeklySummary.unread" = "Ringkasan baru";
 "weeklySummary.loading" = "AI sedang membaca angka minggu lalu…";
@@ -3159,3 +3159,70 @@
 /* #1710 public price mode Theo ngày (DAILY) */
 "settings.v2.publicPage.mode.daily.subtitle" = "Pelanggan memilih jumlah hari; harga = harga harian × hari.";
 "products.detail.publicPrice.noDaily" = "Toko menghitung per hari; produk ini belum punya harga per hari.";
+/* #1740 order rows: "N items" box, calendar week and filters */
+"orders.row.items" = "%d barang";
+"orders.row.items.one" = "%d barang";
+"orders.row.items.open" = "terbuka";
+"orders.row.items.closed" = "tertutup";
+"calendar.v2.handedOver" = "Sudah diserahkan";
+"calendar.v2.returned" = "Sudah dikembalikan";
+"calendar.v2.filter.all" = "Semua";
+"calendar.v2.filter.empty" = "Tidak ada pesanan di sini";
+"calendar.v2.showMonth" = "Lihat sebulan";
+"calendar.v2.collapse" = "Ciutkan";
+"calendar.v2.prevWeek" = "Minggu sebelumnya";
+"calendar.v2.nextWeek" = "Minggu berikutnya";
+
+/* #1745 Vốn hàng (stock value) */
+"stockValue.allBranches" = "Semua cabang";
+"stockValue.costTotal" = "Total modal";
+"stockValue.earned" = "Pendapatan sewa";
+"stockValue.earned.note" = "Sejak awal · hanya pesanan yang sudah diambil · tanpa uang muka, jaminan, dan biaya";
+"stockValue.noCost.title" = "Belum ada produk dengan harga modal";
+"stockValue.noCost.body" = "Buka produk › Ubah › Harga modal untuk mengisinya. Total modal akan muncul di sini.";
+"stockValue.list.products" = "Produk";
+"stockValue.list.money" = "Modal · Pendapatan";
+"stockValue.row.units" = "%d × %@";
+"stockValue.row.noCost" = "%d unit · belum ada harga modal";
+"stockValue.row.earned" = "Pendapatan %@";
+"stockValue.empty" = "Belum ada produk";
+"stockValue.error" = "Gagal memuat nilai stok. Tarik ke bawah untuk mencoba lagi.";
+"stockValue.products" = "%d produk";
+"stockValue.productsTitle" = "Jumlah produk";
+"stockValue.missingChip" = "%d belum ada harga modal";
+/* #1744 Nhận đồ trước, trả tiền sau */
+"order.receive.complete" = "Semua barang kembali";
+"order.receive.noteOptional" = "Catatan (opsional)";
+"order.receive.noteMissing" = "Apa yang kurang? (wajib)";
+"order.receive.noteRequired" = "Tulis yang kurang untuk menerima barang dulu";
+"order.receive.later" = "Terima barang, kembalikan uang nanti";
+"order.receive.done" = "Barang diterima";
+"order.receive.waiting" = "Barang diterima · uang belum dikembalikan";
+"order.received.complete" = "Lengkap";
+"order.received.missing" = "Barang kurang";
+"order.header.step.itemsReceived" = "Barang kembali";
+"order.settle" = "Kembalikan uang";
+"order.settle.giveBack" = "Saat pengembalian: kembalikan";
+"order.settle.collect" = "Saat penagihan: tagih tambahan";
+"orders.v2.section.received" = "Barang diterima · uang belum dikembalikan";
+"orders.v2.tag.settle" = "Kembalikan uang";
+"orders.v2.pay.giveBack" = "kembalikan %@";
+"orders.v2.status.itemsReceived" = "Barang kembali";
+"RETURN_NOTE_REQUIRED" = "Tulis apa yang kurang untuk menerima barang sebelum pelunasan.";
+"order.settle.refundAmount" = "Kembalikan %@";
+"order.settle.collectAmount" = "Tagih %@";
+"order.settle.collectShort" = "Tagih";
+
+/* #1619 AI summary: Tuần | Tháng tabs, last month */
+"weeklySummary.tabWeek" = "Minggu";
+"weeklySummary.tabMonth" = "Bulan";
+"weeklySummary.loadingMonth" = "AI sedang membaca angka bulan lalu…";
+"weeklySummary.actionsMonth" = "Yang perlu dilakukan bulan ini";
+"weeklySummary.noOrdersMonth" = "Bulan lalu belum ada pesanan, jadi belum ada yang bisa diringkas.";
+"weeklySummary.lastYear" = "Bulan yang sama tahun lalu";
+/* #1751 Lọc & sắp xếp: Tình trạng */
+"orders.v2.filter.state" = "Tahap";
+"orders.v2.state.ready" = "Sudah disiapkan";
+"orders.v2.state.received" = "Barang diterima, uang belum dikembalikan";
+/* #1750 the rent change since hand-over, settled at return */
+"order.rentChange" = "Perubahan sewa";

@@ -396,12 +396,18 @@ class ApiClient(
         dateField: String? = null,
         /** #828: a merchant's lists follow the branch chosen on Home; null for outlet users (the API scopes them) */
         outletId: Int? = CurrentOutlet.merchantFilterId,
+        /** #1744 "Đã nhận đồ, chưa hoàn tiền" (#1751 Tình trạng tag): true = items received, money not settled; null = no filter */
+        itemsReceived: Boolean? = null,
+        /** #1751 "Đã soạn đồ" (sent with status RESERVED); null = no filter (the request as before) */
+        isReadyToDeliver: Boolean? = null,
     ): Result<PageResult<OrderSummary>> = runCatching {
         val url = "$baseUrl/api/orders".toHttpUrl().newBuilder()
             .addQueryParameter("page", page.toString())
             .addQueryParameter("limit", limit.toString())
             .apply {
                 if (!q.isNullOrBlank()) addQueryParameter("q", q)
+                itemsReceived?.let { addQueryParameter("itemsReceived", it.toString()) }
+                isReadyToDeliver?.let { addQueryParameter("isReadyToDeliver", it.toString()) }
                 if (!status.isNullOrBlank()) addQueryParameter("status", status)
                 if (!orderType.isNullOrBlank()) addQueryParameter("orderType", orderType)
                 customerId?.let { addQueryParameter("customerId", it.toString()) }
@@ -1584,6 +1590,8 @@ class ApiClient(
         val createdBy = o.optJSONObject("createdBy")
             ?: o.optJSONObject("creator")
             ?: o.optJSONObject("user")
+        // #1744 "Nhận đồ, trả sau": absent or null on an older API = not received
+        val received = com.anyrent.pos.domain.orders.ItemsReceivedLogic.fromJson(o)
         return OrderSummary(
             id = o.optInt("id"),
             orderNumber = o.optString("orderNumber"),
@@ -1625,12 +1633,16 @@ class ApiClient(
             itemsSummary = orderItemsSummary(o.optJSONArray("orderItems")),
             productQuantities = orderItemQuantities(o.optJSONArray("orderItems")),
             productTotals = orderItemTotals(o.optJSONArray("orderItems")),
+            rowItems = com.anyrent.pos.domain.orders.RowItemsLogic.fromJson(o.optJSONArray("orderItems")),
             amountDue = optionalAmount(o, "amountDue"),
             refundDue = optionalAmount(o, "refundDue"),
             // #1199: only for a client that sends `installments`; absent on an older API or an order without a plan
             installmentPercentCollected = optionalAmount(o.optJSONObject("installmentSummary") ?: JSONObject(), "percentCollected"),
             hasDepositPlan = if (o.has("hasDepositPlan") && !o.isNull("hasDepositPlan")) o.optBoolean("hasDepositPlan") else null,
             cancelKeptAmount = optionalAmount(o, "cancelKeptAmount"),
+            itemsReceivedAt = received.at,
+            itemsReceivedByName = received.byName,
+            itemsComplete = received.complete,
         )
     }
 
@@ -1727,6 +1739,8 @@ class ApiClient(
             outletPrintBankQr = root.optJSONObject("outlet")?.takeIf { it.has("printBankQr") && !it.isNull("printBankQr") }
                 ?.optBoolean("printBankQr"),
             deposit = com.anyrent.pos.domain.deposit.DepositPlanInfo.fromJson(root),
+            returnNotes = root.nullableString("returnNotes"), // #1744
+            pickupTotalAmount = optionalAmount(root, "pickupTotalAmount"), // #1750 (#505): absent or null = not recorded
         )
     }
 

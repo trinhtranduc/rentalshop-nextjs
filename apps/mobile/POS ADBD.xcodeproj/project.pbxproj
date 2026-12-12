@@ -234,6 +234,7 @@
 		04FBE0D02EDE8DF90057EDF8 /* RCSimpleTextField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04FBE0CE2EDE8DF90057EDF8 /* RCSimpleTextField.swift */; };
 		04FBE0D22EDED09E0057EDF8 /* RCCustomNavigationBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04FBE0D12EDED09E0057EDF8 /* RCCustomNavigationBar.swift */; };
 		0690D73C5F9F5F3E680CC0B6 /* OrderDetailLogicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C6A976F81FD6AC8A27871A3 /* OrderDetailLogicTests.swift */; };
+		9DB3F475FF61EE4889E27AD6 /* StockValueLogicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE10FDE996CE64A503A88848 /* StockValueLogicTests.swift */; };
 		9700A0012E9F000100970001 /* PrinterSetupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9700A0022E9F000100970001 /* PrinterSetupTests.swift */; };
 		A4770477B0000000000000A3 /* NotificationsNotesV2Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4770477F0000000000000A3 /* NotificationsNotesV2Tests.swift */; };
 		A4800480B0000000000000A1 /* CartNotePhotosTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4800480F0000000000000A1 /* CartNotePhotosTests.swift */; };
@@ -274,6 +275,7 @@
 		6DF35D462195744CA6E88339 /* CalendarV2.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16733093F5AD2CBACB593E6B /* CalendarV2.swift */; };
 		6E5F77822E6F01D26CD3E7DC /* OrdersHomeViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEC2131EDA307319F8FEF01A /* OrdersHomeViewModel.swift */; };
 		6F7DAC80E945C7A8AF3FD213 /* SettingsV2.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44906268638CD53C3E41AD39 /* SettingsV2.swift */; };
+		670381E76140AC3B81DE6F40 /* StockValue.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDE43FF021F95CF7A12CBC44 /* StockValue.swift */; };
 		A1313B0000000000000000001 /* ShopInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1313F0000000000000000001 /* ShopInfo.swift */; };
 		7455223A117E7116154E6A46 /* AuthFormsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40D5AF2D041EA822598543B5 /* AuthFormsTests.swift */; };
 		75C21D317F5521D9A9958865 /* CustomersV2ViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E5F4F6D0749410668401E8C /* CustomersV2ViewModel.swift */; };
@@ -406,6 +408,7 @@
 		A424B0010000000000000001 /* TypeScaleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A424B0010000000000000002 /* TypeScaleTests.swift */; };
 		DED3B23637CAEA6ED6DC027C /* SettingsV2ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE7920292D50A84104E21B39 /* SettingsV2ViewController.swift */; };
 		A4590459D0000000000000A1 /* SettingsDetailV2.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4590459D0000000000000B2 /* SettingsDetailV2.swift */; };
+		6D683074575D42C9460A2068 /* StockValueViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89FD24367BB52BACA06F202E /* StockValueViewController.swift */; };
 		E4524B2B978D3134644DADCB /* OrderRowCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = C466A2A395154AD70553624A /* OrderRowCell.swift */; };
 		E6844B2830F8361BAA9CEFC4 /* AppConfigTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A1F5CFB8CF4F6BC049B3945 /* AppConfigTests.swift */; };
 		CAB6EACAC5EDC29D27F4B692 /* DepositPlanTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48D373A909DB1B41C308C7B4 /* DepositPlanTests.swift */; };
@@ -719,6 +722,7 @@
 		42DC389596269843419D1B18 /* OrdersHomeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OrdersHomeTests.swift; sourceTree = "<group>"; };
 		A674F0000000000000000002 /* RefreshPolicyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RefreshPolicyTests.swift; sourceTree = "<group>"; };
 		44906268638CD53C3E41AD39 /* SettingsV2.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsV2.swift; sourceTree = "<group>"; };
+		DDE43FF021F95CF7A12CBC44 /* StockValue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockValue.swift; sourceTree = "<group>"; };
 		A1313F0000000000000000001 /* ShopInfo.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShopInfo.swift; sourceTree = "<group>"; };
 		49E0AF2F9405C2504BCCEFEE /* OrderDetailViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OrderDetailViewController.swift; sourceTree = "<group>"; };
 		4AA0DF8499A488FAC04D5D59 /* Pods-POS ADBD.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-POS ADBD.release.xcconfig"; path = "Target Support Files/Pods-POS ADBD/Pods-POS ADBD.release.xcconfig"; sourceTree = "<group>"; };
@@ -727,6 +731,7 @@
 		57C5D087CF0239ACED85B43F /* CustomerDetailV2ViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CustomerDetailV2ViewController.swift; sourceTree = "<group>"; };
 		5C3B485A16BC12C51615217C /* Pods_POS_ADBDTests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_POS_ADBDTests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		5C6A976F81FD6AC8A27871A3 /* OrderDetailLogicTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OrderDetailLogicTests.swift; sourceTree = "<group>"; };
+		BE10FDE996CE64A503A88848 /* StockValueLogicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockValueLogicTests.swift; sourceTree = "<group>"; };
 		9700A0022E9F000100970001 /* PrinterSetupTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PrinterSetupTests.swift; sourceTree = "<group>"; };
 		A4770477F0000000000000A3 /* NotificationsNotesV2Tests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NotificationsNotesV2Tests.swift; sourceTree = "<group>"; };
 		A4800480F0000000000000A1 /* CartNotePhotosTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CartNotePhotosTests.swift; sourceTree = "<group>"; };
@@ -887,6 +892,7 @@
 		D714A13623A8B00A6B44C89A /* OrderNotesEditorViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OrderNotesEditorViewController.swift; sourceTree = "<group>"; };
 		DE7920292D50A84104E21B39 /* SettingsV2ViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsV2ViewController.swift; sourceTree = "<group>"; };
 		A4590459D0000000000000B2 /* SettingsDetailV2.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsDetailV2.swift; sourceTree = "<group>"; };
+		89FD24367BB52BACA06F202E /* StockValueViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockValueViewController.swift; sourceTree = "<group>"; };
 		EC0A10012F1B00010000001 /* AvailabilityCheckViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AvailabilityCheckViews.swift; sourceTree = "<group>"; };
 		EEC2131EDA307319F8FEF01A /* OrdersHomeViewModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OrdersHomeViewModel.swift; sourceTree = "<group>"; };
 		EF8562CD68C7197E14A0D259 /* ForgotPasswordV2ViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ForgotPasswordV2ViewController.swift; sourceTree = "<group>"; };
@@ -1106,6 +1112,7 @@
 				04A1B0102F7A000100000010 /* SubscriptionViewController.swift */,
 				DE7920292D50A84104E21B39 /* SettingsV2ViewController.swift */,
 				A4590459D0000000000000B2 /* SettingsDetailV2.swift */,
+				89FD24367BB52BACA06F202E /* StockValueViewController.swift */,
 			);
 			path = Settings;
 			sourceTree = "<group>";
@@ -1242,6 +1249,7 @@
 				5A26E0DABFC61480DEAA3B60 /* PlanRenewalLogicTests.swift */,
 				A4ED619BF08779C2C3187FC8 /* PlanRenewalHostedE2ETests.swift */,
 				5C6A976F81FD6AC8A27871A3 /* OrderDetailLogicTests.swift */,
+				BE10FDE996CE64A503A88848 /* StockValueLogicTests.swift */,
 				9700A0022E9F000100970001 /* PrinterSetupTests.swift */,
 				A4770477F0000000000000A3 /* NotificationsNotesV2Tests.swift */,
 				A4800480F0000000000000A1 /* CartNotePhotosTests.swift */,
@@ -1346,6 +1354,7 @@
 				64454969BCB62EEB55223203 /* OverviewV2.swift */,
 				A616F0000000000000000001 /* OverviewDashLogic.swift */,
 				44906268638CD53C3E41AD39 /* SettingsV2.swift */,
+				DDE43FF021F95CF7A12CBC44 /* StockValue.swift */,
 				71A55693525D5863A79A8DD4 /* PlanRenewal.swift */,
 				A1313F0000000000000000001 /* ShopInfo.swift */,
 				B86ED4966C5BBE6B97650E67 /* CustomersV2.swift */,
@@ -2132,6 +2141,7 @@
 				0015AEBDB67EF352963B304A /* PlanRenewalLogicTests.swift in Sources */,
 				993BD015E01AE4EE4F6A6F82 /* PlanRenewalHostedE2ETests.swift in Sources */,
 				0690D73C5F9F5F3E680CC0B6 /* OrderDetailLogicTests.swift in Sources */,
+				9DB3F475FF61EE4889E27AD6 /* StockValueLogicTests.swift in Sources */,
 				9700A0012E9F000100970001 /* PrinterSetupTests.swift in Sources */,
 				A4770477B0000000000000A3 /* NotificationsNotesV2Tests.swift in Sources */,
 				A4800480B0000000000000A1 /* CartNotePhotosTests.swift in Sources */,
@@ -2428,6 +2438,7 @@
 				372335F213185EFD8AC37259 /* OverviewV2.swift in Sources */,
 				A616B0000000000000000001 /* OverviewDashLogic.swift in Sources */,
 				6F7DAC80E945C7A8AF3FD213 /* SettingsV2.swift in Sources */,
+				670381E76140AC3B81DE6F40 /* StockValue.swift in Sources */,
 				D3D8E4D922F4FE015F68DFD1 /* PlanRenewal.swift in Sources */,
 				A1313B0000000000000000001 /* ShopInfo.swift in Sources */,
 				17D94F202A30DC7679117E26 /* TabsV2APIService.swift in Sources */,
@@ -2438,6 +2449,7 @@
 				B484B0000000000000000001 /* RentedOutOrdersViewController.swift in Sources */,
 				DED3B23637CAEA6ED6DC027C /* SettingsV2ViewController.swift in Sources */,
 				A4590459D0000000000000A1 /* SettingsDetailV2.swift in Sources */,
+				6D683074575D42C9460A2068 /* StockValueViewController.swift in Sources */,
 				F4268E5625300006E2E8BF03 /* CustomersV2.swift in Sources */,
 				75C21D317F5521D9A9958865 /* CustomersV2ViewModel.swift in Sources */,
 				85ABA05A8130F520F4EEDAC2 /* CustomersV2Views.swift in Sources */,

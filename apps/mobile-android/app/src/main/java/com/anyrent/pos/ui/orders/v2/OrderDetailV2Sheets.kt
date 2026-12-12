@@ -1,6 +1,8 @@
 package com.anyrent.pos.ui.orders.v2
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +17,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -30,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -40,6 +46,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.anyrent.pos.R
 import com.anyrent.pos.data.model.OrderDetail
+import com.anyrent.pos.domain.orders.ItemsReceivedLogic
 import com.anyrent.pos.domain.orders.OrderDetailLogic
 import com.anyrent.pos.ui.common.formatMoneyVnd
 import com.anyrent.pos.ui.theme.DS
@@ -150,7 +157,11 @@ internal fun CollateralEditSheet(
     }
 }
 
-/** Return sheet (board Nhan-tra): late and damage fees, what to give back or collect, then RETURNED */
+/**
+ * Return sheet (board Nhan-tra): late and damage fees, what to give back or collect, then RETURNED.
+ * #1744: the tick "Đã nhận đủ đồ", the note (required when the tick is off) and "Nhận đồ, trả sau" above Huỷ | Trả khách;
+ * on an order whose items are already back ("Trả tiền") a green line says who took them and when, and the sheet only settles.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ReturnSheet(
@@ -159,17 +170,29 @@ internal fun ReturnSheet(
     /** #1419 the hand-over photos, to compare; null shows the sheet as it was */
     comparePhotos: (@Composable () -> Unit)? = null,
     onDismiss: () -> Unit,
-    onConfirm: (lateFee: Double, damageFee: Double, onError: (String) -> Unit) -> Unit,
+    /** [note]: the return note typed in the sheet (#1744, "" when none or when the sheet only settles) */
+    onConfirm: (lateFee: Double, damageFee: Double, note: String, onError: (String) -> Unit) -> Unit,
+    /** #1744 "Nhận đồ, trả sau": everything came back (tick), the note, the surcharge typed */
+    onReceive: (complete: Boolean, note: String, surcharge: Double) -> Unit = { _, _, _ -> },
 ) {
     val s = detail.summary
     // #1494 one "Phụ thu" instead of "Phí trễ" + "Phụ phí": it starts at the saved total and is sent as damageFee with lateFee 0
     var surchargeText by remember { mutableStateOf((detail.lateFee + detail.damageFee).toLong().takeIf { it > 0 }?.toString().orEmpty()) }
     var error by remember { mutableStateOf<String?>(null) }
     val surcharge = surchargeText.toDoubleOrNull() ?: 0.0
-    val money = OrderDetailLogic.returnMoney(0.0, surcharge, detail.securityDeposit, detail.balancePayments(), s.depositAmount, s.totalAmount)
+    val money = OrderDetailLogic.returnMoney(
+        0.0, surcharge, detail.securityDeposit, detail.balancePayments(), s.depositAmount, s.totalAmount, detail.pickupTotalAmount,
+    )
+    // #1744: a received order is never late
     val lateDays = OrdersHomeLogic.lateDays(
         s.orderType, s.status, OrdersHomeLogic.parseInstant(s.pickupPlanAt), OrdersHomeLogic.parseInstant(s.returnPlanAt),
+        itemsReceivedAt = s.itemsReceivedAt,
     )
+    // #1744: the items are back already ("Trả tiền"): the sheet only settles the money; else it offers "Nhận đồ, trả sau"
+    val settlesOnly = s.itemsReceived
+    var itemsComplete by remember { mutableStateOf(true) }
+    var noteText by remember { mutableStateOf(detail.returnNotes.orEmpty()) }
+    val canReceive = ItemsReceivedLogic.canReceive(itemsComplete, noteText)
     val working = busy
     SheetFrame(onDismiss = { if (!working) onDismiss() }) {
         OrderSheetTitle(
@@ -187,9 +210,27 @@ internal fun ReturnSheet(
         )
         SheetItems(detail)
         comparePhotos?.let { Column { it() } }
+        if (settlesOnly) {
+            ReceivedSummary(detail)
+        } else {
+            ReceiveBox(
+                complete = itemsComplete,
+                onToggle = { itemsComplete = !itemsComplete },
+                note = noteText,
+                onNote = { noteText = it.take(500) },
+                showHint = !canReceive,
+            )
+        }
         FeeField(stringResource(R.string.surcharge), surchargeText, { surchargeText = it }, Modifier.fillMaxWidth())
         MoneyBox {
             MoneyRow(stringResource(R.string.surcharge), formatMoneyVnd(money.fees))
+            // #1750: a Gia hạn's extra rent (+) or a total lowered after hand-over (−)
+            if (money.rentChange != 0.0) {
+                MoneyRow(
+                    stringResource(R.string.detail_rent_change),
+                    if (money.rentChange > 0) "+" + formatMoneyVnd(money.rentChange) else formatMoneyVnd(money.rentChange),
+                )
+            }
             if (money.collateralMoney > 0) MoneyRow(stringResource(R.string.detail_collateral_held), formatMoneyVnd(-money.collateralMoney))
             if (money.settledBefore > 0) MoneyRow(stringResource(R.string.detail_settled_before), formatMoneyVnd(-money.settledBefore))
             if (money.excessDeposit > 0) MoneyRow(stringResource(R.string.detail_excess_deposit), formatMoneyVnd(-money.excessDeposit))
@@ -204,6 +245,19 @@ internal fun ReturnSheet(
         }
         // No payment method: like iOS, the return records no payment (#448)
         error?.let { Text(it, color = DS.Status.Late.text, fontSize = DS.TextSize.Secondary) }
+        // #1744 "Nhận đồ, trả sau" above Huỷ | Trả khách; off while the tick is off and the note empty
+        if (!settlesOnly) {
+            OutlinedButton(
+                onClick = { onReceive(itemsComplete, noteText.trim(), surcharge) },
+                enabled = !working && canReceive,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("order.return.later"),
+                shape = RoundedCornerShape(14.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, if (canReceive) DS.Colors.Primary else DS.Colors.Border),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = DS.Colors.Primary),
+            ) {
+                Text(stringResource(R.string.order_receive_later), fontSize = DS.TextSize.Body, fontWeight = FontWeight.Bold)
+            }
+        }
         SheetButtons(
             confirm = when {
                 money.refund > 0 -> stringResource(R.string.detail_received_refund, formatMoneyVnd(money.refund))
@@ -214,8 +268,77 @@ internal fun ReturnSheet(
             onDismiss = onDismiss,
             onConfirm = {
                 error = null
-                onConfirm(0.0, surcharge) { error = it }
+                onConfirm(0.0, surcharge, if (settlesOnly) "" else noteText.trim()) { error = it }
             },
+        )
+    }
+}
+
+/** #1744 "☑ Đã nhận đủ đồ" and the note under it; unticked, the note says what is missing and is required */
+@Composable
+private fun ReceiveBox(complete: Boolean, onToggle: () -> Unit, note: String, onNote: (String) -> Unit, showHint: Boolean) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(14.dp))
+            .padding(start = 4.dp, end = 12.dp, top = 2.dp, bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clickable(role = Role.Checkbox, onClick = onToggle)
+                .testTag("order.return.complete"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Checkbox(checked = complete, onCheckedChange = null, modifier = Modifier.padding(horizontal = 8.dp))
+            Text(stringResource(R.string.order_receive_complete), fontSize = DS.TextSize.Body, fontWeight = FontWeight.Bold, color = DS.Colors.Text)
+        }
+        OutlinedTextField(
+            value = note,
+            onValueChange = onNote,
+            placeholder = {
+                Text(stringResource(if (complete) R.string.order_receive_note_optional else R.string.order_receive_note_missing))
+            },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(start = 8.dp).testTag("order.return.note"),
+        )
+        if (showHint) {
+            Text(
+                stringResource(R.string.order_receive_note_required),
+                fontSize = DS.TextSize.Secondary, color = Color(0xFFB91C1C),
+                modifier = Modifier.padding(start = 8.dp).testTag("order.return.noteHint"),
+            )
+        }
+    }
+}
+
+/** #1744 "✓ Đã nhận đồ · Lan · 03/12/26 14:00" and "Đủ đồ · Bẩn vạt váy" in place of the tick and the note */
+@Composable
+private fun ReceivedSummary(detail: OrderDetail) {
+    val s = detail.summary
+    val by = ItemsReceivedLogic.byLine(s.itemsReceivedByName, OrdersHomeLogic.parseInstant(s.itemsReceivedAt))
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(Color(0xFFECFDF5), RoundedCornerShape(14.dp))
+            .border(1.dp, Color(0xFFA7F3D0), RoundedCornerShape(14.dp))
+            .padding(horizontal = 14.dp, vertical = 12.dp)
+            .testTag("order.return.received"),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            "✓ " + listOfNotNull(stringResource(R.string.order_receive_done), by).joinToString(" · "),
+            fontSize = DS.TextSize.Body, fontWeight = FontWeight.Bold, color = Color(0xFF047857),
+        )
+        Text(
+            ItemsReceivedLogic.state(
+                s.itemsComplete, detail.returnNotes,
+                stringResource(R.string.order_received_complete), stringResource(R.string.order_received_missing),
+            ),
+            fontSize = DS.TextSize.Body,
+            color = if (s.itemsComplete == false) ReceivedInk else DS.Colors.Text,
         )
     }
 }

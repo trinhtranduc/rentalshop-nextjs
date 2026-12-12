@@ -17,8 +17,10 @@ export const CLIENT_CAPABILITIES_HEADER = 'x-client-capabilities';
  * (an old app has no tick: the server lists the products it puts on an order, see lib/product-listing.ts).
  * `no-past-orders` (#1684): the client does not let staff pick a day before today for a new rental, so the server also refuses it
  * (400 PICKUP_DATE_IN_PAST). An installed app has no such rule and is never refused.
+ * `items-received` (#1744): the client shows "Đã nhận đồ · chờ trả tiền", so Việc cần làm lists those rentals apart
+ * (`itemsReceived`) and leaves them out of the return lists. An installed app keeps them where they are today.
  */
-export type ClientCapability = 'installments' | 'block-pricing' | 'branch-listing' | 'no-past-orders';
+export type ClientCapability = 'installments' | 'block-pricing' | 'branch-listing' | 'no-past-orders' | 'items-received';
 
 interface HeaderSource {
   get(name: string): string | null;

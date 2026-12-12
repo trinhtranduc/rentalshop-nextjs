@@ -1013,6 +1013,146 @@ final class AnyRentE2ETests: XCTestCase {
         e2e.tapIfExists(e2e.button(["Cancel", "Huỷ", "Hủy"]))
     }
 
+    /// #1740: "N món" opens the items with their notes inside the row; the Việc cần làm tag is the Giao đồ / Nhận trả button
+    /// (the sheet opens, Huỷ comes back to the list, a confirm hands over and comes back); "Chưa soạn đồ" taps to
+    /// "Sẵn sàng giao" and back; Lịch thuê opens as one week with the filter chips and "Xem cả tháng". Needs rent orders
+    /// due today with items (soft checks otherwise).
+    func test4eOrderRowItemsAndQuickActions() throws {
+        try e2e.requireFlag("newOrders")
+        try e2e.start()
+        e2e.tapTab(["My Order", "Đơn hàng"], index: 1)
+        sleep(2)
+        e2e.tapIfExists(e2e.button(["To do", "Việc cần làm"]), timeout: 5)
+        sleep(2)
+        e2e.shot("1740-01-todo")
+
+        let chip = app.buttons.matching(identifier: "order.row.items").firstMatch
+        if chip.waitForExistence(timeout: 5) {
+            chip.tap()
+            sleep(1)
+            e2e.soft(["open", "đang mở"].contains(chip.value as? String ?? ""), "N món opens the item box")
+            e2e.shot("1740-02-todo-items-open")
+        } else {
+            e2e.soft(false, "a Việc cần làm row shows N món")
+        }
+
+        let notPrepared = app.descendants(matching: .any).matching(identifier: "order.row.notPrepared").firstMatch
+        if notPrepared.waitForExistence(timeout: 3) {
+            notPrepared.tap()
+            sleep(3)
+            e2e.shot("1740-03-ready")
+            let ready = app.descendants(matching: .any).matching(identifier: "order.row.ready").firstMatch
+            e2e.soft(ready.exists, "Chưa soạn đồ turned into Sẵn sàng giao")
+        } else {
+            e2e.soft(false, "a hand-over row shows a tappable Chưa soạn đồ")
+        }
+
+        app.tables.firstMatch.swipeDown()
+        sleep(1)
+        let actions = app.buttons.matching(identifier: "order.row.action")
+        if actions.firstMatch.waitForExistence(timeout: 5),
+           let action = actions.allElementsBoundByIndex.first(where: { $0.isHittable }) {
+            action.tap()
+            let cancel = e2e.button(["Cancel", "Huỷ", "Hủy"])
+            e2e.soft(cancel.waitForExistence(timeout: 10), "the row button opens the hand-over / return sheet")
+            sleep(1)
+            e2e.shot("1740-04-sheet")
+            e2e.tapIfExists(cancel, timeout: 3)
+            sleep(3)
+            e2e.soft(e2e.button(["To do", "Việc cần làm"]).exists, "Huỷ comes back to Việc cần làm")
+            e2e.shot("1740-05-back-after-cancel")
+
+            // A real hand-over from the row: the sheet's confirm, then the list again without that row
+            let badge = e2e.element(labelBeginsWith: ["To do", "Việc cần làm"], type: .button).label
+            app.buttons.matching(identifier: "order.row.action").allElementsBoundByIndex.first(where: { $0.isHittable })?.tap()
+            let confirm = e2e.element(labelBeginsWith: ["Đã lấy", "Đã nhận", "Handed over", "Taken back"], type: .button)
+            e2e.soft(confirm.waitForExistence(timeout: 10), "the sheet has its confirm button")
+            sleep(1)
+            e2e.shot("1740-06-sheet-again")
+            e2e.tapIfExists(confirm, timeout: 3)
+            sleep(5)
+            e2e.shot("1740-07-after-confirm")
+            e2e.soft(e2e.button(["To do", "Việc cần làm"]).exists || e2e.element(labelBeginsWith: ["Việc cần làm"], type: .button).exists,
+                     "a confirm comes back to Việc cần làm")
+            e2e.note("1740 badge before \(badge) after \(e2e.element(labelBeginsWith: ["To do", "Việc cần làm"], type: .button).label)")
+        } else {
+            e2e.soft(false, "a Việc cần làm row shows Giao đồ / Nhận trả")
+        }
+
+        let all = e2e.button(["All orders", "Tất cả đơn"])
+        if all.waitForExistence(timeout: 5) {
+            all.tap()
+            sleep(3)
+            e2e.shot("1740-08-all-orders")
+            let listChip = app.buttons.matching(identifier: "order.row.items").firstMatch
+            if listChip.waitForExistence(timeout: 5) {
+                listChip.tap()
+                sleep(1)
+                e2e.shot("1740-09-all-orders-open")
+            }
+        }
+
+        e2e.tapTab(["Calendar", "Lịch Thuê", "Lịch"], index: 2)
+        sleep(3)
+        e2e.soft(e2e.button(["Next week", "Tuần sau"]).exists, "the calendar opens as one week")
+        e2e.shot("1740-10-calendar-week")
+        let filterNotPrepared = app.buttons.matching(identifier: "calendar.filter.3").firstMatch
+        if filterNotPrepared.waitForExistence(timeout: 5) {
+            filterNotPrepared.tap()
+            sleep(1)
+            e2e.shot("1740-11-calendar-not-prepared")
+            e2e.tapIfExists(app.buttons.matching(identifier: "calendar.filter.0").firstMatch)
+            sleep(1)
+        } else {
+            e2e.soft(false, "Lịch thuê shows the filter chips")
+        }
+        let calendarChip = app.buttons.matching(identifier: "order.row.items").firstMatch
+        if calendarChip.waitForExistence(timeout: 3) {
+            calendarChip.tap()
+            sleep(1)
+            e2e.shot("1740-12-calendar-items-open")
+        }
+        let expand = app.buttons.matching(identifier: "calendar.expand").firstMatch
+        if expand.waitForExistence(timeout: 3) {
+            expand.tap()
+            sleep(2)
+            e2e.soft(e2e.button(["Next month", "Tháng sau"]).exists, "Xem cả tháng opens the month")
+            e2e.shot("1740-13-calendar-month")
+            expand.tap()
+            sleep(2)
+            e2e.shot("1740-13b-calendar-collapsed")
+        }
+        e2e.tapIfExists(e2e.button(["Next week", "Tuần sau"]), timeout: 3)
+        sleep(3)
+        e2e.shot("1740-14-calendar-next-week")
+    }
+
+    /// #1740 (owner: "bấm x món bị lag"): opens and closes "N món" slowly on Việc cần làm and Lịch thuê, with pauses, so a
+    /// screen recording shows the animation frame by frame
+    func test4fItemsBoxOpenClose() throws {
+        try e2e.requireFlag("newOrders")
+        try e2e.start()
+        e2e.tapTab(["My Order", "Đơn hàng"], index: 1)
+        sleep(2)
+        e2e.tapIfExists(e2e.button(["To do", "Việc cần làm"]), timeout: 5)
+        sleep(2)
+        e2e.note("1740 ANIM start orders")
+        let chip = app.buttons.matching(identifier: "order.row.items").firstMatch
+        if chip.waitForExistence(timeout: 5) {
+            for _ in 0..<4 { chip.tap(); sleep(2) }
+        } else {
+            e2e.soft(false, "a Việc cần làm row shows N món")
+        }
+        e2e.tapTab(["Calendar", "Lịch Thuê", "Lịch"], index: 2)
+        sleep(3)
+        e2e.note("1740 ANIM start calendar")
+        let calendarChip = app.buttons.matching(identifier: "order.row.items").firstMatch
+        if calendarChip.waitForExistence(timeout: 5) {
+            for _ in 0..<4 { calendarChip.tap(); sleep(2) }
+        }
+        e2e.shot("1740-20-anim-end")
+    }
+
     /// #1231: a STAGED shop (prepare with 3 plan orders: stage due today, 3 days late, due tomorrow) lists the stages that
     /// are due today or late as To do rows; tomorrow's stage is not a row; a tap opens the order
     func test4dTodoDepositStages() throws {
@@ -1104,6 +1244,115 @@ final class AnyRentE2ETests: XCTestCase {
             sleep(1)
             e2e.tapIfExists(e2e.button(["Reset Filter", "Đặt lại"]))
             e2e.tapIfExists(e2e.element(labelBeginsWith: ["Show", "Xem"], type: .button), timeout: 3)
+        }
+    }
+
+    /// #1751: Lọc & sắp xếp with tags. Xếp theo / Thứ tự / Khoảng ngày / Tình trạng are single-tap tags; the top chip row
+    /// has no "Đã nhận đồ"; each Tình trạng tag prints its "Xem N đơn" count (compare with the database); a chip the tag
+    /// cannot match gives 0; the green pill clears the tag; "Chọn ngày" opens the cart's range calendar.
+    func test4dOrdersFilterTags() throws {
+        try e2e.requireFlag("newOrders")
+        try e2e.start()
+        guard openAllOrders() else { return XCTFail("Tất cả đơn did not list rows") }
+        sleep(1)
+        e2e.soft(!e2e.button(["Items back", "Đã nhận đồ"]).exists, "the chip row has no Đã nhận đồ (#1751)")
+        e2e.shot("1751-00-chips")
+        let show = e2e.element(labelBeginsWith: ["Show", "Xem"], type: .button)
+        func openSheet() -> Bool {
+            guard e2e.sortButton.waitForExistence(timeout: 5) else { return false }
+            e2e.sortButton.tap()
+            sleep(1)
+            return show.waitForExistence(timeout: 3)
+        }
+        func showLabel() -> String {
+            sleep(2) // the count request
+            return show.exists ? show.label : "?"
+        }
+        guard openSheet() else { return XCTFail("Lọc & sắp xếp did not open") }
+        e2e.tapIfExists(e2e.button(["Reset Filter", "Đặt lại"]))
+        e2e.soft(app.buttons["orders.filter.state.all"].exists && app.buttons["orders.filter.state.ready"].exists
+                 && app.buttons["orders.filter.state.received"].exists, "the sheet has the three Tình trạng tags")
+        e2e.soft(!app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@",
+                                                       "Sắp xếp và khoảng ngày", "Sorting and the date range")).firstMatch.exists,
+                 "the hint line under Khoảng ngày is gone")
+        e2e.note("1751 count all: \(showLabel())")
+        e2e.shot("1751-01-sheet-default")
+        // Sort tags: one tap each
+        for (labels, name) in [(["Return date", "Ngày trả"], "return"), (["Created date", "Ngày tạo"], "created"),
+                               (["Pickup date", "Ngày lấy"], "pickup")] {
+            e2e.tapIfExists(e2e.button(labels))
+            sleep(1)
+            e2e.shot("1751-02-sort-\(name)")
+        }
+        e2e.tapIfExists(e2e.button(["Oldest first", "Cũ nhất trước", "Earliest first"]))
+        sleep(1)
+        e2e.shot("1751-03-order-oldest")
+        e2e.tapIfExists(e2e.button(["Newest first", "Mới nhất trước", "Latest first"]))
+        // Tình trạng tags and their counts
+        app.buttons["orders.filter.state.ready"].tap()
+        e2e.note("1751 count ready: \(showLabel())")
+        e2e.shot("1751-04-state-ready")
+        app.buttons["orders.filter.state.received"].tap()
+        e2e.note("1751 count received: \(showLabel())")
+        e2e.shot("1751-05-state-received")
+        // Apply "Đã soạn đồ": the list and the pill
+        app.buttons["orders.filter.state.ready"].tap()
+        _ = showLabel()
+        show.tap()
+        sleep(3)
+        e2e.soft(app.buttons["orders.statePill"].waitForExistence(timeout: 3), "the pill shows while a tag is on")
+        e2e.note("1751 list ready rows: \(app.cells.count)")
+        e2e.shot("1751-06-list-ready")
+        // A chip the tag cannot match: Đang thuê + Đã soạn đồ → 0
+        e2e.tapIfExists(app.buttons.matching(NSPredicate(format: "label IN %@", ["Renting", "Đang thuê"])).firstMatch, timeout: 3)
+        sleep(2)
+        e2e.note("1751 list renting+ready rows: \(app.cells.count)")
+        e2e.shot("1751-07-renting-ready-empty")
+        e2e.tapIfExists(app.buttons.matching(NSPredicate(format: "label IN %@", ["All", "Tất cả"])).firstMatch, timeout: 3)
+        sleep(2)
+        // The pill clears the tag
+        e2e.tapIfExists(app.buttons["orders.statePill"], timeout: 3)
+        sleep(2)
+        e2e.soft(!app.buttons["orders.statePill"].exists, "the pill is gone after its ✕")
+        e2e.shot("1751-08-pill-cleared")
+        // "Đã nhận đồ, chưa hoàn tiền" list
+        guard openSheet() else { return XCTFail("Lọc & sắp xếp did not open again") }
+        app.buttons["orders.filter.state.received"].tap()
+        _ = showLabel()
+        show.tap()
+        sleep(3)
+        e2e.note("1751 list received rows: \(app.cells.count)")
+        e2e.shot("1751-09-list-received")
+        e2e.tapIfExists(app.buttons["orders.statePill"], timeout: 3)
+        sleep(2)
+        // Chọn ngày: the cart's calendar (FSCalendar), first day then last day, Xác nhận
+        guard openSheet() else { return XCTFail("Lọc & sắp xếp did not open for the calendar") }
+        app.buttons["orders.filter.customRange"].tap()
+        sleep(2)
+        e2e.shot("1751-10-calendar-open")
+        let confirm = e2e.button(["Confirm", "Xác nhận"])
+        e2e.soft(confirm.waitForExistence(timeout: 3), "Chọn ngày opens the calendar with Xác nhận")
+        // The first day, then the last day (the cart's FSCalendar helper)
+        let from = Int(ProcessInfo.processInfo.environment["E2E_RANGE_FROM_DAY"] ?? "") ?? 10
+        let to = Int(ProcessInfo.processInfo.environment["E2E_RANGE_TO_DAY"] ?? "") ?? 12
+        e2e.pickDayInDateSheet(from)
+        e2e.pickDayInDateSheet(to)
+        e2e.shot("1751-11-calendar-range")
+        e2e.soft(confirm.isEnabled, "Xác nhận is on after two days")
+        e2e.tapIfExists(confirm, timeout: 2)
+        sleep(2)
+        let custom = app.buttons["orders.filter.customRange"]
+        e2e.soft(custom.waitForExistence(timeout: 3), "the sheet is back after Xác nhận")
+        e2e.note("1751 count range: \(showLabel()) tag \(custom.exists ? custom.label : "?")")
+        e2e.shot("1751-12-sheet-range")
+        show.tap()
+        sleep(3)
+        e2e.note("1751 list range rows: \(app.cells.count)")
+        e2e.shot("1751-13-list-range")
+        // Back to the default for the next flows
+        if openSheet() {
+            e2e.tapIfExists(e2e.button(["Reset Filter", "Đặt lại"]))
+            e2e.tapIfExists(show, timeout: 3)
         }
     }
 
@@ -1595,6 +1844,177 @@ final class AnyRentE2ETests: XCTestCase {
         e2e.note("DEPOSIT OVER RENT DONE order #\(number)")
     }
 
+    /// #1744 "Nhận đồ trước, trả tiền sau". Orders made by the API run (owner shop, VND): E2E_RECEIVE_ORDER due back today
+    /// (still out), E2E_LATE_ORDER late (still out), E2E_SETTLE_ORDER received complete ("Bẩn vạt váy"), E2E_MISSING_ORDER
+    /// received with something missing ("Thiếu cà vạt"). Screenshots of every case for the owner.
+    func test5qReturnItemsPayLater() throws {
+        try e2e.requireFlag("newOrders")
+        try e2e.requireFlag("newOrderDetail")
+        try e2e.requireRole("merchant")
+        let env = ProcessInfo.processInfo.environment
+        guard let receive = env["E2E_RECEIVE_ORDER"], let late = env["E2E_LATE_ORDER"],
+              let settle = env["E2E_SETTLE_ORDER"], let missing = env["E2E_MISSING_ORDER"] else {
+            throw XCTSkip("E2E_RECEIVE_ORDER / E2E_LATE_ORDER / E2E_SETTLE_ORDER / E2E_MISSING_ORDER not set")
+        }
+        try e2e.start()
+        let cancel = e2e.button(["Cancel", "Huỷ", "Hủy"])
+        // The number pad has no return key: end editing with the note field's Xong (the settle sheet has none: the
+        // buttons sit above the keyboard there)
+        func hideKeyboard() {
+            let field = app.textFields["order.return.note"]
+            if field.exists && field.isHittable { field.tap(); field.typeText("\n") }
+            sleep(1)
+        }
+        func search(_ number: String) {
+            let field = e2e.ordersSearchField
+            if !field.waitForExistence(timeout: 3) {
+                e2e.tapTab(["My Order", "Đơn hàng"], index: 1)
+                sleep(1)
+                e2e.tapIfExists(e2e.button(["All orders", "Tất cả đơn"]), timeout: 5)
+                sleep(1)
+            }
+            field.tap()
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 12) + number)
+            sleep(3)
+            let row = app.cells.firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 8), "order \(number) in the list")
+            e2e.tapRow(row)
+            XCTAssertTrue(e2e.orderMoreButton.waitForExistence(timeout: 10))
+            sleep(2)
+        }
+
+        // Case 8 (before): Việc cần làm — received orders have their own group, not in Trễ hạn
+        e2e.tapTab(["My Order", "Đơn hàng"], index: 1)
+        sleep(2)
+        e2e.tapIfExists(e2e.button(["To do", "Việc cần làm"]), timeout: 5)
+        sleep(3)
+        e2e.shot("1744-01-todo")
+        e2e.soft(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] 'ĐÃ NHẬN ĐỒ' OR label BEGINSWITH[c] 'ITEMS BACK'")).firstMatch.exists,
+                 "Việc cần làm shows the received group")
+
+        // Case 3 and 4: something missing — the note is required before "Nhận đồ, trả sau"
+        e2e.tapIfExists(e2e.button(["All orders", "Tất cả đơn"]), timeout: 5)
+        sleep(2)
+        search(late)
+        e2e.shot("1744-02-detail-late")
+        let takeBack = e2e.element(labelBeginsWith: ["Take back", "Nhận trả"], type: .button)
+        XCTAssertTrue(takeBack.waitForExistence(timeout: 8), "late rental offers Nhận trả")
+        takeBack.tap()
+        let complete = app.buttons["order.return.complete"]
+        XCTAssertTrue(complete.waitForExistence(timeout: 8), "the return sheet has Đã nhận đủ đồ")
+        sleep(1)
+        e2e.shot("1744-03-sheet-default")
+        complete.tap()
+        sleep(1)
+        let later = app.buttons["order.return.later"]
+        e2e.soft(!later.isEnabled, "unticked with no note: Nhận đồ, trả sau is disabled")
+        e2e.soft(app.staticTexts["order.return.noteHint"].exists, "unticked with no note: the red hint shows")
+        e2e.shot("1744-04-sheet-missing-no-note")
+        let note = app.textFields["order.return.note"]
+        note.tap()
+        note.typeText("Thiếu khăn voan")
+        hideKeyboard()
+        sleep(1)
+        e2e.soft(later.isEnabled, "with a note: Nhận đồ, trả sau works")
+        e2e.shot("1744-05-sheet-missing-with-note")
+        e2e.tapIfExists(cancel, timeout: 3)
+        sleep(2)
+        e2e.goBack()
+
+        // Case 1 and 2: all back, a note and a surcharge, then "Nhận đồ, trả sau"
+        search(receive)
+        e2e.shot("1744-06-detail-before")
+        XCTAssertTrue(takeBack.waitForExistence(timeout: 8))
+        takeBack.tap()
+        XCTAssertTrue(complete.waitForExistence(timeout: 8))
+        note.tap()
+        note.typeText("Bẩn vạt váy")
+        let surcharge = app.textFields["order.return.surcharge"]
+        surcharge.tap()
+        surcharge.typeText("150000")
+        hideKeyboard()
+        sleep(1)
+        e2e.shot("1744-07-sheet-note-surcharge")
+        later.tap()
+        sleep(3)
+        e2e.dismissAlerts()
+        let settleButton = app.buttons["order.detail.settle"]
+        e2e.soft(settleButton.waitForExistence(timeout: 10), "after Nhận đồ, trả sau the bottom button is Trả tiền")
+        e2e.soft(app.otherElements["order.detail.itemsReceived"].exists || app.staticTexts["order.detail.itemsReceived.state"].exists,
+                 "the detail shows Đã nhận đồ · chờ trả tiền")
+        e2e.shot("1744-08-detail-received")
+        app.swipeUp()
+        sleep(1)
+        e2e.shot("1744-09-detail-received-money")
+        app.swipeDown()
+        sleep(1)
+        e2e.orderMoreButton.tap()
+        sleep(2)
+        e2e.soft(!app.staticTexts.matching(NSPredicate(format: "label IN %@", ["Huỷ đơn", "Hủy đơn", "Cancel order"])).firstMatch.exists,
+                 "the ⋯ sheet of a received order has no Huỷ đơn")
+        e2e.shot("1744-10-more-sheet")
+        let close = app.buttons.matching(NSPredicate(format: "label IN %@ OR identifier IN %@", ["Đóng", "Close"], ["sheet.close", "close"])).firstMatch
+        if close.exists && close.isHittable { close.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.06)).tap() }
+        sleep(1)
+        e2e.goBack()
+
+        // Case 4: received with something missing
+        search(missing)
+        e2e.shot("1744-11-detail-missing")
+        e2e.goBack()
+
+        // Tất cả đơn › Lọc & sắp xếp › Tình trạng "Đã nhận đồ, chưa hoàn tiền" (#1751: the chip moved into the sheet)
+        let cancelSearch = e2e.button(["Cancel", "Huỷ", "Hủy"])
+        e2e.tapIfExists(cancelSearch, timeout: 2)
+        sleep(1)
+        if e2e.sortButton.waitForExistence(timeout: 5) {
+            e2e.sortButton.tap()
+            sleep(1)
+            e2e.tapIfExists(app.buttons["orders.filter.state.received"], timeout: 3)
+            e2e.tapIfExists(e2e.element(labelBeginsWith: ["Show", "Xem"], type: .button), timeout: 3)
+            sleep(3)
+            e2e.shot("1744-12-all-orders-received")
+            e2e.tapIfExists(app.buttons["orders.statePill"], timeout: 2)
+        } else {
+            e2e.soft(false, "Tất cả đơn has the sort bar that opens Lọc & sắp xếp")
+        }
+
+        // Việc cần làm after the receive
+        e2e.tapIfExists(e2e.button(["To do", "Việc cần làm"]), timeout: 5)
+        sleep(3)
+        e2e.shot("1744-13-todo-after")
+
+        // Case 5: settle the money later ("Trả tiền"), surcharge 150.000 → Trả khách 850.000
+        e2e.tapIfExists(e2e.button(["All orders", "Tất cả đơn"]), timeout: 5)
+        sleep(2)
+        search(settle)
+        e2e.shot("1744-14-detail-settle")
+        XCTAssertTrue(settleButton.waitForExistence(timeout: 8), "a received order offers Trả tiền")
+        settleButton.tap()
+        XCTAssertTrue(app.otherElements["order.return.received"].waitForExistence(timeout: 8) || app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '✓'")).firstMatch.exists,
+                      "the settle sheet shows the received line")
+        e2e.soft(!complete.exists, "the settle sheet has no tick")
+        sleep(1)
+        e2e.shot("1744-15-settle-sheet")
+        surcharge.tap()
+        surcharge.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 10) + "1200000")
+        hideKeyboard()
+        sleep(1)
+        e2e.shot("1744-16-settle-collect-more")
+        surcharge.tap()
+        surcharge.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 10) + "150000")
+        hideKeyboard()
+        sleep(1)
+        let giveBack = e2e.element(labelBeginsWith: ["Give back", "Trả khách"], type: .button)
+        e2e.soft(giveBack.exists && giveBack.label.filter(\.isNumber).contains("850000"), "150.000 surcharge gives back 850.000")
+        e2e.shot("1744-17-settle-give-back")
+        giveBack.tap()
+        sleep(3)
+        e2e.dismissAlerts()
+        e2e.shot("1744-18-returned")
+        e2e.note("RETURN ITEMS PAY LATER DONE")
+    }
+
     func test0AuthFlows() throws {
         try e2e.requireFlag("newAuth")
         app.launch()
@@ -2020,8 +2440,9 @@ final class AnyRentE2ETests: XCTestCase {
         try e2e.start()
         e2e.tapTab(["Calendar", "Lịch Thuê", "Lịch"], index: 2)
         sleep(2)
-        let next = e2e.button(["Next month", "Tháng sau"])
-        XCTAssertTrue(next.waitForExistence(timeout: 8), "Calendar month header")
+        // #1740: the calendar opens as one week ("Tuần sau"); older builds show the month ("Tháng sau")
+        let next = e2e.button(["Next week", "Tuần sau", "Next month", "Tháng sau"])
+        XCTAssertTrue(next.waitForExistence(timeout: 8), "Calendar week / month header")
         e2e.shot("60-calendar-month")
 
         let todayKey = E2E.dayMonth(Date())
@@ -2292,10 +2713,12 @@ final class AnyRentE2ETests: XCTestCase {
         sleep(2)
     }
 
-    /// #1612 AI weekly summary (mockup variant D): owner and branch manager get "✦ Tóm tắt tuần" bottom right, with a
-    /// red dot (button value "Có bản tóm tắt mới") until last week's summary is opened; the sheet spins while the AI
-    /// writes, then shows the summary. Staff and warehouse get no button. Screenshots 76a–76e. To see the first open
-    /// again, delete the scope's row: delete from "AiWeeklySummary" where "scopeKey" in ('m:1','o:1').
+    /// #1612 AI weekly summary (mockup variant D): owner and branch manager get "✦ Tóm tắt" bottom right, with a
+    /// red dot (button value "Có bản tóm tắt mới") until last week's (#1619: or last month's) summary is opened; the
+    /// sheet spins while the AI writes, then shows the summary. #1619: tabs Tuần | Tháng, the sheet opens on Tháng
+    /// while last month is unread; the month has no day bars and a "Cùng tháng năm ngoái" row only with last-year
+    /// data. Staff and warehouse get no button. Screenshots 76a–76h. To see the first open again, delete the scope's
+    /// rows: delete from "AiWeeklySummary" where "scopeKey" in ('m:1','o:1').
     func test7xWeeklySummary() throws {
         try e2e.requireFlag("newOverview")
         try e2e.start()
@@ -2309,7 +2732,7 @@ final class AnyRentE2ETests: XCTestCase {
             XCTAssertFalse(button.exists, "no weekly summary button for \(e2e.role)")
             return
         }
-        XCTAssertTrue(button.waitForExistence(timeout: 20), "✦ Tóm tắt tuần on Overview")
+        XCTAssertTrue(button.waitForExistence(timeout: 20), "✦ Tóm tắt on Overview")
         sleep(1)
         let unread = !((button.value as? String) ?? "").isEmpty
         e2e.note("WEEKLY button label=\(button.label) unread=\(unread)")
@@ -2322,13 +2745,42 @@ final class AnyRentE2ETests: XCTestCase {
             e2e.note("WEEKLY no loading state (summary already written this week)")
         }
         let lede = app.staticTexts["weeklySummary.lede"]
-        let noOrders = e2e.element(labelBeginsWith: ["Tuần trước chưa có đơn", "There were no orders"], type: .staticText)
+        let noOrders = e2e.element(labelBeginsWith: ["Tuần trước chưa có đơn", "Tháng trước chưa có đơn", "There were no orders", "Last month had no orders"], type: .staticText)
         let failed = e2e.element(labelBeginsWith: ["Chưa tạo được", "Could not write"], type: .staticText)
-        let deadline = Date().addingTimeInterval(40)
-        while Date() < deadline, !lede.exists, !noOrders.exists, !failed.exists { sleep(1) }
-        sleep(1)
+        func waitWritten() {
+            let deadline = Date().addingTimeInterval(40)
+            while Date() < deadline, !lede.exists, !noOrders.exists, !failed.exists { sleep(1) }
+            sleep(1)
+        }
+        // #1619 tabs Tuần | Tháng (only when the API answers a month)
+        let weekTab = app.buttons["weeklySummary.tab.week"]
+        let monthTab = app.buttons["weeklySummary.tab.month"]
+        if monthTab.waitForExistence(timeout: 5) {
+            e2e.note("MONTH tabs shown; month selected=\(monthTab.isSelected) unread=\(unread)")
+            waitWritten()
+            e2e.shot("76f-summary-month")
+            XCTAssertFalse(failed.exists, "the month summary was written")
+            let subtitle = e2e.element(labelBeginsWith: ["Cả shop · Tháng", "Whole shop · ", "Tháng "], type: .staticText)
+            e2e.note("MONTH subtitle=\(subtitle.exists ? subtitle.label : "-")")
+            e2e.soft(e2e.element(labelBeginsWith: ["Nên làm tháng này", "NÊN LÀM THÁNG NÀY", "To do this month", "TO DO THIS MONTH"], type: .staticText).exists, "month actions header")
+            let lastYear = app.descendants(matching: .any).matching(identifier: "weeklySummary.lastYear").firstMatch
+            e2e.note("MONTH lastYear row=\(lastYear.exists)")
+            if lede.exists {
+                app.scrollViews["weeklySummary.scroll"].swipeUp()
+                sleep(1)
+                e2e.shot("76g-summary-month-figures")
+                app.scrollViews["weeklySummary.scroll"].swipeDown()
+            }
+            weekTab.tap()
+            sleep(1)
+            e2e.soft(weekTab.isSelected, "Tuần selected after tap")
+        } else {
+            e2e.note("MONTH no tabs (API without the month summary)")
+        }
+        waitWritten()
         e2e.shot("76c-summary-top")
         XCTAssertFalse(failed.exists, "the summary was written")
+        e2e.soft(e2e.element(labelBeginsWith: ["Nên làm tuần này", "NÊN LÀM TUẦN NÀY", "To do this week", "TO DO THIS WEEK"], type: .staticText).exists || !lede.exists, "week actions header")
         if lede.exists {
             e2e.note("WEEKLY lede=\(lede.label)")
             e2e.note("WEEKLY branch rows=\(app.descendants(matching: .any).matching(identifier: "weeklySummary.branch").count)")
@@ -2344,6 +2796,13 @@ final class AnyRentE2ETests: XCTestCase {
         sleep(2)
         e2e.shot("76e-overview-after-summary")
         e2e.soft(((button.value as? String) ?? "").isEmpty, "red dot gone after opening the summary")
+        if monthTab.exists || unread {
+            button.tap()
+            sleep(2)
+            e2e.soft(!monthTab.exists || weekTab.isSelected, "opens on Tuần once both were read")
+            e2e.shot("76h-summary-reopen")
+            e2e.tapIfExists(app.buttons["weeklySummary.close"], timeout: 3)
+        }
     }
 
 
@@ -2924,6 +3383,80 @@ final class AnyRentE2ETests: XCTestCase {
         XCTAssertEqual(savedPapers.label, "GPLX", "papers row says GPLX")
         XCTAssertTrue(value.label.contains("700") && !value.label.contains("500"), "money row says 700, got \(value.label)")
         e2e.shot("5i-4-saved")
+    }
+
+    /// #1767 ("Cho chọn ngày quá khứ" off): the cart calendar of a new rental greys the days before today and a tap on one
+    /// picks nothing. Sửa đơn of E2E_ORDER_NUMBER (a booked rental picked up on day E2E_KEPT_DAY of this month, before
+    /// today) opens with its days, keeps that pickup day tappable, and the other past days do nothing.
+    func test5rPastDaysPicker() throws {
+        try e2e.requireFlag("newOrders")
+        try e2e.requireFlag("newOrderDetail")
+        try e2e.requireFlag("newProducts")
+        try e2e.requireRole("merchant")
+        let env = ProcessInfo.processInfo.environment
+        guard let number = env["E2E_ORDER_NUMBER"], let kept = Int(env["E2E_KEPT_DAY"] ?? "") else {
+            throw XCTSkip("E2E_ORDER_NUMBER and E2E_KEPT_DAY not set")
+        }
+        try e2e.start()
+        if e2e.leaveEditMode() { e2e.shot("1767-0-leftover-edit-cancelled") }
+        e2e.emptyCart()
+        let confirm = e2e.button(["Confirm", "Xác nhận"])
+        let yesterday = e2e.vnDay(-1).day
+        let today = e2e.vnDay(0).day
+        func openDates() -> Bool {
+            let row = app.descendants(matching: .any)["cart.datesRow"]
+            let empty = e2e.element(labelBeginsWith: ["Choose rental dates", "Chọn ngày thuê"])
+            if row.waitForExistence(timeout: 4) { row.tap() } else if empty.waitForExistence(timeout: 2) { empty.tap() } else { return false }
+            return confirm.waitForExistence(timeout: 5)
+        }
+        func closeDates() { // the sheet has no Huỷ: tap the dimmed area above it, then drag the grabber down if it is still up
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+            sleep(1)
+            if confirm.exists {
+                let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                top.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)))
+                sleep(1)
+            }
+            e2e.soft(!confirm.exists, "the date sheet closes")
+        }
+
+        // 1. A new rental: yesterday is greyed and does nothing, today picks a same-day range
+        guard e2e.openCartWithOneItem() else { return XCTFail("Could not open the cart with an item") }
+        e2e.tapIfExists(e2e.button(["Rent", "Thuê"]))
+        guard openDates() else { return XCTFail("the cart's date sheet did not open") }
+        let before = confirm.isEnabled
+        e2e.shot("1767-1-new-calendar")
+        e2e.pickDayInDateSheet(yesterday)
+        e2e.shot("1767-2-new-yesterday-tapped")
+        XCTAssertEqual(confirm.isEnabled, before, "a tap on yesterday (\(yesterday)) changes nothing")
+        e2e.pickDayInDateSheet(today)
+        if !confirm.isEnabled { e2e.pickDayInDateSheet(today) }
+        XCTAssertTrue(confirm.isEnabled, "today can be picked")
+        e2e.shot("1767-3-new-today-picked")
+        closeDates()
+        e2e.tapIfExists(app.buttons["cart.back"], timeout: 2) // the cart hides the tab bar
+        e2e.emptyCart()
+
+        // 2. Sửa đơn of a rental picked up on day `kept` (before today)
+        openOrder(number)
+        e2e.shot("1767-4-order-detail")
+        guard e2e.tapOrderSheetRow(["Edit order", "Sửa đơn"]) else { return XCTFail("the booked order offers Sửa đơn") }
+        if !e2e.button(["Lưu thay đổi", "Save changes"]).exists, e2e.homeCart.waitForExistence(timeout: 5) { e2e.homeCart.tap() }
+        XCTAssertTrue(e2e.button(["Lưu thay đổi", "Save changes"]).waitForExistence(timeout: 10), "the edit cart opens")
+        e2e.shot("1767-5-edit-cart")
+        guard openDates() else { return XCTFail("the edit cart's date sheet did not open") }
+        XCTAssertTrue(confirm.isEnabled, "the order's own days are a chosen range")
+        e2e.shot("1767-6-edit-calendar")
+        e2e.pickDayInDateSheet(kept + 1)
+        XCTAssertTrue(confirm.isEnabled, "a tap on another past day (\(kept + 1)) leaves the range as it was")
+        e2e.shot("1767-7-edit-other-past-day-tapped")
+        e2e.pickDayInDateSheet(kept)
+        XCTAssertFalse(confirm.isEnabled, "the order's own pickup day (\(kept)) is tappable: the first tap starts a new range")
+        e2e.pickDayInDateSheet(kept)
+        XCTAssertTrue(confirm.isEnabled, "a same-day range on the kept pickup day")
+        e2e.shot("1767-8-edit-kept-day-picked")
+        closeDates()
+        if e2e.leaveEditMode() { e2e.shot("1767-9-edit-cancelled") }
     }
 
     /// ⋯ on the order detail opens a sheet (board CT-thao-tac), not a UIMenu: Chia sẻ đơn, Ghi chú, Sửa đơn / Gia hạn (#930), Lịch sử,
@@ -5974,6 +6507,67 @@ final class AnyRentE2ETests: XCTestCase {
         sleep(1)
         e2e.shot("94-settings-widget-guide")
         app.buttons["widget.guide.ok"].tap()
+    }
+
+    /// #1745 Vốn hàng, named "Sản phẩm" since #1756: Cài đặt › Quản lý row (owner, branch manager), the tiles and the
+    /// list, the branch picker, then Chi tiết sản phẩm without a Vốn hàng box (#1756). Staff have no row.
+    func test7rStockValue() throws {
+        try e2e.start()
+        e2e.tapTab(["Settings", "Cài đặt", "Setting"], index: nil)
+        sleep(2)
+        let row = app.staticTexts.matching(NSPredicate(format: "label IN %@", ["Products", "Sản phẩm"])).firstMatch
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label IN %@", ["Stock value", "Vốn hàng"])).firstMatch.exists,
+                       "#1756 no Vốn hàng row any more")
+        if e2e.role == "staff" {
+            for _ in 0..<4 { app.swipeUp() }
+            XCTAssertFalse(row.exists, "staff have no Sản phẩm (stock value) row")
+            e2e.shot("95-stock-value-staff-no-row")
+            return
+        }
+        XCTAssertTrue(e2e.scrollTo(row), "the Sản phẩm row in Cài đặt › Quản lý")
+        e2e.shot("95-stock-value-row")
+        row.tap()
+        // #1756 the summary is three Tổng quan tiles (Sản phẩm, Tổng vốn, Đã cho thuê được)
+        let cost = app.descendants(matching: .any)["stockValue.costTotal"]
+        XCTAssertTrue(cost.waitForExistence(timeout: 15), "the Tổng vốn tile")
+        for id in ["stockValue.count", "stockValue.earned"] {
+            XCTAssertTrue(app.descendants(matching: .any)[id].exists, "the \(id) tile")
+            e2e.note("TILE \(id) | \(app.descendants(matching: .any)[id].label)")
+        }
+        e2e.note("TILE stockValue.costTotal | \(cost.label)")
+        sleep(1)
+        e2e.shot("96-stock-value")
+        let branch = app.buttons["stockValue.branch"]
+        if branch.exists && branch.isHittable {
+            branch.tap()
+            sleep(1)
+            e2e.shot("97-stock-value-branches")
+            // The menu lists "Tất cả chi nhánh" then each branch: pick the first branch
+            let items = app.collectionViews.buttons
+            if items.count > 1 { items.element(boundBy: 1).tap() } else { e2e.note("branch menu items not found") }
+            sleep(2)
+            XCTAssertTrue(cost.waitForExistence(timeout: 10), "the summary of one branch")
+            e2e.shot("98-stock-value-one-branch")
+        } else {
+            e2e.note("no branch picker (one branch or branch manager)")
+        }
+        for _ in 0..<6 { app.swipeUp() }
+        sleep(1)
+        e2e.shot("99-stock-value-bottom")
+        for _ in 0..<6 { app.swipeDown() }
+        let firstRow = app.cells.matching(NSPredicate(format: "identifier BEGINSWITH 'stockValue.row.'")).firstMatch
+        XCTAssertTrue(firstRow.waitForExistence(timeout: 5), "a product row")
+        firstRow.tap()
+        // #1756 Chi tiết sản phẩm has no Vốn hàng box any more
+        XCTAssertTrue(app.descendants(matching: .any)["product.detail.calendar"].waitForExistence(timeout: 15), "Chi tiết sản phẩm")
+        sleep(2)
+        XCTAssertFalse(app.descendants(matching: .any)["product.stockValue"].exists, "no Vốn hàng box on Chi tiết sản phẩm")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label IN %@", ["Earned from rentals", "Đã cho thuê được"])).firstMatch.exists,
+                       "no Đã cho thuê được line on Chi tiết sản phẩm")
+        e2e.shot("100-product-detail-no-stock-value")
+        app.swipeUp()
+        sleep(1)
+        e2e.shot("101-product-detail-no-stock-value-lower")
     }
 
     func test9SettingsLogout() throws {

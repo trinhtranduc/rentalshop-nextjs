@@ -788,6 +788,17 @@
       "hidden": "표시 안 함",
       "shown": "표시",
       "totalStock": "총 재고"
+    },
+    "value": {
+      "scope": "시작 이후 · 인도된 주문만",
+      "productsTitle": "상품 수",
+      "productCount": "상품 {count, number}개",
+      "unitCount": "{count, number}점",
+      "costTotal": "총 원가",
+      "missingChip": "원가 미입력 {count, number}개",
+      "earned": "대여 수익",
+      "earnedNote": "선금, 보증금, 추가 요금 제외",
+      "noCostTitle": "원가가 입력된 상품이 아직 없습니다"
     }
   },
   "public": {

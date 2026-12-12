@@ -269,7 +269,13 @@ export default function MerchantDetailPage() {
       }
 
       // Use extend API endpoint (same as subscription page)
-      const result = await subscriptionsApi.extend(subscription.id, {
+      // #1741 a correction moves the end back: no amount, no "Extended by" note
+      const result = await subscriptionsApi.extend(subscription.id, extendData.correction ? {
+        newEndDate: newEndDate,
+        method: 'ADMIN_EXTENSION',
+        description: extendData.description,
+        correction: true
+      } : {
         newEndDate: newEndDate,
         amount: extendData.totalPrice || 0,
         method: extendData.method || 'MANUAL_EXTENSION',

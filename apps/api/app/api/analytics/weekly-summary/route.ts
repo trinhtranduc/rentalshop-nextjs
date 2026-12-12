@@ -5,7 +5,7 @@ import { formatDateKeyInTimeZone, handleApiError, ResponseBuilder } from '@renta
 import { API } from '@rentalshop/constants';
 import { readAnalyticsTimeZone } from '../../../../lib/analytics-days';
 import { AiSummaryError, aiSummaryAvailable, writeSummaryWithClaude } from '../../../../lib/weekly-summary/claude';
-import { resolveSummaryLanguage } from '../../../../lib/weekly-summary/prompt';
+import { resolveSummaryLanguage, type SummaryPeriod } from '../../../../lib/weekly-summary/prompt';
 import { readWeeklySummary, summaryScope, writeWeeklySummary } from '../../../../lib/weekly-summary/service';
 
 /**
@@ -18,15 +18,26 @@ import { readWeeklySummary, summaryScope, writeWeeklySummary } from '../../../..
  *        (nothing stored, the next tap retries).
  *
  * Query: timeZone (optional IANA zone, like the analytics routes). The text follows Accept-Language.
+ * #1619 period: `week` (default; no query = exactly as before) or `month` = the last full calendar month, stored
+ * under weekStart `YYYY-MM`, compared with the month before and the same month last year (when it had orders).
  */
 type SummaryUser = { role: string };
+
+/** #1619 `period` query: absent or `week` → week, `month` → month, anything else → null (400) */
+function readPeriod(searchParams: URLSearchParams): SummaryPeriod | null {
+  const raw = (searchParams.get('period') ?? '').trim().toLowerCase();
+  if (!raw || raw === 'week') return 'week';
+  if (raw === 'month') return 'month';
+  return null;
+}
 type SummaryUserScope = { merchantId?: number; outletId?: number };
 
 async function handle(request: Request, user: SummaryUser, userScope: SummaryUserScope, write: boolean) {
   try {
     const { searchParams } = new URL(request.url);
     const timeZone = readAnalyticsTimeZone(searchParams);
-    if (!timeZone) {
+    const period = readPeriod(searchParams);
+    if (!timeZone || !period) {
       return NextResponse.json(ResponseBuilder.error('INVALID_QUERY'), { status: API.STATUS.BAD_REQUEST });
     }
     const scope = summaryScope(user, userScope);
@@ -35,10 +46,10 @@ async function handle(request: Request, user: SummaryUser, userScope: SummaryUse
     }
     const todayKey = formatDateKeyInTimeZone(new Date(), timeZone);
     if (!write) {
-      const data = await readWeeklySummary(prisma, scope, todayKey);
+      const data = await readWeeklySummary(prisma, scope, todayKey, period);
       return NextResponse.json(ResponseBuilder.success('AI_WEEKLY_SUMMARY_SUCCESS', data));
     }
-    const stored = await readWeeklySummary(prisma, scope, todayKey);
+    const stored = await readWeeklySummary(prisma, scope, todayKey, period);
     if (stored.status !== 'NONE') {
       return NextResponse.json(ResponseBuilder.success('AI_WEEKLY_SUMMARY_SUCCESS', stored));
     }
@@ -51,7 +62,8 @@ async function handle(request: Request, user: SummaryUser, userScope: SummaryUse
       userScope,
       todayKey,
       timeZone,
-      language: resolveSummaryLanguage(request.headers.get('accept-language'))
+      language: resolveSummaryLanguage(request.headers.get('accept-language')),
+      period
     });
     return NextResponse.json(ResponseBuilder.success('AI_WEEKLY_SUMMARY_SUCCESS', data));
   } catch (error) {

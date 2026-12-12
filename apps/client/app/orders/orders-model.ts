@@ -4,6 +4,7 @@
  * this file stays free of app imports and runs under any process TZ.
  */
 import { addDays, daysBetween, formatDayLabel, isDayKey } from '../dashboard/overview-model';
+import { isItemsReceived, receivedState } from './items-received-model';
 
 export { formatDayLabel, addDays as addDaysKey };
 
@@ -51,6 +52,40 @@ export function parseTab(raw: string | null | undefined): OrdersTab {
 
 export function parseStatus(raw: string | null | undefined): OrderStatusKey | '' {
   return (ORDER_STATUSES as readonly string[]).includes(raw || '') ? (raw as OrderStatusKey) : '';
+}
+
+/** Status chips of Tất cả đơn (#1751: the #1744 "Đã nhận đồ" chip left the row; it is the tag `received` now) */
+export type StatusChip = OrderStatusKey | '';
+export const STATUS_CHIPS: StatusChip[] = ['', 'RESERVED', 'PICKUPED', 'RETURNED', 'COMPLETED', 'CANCELLED'];
+
+/**
+ * #1751 "Tình trạng" tags at the end of the filter row (option B): one tap filters, a second tap clears.
+ * `ready` = Đã soạn đồ (RESERVED + `isReadyToDeliver`: the flag stays after the hand-over), `received` = Đã nhận đồ,
+ * chưa hoàn tiền (#1744: PICKUPED + `itemsReceived`). '' = no tag.
+ */
+export type OrderStateTag = '' | 'ready' | 'received';
+export const STATE_TAGS: Exclude<OrderStateTag, ''>[] = ['ready', 'received'];
+/** #1744 chip value of `?status=` in links made before #1751 */
+const LEGACY_RECEIVED_STATUS = 'ITEMS_RECEIVED';
+
+/** `?state=` of the list; an older link `?status=ITEMS_RECEIVED` (the #1744 chip) opens the `received` tag */
+export function parseStateTag(rawState: string | null | undefined, rawStatus?: string | null): OrderStateTag {
+  if (rawState === 'ready' || rawState === 'received') return rawState;
+  return rawStatus === LEGACY_RECEIVED_STATUS ? 'received' : '';
+}
+
+export type ListStateFilter = { status?: OrderStatusKey; itemsReceived?: boolean; isReadyToDeliver?: boolean };
+
+/**
+ * What a status chip and a tag send to GET /api/orders (the API filters, not the page). The tag adds to the chip:
+ * chip "Tất cả" or the tag's own status gives the tag's list; any other chip cannot match and gives `null`
+ * (0 orders, no request), e.g. "Đang thuê" + "Đã soạn đồ".
+ */
+export function listStateFilter(chip: StatusChip, state: OrderStateTag): ListStateFilter | null {
+  if (!state) return chip ? { status: chip } : {};
+  const status: OrderStatusKey = state === 'ready' ? 'RESERVED' : 'PICKUPED';
+  if (chip && chip !== status) return null;
+  return state === 'ready' ? { status, isReadyToDeliver: true } : { status, itemsReceived: true };
 }
 
 export type OrderTypeFilter = '' | 'RENT' | 'SALE';
@@ -244,6 +279,11 @@ export interface OrderRowLike {
   /** #852: branch of the order (GET /api/orders rows carry `outlet`, outlet-operations rows `outletId`) */
   outletId?: number | null;
   outlet?: { id?: number | null; name?: string | null } | null;
+  /** #1744 "Nhận đồ, trả sau": the items came back (still PICKUPED), money not settled; null / absent otherwise */
+  itemsReceivedAt?: DateLike;
+  itemsReceivedByName?: string | null;
+  itemsComplete?: boolean | null;
+  returnNotes?: string | null;
 }
 
 export type Schedule =
@@ -251,6 +291,8 @@ export type Schedule =
   | { kind: 'return'; day: string }
   | { kind: 'due'; day: string }
   | { kind: 'returned'; day: string }
+  /** #1744 the items came back on `day`, money not settled */
+  | { kind: 'received'; day: string }
   | { kind: 'sale'; day: string }
   | { kind: 'cancelled'; day: string };
 
@@ -258,7 +300,9 @@ export type RowNote =
   | { kind: 'late'; days: number }
   | { kind: 'overduePickup'; days: number }
   | { kind: 'unprepared' }
-  | { kind: 'sale' };
+  | { kind: 'sale' }
+  /** #1744 "Đủ đồ" / "Thiếu đồ · <note>" of a rental whose items came back */
+  | { kind: 'received'; missing: boolean; text: string | null };
 
 export type RowPay =
   | { kind: 'due'; amount: number; urgent: boolean }
@@ -324,6 +368,14 @@ export function buildOrderRow(o: OrderRowLike, todayKey: string, toDayKey: ToDay
     if (overdue > 0) note = { kind: 'overduePickup', days: overdue };
     else if (o.isReadyToDeliver === false) note = { kind: 'unprepared' };
     if (amountDue > 0) pay = { kind: 'due', amount: amountDue, urgent: overdue > 0 };
+  } else if (status === 'PICKUPED' && isItemsReceived(o)) {
+    // #1744 items back, money to settle: never late, so no late note and no late-fee colour
+    const day = key(o.itemsReceivedAt) || key(o.returnPlanAt);
+    if (day) schedule = { kind: 'received', day };
+    const state = receivedState(o);
+    note = { kind: 'received', missing: state.missing, text: state.note };
+    if (refundDue > 0) pay = { kind: 'refund', amount: refundDue };
+    else if (amountDue > 0) pay = { kind: 'due', amount: amountDue, urgent: false };
   } else if (status === 'PICKUPED') {
     const ret = key(o.returnPlanAt);
     const late = ret ? daysBetween(ret, todayKey) : 0;
@@ -366,6 +418,8 @@ export interface OpsListsLike {
   returnsToday?: { count: number; orders: OpsOrderRowLike[] } | null;
   overdueReturns?: { count: number; orders: OpsOrderRowLike[] } | null;
   noShows?: { count: number; orders: OpsOrderRowLike[] } | null;
+  /** #1744 (capability `items-received`): rentals whose items came back, not in the lists above */
+  itemsReceived?: { count: number; orders: OpsOrderRowLike[] } | null;
 }
 
 /**
@@ -396,6 +450,18 @@ export function buildOpsRows(ops: OpsListsLike | null | undefined, tab: 'todo' |
   return rows;
 }
 
+/**
+ * #1744 Việc cần làm › "Đã nhận đồ · chờ trả tiền", after the late returns: the rentals whose items came back, oldest
+ * receive first (as the API sends them). Never late; not counted in the tab badge (iOS: only late and today).
+ */
+export function buildReceivedRows(ops: OpsListsLike | null | undefined, todayKey: string, toDayKey: ToDayKey): OrderRow[] {
+  return (ops?.itemsReceived?.orders || []).map((o) => {
+    const row = buildOrderRow({ ...o, orderType: 'RENT', status: 'PICKUPED' }, todayKey, toDayKey);
+    row.detail = (o.productNames || '').trim() || null;
+    return row;
+  });
+}
+
 /** Badge counts of the two work tabs. */
 export function opsCounts(ops: OpsListsLike | null | undefined): { todo: number; noshow: number } {
   if (!ops) return { todo: 0, noshow: 0 };
@@ -422,6 +488,8 @@ export interface PaymentLike {
 
 export interface OrderDetailLike extends OrderRowLike {
   depositAmount?: Num;
+  /** #505 the total collected at hand-over; null = not recorded. #1750: `totalAmount − pickupTotalAmount` is settled at return */
+  pickupTotalAmount?: Num;
   securityDeposit?: Num;
   lateFee?: Num;
   damageFee?: Num;
@@ -462,9 +530,11 @@ export interface ReturnMoney {
   damageFee: number;
   collateral: number;
   settledBefore: number;
-  /** #1490: the deposit above the rent, held since booking and given back at return; 0 for a deposit up to the rent */
+  /** #1490: the deposit above the rent at hand-over, held since booking and given back at return; 0 for a deposit up to that rent */
   excessDeposit: number;
-  /** late + damage − thế chân − completed RETURN_ADJUSTMENT payments − excess deposit; negative = give back */
+  /** #1750 `totalAmount − pickupTotalAmount` (#505): a Gia hạn's extra rent (+) or a lowered total (−); 0 when not recorded */
+  rentChange: number;
+  /** late + damage + rent change − thế chân − completed RETURN_ADJUSTMENT payments − excess deposit; negative = give back */
   net: number;
   collect: number;
   refund: number;
@@ -476,9 +546,17 @@ export function returnMoney(o: OrderDetailLike, fees?: { lateFee?: number; damag
   const damageFee = pos(fees?.damageFee ?? o.damageFee);
   const collateral = pos(o.securityDeposit);
   const settledBefore = paidOf(o, 'RETURN_ADJUSTMENT');
-  const excessDeposit = Math.max(0, pos(o.depositAmount) - pos(o.totalAmount));
-  const net = lateFee + damageFee - collateral - settledBefore - excessDeposit;
-  return { lateFee, damageFee, collateral, settledBefore, excessDeposit, net, collect: Math.max(0, net), refund: Math.max(0, -net) };
+  // #1750 (as the API's computeOrderBalance): the rent change since hand-over, and the excess deposit against the rent then
+  const handOverTotal = o.pickupTotalAmount == null ? null : pos(o.pickupTotalAmount);
+  const rentChange = rentChangeOf(o);
+  const excessDeposit = Math.max(0, pos(o.depositAmount) - (handOverTotal ?? pos(o.totalAmount)));
+  const net = lateFee + damageFee + rentChange - collateral - settledBefore - excessDeposit;
+  return { lateFee, damageFee, collateral, settledBefore, excessDeposit, rentChange, net, collect: Math.max(0, net), refund: Math.max(0, -net) };
+}
+
+/** #1750 `totalAmount − pickupTotalAmount`, 0 when no hand-over total was recorded (API `computeOrderBalance`) */
+export function rentChangeOf(o: { totalAmount?: Num; pickupTotalAmount?: Num }): number {
+  return o.pickupTotalAmount == null ? 0 : pos(o.totalAmount) - pos(o.pickupTotalAmount);
 }
 
 /** Same rule as the API (`apps/api/lib/order-balance.ts`), so the page and the list agree. */
@@ -501,6 +579,8 @@ export interface ProgressStep {
   step: 'RESERVED' | 'PICKUP' | 'RETURN';
   reached: boolean;
   when: StepWhen;
+  /** #1744 the return step of a rental whose items came back: "Đã nhận đồ" with the receive time (money not settled) */
+  received?: true;
 }
 
 /** Đã đặt → Giao đồ → Trả đồ, for rentals that are not cancelled; empty otherwise. */
@@ -517,13 +597,24 @@ export function buildProgress(o: OrderDetailLike, todayKey: string, toDayKey: To
   return [
     { step: 'RESERVED', reached: true, when: done(o.createdAt) },
     { step: 'PICKUP', reached: pickedUp, when: pickedUp ? (o.pickedUpAt ? done(o.pickedUpAt) : { kind: 'none' }) : plan(o.pickupPlanAt) },
-    { step: 'RETURN', reached: returned, when: returned ? (o.returnedAt ? done(o.returnedAt) : { kind: 'none' }) : plan(o.returnPlanAt) },
+    isItemsReceived(o)
+      ? { step: 'RETURN', reached: true, when: done(o.itemsReceivedAt), received: true }
+      : { step: 'RETURN', reached: returned, when: returned ? (o.returnedAt ? done(o.returnedAt) : { kind: 'none' }) : plan(o.returnPlanAt) },
   ];
 }
 
 export type NextStep =
   | { kind: 'pickup'; day: string | null; today: boolean; lateDays: number; amount: number }
-  | { kind: 'return'; day: string | null; today: boolean; lateDays: number; amount: number; refund: number };
+  | {
+      kind: 'return';
+      day: string | null;
+      today: boolean;
+      lateDays: number;
+      amount: number;
+      refund: number;
+      /** #1744 the items came back: the step is "Trả tiền" (settle), never late */
+      received?: true;
+    };
 
 /** The one thing to do next on a rental, with the money that changes hands; null when nothing is left. */
 export function buildNextStep(o: OrderDetailLike, todayKey: string, toDayKey: ToDayKey): NextStep | null {
@@ -535,13 +626,15 @@ export function buildNextStep(o: OrderDetailLike, todayKey: string, toDayKey: To
   }
   if (o.status === 'PICKUPED') {
     const day = dayKeyOf(o.returnPlanAt, toDayKey);
+    const received = isItemsReceived(o);
     return {
       kind: 'return',
       day,
       today: day === todayKey,
-      lateDays: day ? Math.max(0, daysBetween(day, todayKey)) : 0,
+      lateDays: day && !received ? Math.max(0, daysBetween(day, todayKey)) : 0,
       amount: balance.amountDue,
       refund: balance.refundDue,
+      ...(received ? { received: true as const } : {}),
     };
   }
   return null;
@@ -560,9 +653,22 @@ export type PayRowKey =
   | 'settledBefore'
   | 'excessDeposit'
   | 'lateFee'
-  | 'damageFee';
+  | 'damageFee'
+  /** #1750 signed: the rent change since hand-over */
+  | 'rentChange';
 
-export type PayTotalKey = 'collectAtPickup' | 'returnRefund' | 'returnCollect' | 'saleCollected' | 'saleTotal' | 'saleDue' | 'noRevenue' | 'cancelKept';
+export type PayTotalKey =
+  | 'collectAtPickup'
+  | 'returnRefund'
+  | 'returnCollect'
+  /** #1744 the items came back: "Khi trả tiền: …" instead of "Khi nhận trả: …" */
+  | 'settleRefund'
+  | 'settleCollect'
+  | 'saleCollected'
+  | 'saleTotal'
+  | 'saleDue'
+  | 'noRevenue'
+  | 'cancelKept';
 
 export interface PayRow {
   key: PayRowKey;
@@ -614,9 +720,16 @@ export function buildPaySummary(o: OrderDetailLike): PaySummary {
   if (pos(o.damageFee) > 0) rows.push({ key: 'damageFee', amount: pos(o.damageFee) });
   if (o.status === 'PICKUPED') {
     const m = returnMoney(o);
+    if (m.rentChange !== 0) rows.push({ key: 'rentChange', amount: m.rentChange });
     if (m.settledBefore > 0) rows.push({ key: 'settledBefore', amount: m.settledBefore });
     if (m.excessDeposit > 0) rows.push({ key: 'excessDeposit', amount: m.excessDeposit });
-    const t = m.refund > 0 ? { key: 'returnRefund' as const, amount: m.refund } : m.collect > 0 ? { key: 'returnCollect' as const, amount: m.collect } : null;
+    const received = isItemsReceived(o);
+    const t =
+      m.refund > 0
+        ? { key: received ? ('settleRefund' as const) : ('returnRefund' as const), amount: m.refund }
+        : m.collect > 0
+          ? { key: received ? ('settleCollect' as const) : ('returnCollect' as const), amount: m.collect }
+          : null;
     return { rows, total: t, discount, struck: false };
   }
   // #1491: a cancelled order that kept a fee has that fee as revenue

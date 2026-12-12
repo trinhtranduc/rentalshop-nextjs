@@ -2517,7 +2517,7 @@
     <string name="signup_country_hint">通貨 %1$s · 設定で変更できます。</string>
     <string name="signup_app_language">vi</string>
     <!-- #1612 AI weekly summary on Tổng quan (button, sheet) -->
-    <string name="weekly_summary_title">週間サマリー</string>
+    <string name="weekly_summary_title">まとめ</string>
     <string name="weekly_summary_whole_shop">ショップ全体</string>
     <string name="weekly_summary_loading">AIが先週の数字を読み込んでいます…</string>
     <string name="weekly_summary_loading_hint">数秒かかります</string>
@@ -2533,6 +2533,12 @@
     <string name="weekly_summary_footer_written">作成 %1$s · 次回 %2$s</string>
     <string name="weekly_summary_no_orders">先週は注文がなかったため、まとめる内容がありません。</string>
     <string name="weekly_summary_error">サマリーを作成できませんでした。</string>
+    <string name="weekly_summary_tab_week">週</string>
+    <string name="weekly_summary_tab_month">月</string>
+    <string name="weekly_summary_loading_month">AIが先月の数字を読んでいます…</string>
+    <string name="weekly_summary_actions_month">今月やること</string>
+    <string name="weekly_summary_no_orders_month">先月は注文がなかったため、まとめる内容がありません。</string>
+    <string name="weekly_summary_last_year">前年同月</string>
     <plurals name="weekly_summary_times">
         <item quantity="other">%1$d回</item>
     </plurals>
@@ -2590,4 +2596,63 @@
     <plurals name="public_block_beyond">
         <item quantity="other">%d日超</item>
     </plurals>
+    <!-- #1740 order rows: "N món" box, calendar week and filters -->
+    <plurals name="orders_row_items">
+        <item quantity="other">%1$d点</item>
+    </plurals>
+    <string name="orders_row_items_open">展開中</string>
+    <string name="orders_row_items_closed">折りたたみ中</string>
+    <string name="calendar_v2_handed_over">引き渡し済み</string>
+    <string name="calendar_v2_returned">返却済み</string>
+    <string name="calendar_v2_filter_all">すべて</string>
+    <string name="calendar_v2_filter_empty">該当する注文はありません</string>
+    <string name="calendar_v2_show_month">月全体を表示</string>
+    <string name="calendar_v2_collapse">たたむ</string>
+    <string name="calendar_v2_prev_week">前の週</string>
+    <string name="calendar_v2_next_week">次の週</string>
+    <!-- #1745 Vốn hàng (stock value) -->
+    <string name="stock_value_all_branches">すべての店舗</string>
+    <string name="stock_value_cost_total">原価合計</string>
+    <string name="stock_value_earned">レンタル収入</string>
+    <string name="stock_value_earned_note">開始以来 · 受け渡し済みの注文のみ · 前金・保証金・追加料金は含みません</string>
+    <string name="stock_value_no_cost_title">原価が入力された商品はまだありません</string>
+    <string name="stock_value_no_cost_body">商品 › 編集 › 原価 で入力してください。原価合計がここに表示されます。</string>
+    <string name="stock_value_list_products">商品</string>
+    <string name="stock_value_list_money">原価 · 収入</string>
+    <string name="stock_value_row_units">%1$d点 × %2$s</string>
+    <string name="stock_value_row_no_cost">%d点 · 原価未入力</string>
+    <string name="stock_value_row_earned">収入 %s</string>
+    <string name="stock_value_empty">商品はまだありません</string>
+    <string name="stock_value_error">在庫価値を読み込めませんでした。下に引いて再試行してください。</string>
+    <string name="stock_value_products">%d商品</string>
+    <string name="stock_value_products_title">商品数</string>
+    <string name="stock_value_missing_chip">原価未入力 %d商品</string>
+    <!-- #1744 take the items back now, settle the money later -->
+    <string name="order_receive_complete">全品返却済み</string>
+    <string name="order_receive_note_optional">メモ（任意）</string>
+    <string name="order_receive_note_missing">不足品は？（必須）</string>
+    <string name="order_receive_note_required">先に受け取るには不足品を記入してください</string>
+    <string name="order_receive_later">受け取り、返金は後で</string>
+    <string name="order_receive_done">受け取り済み</string>
+    <string name="order_receive_waiting">受け取り済み · 未返金</string>
+    <string name="order_received_complete">全品</string>
+    <string name="order_received_missing">不足あり</string>
+    <string name="detail_step_items_received">受け取り済み</string>
+    <string name="order_settle">返金</string>
+    <string name="order_settle_give_back">返金時：お客様へ返す</string>
+    <string name="order_settle_collect">集金時：追加請求</string>
+    <string name="orders_section_received">受け取り済み · 未返金</string>
+    <string name="orders_v2_tag_settle">返金</string>
+    <string name="orders_v2_pay_give_back">返金 %1$s</string>
+    <string name="orders_v2_status_items_received">受け取り済み</string>
+    <string name="api_error_return_note_required">清算の前に品物を受け取るには、不足している物を記入してください。</string>
+    <string name="order_settle_refund_amount">%1$s を返金</string>
+    <string name="order_settle_collect_amount">%1$s を集金</string>
+    <string name="orders_v2_tag_settle_collect">集金</string>
+    <!-- #1751 Lọc & sắp xếp: Tình trạng -->
+    <string name="orders_v2_filter_state">進み具合</string>
+    <string name="orders_v2_state_ready">準備済み</string>
+    <string name="orders_v2_state_received">受け取り済み、未返金</string>
+    <!-- #1750 the rent change since hand-over, settled at return -->
+    <string name="detail_rent_change">レンタル料の変更</string>
 </resources>

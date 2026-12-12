@@ -26,9 +26,10 @@ enum OrderDetailRouter {
 
     /// Push the detail of an order known only by its numeric id (#374 calendar rows): the new detail loads it
     /// itself; the current one needs the order first
-    static func open(orderId: Int, from controller: BaseViewControler) {
+    /// #1740: `startAction` (new detail only) opens the hand-over / return sheet at once, then returns to `controller`
+    static func open(orderId: Int, from controller: BaseViewControler, startAction: RowQuickAction? = nil) {
         if usesNewDetail {
-            let detail = OrderDetailViewController(orderId: orderId)
+            let detail = OrderDetailViewController(orderId: orderId, startAction: startAction?.primary)
             detail.hidesBottomBarWhenPushed = true
             controller.navigationController?.pushViewController(detail, animated: true)
             return

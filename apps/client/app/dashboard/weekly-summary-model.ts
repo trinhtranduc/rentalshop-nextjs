@@ -1,6 +1,7 @@
 /**
  * #1612 AI summary of last week on Tổng quan: what the button and the side panel show, from
  * GET / POST /api/analytics/weekly-summary. Figures come from the API (code); only `content` is AI text.
+ * #1619 the same for last month (`?period=month`): one button "✦ Tóm tắt", tabs Tuần | Tháng.
  */
 import { formatDayLabel } from './overview-model';
 
@@ -12,7 +13,11 @@ export interface Change {
   growth: number;
 }
 
+export type SummaryTab = 'WEEK' | 'MONTH';
+
 export interface WeeklyNumbersLike {
+  /** #1619 month only, and only when the same month last year had orders */
+  lastYear?: { range: { start: string; end: string }; orderValue: Change; collected: Change; newOrders: Change };
   revenue?: { orderValue?: Change; collected?: Change; outstanding?: number; fees?: number };
   branches?: Array<{ outletId: number; name: string; orderValue: Change; collected?: number; newOrders?: number }>;
   orders?: {
@@ -40,6 +45,11 @@ export interface SummaryContentLike {
 
 export interface WeeklySummaryLike {
   available: boolean;
+  /** #1619 absent on an API without the month summary */
+  period?: SummaryTab;
+  range?: { start: string; end: string };
+  nextStart?: string;
+  /** The summarized period (the month for a month answer) */
   week: { start: string; end: string };
   nextWeekStart: string;
   status: SummaryStatus;
@@ -52,14 +62,34 @@ export interface WeeklySummaryLike {
   } | null;
 }
 
-/** The button shows when the API has an AI key (and the role may read the summary: other roles get 403) */
-export function showsSummaryButton(data: WeeklySummaryLike | null | undefined): boolean {
-  return !!data?.available;
+type Maybe = WeeklySummaryLike | null | undefined;
+
+/** #1619 the month answer counts only when the API wrote a month (an API without #1619 ignores the query) */
+export function hasMonth(month: Maybe): month is WeeklySummaryLike {
+  return !!month?.available && month.period === 'MONTH';
 }
 
-/** Red dot until this week's summary is opened (by anyone on the shop or branch, app or web) */
-export function showsNewDot(data: WeeklySummaryLike | null | undefined): boolean {
-  return !!data?.available && data.status === 'NONE';
+/** The button shows when the API has an AI key (and the role may read the summary: other roles get 403) */
+export function showsSummaryButton(week: Maybe, month?: Maybe): boolean {
+  return !!week?.available || hasMonth(month);
+}
+
+/** Red dot until this week's (or, #1619, last month's) summary is opened (by anyone on the shop or branch) */
+export function showsNewDot(week: Maybe, month?: Maybe): boolean {
+  return (!!week?.available && week.status === 'NONE') || (hasMonth(month) && month.status === 'NONE');
+}
+
+/** #1619 the panel opens on Tháng while last month is not opened, otherwise on Tuần */
+export function initialTab(week: Maybe, month: Maybe): SummaryTab {
+  return hasMonth(month) && month.status === 'NONE' ? 'MONTH' : 'WEEK';
+}
+
+/** #1619 "Tháng 11 năm 2026" / "November 2026" from the month's first day key */
+export function monthLabel(startKey: string, locale: string): string {
+  const text = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+    new Date(`${startKey}T00:00:00Z`)
+  );
+  return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
 }
 
 export type Tone = 'good' | 'bad';

@@ -581,14 +581,14 @@ final class CalendarOverviewSettingsV2Tests: XCTestCase {
         let merchant = SettingsV2Logic.sections(role: .merchant, permissions: merchantPerms + ["customers.view"], hasPlan: true, showsCustomers: true)
         XCTAssertEqual(merchant.map(\.group), [.store, .management, .account])
         XCTAssertEqual(merchant[0].items, [.storeInfo, .bankAccounts, .deposit, .printing, .orders, .publicPage])
-        XCTAssertEqual(merchant[1].items, [.categories, .customers, .users, .export])
+        XCTAssertEqual(merchant[1].items, [.categories, .customers, .users, .export, .stockValue], "#1745 Vốn hàng last")
         XCTAssertEqual(merchant[2].items, [.plan, .language, .advanced])
-        XCTAssertEqual(merchant.flatMap(\.items).count, 13, "#1710 + Trang công khai")
+        XCTAssertEqual(merchant.flatMap(\.items).count, 14, "#1710 + Trang công khai, #1745 + Vốn hàng")
 
         // Outlet admin: bank accounts yes
         let outletAdmin = SettingsV2Logic.sections(role: .outletAdmin, permissions: outletAdminPerms, hasPlan: false)
         XCTAssertEqual(outletAdmin[0].items, [.storeInfo, .bankAccounts, .printing, .orders, .publicPage])
-        XCTAssertEqual(outletAdmin[1].items, [.categories, .users, .export])
+        XCTAssertEqual(outletAdmin[1].items, [.categories, .users, .export, .stockValue])
         XCTAssertEqual(outletAdmin[2].items, [.language, .advanced])
 
         // Staff: no currency, no bank accounts; no Thu cọc (#1310); no users, no export, so no QUẢN LÝ group at all
@@ -597,6 +597,7 @@ final class CalendarOverviewSettingsV2Tests: XCTestCase {
         XCTAssertEqual(staff[0].items, [.storeInfo, .printing, .orders, .publicPage], "#1698 / #1710 the Đơn hàng and Trang công khai rows are read-only for staff")
         XCTAssertFalse(staff.flatMap(\.items).contains(.users))
         XCTAssertFalse(staff.flatMap(\.items).contains(.export))
+        XCTAssertFalse(staff.flatMap(\.items).contains(.stockValue), "#1745 staff never see cost prices")
         XCTAssertFalse(staff.flatMap(\.items).contains(.categories), "#632: staff cannot add a category")
     }
 

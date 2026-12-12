@@ -213,8 +213,8 @@
   },
   "home": {
     "aiSummary": {
-      "button": "Résumé de la semaine",
-      "title": "Résumé de la semaine",
+      "button": "Résumé",
+      "title": "Résumé",
       "wholeShop": "Toute la boutique",
       "newDot": "Nouveau résumé",
       "loading": "L’IA lit les chiffres de la semaine dernière…",
@@ -236,7 +236,13 @@
       "footer": "Les chiffres sont calculés par AnyRent. Les lignes marquées ✦ sont écrites par l’IA et peuvent être fausses.",
       "written": "Rédigé {at} · prochain {next}",
       "noOrders": "Aucune commande la semaine dernière, rien à résumer.",
-      "failed": "Impossible de rédiger le résumé."
+      "failed": "Impossible de rédiger le résumé.",
+      "tabWeek": "Semaine",
+      "tabMonth": "Mois",
+      "loadingMonth": "L’IA lit les chiffres du mois dernier…",
+      "actionsMonth": "À faire ce mois-ci",
+      "noOrdersMonth": "Aucune commande le mois dernier, il n’y a donc rien à résumer.",
+      "lastYear": "Même mois l’an dernier"
     },
     "title": "Vue d'ensemble",
     "comparedToPrevious": "par rapport à la période précédente",
@@ -308,6 +314,8 @@
       "pickupTag": "À remettre",
       "returnTag": "À retourner",
       "installmentTag": "Encaisser un acompte",
+      "settleTag": "Rembourser",
+      "settleCollectTag": "Encaisser",
       "stage": "Acompte {n}",
       "late": "Retard de {days} jour(s)",
       "collect": "{amount}",

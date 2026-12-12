@@ -124,6 +124,8 @@ fun SettingsV2Screen(
     onOpenHome: () -> Unit = {},
     /** #1459 Gói dịch vụ (shop owner only; other roles keep the read-only row) */
     onOpenSubscription: () -> Unit = {},
+    /** #1745 Vốn hàng (owner, branch manager) */
+    onOpenStockValue: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -297,6 +299,7 @@ fun SettingsV2Screen(
                         SettingsItem.CUSTOMERS -> onOpenCustomers()
                         SettingsItem.USERS -> onOpenUsers()
                         SettingsItem.EXPORT -> onOpenExport()
+                        SettingsItem.STOCK_VALUE -> onOpenStockValue()
                         SettingsItem.PLAN -> if (opensPlan) onOpenSubscription()
                         SettingsItem.LANGUAGE -> runCatching {
                             context.startActivity(Intent(Settings.ACTION_LOCALE_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -521,6 +524,7 @@ private fun itemTitle(item: SettingsItem, role: String?): String = stringResourc
         SettingsItem.CUSTOMERS -> R.string.customers
         SettingsItem.USERS -> R.string.settings_v2_users
         SettingsItem.EXPORT -> R.string.export_data
+        SettingsItem.STOCK_VALUE -> R.string.stock_value_list_products // #1756 "Sản phẩm" (was Vốn hàng)
         SettingsItem.PLAN -> R.string.settings_v2_plan
         SettingsItem.LANGUAGE -> R.string.settings_v2_language
         SettingsItem.WIDGET -> R.string.widget_settings_row

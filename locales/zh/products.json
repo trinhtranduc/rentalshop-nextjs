@@ -788,6 +788,17 @@
       "hidden": "未显示",
       "shown": "显示",
       "totalStock": "库存合计"
+    },
+    "value": {
+      "scope": "自开始以来 · 仅已交付的订单",
+      "productsTitle": "商品数",
+      "productCount": "{count, number} 个商品",
+      "unitCount": "{count, number} 件",
+      "costTotal": "成本合计",
+      "missingChip": "{count, number} 个商品未填成本价",
+      "earned": "租赁收入",
+      "earnedNote": "不含订金、押金和附加费",
+      "noCostTitle": "还没有商品填写成本价"
     }
   },
   "public": {

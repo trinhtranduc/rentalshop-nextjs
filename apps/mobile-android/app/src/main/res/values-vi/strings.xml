@@ -2588,7 +2588,7 @@
     <string name="signup_country_hint">Tiền tệ %1$s · đổi được trong Cài đặt.</string>
     <string name="signup_app_language">vi</string>
     <!-- #1612 AI weekly summary on Tổng quan (button, sheet) -->
-    <string name="weekly_summary_title">Tóm tắt tuần</string>
+    <string name="weekly_summary_title">Tóm tắt</string>
     <string name="weekly_summary_whole_shop">Cả shop</string>
     <string name="weekly_summary_loading">AI đang đọc số liệu tuần trước…</string>
     <string name="weekly_summary_loading_hint">Khoảng vài giây</string>
@@ -2604,6 +2604,12 @@
     <string name="weekly_summary_footer_written">Viết lúc %1$s · bản mới vào %2$s</string>
     <string name="weekly_summary_no_orders">Tuần trước chưa có đơn nào, nên chưa có gì để tóm tắt.</string>
     <string name="weekly_summary_error">Chưa tạo được tóm tắt.</string>
+    <string name="weekly_summary_tab_week">Tuần</string>
+    <string name="weekly_summary_tab_month">Tháng</string>
+    <string name="weekly_summary_loading_month">AI đang đọc số liệu tháng trước…</string>
+    <string name="weekly_summary_actions_month">Nên làm tháng này</string>
+    <string name="weekly_summary_no_orders_month">Tháng trước chưa có đơn nào, nên chưa có gì để tóm tắt.</string>
+    <string name="weekly_summary_last_year">Cùng tháng năm ngoái</string>
     <plurals name="weekly_summary_times">
         <item quantity="other">%1$d lượt</item>
     </plurals>
@@ -2661,4 +2667,63 @@
     <plurals name="public_block_beyond">
         <item quantity="other">Quá %d ngày</item>
     </plurals>
+    <!-- #1740 order rows: "N món" box, calendar week and filters -->
+    <plurals name="orders_row_items">
+        <item quantity="other">%1$d món</item>
+    </plurals>
+    <string name="orders_row_items_open">đang mở</string>
+    <string name="orders_row_items_closed">đang đóng</string>
+    <string name="calendar_v2_handed_over">Đã giao</string>
+    <string name="calendar_v2_returned">Đã trả</string>
+    <string name="calendar_v2_filter_all">Tất cả</string>
+    <string name="calendar_v2_filter_empty">Không có đơn nào trong mục này</string>
+    <string name="calendar_v2_show_month">Xem cả tháng</string>
+    <string name="calendar_v2_collapse">Thu gọn</string>
+    <string name="calendar_v2_prev_week">Tuần trước</string>
+    <string name="calendar_v2_next_week">Tuần sau</string>
+    <!-- #1745 Vốn hàng (stock value) -->
+    <string name="stock_value_all_branches">Tất cả chi nhánh</string>
+    <string name="stock_value_cost_total">Tổng vốn</string>
+    <string name="stock_value_earned">Đã cho thuê được</string>
+    <string name="stock_value_earned_note">Từ trước tới nay · đơn đã giao đồ · không tính cọc, thế chân, phụ thu</string>
+    <string name="stock_value_no_cost_title">Chưa có sản phẩm nào có giá vốn</string>
+    <string name="stock_value_no_cost_body">Mở sản phẩm › Sửa › Giá vốn để nhập. Tổng vốn sẽ hiện ở đây.</string>
+    <string name="stock_value_list_products">Sản phẩm</string>
+    <string name="stock_value_list_money">Vốn · Đã thu</string>
+    <string name="stock_value_row_units">%1$d cái × %2$s</string>
+    <string name="stock_value_row_no_cost">%d cái · chưa nhập giá vốn</string>
+    <string name="stock_value_row_earned">Thu %s</string>
+    <string name="stock_value_empty">Chưa có sản phẩm nào</string>
+    <string name="stock_value_error">Không tải được Vốn hàng. Kéo xuống để thử lại.</string>
+    <string name="stock_value_products">%d mẫu</string>
+    <string name="stock_value_products_title">Số mẫu</string>
+    <string name="stock_value_missing_chip">%d mẫu chưa có giá vốn</string>
+    <!-- #1744 take the items back now, settle the money later -->
+    <string name="order_receive_complete">Đã nhận đủ đồ</string>
+    <string name="order_receive_note_optional">Ghi chú (không bắt buộc)</string>
+    <string name="order_receive_note_missing">Thiếu gì? (bắt buộc)</string>
+    <string name="order_receive_note_required">Ghi thiếu gì để nhận đồ trước</string>
+    <string name="order_receive_later">Nhận đồ, hoàn tiền sau</string>
+    <string name="order_receive_done">Đã nhận đồ</string>
+    <string name="order_receive_waiting">Đã nhận đồ · chưa hoàn tiền</string>
+    <string name="order_received_complete">Đủ đồ</string>
+    <string name="order_received_missing">Thiếu đồ</string>
+    <string name="detail_step_items_received">Đã nhận đồ</string>
+    <string name="order_settle">Hoàn tiền</string>
+    <string name="order_settle_give_back">Khi hoàn tiền: trả khách</string>
+    <string name="order_settle_collect">Khi thu tiền: thu thêm</string>
+    <string name="orders_section_received">Đã nhận đồ · chưa hoàn tiền</string>
+    <string name="orders_v2_tag_settle">Hoàn tiền</string>
+    <string name="orders_v2_pay_give_back">trả khách %1$s</string>
+    <string name="orders_v2_status_items_received">Đã nhận đồ</string>
+    <string name="api_error_return_note_required">Ghi thiếu gì để nhận đồ trước, trả tiền sau.</string>
+    <string name="order_settle_refund_amount">Hoàn tiền %1$s</string>
+    <string name="order_settle_collect_amount">Thu tiền %1$s</string>
+    <string name="orders_v2_tag_settle_collect">Thu tiền</string>
+    <!-- #1751 Lọc & sắp xếp: Tình trạng -->
+    <string name="orders_v2_filter_state">Tình trạng</string>
+    <string name="orders_v2_state_ready">Đã soạn đồ</string>
+    <string name="orders_v2_state_received">Đã nhận đồ, chưa hoàn tiền</string>
+    <!-- #1750 the rent change since hand-over, settled at return -->
+    <string name="detail_rent_change">Tiền thuê thay đổi</string>
 </resources>

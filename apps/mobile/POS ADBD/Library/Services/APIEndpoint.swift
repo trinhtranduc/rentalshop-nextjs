@@ -142,6 +142,8 @@ enum APIEndpoint {
         static let incomeSummary = "/api/analytics/income/summary"
         /// GET orders: startDate, endDate, status?, plan?, limit?, offset?
         static let incomeOrders = "/api/analytics/income/orders"
+        /// #1745 Vốn hàng
+        static let stockValue = "/api/analytics/stock-value"
         static let topCustomers = "/api/analytics/top-customers"
         static let topProducts = "/api/analytics/top-products"
         static let recentActivities = "/api/analytics/recent-activities"

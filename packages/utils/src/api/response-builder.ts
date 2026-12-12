@@ -220,6 +220,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   'BLOCK_PRICE_MISMATCH': "The price of a day-block item does not match the price list. Reload the product and try again.",
   'PRICING_TYPE_REQUIRES_UPDATE': "This product uses day-block pricing. Please update the app to place this rental.",
   'PICKUP_DATE_IN_PAST': "Pick up a day from today onward. Orders for past days cannot be created.",
+  // #1744 "Nhận đồ, trả sau" with an item missing and no note
+  'RETURN_NOTE_REQUIRED': "Write what is missing to take the items back before settling.",
   'BLOCK_TABLE_INVALID': "The day-block price list is not valid. Use 1 to 31 days, prices of 0 or more, and one block price list per product.",
 
   // #1199 staged deposits
@@ -339,6 +341,7 @@ const SUCCESS_MESSAGES: Record<string, string> = {
   'EMBEDDING_BACKFILL_QUEUED': 'Products queued for image-search indexing',
   'TOP_OUTLETS_SUCCESS': 'Top shops retrieved successfully',
   'TOP_PRODUCTS_SUCCESS': 'Top products retrieved successfully',
+  'STOCK_VALUE_SUCCESS': 'Stock value retrieved successfully',
   'OUTLET_FOUND': 'Outlet retrieved successfully',
   'APP_CONFIG_SUCCESS': 'App config retrieved successfully',
 };

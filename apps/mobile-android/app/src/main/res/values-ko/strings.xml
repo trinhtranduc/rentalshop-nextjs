@@ -2517,7 +2517,7 @@
         <item>bool.false|아니요</item>
     </string-array>
     <!-- #1612 AI weekly summary on Tổng quan (button, sheet) -->
-    <string name="weekly_summary_title">주간 요약</string>
+    <string name="weekly_summary_title">요약</string>
     <string name="weekly_summary_whole_shop">매장 전체</string>
     <string name="weekly_summary_loading">AI가 지난주 수치를 읽고 있습니다…</string>
     <string name="weekly_summary_loading_hint">몇 초 정도 걸립니다</string>
@@ -2533,6 +2533,12 @@
     <string name="weekly_summary_footer_written">작성 %1$s · 다음 요약 %2$s</string>
     <string name="weekly_summary_no_orders">지난주에는 주문이 없어 요약할 내용이 없습니다.</string>
     <string name="weekly_summary_error">요약을 만들지 못했습니다.</string>
+    <string name="weekly_summary_tab_week">주간</string>
+    <string name="weekly_summary_tab_month">월간</string>
+    <string name="weekly_summary_loading_month">AI가 지난달 수치를 읽고 있어요…</string>
+    <string name="weekly_summary_actions_month">이번 달 할 일</string>
+    <string name="weekly_summary_no_orders_month">지난달에는 주문이 없어 요약할 내용이 없어요.</string>
+    <string name="weekly_summary_last_year">작년 같은 달</string>
     <plurals name="weekly_summary_times">
         <item quantity="other">%1$d회</item>
     </plurals>
@@ -2590,4 +2596,63 @@
     <plurals name="public_block_beyond">
         <item quantity="other">%d일 초과</item>
     </plurals>
+    <!-- #1740 order rows: "N món" box, calendar week and filters -->
+    <plurals name="orders_row_items">
+        <item quantity="other">%1$d개 품목</item>
+    </plurals>
+    <string name="orders_row_items_open">펼쳐짐</string>
+    <string name="orders_row_items_closed">접힘</string>
+    <string name="calendar_v2_handed_over">인도 완료</string>
+    <string name="calendar_v2_returned">반납 완료</string>
+    <string name="calendar_v2_filter_all">전체</string>
+    <string name="calendar_v2_filter_empty">해당 주문이 없습니다</string>
+    <string name="calendar_v2_show_month">한 달 보기</string>
+    <string name="calendar_v2_collapse">접기</string>
+    <string name="calendar_v2_prev_week">지난주</string>
+    <string name="calendar_v2_next_week">다음 주</string>
+    <!-- #1745 Vốn hàng (stock value) -->
+    <string name="stock_value_all_branches">전체 지점</string>
+    <string name="stock_value_cost_total">총 원가</string>
+    <string name="stock_value_earned">대여 수익</string>
+    <string name="stock_value_earned_note">시작 이후 · 인도된 주문만 · 선금, 보증금, 추가 요금 제외</string>
+    <string name="stock_value_no_cost_title">원가가 입력된 상품이 아직 없습니다</string>
+    <string name="stock_value_no_cost_body">상품 › 편집 › 원가에서 입력하세요. 총 원가가 여기에 표시됩니다.</string>
+    <string name="stock_value_list_products">상품</string>
+    <string name="stock_value_list_money">원가 · 수익</string>
+    <string name="stock_value_row_units">%1$d점 × %2$s</string>
+    <string name="stock_value_row_no_cost">%d점 · 원가 미입력</string>
+    <string name="stock_value_row_earned">수익 %s</string>
+    <string name="stock_value_empty">아직 상품이 없습니다</string>
+    <string name="stock_value_error">재고 가치를 불러오지 못했습니다. 아래로 당겨 다시 시도하세요.</string>
+    <string name="stock_value_products">상품 %d개</string>
+    <string name="stock_value_products_title">상품 수</string>
+    <string name="stock_value_missing_chip">원가 미입력 %d개</string>
+    <!-- #1744 take the items back now, settle the money later -->
+    <string name="order_receive_complete">모두 반납됨</string>
+    <string name="order_receive_note_optional">메모 (선택)</string>
+    <string name="order_receive_note_missing">무엇이 빠졌나요? (필수)</string>
+    <string name="order_receive_note_required">먼저 받으려면 빠진 것을 적어 주세요</string>
+    <string name="order_receive_later">물건 받고 나중에 환불</string>
+    <string name="order_receive_done">물건 받음</string>
+    <string name="order_receive_waiting">물건 받음 · 환불 전</string>
+    <string name="order_received_complete">전부</string>
+    <string name="order_received_missing">누락 있음</string>
+    <string name="detail_step_items_received">물건 받음</string>
+    <string name="order_settle">환불</string>
+    <string name="order_settle_give_back">환불 시: 돌려줌</string>
+    <string name="order_settle_collect">수납 시: 추가 수납</string>
+    <string name="orders_section_received">물건 받음 · 환불 전</string>
+    <string name="orders_v2_tag_settle">환불</string>
+    <string name="orders_v2_pay_give_back">환불 %1$s</string>
+    <string name="orders_v2_status_items_received">물건 받음</string>
+    <string name="api_error_return_note_required">정산 전에 물품을 받으려면 빠진 물품을 적어 주세요.</string>
+    <string name="order_settle_refund_amount">%1$s 환불</string>
+    <string name="order_settle_collect_amount">%1$s 수납</string>
+    <string name="orders_v2_tag_settle_collect">수납</string>
+    <!-- #1751 Lọc & sắp xếp: Tình trạng -->
+    <string name="orders_v2_filter_state">진행 상태</string>
+    <string name="orders_v2_state_ready">준비 완료</string>
+    <string name="orders_v2_state_received">물건 받음, 환불 전</string>
+    <!-- #1750 the rent change since hand-over, settled at return -->
+    <string name="detail_rent_change">대여료 변경</string>
 </resources>

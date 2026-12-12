@@ -59,7 +59,7 @@ import {
 } from './branch-model';
 import { TopDrawer } from './overview/TopDrawer';
 import { useWeeklySummary, WeeklySummaryButton, WeeklySummaryDrawer } from './overview/WeeklySummary';
-import { showsSummaryButton } from './weekly-summary-model';
+import { hasMonth, showsSummaryButton } from './weekly-summary-model';
 import { useBranchOptions } from './useBranchOptions';
 
 interface Loadable<V> {
@@ -196,6 +196,8 @@ export default function DashboardPage() {
 
   // #1612 AI summary of last week: owner (whole shop) and branch manager (own branch); others get 403 → no button
   const weekly = useWeeklySummary(ready && canViewRevenue, nonce);
+  // #1619 last month: tab Tháng in the same panel
+  const monthly = useWeeklySummary(ready && canViewRevenue, nonce, 'month');
   const [summaryOpen, setSummaryOpen] = useState(false);
 
   const ops = useOutletOperations(outletIds, branchesReady);
@@ -323,10 +325,10 @@ export default function DashboardPage() {
     <div className="mx-auto box-border flex w-full max-w-[1280px] flex-col gap-5 px-4 pb-12 pt-6 text-ar-ink sm:px-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="m-0 text-[26px] font-bold text-ar-ink">{t('home.title')}</h1>
-        {(picker || periods.length > 1 || showsSummaryButton(weekly.data)) && (
+        {(picker || periods.length > 1 || showsSummaryButton(weekly.data, monthly.data)) && (
           <div data-overview-controls className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
             {/* #1612 AI summary of last week, same row as the branch and period controls */}
-            <WeeklySummaryButton data={weekly.data} onOpen={() => setSummaryOpen(true)} t={t} />
+            <WeeklySummaryButton data={weekly.data} month={monthly.data} onOpen={() => setSummaryOpen(true)} t={t} />
             {picker && <BranchPicker options={options} selection={selection} onChange={setSelection} t={t} />}
             {periods.length > 1 && (
               <PeriodMenu periods={periods} active={activeTab} label={periodButtonLabel} shortLabel={periodName} onSelect={selectPeriod} t={t} />
@@ -446,10 +448,11 @@ export default function DashboardPage() {
         />
       )}
 
-      {summaryOpen && weekly.data && (
+      {summaryOpen && (weekly.data || hasMonth(monthly.data)) && (
         <WeeklySummaryDrawer
           initial={weekly.data}
-          onLoaded={weekly.setData}
+          month={monthly.data}
+          onLoaded={(data, tab) => (tab === 'MONTH' ? monthly.setData(data) : weekly.setData(data))}
           onClose={() => setSummaryOpen(false)}
           t={t}
           money={money}

@@ -5,6 +5,8 @@
 //  #1612 AI summary of last week on Tổng quan: `data` of GET / POST /api/analytics/weekly-summary and the pure
 //  rules of the floating button and the sheet (dot, growth arrows and their colours, day labels, bars).
 //  Every field is optional and a field of the wrong type reads as missing, so a newer API never breaks the decode.
+//  #1619 the same answer for last month (`?period=month`): `period`, `range`, `nextStart`, `numbers.lastYear`, and the
+//  rules of the "Tuần | Tháng" tabs (which tabs, which one opens, the dot over both, the month title).
 //
 
 import Foundation
@@ -31,10 +33,20 @@ private struct WeeklySummaryLossy<T: Decodable>: Decodable {
     }
 }
 
+/// #1619 the two tabs of the sheet; `week` is the summary of #1612
+enum WeeklySummaryPeriod: String, Equatable {
+    case week
+    case month
+
+    /// `period` of the query: none for the week (the URL of #1612), "month" for last month
+    var query: String? { self == .month ? "month" : nil }
+}
+
 /// `data` of GET / POST /api/analytics/weekly-summary
 struct WeeklySummaryData: Decodable, Equatable {
     /// `false` (or missing) hides the button: the API has no AI key
     let available: Bool?
+    /// The summarized period (#1619: for a month, the month)
     let week: Week?
     let nextWeekStart: String?
     /// `NONE` (not opened this week: red dot), `READY`, `NO_ORDERS`
@@ -42,14 +54,24 @@ struct WeeklySummaryData: Decodable, Equatable {
     /// Branch manager: the branch; nil for the whole shop
     let branchName: String?
     let summary: Summary?
+    /// #1619 `WEEK` or `MONTH`; nil from an API without #1619 (which answers the week to `?period=month`)
+    let period: String?
+    /// #1619 the summarized period, same as `week`
+    let range: Week?
+    /// #1619 the day the next summary can be written (next Monday, or the 1st of next month)
+    let nextStart: String?
 
-    init(available: Bool?, week: Week?, nextWeekStart: String?, status: String?, branchName: String?, summary: Summary?) {
+    init(available: Bool?, week: Week?, nextWeekStart: String?, status: String?, branchName: String?, summary: Summary?,
+         period: String? = nil, range: Week? = nil, nextStart: String? = nil) {
         self.available = available
         self.week = week
         self.nextWeekStart = nextWeekStart
         self.status = status
         self.branchName = branchName
         self.summary = summary
+        self.period = period
+        self.range = range
+        self.nextStart = nextStart
     }
 
     init(from decoder: Decoder) throws {
@@ -60,10 +82,13 @@ struct WeeklySummaryData: Decodable, Equatable {
         status = c.lenient(.status)
         branchName = c.lenient(.branchName)
         summary = c.lenient(.summary)
+        period = c.lenient(.period)
+        range = c.lenient(.range)
+        nextStart = c.lenient(.nextStart)
     }
 
     private enum CodingKeys: String, CodingKey {
-        case available, week, nextWeekStart, status, branchName, summary
+        case available, week, nextWeekStart, status, branchName, summary, period, range, nextStart
     }
 
     /// Inclusive `yyyy-MM-dd` keys, Monday to Sunday
@@ -169,14 +194,18 @@ struct WeeklySummaryData: Decodable, Equatable {
         let rentals: Rentals?
         let products: Products?
         let customers: Customers?
+        /// #1619 month only, and only when the same month last year had orders
+        let lastYear: LastYear?
 
-        init(revenue: Revenue?, branches: [Branch]?, orders: Orders?, rentals: Rentals?, products: Products?, customers: Customers?) {
+        init(revenue: Revenue?, branches: [Branch]?, orders: Orders?, rentals: Rentals?, products: Products?, customers: Customers?,
+             lastYear: LastYear? = nil) {
             self.revenue = revenue
             self.branches = branches
             self.orders = orders
             self.rentals = rentals
             self.products = products
             self.customers = customers
+            self.lastYear = lastYear
         }
 
         init(from decoder: Decoder) throws {
@@ -187,9 +216,35 @@ struct WeeklySummaryData: Decodable, Equatable {
             rentals = c.lenient(.rentals)
             products = c.lenient(.products)
             customers = c.lenient(.customers)
+            lastYear = c.lenient(.lastYear)
         }
 
-        private enum CodingKeys: String, CodingKey { case revenue, branches, orders, rentals, products, customers }
+        private enum CodingKeys: String, CodingKey { case revenue, branches, orders, rentals, products, customers, lastYear }
+    }
+
+    /// #1619 the month against the same month last year: `current` this month, `previous` that month
+    struct LastYear: Decodable, Equatable {
+        let range: Week?
+        let orderValue: Change?
+        let collected: Change?
+        let newOrders: Change?
+
+        init(range: Week?, orderValue: Change?, collected: Change?, newOrders: Change?) {
+            self.range = range
+            self.orderValue = orderValue
+            self.collected = collected
+            self.newOrders = newOrders
+        }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            range = c.lenient(.range)
+            orderValue = c.lenient(.orderValue)
+            collected = c.lenient(.collected)
+            newOrders = c.lenient(.newOrders)
+        }
+
+        private enum CodingKeys: String, CodingKey { case range, orderValue, collected, newOrders }
     }
 
     struct Revenue: Decodable, Equatable {
@@ -397,6 +452,13 @@ struct WeeklySummaryChange: Equatable {
     let good: Bool
 }
 
+/// #1619 the "Cùng tháng năm ngoái" row: order value and new orders against the same month last year
+struct WeeklySummaryLastYear: Equatable {
+    /// nil when the change rounds to 0
+    let orderValue: WeeklySummaryChange?
+    let newOrders: WeeklySummaryChange?
+}
+
 /// One bar of "new orders per day"
 struct WeeklySummaryBar: Equatable {
     let label: String
@@ -424,6 +486,70 @@ enum WeeklySummaryLogic {
     /// Red dot: last week's summary has not been opened yet (by anyone of the scope, app or web)
     static func showsDot(_ data: WeeklySummaryData?) -> Bool {
         showsButton(data) && state(data) == .none
+    }
+
+    // MARK: Tabs (#1619)
+
+    /// The month answer only when it is one: an API without #1619 ignores `?period=month` and answers the week
+    static func monthOnly(_ data: WeeklySummaryData?) -> WeeklySummaryData? {
+        data?.period?.uppercased() == "MONTH" ? data : nil
+    }
+
+    /// An answer of the asked period (a POST of the month tab that came back as a week is a failure)
+    static func matches(_ data: WeeklySummaryData?, period: WeeklySummaryPeriod) -> Bool {
+        guard let data else { return false }
+        return period == .week || monthOnly(data) != nil
+    }
+
+    /// "Tuần | Tháng" when the API answered a month; else the week alone, no tabs (#1612)
+    static func tabs(month: WeeklySummaryData?) -> [WeeklySummaryPeriod] {
+        monthOnly(month) == nil ? [.week] : [.week, .month]
+    }
+
+    /// The button: the AI is on (either answer says so)
+    static func showsButton(week: WeeklySummaryData?, month: WeeklySummaryData?) -> Bool {
+        showsButton(week) || showsButton(monthOnly(month))
+    }
+
+    /// Red dot: last week or last month not opened yet
+    static func showsDot(week: WeeklySummaryData?, month: WeeklySummaryData?) -> Bool {
+        showsDot(week) || showsDot(monthOnly(month))
+    }
+
+    /// The sheet opens on Tháng when last month is not opened yet, otherwise on Tuần
+    static func initialTab(week: WeeklySummaryData?, month: WeeklySummaryData?) -> WeeklySummaryPeriod {
+        showsDot(monthOnly(month)) ? .month : .week
+    }
+
+    /// "Tháng 11 năm 2026" / "November 2026": the month of a `yyyy-MM-dd` key, template "MMMM yyyy", first letter
+    /// upper-cased; the key itself when it does not parse
+    static func monthLabel(_ key: String, locale: Locale, timeZone: TimeZone = Date.shopTimeZone) -> String {
+        guard let date = OverviewLogic.date(of: key, timeZone: timeZone) else { return key }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let formatter = DateFormatter()
+        formatter.calendar = calendar
+        formatter.timeZone = timeZone
+        formatter.locale = locale
+        formatter.setLocalizedDateFormatFromTemplate("MMMM yyyy")
+        let text = formatter.string(from: date)
+        guard let first = text.first else { return text }
+        return String(first).uppercased(with: locale) + text.dropFirst()
+    }
+
+    /// The period under the title: "T2 09/11 – CN 15/11" for the week, "Tháng 11 năm 2026" for the month
+    static func periodLabel(_ data: WeeklySummaryData?, period: WeeklySummaryPeriod, locale: Locale,
+                            timeZone: TimeZone = Date.shopTimeZone) -> String {
+        guard period == .month else { return weekRange(data?.week, locale: locale, timeZone: timeZone) }
+        guard let start = data?.range?.start ?? data?.week?.start else { return "" }
+        return monthLabel(start, locale: locale, timeZone: timeZone)
+    }
+
+    /// The "Cùng tháng năm ngoái" row; nil (no row) without `lastYear`
+    static func lastYear(_ numbers: WeeklySummaryData.Numbers?) -> WeeklySummaryLastYear? {
+        guard let lastYear = numbers?.lastYear else { return nil }
+        return WeeklySummaryLastYear(orderValue: percentChange(lastYear.orderValue?.growth),
+                                     newOrders: percentChange(lastYear.newOrders?.growth))
     }
 
     /// Percent change rounded to a whole number; nil (no arrow) when it rounds to 0 or is unknown.
@@ -472,11 +598,11 @@ enum WeeklySummaryLogic {
         return "\(dayLabel(start, locale: locale, timeZone: timeZone)) – \(dayLabel(end, locale: locale, timeZone: timeZone))"
     }
 
-    /// "Cả shop · T2 09/11 – CN 15/11" / "Lê Lợi · T2 09/11 – CN 15/11"
+    /// "Cả shop · T2 09/11 – CN 15/11" / "Lê Lợi · T2 09/11 – CN 15/11" / "Cả shop · Tháng 11 năm 2026"
     static func subtitle(_ data: WeeklySummaryData?, wholeShop: String, locale: Locale,
-                         timeZone: TimeZone = Date.shopTimeZone) -> String {
+                         timeZone: TimeZone = Date.shopTimeZone, period: WeeklySummaryPeriod = .week) -> String {
         let scope = data?.branchName.flatMap { $0.isEmpty ? nil : $0 } ?? wholeShop
-        let range = weekRange(data?.week, locale: locale, timeZone: timeZone)
+        let range = periodLabel(data, period: period, locale: locale, timeZone: timeZone)
         return range.isEmpty ? scope : "\(scope) · \(range)"
     }
 
@@ -497,10 +623,11 @@ enum WeeklySummaryLogic {
         return dayLabel(key, locale: locale, timeZone: timeZone) + String(format: " %02d:%02d", parts.hour ?? 0, parts.minute ?? 0)
     }
 
-    /// The two days of "Viết lúc %1$@ · bản mới vào %2$@"; nil when either is unknown
+    /// The two days of "Viết lúc %1$@ · bản mới vào %2$@"; nil when either is unknown.
+    /// #1619 the next day is `nextStart` (an API without it: `nextWeekStart`, the same day for a week)
     static func writtenParts(_ data: WeeklySummaryData?, locale: Locale,
                              timeZone: TimeZone = Date.shopTimeZone) -> (written: String, next: String)? {
-        guard let date = parseTime(data?.summary?.generatedAt), let next = data?.nextWeekStart else { return nil }
+        guard let date = parseTime(data?.summary?.generatedAt), let next = data?.nextStart ?? data?.nextWeekStart else { return nil }
         return (timeLabel(date, locale: locale, timeZone: timeZone), dayLabel(next, locale: locale, timeZone: timeZone))
     }
 

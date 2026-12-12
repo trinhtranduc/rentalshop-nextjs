@@ -2517,7 +2517,7 @@
         <item>bool.false|否</item>
     </string-array>
     <!-- #1612 AI weekly summary on Tổng quan (button, sheet) -->
-    <string name="weekly_summary_title">每周总结</string>
+    <string name="weekly_summary_title">摘要</string>
     <string name="weekly_summary_whole_shop">全店</string>
     <string name="weekly_summary_loading">AI 正在读取上周数据…</string>
     <string name="weekly_summary_loading_hint">几秒钟</string>
@@ -2533,6 +2533,12 @@
     <string name="weekly_summary_footer_written">生成于 %1$s · 下次更新 %2$s</string>
     <string name="weekly_summary_no_orders">上周没有订单，暂无可总结的内容。</string>
     <string name="weekly_summary_error">无法生成总结。</string>
+    <string name="weekly_summary_tab_week">周</string>
+    <string name="weekly_summary_tab_month">月</string>
+    <string name="weekly_summary_loading_month">AI 正在读取上个月的数据…</string>
+    <string name="weekly_summary_actions_month">本月建议</string>
+    <string name="weekly_summary_no_orders_month">上个月没有订单，暂时没有可总结的内容。</string>
+    <string name="weekly_summary_last_year">去年同月</string>
     <plurals name="weekly_summary_times">
         <item quantity="other">%1$d 次</item>
     </plurals>
@@ -2590,4 +2596,63 @@
     <plurals name="public_block_beyond">
         <item quantity="other">超过 %d 天</item>
     </plurals>
+    <!-- #1740 order rows: "N món" box, calendar week and filters -->
+    <plurals name="orders_row_items">
+        <item quantity="other">%1$d 件</item>
+    </plurals>
+    <string name="orders_row_items_open">已展开</string>
+    <string name="orders_row_items_closed">已收起</string>
+    <string name="calendar_v2_handed_over">已交付</string>
+    <string name="calendar_v2_returned">已归还</string>
+    <string name="calendar_v2_filter_all">全部</string>
+    <string name="calendar_v2_filter_empty">这里没有订单</string>
+    <string name="calendar_v2_show_month">查看整月</string>
+    <string name="calendar_v2_collapse">收起</string>
+    <string name="calendar_v2_prev_week">上一周</string>
+    <string name="calendar_v2_next_week">下一周</string>
+    <!-- #1745 Vốn hàng (stock value) -->
+    <string name="stock_value_all_branches">全部门店</string>
+    <string name="stock_value_cost_total">成本合计</string>
+    <string name="stock_value_earned">租赁收入</string>
+    <string name="stock_value_earned_note">自开始以来 · 仅已交付的订单 · 不含订金、押金和附加费</string>
+    <string name="stock_value_no_cost_title">还没有商品填写成本价</string>
+    <string name="stock_value_no_cost_body">打开商品 › 编辑 › 成本价 进行填写。成本合计会显示在这里。</string>
+    <string name="stock_value_list_products">商品</string>
+    <string name="stock_value_list_money">成本 · 收入</string>
+    <string name="stock_value_row_units">%1$d 件 × %2$s</string>
+    <string name="stock_value_row_no_cost">%d 件 · 未填成本价</string>
+    <string name="stock_value_row_earned">收入 %s</string>
+    <string name="stock_value_empty">还没有商品</string>
+    <string name="stock_value_error">无法加载库存价值。下拉重试。</string>
+    <string name="stock_value_products">%d 个商品</string>
+    <string name="stock_value_products_title">商品数</string>
+    <string name="stock_value_missing_chip">%d 个商品未填成本价</string>
+    <!-- #1744 take the items back now, settle the money later -->
+    <string name="order_receive_complete">已收齐</string>
+    <string name="order_receive_note_optional">备注（可选）</string>
+    <string name="order_receive_note_missing">缺了什么？（必填）</string>
+    <string name="order_receive_note_required">先写明缺了什么，才能先收货</string>
+    <string name="order_receive_later">先收货，后退款</string>
+    <string name="order_receive_done">已收货</string>
+    <string name="order_receive_waiting">已收货 · 未退款</string>
+    <string name="order_received_complete">齐全</string>
+    <string name="order_received_missing">有缺件</string>
+    <string name="detail_step_items_received">已收货</string>
+    <string name="order_settle">退款</string>
+    <string name="order_settle_give_back">退款时：退还</string>
+    <string name="order_settle_collect">收款时：补收</string>
+    <string name="orders_section_received">已收货 · 未退款</string>
+    <string name="orders_v2_tag_settle">退款</string>
+    <string name="orders_v2_pay_give_back">退还 %1$s</string>
+    <string name="orders_v2_status_items_received">已收货</string>
+    <string name="api_error_return_note_required">请写明缺少的物品，才能先收货后结算。</string>
+    <string name="order_settle_refund_amount">退款 %1$s</string>
+    <string name="order_settle_collect_amount">收款 %1$s</string>
+    <string name="orders_v2_tag_settle_collect">收款</string>
+    <!-- #1751 Lọc & sắp xếp: Tình trạng -->
+    <string name="orders_v2_filter_state">进度</string>
+    <string name="orders_v2_state_ready">已备货</string>
+    <string name="orders_v2_state_received">已收货，未退款</string>
+    <!-- #1750 the rent change since hand-over, settled at return -->
+    <string name="detail_rent_change">租金变动</string>
 </resources>

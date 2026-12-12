@@ -70,6 +70,10 @@ export const ordersApi = {
     
     if (filters.dateField) params.append('dateField', filters.dateField);
     if (filters.orderType) params.append('orderType', filters.orderType);
+    // #1744 chip "Đã nhận đồ": rentals whose items came back, money not settled
+    if (typeof filters.itemsReceived === 'boolean') params.append('itemsReceived', String(filters.itemsReceived));
+    // #1751 tag "Đã soạn đồ" (sent with status=RESERVED)
+    if (typeof filters.isReadyToDeliver === 'boolean') params.append('isReadyToDeliver', String(filters.isReadyToDeliver));
     
     // Add pagination parameters
     if (filters.limit) params.append('limit', filters.limit.toString());
@@ -361,6 +365,23 @@ export const ordersApi = {
    */
   async returnOrder(orderId: number): Promise<ApiResponse<Order>> {
     return this.updateOrderStatus(orderId, 'RETURNED');
+  },
+
+  /**
+   * #1744 "Nhận đồ, trả sau": the items of a rental came back, the money is settled later. The order stays PICKUPED;
+   * settling is `returnOrder`. `itemsComplete: false` needs `returnNotes` (400 RETURN_NOTE_REQUIRED otherwise).
+   */
+  async receiveItems(orderId: number, body: {
+    itemsComplete: boolean;
+    returnNotes?: string;
+    damageFee?: number;
+    lateFee?: number;
+  }): Promise<ApiResponse<Order>> {
+    const response = await authenticatedFetch(apiUrls.orders.update(orderId), {
+      method: 'PUT',
+      body: JSON.stringify({ ...body, itemsReceived: true }),
+    });
+    return await parseApiResponse<Order>(response);
   },
 
   /**

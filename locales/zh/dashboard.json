@@ -213,8 +213,8 @@
   },
   "home": {
     "aiSummary": {
-      "button": "每周摘要",
-      "title": "每周摘要",
+      "button": "摘要",
+      "title": "摘要",
       "wholeShop": "整个店铺",
       "newDot": "新的摘要",
       "loading": "AI 正在读取上周的数据…",
@@ -236,7 +236,13 @@
       "footer": "数据由 AnyRent 计算。带 ✦ 的句子由 AI 撰写，可能有误。",
       "written": "撰写于 {at} · 下一份 {next}",
       "noOrders": "上周没有订单，因此没有可总结的内容。",
-      "failed": "未能生成摘要。"
+      "failed": "未能生成摘要。",
+      "tabWeek": "周",
+      "tabMonth": "月",
+      "loadingMonth": "AI 正在读取上个月的数据…",
+      "actionsMonth": "本月建议",
+      "noOrdersMonth": "上个月没有订单，暂时没有可总结的内容。",
+      "lastYear": "去年同月"
     },
     "title": "概览",
     "comparedToPrevious": "较上一周期",
@@ -308,6 +314,8 @@
       "pickupTag": "待交货",
       "returnTag": "待还货",
       "installmentTag": "收订金",
+      "settleTag": "退款",
+      "settleCollectTag": "收款",
       "stage": "第 {n} 期订金",
       "late": "超期 {days} 天",
       "collect": "{amount}",

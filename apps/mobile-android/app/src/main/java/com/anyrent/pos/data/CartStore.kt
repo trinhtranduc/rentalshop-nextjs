@@ -280,12 +280,15 @@ object CartStore {
     }
 
     /**
-     * #1685: the first pickup day a calendar offers for this cart: today (Vietnam) for a new rental, null (no
-     * minimum) while an order is edited, whose days may already be past. #1698: no minimum either when the shop allows
-     * past days ([OrderSettingsStore]; off until a read said otherwise).
+     * #1685: the first pickup day a calendar offers for this cart: today (Vietnam). #1767: an edited order too; its own
+     * pickup day is offered apart ([keptPickupDay]). #1698: no minimum when the shop allows past days
+     * ([OrderSettingsStore]; off until a read said otherwise).
      */
     fun minPickupDay(allowPast: Boolean = OrderSettingsStore.allowPast): LocalDate? =
-        PickupDayRule.minPickupDay(editing = isEditing, allowPast = allowPast)
+        PickupDayRule.minPickupDay(allowPast = allowPast)
+
+    /** #1767: the pickup day the edited order already has (still pickable before today); null for a new order */
+    fun keptPickupDay(): LocalDate? = PickupDayRule.keptPickupDay(isEditing, _editOriginal.value?.pickup)
 
     /**
      * #1685: a new rental holding a pickup day before today (a draft kept overnight, a booking of a day that passed)

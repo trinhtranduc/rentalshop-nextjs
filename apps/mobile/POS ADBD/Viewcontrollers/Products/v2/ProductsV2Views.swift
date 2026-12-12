@@ -204,6 +204,11 @@ final class V2Segmented: UIControl {
         }
     }
 
+    /// UI tests: one identifier per segment, in order (#1619 "weeklySummary.tab.week" / ".month")
+    func setSegmentIdentifiers(_ identifiers: [String]) {
+        for (button, identifier) in zip(buttons, identifiers) { button.accessibilityIdentifier = identifier }
+    }
+
     @objc private func tapped(_ sender: UIButton) {
         guard sender.tag != selectedIndex else { return }
         select(sender.tag)

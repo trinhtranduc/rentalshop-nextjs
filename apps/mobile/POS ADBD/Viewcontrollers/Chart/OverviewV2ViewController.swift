@@ -44,7 +44,10 @@ final class OverviewV2ViewController: BaseViewControler {
     private var freshness = RefreshTracker()
     /// #1612 GET weekly-summary (owner, branch manager): the button (title row, #1618) shows when `available`
     private var weekly: WeeklySummaryData?
+    /// #1619 GET weekly-summary?period=month; nil when the API answered something else than a month
+    private var monthly: WeeklySummaryData?
     private var weeklyGeneration = 0
+    private var monthlyGeneration = 0
     private let weeklyButton = WeeklySummaryButton()
 
     private let scrollView = UIScrollView()
@@ -172,14 +175,17 @@ final class OverviewV2ViewController: BaseViewControler {
         loadWeeklySummary()
     }
 
-    // MARK: - AI weekly summary (#1612)
+    // MARK: - AI weekly summary (#1612) and monthly summary (#1619)
 
-    /// GET (never calls AI): owner and branch manager only; any error hides the button
+    /// GET week and GET month (never call AI): owner and branch manager only; an error hides that period
     private func loadWeeklySummary() {
         weeklyGeneration += 1
+        monthlyGeneration += 1
         let token = weeklyGeneration
+        let monthToken = monthlyGeneration
         guard showsRevenue else {
             weekly = nil
+            monthly = nil
             renderWeeklyButton()
             return
         }
@@ -188,20 +194,32 @@ final class OverviewV2ViewController: BaseViewControler {
             self.weekly = data
             self.renderWeeklyButton()
         }
+        TabsV2APIService.shared.weeklySummary(write: false, period: .month) { [weak self] data, _ in
+            guard let self, monthToken == self.monthlyGeneration else { return }
+            self.monthly = WeeklySummaryLogic.monthOnly(data)
+            self.renderWeeklyButton()
+        }
     }
 
     private func renderWeeklyButton() {
-        let shows = WeeklySummaryLogic.showsButton(weekly)
+        let shows = WeeklySummaryLogic.showsButton(week: weekly, month: monthly)
         weeklyButton.isHidden = !shows
-        weeklyButton.showsDot = WeeklySummaryLogic.showsDot(weekly)
+        weeklyButton.showsDot = WeeklySummaryLogic.showsDot(week: weekly, month: monthly)
     }
 
     @objc private func weeklyTapped() {
-        let sheet = WeeklySummarySheet(data: weekly)
-        sheet.onUpdate = { [weak self] data in
+        let sheet = WeeklySummarySheet(week: weekly, month: monthly)
+        sheet.onUpdate = { [weak self] period, data in
             guard let self else { return }
-            self.weeklyGeneration += 1 // an older GET answer must not bring the dot back
-            self.weekly = data
+            // an older GET answer of that period must not bring the dot back
+            switch period {
+            case .week:
+                self.weeklyGeneration += 1
+                self.weekly = data
+            case .month:
+                self.monthlyGeneration += 1
+                self.monthly = WeeklySummaryLogic.monthOnly(data)
+            }
             self.renderWeeklyButton()
         }
         sheet.overrideUserInterfaceStyle = overrideUserInterfaceStyle
@@ -445,12 +463,11 @@ final class OverviewV2ViewController: BaseViewControler {
     }
 
     @objc private func tileTapped(_ sender: OverviewTileView) {
-        guard let report, !loading else { return }
-        let tile = OverviewDashLogic.tiles(report: report, now: now).first { $0.kind == sender.kind }
+        guard let report, !loading, let kind = sender.kind else { return }
+        let tile = OverviewDashLogic.tiles(report: report, now: now).first { $0.kind == kind }
         let valueText = tile.map { OverviewDashLogic.tileText($0, vietnamese: vietnamese, compact: false) } ?? "—"
-        let sheet = OverviewDetailSheet(OverviewDetailContent(kind: sender.kind, periodTitle: periodTitle(), valueText: valueText,
+        let sheet = OverviewDetailSheet(OverviewDetailContent(kind: kind, periodTitle: periodTitle(), valueText: valueText,
                                                               report: report, now: now))
-        let kind = sender.kind
         sheet.onOpenOrders = { [weak self] in self?.openOrders(for: kind) }
         sheet.overrideUserInterfaceStyle = overrideUserInterfaceStyle
         sheet.modalPresentationStyle = .pageSheet

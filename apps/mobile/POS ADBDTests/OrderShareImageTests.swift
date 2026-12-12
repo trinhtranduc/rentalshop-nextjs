@@ -155,7 +155,8 @@ final class OrderShareImageTests: XCTestCase {
     func testItemLinesAndMoneyFormat() {
         let rent = model(Self.rent())
         XCTAssertEqual(rent.itemsHeader, "Đồ thuê · 3 món")
-        XCTAssertEqual(rent.lines[2], OrderShareModel.Line(name: "Vương miện ngọc trai", detail: "2 × 75.000đ",
+        // #1738: quantity and line total only
+        XCTAssertEqual(rent.lines[2], OrderShareModel.Line(name: "Vương miện ngọc trai", detail: "x2",
                                                            amount: "150.000đ", note: nil))
         XCTAssertEqual(OrderShareModel.money(1_150_000), "1.150.000đ")
         XCTAssertEqual(OrderShareModel.money(0), "0đ")
@@ -368,8 +369,7 @@ final class OrderShareImageTests: XCTestCase {
     /// Rental with a day-block line (3 days + 2 extra) and, when `plan`, three deposit stages (collected, today, rest)
     static func stagedRent(plan: Bool) -> OrderShareSource {
         var source = rent()
-        source.items = [.init(name: "Váy cưới đuôi cá trơn", quantity: 1, total: 160_000, note: "Size M",
-                              formula: "120.000 (3 ngày) + 2 × 20.000 = 160.000", blockSummary: "Khối 3 ngày + 2 ngày thêm"),
+        source.items = [.init(name: "Váy cưới đuôi cá trơn", quantity: 1, total: 160_000, note: "Size M"),
                         .init(name: "Vương miện ngọc trai", quantity: 2, total: 150_000)]
         source.total = 310_000
         source.deposit = 93_000
@@ -477,16 +477,18 @@ final class OrderShareImageTests: XCTestCase {
         XCTAssertEqual(plan.stages.map(\.detail), ["50% đơn · hạn 04/10 · Chưa thu"])
     }
 
-    func testBlockLineNamesTheBlock() {
+    /// #1738: a line shows "x{quantity}" and its total, never the unit price, the days or the day-block formula
+    func testItemLineShowsQuantityAndTotalOnly() {
         var source = Self.rent()
-        source.items = [.init(name: "Áo dài", quantity: 1, total: 160_000, formula: "120.000 (3 ngày) + 2 × 20.000 = 160.000",
-                              blockSummary: "Khối 3 ngày + 2 ngày thêm")]
-        let line = model(source).lines[0]
-        XCTAssertEqual(line.detail, "Khối 3 ngày + 2 ngày thêm")
-        XCTAssertEqual(line.formula, "120.000 (3 ngày) + 2 × 20.000 = 160.000")
-        XCTAssertEqual(line.amount, OrderShareModel.money(160_000))
-        source.items[0].blockSummary = nil
-        XCTAssertEqual(model(source).lines[0].detail, "1 × " + OrderShareModel.money(160_000))
+        source.items = [.init(name: "Áo dài", quantity: 1, total: 160_000), .init(name: "Vương miện", quantity: 2, total: 150_000)]
+        XCTAssertEqual(model(source).lines, [
+            OrderShareModel.Line(name: "Áo dài", detail: "x1", amount: OrderShareModel.money(160_000), note: nil),
+            OrderShareModel.Line(name: "Vương miện", detail: "x2", amount: OrderShareModel.money(150_000), note: nil),
+        ])
+        source.isDraft = true
+        XCTAssertEqual(model(source).lines.map(\.detail), ["x1", "x2"], "the draft image too")
+        source.orderType = .sale
+        XCTAssertEqual(model(source).lines.map(\.detail), ["x1", "x2"], "and a sale")
     }
 
     // MARK: - #1252 printed bill
@@ -511,6 +513,22 @@ final class OrderShareImageTests: XCTestCase {
         let off = try printOrder(plan: false).toPrintData()
         XCTAssertEqual(none, off, "no plan: the bill is what it was")
         XCTAssertFalse(String(decoding: none, as: UTF8.self).contains("Giu cho"))
+    }
+
+    /// #1738: the paper bill prints "x1" and the line total, not "1 x 1,000,000 = 1,000,000"
+    func testBillPrintsQuantityAndTotalOnly() throws {
+        let bill = String(decoding: try printOrder(plan: nil).toPrintData(), as: UTF8.self)
+        let total = (1_000_000.0).formatStringInCommon()
+        XCTAssertTrue(bill.contains(BillItemLine.text(quantity: 1, total: total) + "\n"), bill)
+        XCTAssertFalse(bill.contains("1 x "), bill)
+        XCTAssertFalse(bill.contains(" = \(total)"), bill)
+    }
+
+    func testBillItemLineKeepsTheXInOneColumn() {
+        XCTAssertEqual(BillItemLine.text(quantity: 1, total: "650,000"), "x1      650,000")
+        XCTAssertEqual(BillItemLine.text(quantity: 2, total: "150,000"), "x2      150,000")
+        XCTAssertEqual(BillItemLine.text(quantity: 1, total: "125,000,000"), "x1  125,000,000")
+        XCTAssertEqual(BillItemLine.text(quantity: 10, total: "1,250,000,000"), "x10  1,250,000,000", "at least 2 spaces")
     }
 }
 
@@ -1276,5 +1294,138 @@ final class BillReturnRuleTests: XCTestCase {
                                "Phi tre: \(n(100_000))",
                                "Phu thu: \(n(50_000))",
                                "TRA KHACH: \(n(850_000))"])
+    }
+}
+
+/// #1750 the "Khi nhận trả" block counts the rent change of a Gia hạn (`totalAmount − pickupTotalAmount`, #505): a signed
+/// "Tiền thuê thay đổi" row, the result and the excess deposit as the API's `computeOrderBalance`. Same lines as the web
+/// slip (tests/return-rent-change.test.ts) and Android (`ReturnRentChangeTest`). T 700.000 after +200.000, P 500.000,
+/// D 200.000 unless said.
+final class BillReturnRentChangeTests: XCTestCase {
+    private let vi = ShareLanguage.make(code: "vi-VN")
+    private let en = ShareLanguage.make(code: "en")
+    private let now = ISO8601DateFormatter().date(from: "2026-12-09T07:00:00Z")!
+
+    private func block(status: OrderStatus = .returned, total: Double = 700_000, pickupTotal: Double? = 500_000,
+                       deposit: Double = 200_000, collateral: Double = 0, surcharge: Double = 0,
+                       language: ShareLanguage? = nil) -> BillReturnRule.Block? {
+        BillReturnRule.block(orderType: .rent, isDraft: false, status: status, total: total, deposit: deposit,
+                             collateralMoney: collateral, lateFee: 0, damageFee: surcharge, cancelKept: nil,
+                             hasPlan: nil, collected: nil, pickupTotal: pickupTotal, text: (language ?? vi).text)
+    }
+
+    private func rows(_ block: BillReturnRule.Block?) -> [String] {
+        guard let block else { return [] }
+        return [block.title] + block.rows.map { "\($0.label) \(Int($0.amount))" } + ["\(block.resultLabel) \(Int(block.result))"]
+    }
+
+    func testR1OnlyTheExtraRentShowsTheBlock() {
+        XCTAssertEqual(rows(block()), ["Khi nhận trả", "Tiền thuê thay đổi 200000", "Thu thêm 200000"])
+        XCTAssertEqual(rows(block(status: .pickuped)), ["Khi nhận trả", "Tiền thuê thay đổi 200000", "Thu thêm 200000"])
+        XCTAssertEqual(block()?.rows.last?.signed, true)
+    }
+
+    func testR2CollateralAndSurchargeGiveBack() {
+        let b = block(collateral: 1_000_000, surcharge: 50_000)
+        XCTAssertEqual(rows(b), ["Khi nhận trả", "Thế chân 1000000", "Phụ thu 50000", "Tiền thuê thay đổi 200000", "Trả khách 750000"])
+        XCTAssertEqual(b?.givesBack, true)
+    }
+
+    func testR3LoweredTotalGivesTheDifferenceBack() {
+        XCTAssertEqual(rows(block(total: 400_000)), ["Khi nhận trả", "Tiền thuê thay đổi -100000", "Trả khách 100000"])
+    }
+
+    func testR5ExcessDepositAgainstTheRentAtHandOver() {
+        XCTAssertEqual(rows(block(deposit: 600_000)),
+                       ["Khi nhận trả", "Cọc dư 100000", "Tiền thuê thay đổi 200000", "Thu thêm 100000"])
+    }
+
+    func testNoHandOverTotalOrNoChangeKeepsCasesAToH() {
+        XCTAssertNil(block(pickupTotal: nil))
+        XCTAssertNil(block(pickupTotal: 700_000))
+        XCTAssertNil(block(pickupTotal: nil, collateral: 1_000_000))
+        XCTAssertEqual(rows(block(pickupTotal: nil, surcharge: 150_000)), ["Khi nhận trả", "Phụ thu 150000", "Thu thêm 150000"])
+    }
+
+    func testEnglishWord() {
+        XCTAssertEqual(block(language: en)?.rows.first?.label, "Rent change")
+    }
+
+    func testShareImageShowsTheSignedRow() {
+        func flat(_ source: OrderShareSource) -> [String] {
+            OrderShareModel.make(source, language: vi, now: now, currency: .vnd).money.compactMap { entry -> String? in
+                switch entry {
+                case .row(let row): return "\(row.label)|\(row.value)"
+                case .heading(let title): return "HEADING \(title)"
+                case .giveBack(let label, let value): return "GIVEBACK \(label)|\(value)"
+                case .collect(let label, let value): return "COLLECT \(label)|\(value)"
+                default: return nil
+                }
+            }
+        }
+        var source = OrderShareImageTests.rent(status: .pickuped)
+        source.total = 700_000
+        source.deposit = 200_000
+        source.collateralPapers = nil
+        source.collateralMoney = 0
+        source.pickupTotal = 500_000
+        XCTAssertEqual(Array(flat(source).suffix(3)), ["HEADING Khi nhận trả", "Tiền thuê thay đổi|+ 200.000đ", "COLLECT Thu thêm|200.000đ"])
+        source.total = 400_000
+        XCTAssertEqual(Array(flat(source).suffix(3)), ["HEADING Khi nhận trả", "Tiền thuê thay đổi|− 100.000đ", "GIVEBACK Trả khách|100.000đ"])
+        source.pickupTotal = nil
+        XCTAssertFalse(flat(source).contains { $0.hasPrefix("HEADING") }, "no hand-over total: the image as before")
+    }
+
+    func testShareSourceAndPrintedBillReadTheHandOverTotal() throws {
+        let json = OrderDetailDeletedCreatorTests.payload.replacingOccurrences(of: #""totalAmount":700000,"#,
+                                                                               with: #""totalAmount":700000,"pickupTotalAmount":500000,"#)
+        let detail = try XCTUnwrap(JSONDecoder.shared.decode(APIResponse<OrderDetail>.self, from: Data(json.utf8)).data)
+        XCTAssertEqual(OrderShareSource(detail: detail).pickupTotal, 500_000)
+        XCTAssertEqual(OrderShareSource(order: Order.from(detail: detail), shop: ShareShop(name: "", outletName: "", phone: nil, address: nil, outletId: nil)).pickupTotal, 500_000)
+
+        let b = try XCTUnwrap(block(collateral: 1_000_000, surcharge: 50_000))
+        let bytes = [UInt8](BillReturnRule.printData(b))
+        var plain: [UInt8] = []
+        var i = 0
+        while i < bytes.count {
+            if bytes[i] == 0x1B { i += 3 } else { plain.append(bytes[i]); i += 1 }
+        }
+        let lines = String(decoding: plain, as: UTF8.self).split(separator: "\n").map(String.init)
+        let n: (Double) -> String = { $0.formatStringInCommon() }
+        XCTAssertEqual(lines, [String(repeating: "-", count: 48),
+                               "KHI NHAN TRA",
+                               "The chan: \(n(1_000_000))",
+                               "Phu thu: \(n(50_000))",
+                               "Tien thue thay doi: +\(n(200_000))",
+                               "TRA KHACH: \(n(750_000))"])
+        let lowered = try XCTUnwrap(block(total: 400_000))
+        XCTAssertTrue(String(decoding: BillReturnRule.printData(lowered), as: UTF8.self).contains("Tien thue thay doi: -\(n(100_000))"))
+    }
+
+    /// #1750 (found in the e2e run): once handed over, "Thu khi giao" is the rent at hand-over minus the deposit, so the image
+    /// does not count the rent change twice (200.000 deposit + 300.000 at hand-over + 200.000 at return = the new 700.000)
+    func testCollectOnDeliveryIsTheRentAtHandOver() {
+        func collects(_ source: OrderShareSource) -> [String] {
+            OrderShareModel.make(source, language: vi, now: now, currency: .vnd).money.compactMap { entry -> String? in
+                if case .collect(let label, let value) = entry { return "\(label)|\(value)" }
+                return nil
+            }
+        }
+        var source = OrderShareImageTests.rent(status: .pickuped)
+        source.total = 700_000
+        source.deposit = 200_000
+        source.collateralPapers = nil
+        source.collateralMoney = 0
+        source.pickupTotal = 500_000
+        XCTAssertEqual(collects(source), ["Thu khi giao|300.000đ", "Thu thêm|200.000đ"])
+        source.status = .returned
+        XCTAssertEqual(collects(source).first, "Thu khi giao|300.000đ")
+        // booked: nothing went out yet, the total counts (as before)
+        source.status = .reserved
+        XCTAssertEqual(collects(source), ["Thu khi giao|500.000đ"])
+        // no hand-over total (handed over before #505): as before
+        source.status = .pickuped
+        source.pickupTotal = nil
+        XCTAssertEqual(collects(source), ["Thu khi giao|500.000đ"])
     }
 }

@@ -530,7 +530,10 @@ export interface OrderFilters {
   returnDate?: string; // ISO date string (YYYY-MM-DD or ISO 8601)
   minAmount?: number;
   maxAmount?: number;
+  /** #1751: true lists orders marked prepared ("Đã soạn đồ" sends it with status RESERVED) */
   isReadyToDeliver?: boolean;
+  /** #1744: true lists rentals whose items came back while the money is settled later (`itemsReceivedAt` set) */
+  itemsReceived?: boolean;
   page?: number;
   limit?: number;
   offset?: number;  // Added missing offset property

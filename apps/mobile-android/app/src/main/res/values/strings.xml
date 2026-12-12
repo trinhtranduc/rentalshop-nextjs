@@ -2620,7 +2620,7 @@
     <!-- #1545 the language of the strings on screen ("en" here, "vi" in values-vi): the shop language sent at sign-up -->
     <string name="signup_app_language">en</string>
     <!-- #1612 AI weekly summary on Tổng quan (button, sheet) -->
-    <string name="weekly_summary_title">Weekly summary</string>
+    <string name="weekly_summary_title">Summary</string>
     <string name="weekly_summary_whole_shop">Whole shop</string>
     <string name="weekly_summary_loading">AI is reading last week\'s figures…</string>
     <string name="weekly_summary_loading_hint">A few seconds</string>
@@ -2636,6 +2636,12 @@
     <string name="weekly_summary_footer_written">Written %1$s · next one %2$s</string>
     <string name="weekly_summary_no_orders">There were no orders last week, so there is nothing to summarize.</string>
     <string name="weekly_summary_error">Could not write the summary.</string>
+    <string name="weekly_summary_tab_week">Week</string>
+    <string name="weekly_summary_tab_month">Month</string>
+    <string name="weekly_summary_loading_month">AI is reading last month’s figures…</string>
+    <string name="weekly_summary_actions_month">To do this month</string>
+    <string name="weekly_summary_no_orders_month">Last month had no orders, so there is nothing to summarize yet.</string>
+    <string name="weekly_summary_last_year">Same month last year</string>
     <string name="weekly_summary_ai_tag" translatable="false">AI</string>
     <plurals name="weekly_summary_times">
         <item quantity="one">%1$d time</item>
@@ -2697,4 +2703,64 @@
         <item quantity="one">Over %d day</item>
         <item quantity="other">Over %d days</item>
     </plurals>
+    <!-- #1740 order rows: "N món" box, calendar week and filters -->
+    <plurals name="orders_row_items">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <string name="orders_row_items_open">expanded</string>
+    <string name="orders_row_items_closed">collapsed</string>
+    <string name="calendar_v2_handed_over">Handed over</string>
+    <string name="calendar_v2_returned">Returned</string>
+    <string name="calendar_v2_filter_all">All</string>
+    <string name="calendar_v2_filter_empty">No orders here</string>
+    <string name="calendar_v2_show_month">Show month</string>
+    <string name="calendar_v2_collapse">Collapse</string>
+    <string name="calendar_v2_prev_week">Previous week</string>
+    <string name="calendar_v2_next_week">Next week</string>
+    <!-- #1745 Vốn hàng (stock value) -->
+    <string name="stock_value_all_branches">All branches</string>
+    <string name="stock_value_cost_total">Total cost</string>
+    <string name="stock_value_earned">Earned from rentals</string>
+    <string name="stock_value_earned_note">Since the start · picked-up orders only · booking deposits, security deposits and extra fees not included</string>
+    <string name="stock_value_no_cost_title">No product has a cost price yet</string>
+    <string name="stock_value_no_cost_body">Open a product › Edit › Cost price to enter it. The total cost will show here.</string>
+    <string name="stock_value_list_products">Products</string>
+    <string name="stock_value_list_money">Cost · Earned</string>
+    <string name="stock_value_row_units">%1$d × %2$s</string>
+    <string name="stock_value_row_no_cost">%d items · no cost price</string>
+    <string name="stock_value_row_earned">Earned %s</string>
+    <string name="stock_value_empty">No products yet</string>
+    <string name="stock_value_error">Could not load stock value. Pull down to try again.</string>
+    <string name="stock_value_products">%d products</string>
+    <string name="stock_value_products_title">Product count</string>
+    <string name="stock_value_missing_chip">%d missing a cost price</string>
+    <!-- #1744 take the items back now, settle the money later -->
+    <string name="order_receive_complete">All items are back</string>
+    <string name="order_receive_note_optional">Note (optional)</string>
+    <string name="order_receive_note_missing">What is missing? (required)</string>
+    <string name="order_receive_note_required">Write what is missing to take the items first</string>
+    <string name="order_receive_later">Take items, refund later</string>
+    <string name="order_receive_done">Items received</string>
+    <string name="order_receive_waiting">Items received · not refunded</string>
+    <string name="order_received_complete">All items</string>
+    <string name="order_received_missing">Items missing</string>
+    <string name="detail_step_items_received">Items back</string>
+    <string name="order_settle">Refund</string>
+    <string name="order_settle_give_back">At refund: give back</string>
+    <string name="order_settle_collect">At collection: collect</string>
+    <string name="orders_section_received">Items received · not refunded</string>
+    <string name="orders_v2_tag_settle">Refund</string>
+    <string name="orders_v2_pay_give_back">give back %1$s</string>
+    <string name="orders_v2_status_items_received">Items back</string>
+    <string name="api_error_return_note_required">Write what is missing to take the items back before settling.</string>
+    <string name="order_settle_refund_amount">Refund %1$s</string>
+    <string name="order_settle_collect_amount">Collect %1$s</string>
+    <string name="orders_v2_tag_settle_collect">Collect</string>
+    <!-- #1751 Lọc & sắp xếp: Tình trạng -->
+    <string name="orders_v2_filter_state">Stage</string>
+    <string name="orders_v2_state_ready">Packed</string>
+    <string name="orders_v2_state_received">Items received, not refunded</string>
+    <!-- #1750 the rent change since hand-over, settled at return -->
+    <string name="detail_rent_change">Rent change</string>
 </resources>

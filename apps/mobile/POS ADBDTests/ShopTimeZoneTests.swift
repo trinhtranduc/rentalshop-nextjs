@@ -434,11 +434,64 @@ final class PickupDayRuleTests: XCTestCase {
         }
     }
 
-    func testCalendarMinimumOnlyMovesForANewRental() {
+    func testCalendarMinimumMovesForARentalNotForASale() {
         let yearBack = Self.at("2025-11-27T10:00:00Z")
-        XCTAssertEqual(PickupDayRule.calendarMinimum(orderType: .rent, isEditMode: true, fallback: yearBack, now: now), yearBack)
+        let today = PickupDayRule.firstPickableDevicePick(now: now)
         XCTAssertEqual(PickupDayRule.calendarMinimum(orderType: .sale, isEditMode: false, fallback: yearBack, now: now), yearBack)
-        XCTAssertNotEqual(PickupDayRule.calendarMinimum(orderType: .rent, isEditMode: false, fallback: yearBack, now: now), yearBack)
+        XCTAssertEqual(PickupDayRule.calendarMinimum(orderType: .sale, isEditMode: true, fallback: yearBack, now: now), yearBack)
+        XCTAssertEqual(PickupDayRule.calendarMinimum(orderType: .rent, isEditMode: false, fallback: yearBack, now: now), today)
+        // #1767: an edited rental starts from today too (no pickup day of its own known)
+        XCTAssertEqual(PickupDayRule.calendarMinimum(orderType: .rent, isEditMode: true, fallback: yearBack, now: now), today)
+    }
+
+    // MARK: #1767 an edited rental (setting off): today onward, plus the pickup day the order already has
+
+    /// The phone-zone midnight FSCalendar gives for the shop day of `text`
+    private func pick(_ text: String) -> Date { Self.at(text).devicePickFromShopDay() }
+
+    func testEditedRentalCalendarStartsOnItsOwnPastPickupDay() {
+        inEachPhoneZone { id in
+            let yearBack = Self.at("2025-11-27T10:00:00Z")
+            // picked up 20/11 10:00 VN; today is 27/11
+            let kept = Self.at("2026-11-20T03:00:00Z")
+            XCTAssertEqual(PickupDayRule.calendarMinimum(orderType: .rent, isEditMode: true, keptPickup: kept,
+                                                         fallback: yearBack, now: now), pick("2026-11-20T03:00:00Z"), id)
+            // a pickup day in the future does not move the first day before today
+            let later = Self.at("2026-11-30T03:00:00Z")
+            XCTAssertEqual(PickupDayRule.calendarMinimum(orderType: .rent, isEditMode: true, keptPickup: later,
+                                                         fallback: yearBack, now: now), PickupDayRule.firstPickableDevicePick(now: now), id)
+            // a new rental ignores a kept day; the shop that allows past days keeps the year back
+            XCTAssertEqual(PickupDayRule.calendarMinimum(orderType: .rent, isEditMode: false, keptPickup: kept,
+                                                         fallback: yearBack, now: now), PickupDayRule.firstPickableDevicePick(now: now), id)
+            XCTAssertEqual(PickupDayRule.calendarMinimum(orderType: .rent, isEditMode: true, allowPast: true, keptPickup: kept,
+                                                         fallback: yearBack, now: now), yearBack, id)
+        }
+    }
+
+    func testEditedRentalPicksOnlyItsOwnPastDayAndTodayOnward() {
+        inEachPhoneZone { id in
+            // the order was picked up 20/11 (stored at 00:00 VN, as iOS saves it); today is 27/11
+            let kept = Self.at("2026-11-19T17:00:00Z")
+            func can(_ day: String, type: OrderType = .rent, allowPast: Bool = false, keep: Date? = kept) -> Bool {
+                PickupDayRule.canPick(pick(day), orderType: type, allowPast: allowPast, keptPickup: keep, now: now)
+            }
+            XCTAssertTrue(can("2026-11-20T05:00:00Z"), "its own pickup day, \(id)")
+            XCTAssertFalse(can("2026-11-21T05:00:00Z"), "another past day, \(id)")
+            XCTAssertFalse(can("2026-11-19T05:00:00Z"), "the day before it, \(id)")
+            XCTAssertFalse(can("2026-11-26T16:30:00Z"), "26/11 23:30 VN is yesterday, \(id)")
+            XCTAssertTrue(can("2026-11-26T17:10:00Z"), "27/11 00:10 VN is today, \(id)")
+            XCTAssertTrue(can("2026-11-28T05:00:00Z"), "tomorrow, \(id)")
+            XCTAssertFalse(can("2026-11-20T05:00:00Z", keep: nil), "a new rental: no past day, \(id)")
+            XCTAssertTrue(can("2026-11-21T05:00:00Z", type: .sale), "a sale has no pickup rule, \(id)")
+            XCTAssertTrue(can("2026-11-21T05:00:00Z", allowPast: true), "the shop allows past days, \(id)")
+        }
+    }
+
+    func testEditedOrderDaysAreNeverClearedFromTheCart() {
+        // #1767 changes the picker only: an edited order's past days are not "stale" (#1685 clears a new cart's days)
+        let past = Self.at("2026-11-20T05:00:00Z")
+        XCTAssertFalse(PickupDayRule.isStale(pickup: past, orderType: .rent, isEditMode: true, now: now))
+        XCTAssertTrue(PickupDayRule.isStale(pickup: past, orderType: .rent, isEditMode: false, now: now))
     }
 
     // MARK: The cart and the API

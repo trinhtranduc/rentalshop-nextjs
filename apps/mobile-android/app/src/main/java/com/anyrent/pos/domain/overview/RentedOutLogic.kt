@@ -22,8 +22,12 @@ object RentedOutLogic {
         order.orderType.equals("RENT", ignoreCase = true) &&
             (order.status.equals("PICKUPED", ignoreCase = true) || order.status.equals("PICKED_UP", ignoreCase = true))
 
-    /** True when the planned return day (in [zone]) is before today; an order without a return plan is never late */
+    /**
+     * True when the planned return day (in [zone]) is before today; an order without a return plan is never late.
+     * #1744: neither is a rental whose items came back (money still to settle).
+     */
     fun isLate(order: OrderSummary, now: Instant = Instant.now(), zone: ZoneId = shopZone): Boolean {
+        if (order.itemsReceived) return false
         val planned = instant(order.returnPlanAt) ?: return false
         return planned.atZone(zone).toLocalDate().isBefore(now.atZone(zone).toLocalDate())
     }

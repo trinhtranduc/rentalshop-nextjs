@@ -49,6 +49,50 @@ final class OrdersHomeTests: XCTestCase {
         }
     }
 
+    /// #1744: rows the API (with the items-received token) sends in `itemsReceived` form their own group after Trễ hạn,
+    /// with the Trả tiền action; an older API without the key leaves the sections as before
+    func testItemsReceivedGroupFollowsLateWithSettleRows() throws {
+        let received = """
+        {"id":7,"orderNumber":"889797","customerName":"Ngọc","isReadyToDeliver":false,"productNames":"Vest",
+         "totalAmount":500000,"amountDue":0,"refundDue":1000000,"lateDays":0,
+         "itemsReceivedAt":"2026-10-04T05:26:00.000Z","itemsReceivedByName":"Lan","itemsComplete":false,"returnNotes":"Thiếu cà vạt"}
+        """
+        let work = try decodeWork("""
+        {"date":"2026-10-04",
+         "pickupsToday":{"count":1,"orders":[\(row(1))]},
+         "returnsToday":{"count":0,"orders":[]},
+         "overdueReturns":{"count":1,"orders":[\(row(2, lateDays: 1))]},
+         "noShows":{"count":0,"orders":[]},
+         "itemsReceived":{"count":1,"orders":[\(received)]}}
+        """)
+        let sections = OrdersHomeLogic.todaySections(from: work)
+        XCTAssertEqual(sections.map(\.kind), [.late, .received, .today])
+        XCTAssertEqual(sections[1].rows.map(\.orderId), [7])
+        guard case .work(let first, let kind) = sections[1].rows[0] else { return XCTFail("expected a work row") }
+        XCTAssertEqual(kind, .settle)
+        XCTAssertEqual(first.itemsReceivedByName, "Lan")
+        XCTAssertEqual(first.itemsComplete, false)
+        XCTAssertEqual(first.returnNotes, "Thiếu cà vạt")
+        XCTAssertEqual(ItemsReceivedLogic.state(complete: first.itemsComplete, note: first.returnNotes),
+                       "\("order.received.missing".localized()) · Thiếu cà vạt")
+
+        let older = try decodeWork("""
+        {"pickupsToday":{"count":0,"orders":[]},"returnsToday":{"count":0,"orders":[]},
+         "overdueReturns":{"count":1,"orders":[\(row(2, lateDays: 1))]},"noShows":{"count":0,"orders":[]}}
+        """)
+        XCTAssertEqual(OrdersHomeLogic.todaySections(from: older).map(\.kind), [.late])
+    }
+
+    /// #1744: items back stops lateness (on this phone too), whatever the return day
+    func testItemsReceivedStopsLateDays() {
+        let now = iso.date(from: "2026-10-04T05:00:00Z")!
+        let past = iso.date(from: "2026-10-01T05:00:00Z")!
+        XCTAssertEqual(OrdersHomeLogic.lateDays(orderType: .rent, status: .pickuped, pickupPlanAt: past, returnPlanAt: past,
+                                                itemsReceivedAt: now, now: now, timeZone: vietnam), 0)
+        XCTAssertEqual(OrdersHomeLogic.lateDays(orderType: .rent, status: .pickuped, pickupPlanAt: past, returnPlanAt: past,
+                                                itemsReceivedAt: nil, now: now, timeZone: vietnam), 3)
+    }
+
     func testOlderApiWithoutTomorrowHidesTheGroup() throws {
         let work = try decodeWork("""
         {"pickupsToday":{"count":0,"orders":[]},"returnsToday":{"count":1,"orders":[\(row(5))]},
@@ -1675,5 +1719,323 @@ final class OrderRowPhoneTests: XCTestCase {
         RowPhoneSetting.reset()
         XCTAssertFalse(RowPhoneSetting.showsFull)
         XCTAssertNil(RowPhoneSetting.cached)
+    }
+}
+
+/// #1740: "N món" on order rows, real times, quick actions, Lịch thuê filters and week
+final class OrderRowItemsTests: XCTestCase {
+    private let vietnam = TimeZone(identifier: "Asia/Ho_Chi_Minh")!
+    private let iso = ISO8601DateFormatter()
+
+    private func listOrder(status: String = "RESERVED", pickedUpAt: String? = nil, returnedAt: String? = nil) throws -> Order {
+        let picked = pickedUpAt.map { #","pickedUpAt":"\#($0)""# } ?? ""
+        let returned = returnedAt.map { #","returnedAt":"\#($0)""# } ?? ""
+        let json = #"{"id":7,"orderNumber":"902311","orderType":"RENT","status":"\#(status)","createdAt":"2026-12-03T03:00:00.000Z","updatedAt":"2026-12-03T03:00:00.000Z","pickupPlanAt":"2026-12-09T17:00:00.000Z","returnPlanAt":"2026-12-11T17:00:00.000Z"\#(picked)\#(returned),"customerName":"Thảo","outletId":1,"outletName":"A","customerId":1,"createdById":1,"createdByName":"B","totalAmount":3600000,"orderItems":[{"id":1,"quantity":1,"unitPrice":1,"totalPrice":1,"productName":"Áo cưới xoè ren","notes":"  Size S\n nới eo 2 cm "},{"id":2,"quantity":2,"unitPrice":1,"totalPrice":2,"productName":"Vương miện","notes":"   "}]}"#
+        return try JSONDecoder.shared.decode(Order.self, from: Data(json.utf8))
+    }
+
+    func testListOrderItemsKeepNotesOnOneLine() throws {
+        let items = RowItemsLogic.items(try listOrder())
+        XCTAssertEqual(items, [
+            RowItem(name: "Áo cưới xoè ren", quantity: 1, note: "Size S · nới eo 2 cm"),
+            RowItem(name: "Vương miện", quantity: 2, note: nil),
+        ])
+    }
+
+    func testChipCountsLinesAndHidesWithoutItems() {
+        XCTAssertNil(RowItemsLogic.chipText(count: 0))
+        XCTAssertTrue(RowItemsLogic.chipText(count: 2)?.contains("2") == true)
+    }
+
+    func testWorkRowItemsDecodeNotesAndSurviveEncoding() throws {
+        let json = #"{"id":3,"orderNumber":"903377","customerName":"Ngọc","isReadyToDeliver":false,"productNames":"x","totalAmount":2150000,"amountDue":1500000,"refundDue":0,"lateDays":0,"items":[{"name":"Áo dài trắng nữ sinh","quantity":1,"notes":"Size M · lên lai 3 cm"},{"name":"Áo cưới xoè ren","quantity":1,"notes":null}]}"#
+        let row = try JSONDecoder.shared.decode(TodayWorkRow.self, from: Data(json.utf8))
+        XCTAssertEqual(RowItemsLogic.items(row), [
+            RowItem(name: "Áo dài trắng nữ sinh", quantity: 1, note: "Size M · lên lai 3 cm"),
+            RowItem(name: "Áo cưới xoè ren", quantity: 1, note: nil),
+        ])
+        let copy = try JSONDecoder.shared.decode(TodayWorkRow.self, from: JSONEncoder().encode(row))
+        XCTAssertEqual(copy.itemLines, row.itemLines)
+        XCTAssertEqual(copy.productNames, row.productNames)
+    }
+
+    func testCalendarOrderItemsFromByDateAndOperations() throws {
+        let byDate = #"{"id":1,"orderNumber":"1","status":"PICKUPED","orderType":"RENT","totalAmount":1,"pickedUpAt":"2026-12-07T02:15:00.000Z","orderItems":[{"productName":"Vest","quantity":1,"notes":"Size L"}]}"#
+        let operations = #"{"id":2,"orderNumber":"2","totalAmount":1,"items":[{"name":"Giày","quantity":2,"notes":"Size 37"}]}"#
+        let a = try JSONDecoder.shared.decode(CalendarDayOrder.self, from: Data(byDate.utf8))
+        let b = try JSONDecoder.shared.decode(CalendarDayOrder.self, from: Data(operations.utf8))
+        XCTAssertEqual(RowItemsLogic.items(a), [RowItem(name: "Vest", quantity: 1, note: "Size L")])
+        XCTAssertEqual(RowItemsLogic.items(b), [RowItem(name: "Giày", quantity: 2, note: "Size 37")])
+        XCTAssertEqual(a.pickedUpAt, iso.date(from: "2026-12-07T02:15:00Z"))
+    }
+
+    func testDateChipsShowRealTimesOnceDone() throws {
+        let planned = try listOrder()
+        let plannedChips = OrdersHomeLogic.dateChips(pickupPlanAt: planned.pickupPlanAt, returnPlanAt: planned.returnPlanAt,
+                                                     sortedBy: nil, pickedUpAt: planned.pickedUpAt, returnedAt: planned.returnedAt,
+                                                     timeZone: vietnam)
+        XCTAssertEqual(plannedChips.map(\.date), ["10/12/26", "12/12/26"])
+        let done = try listOrder(status: "RETURNED", pickedUpAt: "2026-12-10T07:30:00.000Z", returnedAt: "2026-12-13T03:20:00.000Z")
+        let doneChips = OrdersHomeLogic.dateChips(pickupPlanAt: done.pickupPlanAt, returnPlanAt: done.returnPlanAt,
+                                                  sortedBy: nil, pickedUpAt: done.pickedUpAt, returnedAt: done.returnedAt,
+                                                  timeZone: vietnam)
+        XCTAssertEqual(doneChips.map(\.date), ["10/12/26 14:30", "13/12/26 10:20"])
+    }
+
+    func testQuickActionPerWorkKind() {
+        XCTAssertEqual(RowItemsLogic.quickAction(.handOver), .handOver)
+        XCTAssertEqual(RowItemsLogic.quickAction(.takeBack), .takeReturn)
+        XCTAssertNil(RowItemsLogic.quickAction(.collect))
+        XCTAssertEqual(RowQuickAction.takeReturn.primary, .takeReturn)
+    }
+
+    func testWorkChipsReadyToggle() {
+        let notReady = TodayWorkRow(id: 1, orderNumber: "1", pickupPlanAt: iso.date(from: "2026-12-07T02:00:00Z"))
+        let ready = TodayWorkRow(id: 2, orderNumber: "2", isReadyToDeliver: true)
+        // Without orders.update: as before, "Chưa soạn đồ" not tappable and nothing when ready
+        XCTAssertEqual(OrdersHomeLogic.workChips(notReady, kind: .handOver).last?.readyToggle, nil)
+        XCTAssertTrue(OrdersHomeLogic.workChips(ready, kind: .handOver).isEmpty)
+        // With it: "Chưa soạn đồ" taps to ready, "Sẵn sàng giao" taps back
+        XCTAssertEqual(OrdersHomeLogic.workChips(notReady, kind: .handOver, canToggleReady: true).last?.readyToggle, false)
+        XCTAssertEqual(OrdersHomeLogic.workChips(ready, kind: .handOver, canToggleReady: true).last?.readyToggle, true)
+        // The value just tapped wins until the list reloads
+        XCTAssertEqual(OrdersHomeLogic.workChips(notReady, kind: .handOver, canToggleReady: true, ready: true).last?.readyToggle, true)
+        // Never on a return
+        XCTAssertTrue(OrdersHomeLogic.workChips(TodayWorkRow(id: 3, orderNumber: "3"), kind: .takeBack, canToggleReady: true).isEmpty)
+    }
+
+    private func dayRow(_ kind: CalendarRowKind, status: String?, ready: Bool? = nil, type: String = "RENT",
+                        pickedUpAt: String? = nil) -> CalendarDayRow {
+        var order = CalendarDayOrder(id: Int.random(in: 1...999_999), orderNumber: "1", customerName: "A", status: status,
+                                     orderType: type, totalAmount: 1, orderItems: [],
+                                     pickupPlanAt: iso.date(from: "2026-12-06T17:00:00Z"))
+        order.isReadyToDeliver = ready
+        order.pickedUpAt = pickedUpAt.flatMap { iso.date(from: $0) }
+        return CalendarDayRow(kind: kind, order: order, lateDays: 0)
+    }
+
+    func testCalendarRowState() {
+        XCTAssertEqual(CalendarV2Logic.rowState(dayRow(.handOver, status: "RESERVED")), .action(.handOver))
+        XCTAssertEqual(CalendarV2Logic.rowState(dayRow(.handOver, status: "PICKUPED")), .handedOver)
+        XCTAssertEqual(CalendarV2Logic.rowState(dayRow(.takeBack, status: "PICKUPED")), .action(.takeReturn))
+        XCTAssertEqual(CalendarV2Logic.rowState(dayRow(.takeBack, status: "RETURNED")), .returned)
+        XCTAssertEqual(CalendarV2Logic.rowState(dayRow(.handOver, status: "CANCELLED")), .tag)
+        XCTAssertEqual(CalendarV2Logic.rowState(dayRow(.handOver, status: nil)), .tag)
+        XCTAssertEqual(CalendarV2Logic.rowState(dayRow(.handOver, status: "RESERVED", type: "SALE")), .tag)
+    }
+
+    func testCalendarChipsOfAHandedOverRowShowTheRealTimeAndNoReadyChip() {
+        let done = dayRow(.handOver, status: "PICKUPED", ready: true, pickedUpAt: "2026-12-07T02:15:00Z")
+        let chips = OrdersHomeLogic.calendarChips(done, canToggleReady: true, timeZone: vietnam)
+        XCTAssertEqual(chips.map(\.date), ["07/12/26 09:15"])
+        let open = OrdersHomeLogic.calendarChips(dayRow(.handOver, status: "RESERVED"), canToggleReady: true, timeZone: vietnam)
+        XCTAssertEqual(open.map(\.readyToggle), [nil, false])
+        let cancelled = OrdersHomeLogic.calendarChips(dayRow(.handOver, status: "CANCELLED"), canToggleReady: true, timeZone: vietnam)
+        XCTAssertEqual(cancelled.count, 1)
+    }
+
+    func testCalendarFilterCounts() {
+        let rows = [
+            dayRow(.handOver, status: "RESERVED"),
+            dayRow(.handOver, status: "RESERVED", ready: true),
+            dayRow(.handOver, status: "PICKUPED"),
+            dayRow(.takeBack, status: "PICKUPED"),
+            dayRow(.handOver, status: "CANCELLED"),
+        ]
+        let counts = CalendarV2Logic.filterCounts(rows)
+        XCTAssertEqual(counts[.all], 5)
+        XCTAssertEqual(counts[.handOver], 4)
+        XCTAssertEqual(counts[.takeBack], 1)
+        XCTAssertEqual(counts[.notPrepared], 1)
+        XCTAssertEqual(CalendarV2Logic.filter(rows, by: .notPrepared), [rows[0]])
+    }
+
+    func testWeekOfADayStartsOnMonday() {
+        XCTAssertEqual(CalendarV2Logic.weekKeys(of: "2026-12-08"),
+                       ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13"])
+        XCTAssertEqual(CalendarV2Logic.weekKeys(of: "2026-12-13").first, "2026-12-07") // Sunday ends the week
+        let grid = CalendarV2Logic.weekGrid(selectedKey: "2026-12-31", todayKey: "2026-12-31")
+        XCTAssertEqual(grid.map(\.day), [28, 29, 30, 31, 1, 2, 3])
+        XCTAssertTrue(grid.allSatisfy(\.inMonth)) // every day of the week row is tappable
+        XCTAssertEqual(grid.filter(\.isToday).map(\.key), ["2026-12-31"])
+    }
+
+    func testWeekTitle() {
+        let days = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
+        XCTAssertEqual(CalendarV2Logic.weekTitle(selectedKey: "2026-12-08", weekdays: days), "T2 07 – CN 13/12/2026")
+        XCTAssertEqual(CalendarV2Logic.weekTitle(selectedKey: "2026-12-02", weekdays: days), "T2 30/11 – CN 06/12/2026")
+        XCTAssertEqual(CalendarV2Logic.weekTitle(selectedKey: "2026-12-31", weekdays: days), "T2 28/12/2026 – CN 03/01/2027")
+    }
+
+    func testExpansionTogglesByOrderId() {
+        let expansion = RowItemsExpansion()
+        XCTAssertFalse(expansion.isOpen(7))
+        expansion.toggle(7)
+        XCTAssertTrue(expansion.isOpen(7))
+        XCTAssertFalse(expansion.isOpen(8))
+        expansion.toggle(7)
+        XCTAssertFalse(expansion.isOpen(7))
+    }
+
+    // MARK: #1752 a Trả row whose items came back (#1744) is received, never late
+
+    private func byDateRow(_ received: String?, amountDue: Double = 0) throws -> CalendarDayOrder {
+        let mark = received.map { #","itemsReceivedAt":"\#($0)""# } ?? #","itemsReceivedAt":null"#
+        let json = #"{"id":\#(Int.random(in: 1...999_999)),"orderNumber":"758523","status":"PICKUPED","orderType":"RENT","totalAmount":700000,"amountDue":\#(amountDue),"returnPlanAt":"2026-12-03T17:00:00.000Z"\#(mark),"orderItems":[]}"#
+        return try JSONDecoder.shared.decode(CalendarDayOrder.self, from: Data(json.utf8))
+    }
+
+    func testByDateDecodesItemsReceivedAt() throws {
+        XCTAssertEqual(try byDateRow("2026-12-05T03:00:00.000Z").itemsReceivedAt, iso.date(from: "2026-12-05T03:00:00Z"))
+        XCTAssertNil(try byDateRow(nil).itemsReceivedAt)
+        // An older API sends no key
+        let old = #"{"id":1,"orderNumber":"1","status":"PICKUPED","orderType":"RENT","totalAmount":1,"orderItems":[]}"#
+        XCTAssertNil(try JSONDecoder.shared.decode(CalendarDayOrder.self, from: Data(old.utf8)).itemsReceivedAt)
+    }
+
+    func testReceivedReturnRowIsNeverLate() throws {
+        let received = try byDateRow("2026-12-05T03:00:00.000Z")
+        let open = try byDateRow(nil)
+        // The Trả list of 04/12 seen on 09/12: the open rental is 5 days late, the received one is not
+        let rows = CalendarV2Logic.rows(dayKey: "2026-12-04", todayKey: "2026-12-09", pickups: [], returns: [received, open])
+        XCTAssertEqual(rows.map(\.lateDays), [0, 5])
+        XCTAssertEqual(CalendarV2Logic.note(rows[0], hidesMoney: false), .none)
+        XCTAssertEqual(CalendarV2Logic.note(rows[1], hidesMoney: false), .late(days: 5, fee: nil))
+        XCTAssertTrue(CalendarV2Logic.isItemsReceived(received))
+        XCTAssertFalse(CalendarV2Logic.isItemsReceived(open))
+    }
+
+    func testReceivedReturnRowHasTheSettleButtonAndAReceivedChip() throws {
+        let received = CalendarDayRow(kind: .takeBack, order: try byDateRow("2026-12-05T03:00:00.000Z", amountDue: 200000), lateDays: 0)
+        let refund = CalendarDayRow(kind: .takeBack, order: try byDateRow("2026-12-05T03:00:00.000Z"), lateDays: 0)
+        let open = CalendarDayRow(kind: .takeBack, order: try byDateRow(nil), lateDays: 0)
+        XCTAssertEqual(CalendarV2Logic.rowState(received), .action(.settle))
+        XCTAssertEqual(CalendarV2Logic.rowState(open), .action(.takeReturn))
+        // "Thu tiền" while the customer still pays, "Hoàn tiền" otherwise (Việc cần làm rule)
+        XCTAssertTrue(CalendarV2Logic.settleCollects(received))
+        XCTAssertFalse(CalendarV2Logic.settleCollects(refund))
+        XCTAssertEqual(OrdersHomeLogic.calendarChips(received, timeZone: vietnam).map(\.text),
+                       ["orders.chip.return".localized() + " 04/12/26", "orders.v2.status.itemsReceived".localized()])
+        XCTAssertEqual(OrdersHomeLogic.calendarChips(open, timeZone: vietnam).map(\.text), ["orders.chip.return".localized() + " 04/12/26"])
+    }
+}
+
+/// #1751 Lọc & sắp xếp: Tình trạng tags (spec 4–6, 9–11, 14–16 of .agent/changes/1751-orders-filter-tags/spec.md)
+final class OrdersFilterTagsTests: XCTestCase {
+    private let vietnam = TimeZone(identifier: "Asia/Ho_Chi_Minh")!
+    private let utc = TimeZone(identifier: "UTC")!
+    private let now = ISO8601DateFormatter().date(from: "2026-12-09T03:00:00Z")!
+
+    private func filter(_ status: OrderStatus? = nil, _ state: RentOrdersFilter.State) -> RentOrdersFilter {
+        var filter = RentOrdersFilter()
+        filter.status = status
+        filter.state = state
+        return filter
+    }
+
+    func testStatesInMockupOrderDefaultAll() {
+        XCTAssertEqual(RentOrdersFilter.State.allCases, [.all, .ready, .received])
+        XCTAssertEqual(RentOrdersFilter().state, .all)
+    }
+
+    /// 4. "Đã soạn đồ" = RESERVED + isReadyToDeliver (the flag stays after the hand-over)
+    func testReadyAsksForReservedAndReady() {
+        for status: OrderStatus? in [nil, .reserved] {
+            let query = OrdersHomeLogic.rentQuery(filter(status, .ready), now: now, timeZone: vietnam)
+            XCTAssertEqual(query.status, .reserved)
+            XCTAssertEqual(query.isReadyToDeliver, true)
+            XCTAssertNil(query.itemsReceived)
+            XCTAssertFalse(query.matchesNothing)
+            XCTAssertEqual(query.orderType, .rent)
+        }
+    }
+
+    /// 5. "Đã nhận đồ, chưa hoàn tiền" = PICKUPED + itemsReceived (#1744)
+    func testReceivedAsksForPickupedAndItemsReceived() {
+        for status: OrderStatus? in [nil, .pickuped] {
+            let query = OrdersHomeLogic.rentQuery(filter(status, .received), now: now, timeZone: vietnam)
+            XCTAssertEqual(query.status, .pickuped)
+            XCTAssertEqual(query.itemsReceived, true)
+            XCTAssertNil(query.isReadyToDeliver)
+            XCTAssertFalse(query.matchesNothing)
+        }
+    }
+
+    /// 6. a chip the tag cannot match: 0 orders, no request; Tất cả adds nothing
+    func testConflictingChipMatchesNothing() {
+        for status: OrderStatus in [.pickuped, .returned, .cancelled] {
+            XCTAssertNil(OrdersHomeLogic.stateQuery(status: status, state: .ready))
+            XCTAssertTrue(OrdersHomeLogic.rentQuery(filter(status, .ready), now: now, timeZone: vietnam).matchesNothing)
+        }
+        for status: OrderStatus in [.reserved, .returned, .cancelled] {
+            XCTAssertNil(OrdersHomeLogic.stateQuery(status: status, state: .received))
+        }
+        for status: OrderStatus? in [nil, .reserved, .pickuped, .returned, .cancelled] {
+            let query = OrdersHomeLogic.rentQuery(filter(status, .all), now: now, timeZone: vietnam)
+            XCTAssertEqual(query.status, status)
+            XCTAssertNil(query.isReadyToDeliver)
+            XCTAssertNil(query.itemsReceived)
+            XCTAssertFalse(query.matchesNothing)
+        }
+    }
+
+    /// 7. the tag does not change the range: whole Vietnam days whatever the phone zone
+    func testStateKeepsTheVietnamDayRange() {
+        var ready = filter(nil, .ready)
+        ready.dateRange = .today
+        let vn = OrdersHomeLogic.rentQuery(ready, now: now, timeZone: vietnam)
+        XCTAssertEqual(vn.startDate, ISO8601DateFormatter().date(from: "2026-12-08T17:00:00Z"))
+        XCTAssertEqual(vn.dateField, "pickupPlanAt")
+        XCTAssertEqual(vn.isReadyToDeliver, true)
+        // 16:59:59Z is still 09/12 in Vietnam; 17:00:00Z is 10/12
+        let late = ISO8601DateFormatter().date(from: "2026-12-09T16:59:59Z")!
+        let next = ISO8601DateFormatter().date(from: "2026-12-09T17:00:00Z")!
+        XCTAssertEqual(OrdersHomeLogic.rentQuery(ready, now: late, timeZone: vietnam).startDate, vn.startDate)
+        XCTAssertEqual(OrdersHomeLogic.rentQuery(ready, now: next, timeZone: vietnam).startDate,
+                       ISO8601DateFormatter().date(from: "2026-12-09T17:00:00Z"))
+        XCTAssertNotEqual(OrdersHomeLogic.rentQuery(ready, now: now, timeZone: utc).startDate, vn.startDate)
+    }
+
+    /// 10. "Xem N đơn": a conflicting pair answers 0 at once, without asking the API
+    func testCountOfAConflictingPairIsZeroWithoutRequest() {
+        let source = FakeSource()
+        let model = OrdersHomeViewModel(dataSource: source)
+        var counts: [Int?] = []
+        model.count(for: filter(.pickuped, .ready)) { counts.append($0) }
+        XCTAssertEqual(counts, [0])
+        XCTAssertTrue(source.orderCalls.isEmpty)
+        model.count(for: filter(nil, .ready)) { counts.append($0) }
+        XCTAssertEqual(source.orderCalls.map(\.query.isReadyToDeliver), [true])
+        source.completeOrders(at: 0, ids: [1, 2])
+        XCTAssertEqual(counts, [0, 2])
+    }
+
+    /// 15, 16. a chip keeps the tag; the pill clears it; a conflicting list shows 0 orders without a request
+    func testChipKeepsStateAndPillClearsIt() {
+        let source = FakeSource()
+        let model = OrdersHomeViewModel(dataSource: source)
+        model.select(.rent)
+        model.applyFilter(filter(nil, .received))
+        XCTAssertEqual(source.orderCalls.last?.query.itemsReceived, true)
+        XCTAssertEqual(source.orderCalls.last?.query.status, .pickuped)
+        let calls = source.orderCalls.count
+        model.selectStatus(.reserved)
+        XCTAssertEqual(model.filter.state, .received)
+        XCTAssertEqual(source.orderCalls.count, calls, "Đã đặt + Đã nhận đồ cannot match: no request")
+        XCTAssertEqual(model.total, 0)
+        XCTAssertEqual(model.state, .loaded)
+        model.clearState()
+        XCTAssertEqual(model.filter.state, .all)
+        XCTAssertEqual(model.filter.status, .reserved)
+        XCTAssertEqual(source.orderCalls.last?.query.status, .reserved)
+        XCTAssertNil(source.orderCalls.last?.query.itemsReceived)
+    }
+
+    /// 9, 14. the strings of the group exist in Vietnamese and English
+    func testStrings() {
+        XCTAssertEqual(OrdersFilterSheet.stateTitle(.all), "orders.v2.status.all".localized())
+        for key in ["orders.v2.filter.state", "orders.v2.state.ready", "orders.v2.state.received"] {
+            XCTAssertNotEqual(key.localized(), key, key)
+        }
     }
 }

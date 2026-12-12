@@ -788,6 +788,17 @@
       "hidden": "未上架",
       "shown": "已上架",
       "totalStock": "總庫存"
+    },
+    "value": {
+      "scope": "自開始以來 · 僅已交付的訂單",
+      "productsTitle": "商品數",
+      "productCount": "{count, number} 個商品",
+      "unitCount": "{count, number} 件",
+      "costTotal": "成本合計",
+      "missingChip": "{count, number} 個商品未填成本價",
+      "earned": "租借收入",
+      "earnedNote": "不含訂金、押金和附加費",
+      "noCostTitle": "還沒有商品填寫成本價"
     }
   },
   "public": {

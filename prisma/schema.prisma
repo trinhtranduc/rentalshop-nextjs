@@ -228,7 +228,7 @@ model AiWeeklySummary {
   /// null = whole shop
   outletId     Int?
   scopeKey     String
-  /// YYYY-MM-DD of the Monday
+  /// YYYY-MM-DD of the Monday, or YYYY-MM for a month summary (#1619; the two formats never collide)
   weekStart    String
   /// READY (AI text) | NO_ORDERS (nothing to summarize, no AI call)
   status       String
@@ -481,6 +481,13 @@ model Order {
   cancelKeptAmount      Float?
   /// #1199 when the order was cancelled (an edit after cancelling must not move the cancel day)
   cancelledAt           DateTime?
+  /// #1744 "Nhận đồ, trả sau": the items came back (still PICKUPED, money not settled). null = not received.
+  /// `returnedAt` stays the settle time (revenue day).
+  itemsReceivedAt       DateTime?
+  /// #1744 display name of who received the items (a snapshot, like OrderItem.productName)
+  itemsReceivedByName   String?
+  /// #1744 "Đã nhận đủ đồ" ticked (false = something is missing; returnNotes says what)
+  itemsComplete         Boolean?
   createdBy             User?                @relation(fields: [createdById], references: [id], onDelete: SetNull)
   customer              Customer?            @relation(fields: [customerId], references: [id])
   outlet                Outlet               @relation(fields: [outletId], references: [id])

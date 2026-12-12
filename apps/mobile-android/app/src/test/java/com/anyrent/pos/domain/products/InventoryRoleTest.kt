@@ -41,6 +41,7 @@ class InventoryRoleTest {
         assertTrue(SettingsItem.CATEGORIES in items)
         assertFalse(SettingsItem.USERS in items)
         assertFalse(SettingsItem.EXPORT in items)
+        assertFalse(SettingsItem.STOCK_VALUE in items) // #1745
     }
 
     @Test

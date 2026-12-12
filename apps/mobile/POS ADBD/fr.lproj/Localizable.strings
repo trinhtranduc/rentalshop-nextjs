@@ -3079,7 +3079,7 @@
 "authv2.country.empty" = "Aucun pays correspondant";
 
 /* #1612 AI weekly summary on Tổng quan (floating button and sheet) */
-"weeklySummary.title" = "Résumé de la semaine";
+"weeklySummary.title" = "Résumé";
 "weeklySummary.wholeShop" = "Toute la boutique";
 "weeklySummary.unread" = "Nouveau résumé";
 "weeklySummary.loading" = "L’IA lit les chiffres de la semaine dernière…";
@@ -3159,3 +3159,70 @@
 /* #1710 public price mode Theo ngày (DAILY) */
 "settings.v2.publicPage.mode.daily.subtitle" = "Le client choisit les jours ; prix = prix du jour × jours.";
 "products.detail.publicPrice.noDaily" = "La boutique facture par jour ; ce produit n’a pas de prix par jour.";
+/* #1740 order rows: "N items" box, calendar week and filters */
+"orders.row.items" = "%d articles";
+"orders.row.items.one" = "%d article";
+"orders.row.items.open" = "déplié";
+"orders.row.items.closed" = "replié";
+"calendar.v2.handedOver" = "Remis";
+"calendar.v2.returned" = "Rendu";
+"calendar.v2.filter.all" = "Tous";
+"calendar.v2.filter.empty" = "Aucune commande ici";
+"calendar.v2.showMonth" = "Voir le mois";
+"calendar.v2.collapse" = "Réduire";
+"calendar.v2.prevWeek" = "Semaine précédente";
+"calendar.v2.nextWeek" = "Semaine suivante";
+
+/* #1745 Vốn hàng (stock value) */
+"stockValue.allBranches" = "Toutes les boutiques";
+"stockValue.costTotal" = "Coût total";
+"stockValue.earned" = "Gagné en location";
+"stockValue.earned.note" = "Depuis le début · commandes retirées seulement · sans acompte, caution ni frais";
+"stockValue.noCost.title" = "Aucun produit n’a encore de prix de revient";
+"stockValue.noCost.body" = "Ouvrez un produit › Modifier › Prix de revient pour le saisir. Le coût total s’affichera ici.";
+"stockValue.list.products" = "Produits";
+"stockValue.list.money" = "Coût · Gagné";
+"stockValue.row.units" = "%d × %@";
+"stockValue.row.noCost" = "%d pièces · sans prix de revient";
+"stockValue.row.earned" = "Gagné %@";
+"stockValue.empty" = "Aucun produit pour l’instant";
+"stockValue.error" = "Impossible de charger la valeur du stock. Tirez vers le bas pour réessayer.";
+"stockValue.products" = "%d produits";
+"stockValue.productsTitle" = "Nombre de produits";
+"stockValue.missingChip" = "%d sans prix de revient";
+/* #1744 Nhận đồ trước, trả tiền sau */
+"order.receive.complete" = "Tout est rendu";
+"order.receive.noteOptional" = "Note (facultatif)";
+"order.receive.noteMissing" = "Qu’est-ce qui manque ? (obligatoire)";
+"order.receive.noteRequired" = "Indiquez ce qui manque pour reprendre les articles d’abord";
+"order.receive.later" = "Reprendre, rembourser plus tard";
+"order.receive.done" = "Articles repris";
+"order.receive.waiting" = "Articles repris · non remboursé";
+"order.received.complete" = "Complet";
+"order.received.missing" = "Articles manquants";
+"order.header.step.itemsReceived" = "Articles rendus";
+"order.settle" = "Rembourser";
+"order.settle.giveBack" = "Au remboursement : rendre";
+"order.settle.collect" = "À l’encaissement : encaisser en plus";
+"orders.v2.section.received" = "Articles repris · non remboursé";
+"orders.v2.tag.settle" = "Rembourser";
+"orders.v2.pay.giveBack" = "rendre %@";
+"orders.v2.status.itemsReceived" = "Articles rendus";
+"RETURN_NOTE_REQUIRED" = "Indiquez ce qui manque pour reprendre les articles avant de régler.";
+"order.settle.refundAmount" = "Rembourser %@";
+"order.settle.collectAmount" = "Encaisser %@";
+"order.settle.collectShort" = "Encaisser";
+
+/* #1619 AI summary: Tuần | Tháng tabs, last month */
+"weeklySummary.tabWeek" = "Semaine";
+"weeklySummary.tabMonth" = "Mois";
+"weeklySummary.loadingMonth" = "L’IA lit les chiffres du mois dernier…";
+"weeklySummary.actionsMonth" = "À faire ce mois-ci";
+"weeklySummary.noOrdersMonth" = "Aucune commande le mois dernier, il n’y a donc rien à résumer.";
+"weeklySummary.lastYear" = "Même mois l’an dernier";
+/* #1751 Lọc & sắp xếp: Tình trạng */
+"orders.v2.filter.state" = "Avancement";
+"orders.v2.state.ready" = "Préparée";
+"orders.v2.state.received" = "Articles repris, non remboursé";
+/* #1750 the rent change since hand-over, settled at return */
+"order.rentChange" = "Variation du loyer";

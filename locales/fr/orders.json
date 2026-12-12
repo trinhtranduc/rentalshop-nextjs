@@ -815,6 +815,7 @@
       "all": "Tous",
       "RESERVED": "Réservée",
       "PICKUPED": "En location",
+      "ITEMS_RECEIVED": "Articles rendus",
       "RETURNED": "Retournée",
       "COMPLETED": "Terminée",
       "CANCELLED": "Annulée"
@@ -856,6 +857,11 @@
       "pickup": "Remise la plus proche",
       "total": "Montant le plus élevé"
     },
+    "state": {
+      "label": "Avancement",
+      "ready": "Préparée",
+      "received": "Articles repris, non remboursé"
+    },
     "search": {
       "result": "Résultats pour « {q} »",
       "clear": "Effacer la recherche"
@@ -875,6 +881,7 @@
       "returnOn": "Retour {day}",
       "dueOn": "Échéance de retour {day}",
       "returnedOn": "Retourné le {day}",
+      "receivedOn": "Articles rendus le {day}",
       "saleOn": "Vendu le {day}",
       "cancelledOn": "Annulée le {day}",
       "walkIn": "Client de passage"
@@ -883,7 +890,9 @@
       "late": "{days} jours de retard",
       "overduePickup": "{days} jours dépassés · appeler le client",
       "unprepared": "Articles non préparés",
-      "sale": "Vente"
+      "sale": "Vente",
+      "itemsComplete": "Complet",
+      "itemsMissing": "Articles manquants"
     },
     "pay": {
       "due": "reste à encaisser {amount}",
@@ -926,6 +935,7 @@
         "RESERVED": "Réservée",
         "PICKUP": "Remise",
         "RETURN": "Retour",
+        "ITEMS_RECEIVED": "Articles rendus",
         "today": "Aujourd'hui · {day}",
         "late": "En retard · {day}"
       },
@@ -979,6 +989,8 @@
         "returnBtn": "Retour · encaisser {amount}",
         "returnBtnRefund": "Retour · rembourser {amount}",
         "returnBtnFree": "Retour",
+        "settleBtn": "Encaisser {amount}",
+        "settleBtnRefund": "Rembourser {amount}",
         "pickupHelp": "Ouvre la fenêtre de confirmation : montant à encaisser et dépôt de garantie à recevoir.",
         "returnHelp": "Ouvre la fenêtre de confirmation : frais supplémentaires, montant à encaisser ou à rembourser.",
         "lateHelp": "Mieux vaut appeler le client d'abord."
@@ -998,9 +1010,12 @@
         "excessDeposit": "Acompte supérieur au montant de la location",
         "lateFee": "Frais de retard",
         "damageFee": "Supplément",
+        "rentChange": "Variation du loyer",
         "collectAtPickup": "Encaissé à la remise",
         "returnRefund": "Au retour : rembourser le client",
         "returnCollect": "Au retour : encaisser un supplément",
+        "settleRefund": "Au remboursement : rendre",
+        "settleCollect": "À l’encaissement : encaisser en plus",
         "saleCollected": "Encaissé",
         "saleTotal": "Total de la commande",
         "saleDue": "Reste à encaisser",
@@ -1047,6 +1062,7 @@
           "collateralMoney": "Dépôt de garantie encaissé en plus",
           "paidBefore": "Déjà encaissé",
           "fees": "Suppléments",
+          "rentChange": "Variation du loyer",
           "collateralHeld": "Dépôt de garantie retenu",
           "settledBefore": "Déjà réglé",
           "excessDeposit": "Acompte supérieur au montant de la location"
@@ -1133,6 +1149,7 @@
         "excessDeposit": "Acompte au-delà de la location",
         "lateFee": "Frais de retard",
         "surcharge": "Supplément",
+        "rentChange": "Variation du loyer",
         "kept": "Supplément",
         "giveBack": "À rendre au client",
         "collect": "Encaisser en plus",
@@ -1285,6 +1302,18 @@
       "label": "Affichage",
       "table": "Tableau",
       "calendar": "Calendrier"
+    },
+    "received": {
+      "group": "Articles repris · non remboursé · {count}",
+      "settle": "Rembourser",
+      "collect": "Encaisser",
+      "complete": "Tout est rendu",
+      "noteOptional": "Note (facultatif)",
+      "noteMissing": "Qu’est-ce qui manque ? (obligatoire)",
+      "noteRequired": "Indiquez ce qui manque pour reprendre les articles d’abord",
+      "later": "Reprendre, rembourser plus tard",
+      "done": "Articles repris",
+      "waiting": "Articles repris · non remboursé"
     }
   }
 }

@@ -33,9 +33,45 @@ final class OrderDetailViewController: BaseViewControler {
     private var handOverPhotoDraft: [Data] = []
     private let addPhotoPicker = OrderPhotoPicker()
 
-    init(orderId: Int) {
+    /// #1740: Giao đồ / Nhận trả tapped on a list row: the sheet opens once the order is loaded and on screen, and the
+    /// screen goes back to the list after it (confirmed or not)
+    private var startAction: OrderPrimaryAction?
+    private var startedFromRow = false
+    private var hasAppeared = false
+
+    init(orderId: Int, startAction: OrderPrimaryAction? = nil) {
         self.orderId = orderId
+        self.startAction = startAction
+        self.startedFromRow = startAction != nil
         super.init(nibName: nil, bundle: nil)
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        hasAppeared = true
+        runStartActionIfReady()
+    }
+
+    /// #1740: runs the row's action once; nothing when the order moved on meanwhile (the detail stays open)
+    private func runStartActionIfReady() {
+        guard hasAppeared, let action = startAction, let detail, presentedViewController == nil else { return }
+        startAction = nil
+        guard actions(for: detail).primary == action else {
+            startedFromRow = false
+            return
+        }
+        switch action {
+        case .handOver: handOverTapped()
+        case .takeReturn: takeReturnTapped()
+        case .none: break
+        }
+    }
+
+    /// #1740: back to the list the row was tapped on
+    private func returnToListIfStartedFromRow() {
+        guard startedFromRow else { return }
+        startedFromRow = false
+        navigationController?.popViewController(animated: true)
     }
 
     required init?(coder: NSCoder) {
@@ -163,6 +199,7 @@ final class OrderDetailViewController: BaseViewControler {
                         self.checkUnpaidAfterLoad = false
                         _ = self.presentUnpaidIfNeeded(then: nil)
                     }
+                    self.runStartActionIfReady()
                 } else if self.detail == nil {
                     self.stateView.show(.error(error?.localizedDescription.localized() ?? ""))
                 } else if let error {
@@ -194,7 +231,8 @@ final class OrderDetailViewController: BaseViewControler {
             orderType: detail.orderType,
             status: detail.status,
             canManageOrders: PermissionManager.shared.canManageOrders(),
-            canDeleteCancelled: role == .outletAdmin || role == .merchant
+            canDeleteCancelled: role == .outletAdmin || role == .merchant,
+            itemsReceived: detail.itemsReceived
         )
     }
 
@@ -206,7 +244,8 @@ final class OrderDetailViewController: BaseViewControler {
 
     private func lateDays(for detail: OrderDetail) -> Int {
         OrdersHomeLogic.lateDays(orderType: detail.orderType, status: detail.status,
-                                 pickupPlanAt: detail.pickupPlanAt, returnPlanAt: detail.returnPlanAt)
+                                 pickupPlanAt: detail.pickupPlanAt, returnPlanAt: detail.returnPlanAt,
+                                 itemsReceivedAt: detail.itemsReceivedAt)
     }
 
     // MARK: - Render
@@ -298,6 +337,10 @@ final class OrderDetailViewController: BaseViewControler {
                     "\(OrderDetailLogic.dayMonth(from)) → \(OrderDetailLogic.dayMonth(to)) · " + PluralText.format("%d days", count: days, days),
                     bold: true))
             }
+            // #1744: items back, money to settle
+            if detail.itemsReceived {
+                extras.addArrangedSubview(itemsReceivedRow(detail))
+            }
             if OrderDetailLogic.showsReadyToDeliver(orderType: detail.orderType, status: detail.status,
                                                     canUpdateOrders: PermissionManager.shared.hasPermission("orders.update")) {
                 extras.addArrangedSubview(readyToDeliverRow(detail))
@@ -339,7 +382,9 @@ final class OrderDetailViewController: BaseViewControler {
             config.titleLineBreakMode = .byTruncatingTail
             config.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 6, bottom: 0, trailing: 6)
             config.background.cornerRadius = 12
-            config.background.strokeColor = UIColor(hexString: "E2E8F0")
+            // #1744 (owner, 09/12): no border on Đặt lại, Chia sẻ, Ghi chú
+            config.background.strokeColor = .clear
+            config.background.strokeWidth = 0
             config.baseForegroundColor = emphasized ? DS.Color.primary : DS.Color.text
             config.imageColorTransformer = UIConfigurationColorTransformer { _ in emphasized ? DS.Color.primary : DS.Color.textMuted }
             config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
@@ -426,7 +471,7 @@ final class OrderDetailViewController: BaseViewControler {
             let days = detail.rentalDuration
                 ?? OrderDetailLogic.rentalDays(pickup: detail.pickupPlanAt, return: detail.returnPlanAt)
             let remainder = OrderDetailLogic.headerRemainder(status: detail.status, pickupPlanAt: detail.pickupPlanAt,
-                                                             returnPlanAt: detail.returnPlanAt)
+                                                             returnPlanAt: detail.returnPlanAt, itemsReceived: detail.itemsReceived)
             summary.text = OrderDetailLogic.headerSummary(days: days, remainder: remainder)
         }
         let topRow = UIStackView(arrangedSubviews: [tag, summary])
@@ -516,7 +561,8 @@ final class OrderDetailViewController: BaseViewControler {
     private func progressView(_ detail: OrderDetail) -> UIView {
         let steps = OrderDetailLogic.headerSteps(status: detail.status, createdAt: detail.createdAt,
                                                  pickupPlanAt: detail.pickupPlanAt, pickedUpAt: detail.pickedUpAt,
-                                                 returnPlanAt: detail.returnPlanAt, returnedAt: detail.returnedAt)
+                                                 returnPlanAt: detail.returnPlanAt, returnedAt: detail.returnedAt,
+                                                 itemsReceivedAt: detail.itemsReceivedAt)
         let row = UIStackView()
         row.axis = .horizontal
         row.spacing = 8
@@ -525,7 +571,8 @@ final class OrderDetailViewController: BaseViewControler {
         for step in steps {
             let bar = UIView()
             bar.layer.cornerRadius = 2
-            bar.backgroundColor = step.done ? DS.Color.primary : UIColor(hexString: "CBD5E1")
+            // #1744: "Đã nhận đồ" (money not settled) in orange
+            bar.backgroundColor = step.itemsReceived ? Self.receivedInk : step.done ? DS.Color.primary : UIColor(hexString: "CBD5E1")
             bar.snp.makeConstraints { make in make.height.equalTo(4) }
             let label = UILabel()
             label.font = Utils.regularFont(size: 13)
@@ -534,10 +581,10 @@ final class OrderDetailViewController: BaseViewControler {
             let day = UILabel()
             day.font = Utils.boldFont(size: DS.TextSize.body)
             // The accent marks a hand-over or return that happened; the booked day stays plain
-            day.textColor = step.done && step.kind != .booked ? DS.Color.primary : DS.Color.text
+            day.textColor = step.itemsReceived ? Self.receivedInk : step.done && step.kind != .booked ? DS.Color.primary : DS.Color.text
             // #888: the booked (created) step carries its time; pickup and return stay date-only
             // owner: the hand-over that happened carries its time too (Vietnam time)
-            day.text = step.date.map { step.kind == .booked || (step.kind == .handOver && step.done) ? DayFormatter.dmyTime($0) : DayFormatter.dmy($0) } ?? "—"
+            day.text = step.date.map { step.showsTime ? DayFormatter.dmyTime($0) : DayFormatter.dmy($0) } ?? "—"
             day.adjustsFontSizeToFitWidth = true
             day.minimumScaleFactor = 0.8
             let column = UIStackView(arrangedSubviews: [bar, label, day])
@@ -645,6 +692,33 @@ final class OrderDetailViewController: BaseViewControler {
                 if let updated { self.didChangeOrder(updated) } else { self.load() }
             }
         }
+    }
+
+    /// #1744: orange of "Đã nhận đồ · chờ trả tiền"
+    static let receivedInk = UIColor(hexString: "C2410C")
+
+    /// #1744 "Đã nhận đồ · chờ trả tiền", who and when, "Đủ đồ · note" (orange "Thiếu đồ · …"), under the status box
+    private func itemsReceivedRow(_ detail: OrderDetail) -> UIView {
+        let title = V2.label("order.receive.waiting".localized(), size: DS.TextSize.body, weight: .bold,
+                             color: UIColor(hexString: "9A3412"), lines: 2)
+        let by = V2.label(ItemsReceivedLogic.byLine(name: detail.itemsReceivedByName, at: detail.itemsReceivedAt) ?? "",
+                          size: DS.TextSize.secondary, color: UIColor(hexString: "9A3412"), lines: 1)
+        let state = V2.label(ItemsReceivedLogic.state(complete: detail.itemsComplete, note: detail.returnNotes),
+                             size: DS.TextSize.body, weight: detail.itemsComplete == false ? .semibold : .regular,
+                             color: detail.itemsComplete == false ? Self.receivedInk : DS.Color.text, lines: 0)
+        state.accessibilityIdentifier = "order.detail.itemsReceived.state"
+        let box = UIStackView(arrangedSubviews: [title, by, state])
+        box.axis = .vertical
+        box.spacing = 3
+        box.setCustomSpacing(6, after: by)
+        box.isLayoutMarginsRelativeArrangement = true
+        box.layoutMargins = UIEdgeInsets(top: 10, left: 12, bottom: 10, right: 12)
+        box.backgroundColor = UIColor(hexString: "FFF7ED")
+        box.layer.cornerRadius = DS.Radius.card
+        box.layer.borderWidth = 1
+        box.layer.borderColor = UIColor(hexString: "FED7AA").cgColor
+        box.accessibilityIdentifier = "order.detail.itemsReceived"
+        return box
     }
 
     /// "Sẵn sàng giao" (#470, board CT-gon): title, subtitle and a switch that saves at once
@@ -841,7 +915,7 @@ final class OrderDetailViewController: BaseViewControler {
             discount: discount, total: detail.totalAmount, deposit: detail.depositAmount, securityDeposit: detail.securityDeposit,
             lateFee: detail.lateFee, damageFee: detail.damageFee, payments: payments, hasPlan: DepositPlanLogic.hasPlan(detail),
             stages: detail.installments, summary: detail.installmentSummary, collateralShown: collateralShown,
-            cancelKept: detail.cancelKeptAmount, currency: ShopCurrencyStore.current)
+            cancelKept: detail.cancelKeptAmount, currency: ShopCurrencyStore.current, pickupTotal: detail.pickupTotalAmount)
         block.lines.forEach { stack.addArrangedSubview(moneyLine($0, detail: detail, plan: block.plan)) }
         var sections = [titledSection(paymentTitle, [stack], id: "order.detail.paymentSection")]
         // #1285: "Khi nhận trả" closes the papers & collateral section
@@ -867,14 +941,19 @@ final class OrderDetailViewController: BaseViewControler {
         case .alreadyCollected(let amount): return OrderMoneyViews.row("Already collected".localized(), money(-amount))
         case .lateFee(let amount): return OrderMoneyViews.row("Late fee".localized(), fee(amount))
         case .damageFee(let amount): return OrderMoneyViews.row("Surcharge".localized(), fee(amount)) // #1494: the extra fee is the "Phụ thu"
+        // #1750: a Gia hạn's extra rent (+) or a total lowered after hand-over (−), settled at return
+        case .rentChange(let amount): return OrderMoneyViews.row("order.rentChange".localized(), amount > 0 ? "+" + money(amount) : money(amount))
         case .collectAtHandOver(let amount): return OrderMoneyViews.due("Collect at hand-over".localized(), money(amount))
         case .cashAtHandOver(let lines):
             return OrderMoneyViews.due("share.cashAtHandover".localized(), money(lines.cash),
                                        sub: String(format: "order.detail.cashBreakdown".localized(), money(lines.rentalLeft), money(lines.collateral)))
         case .giveBackAtReturn(let amount):
-            return OrderMoneyViews.due("At return: give back".localized(), money(amount), afterDivider: afterDivider)
+            // #1744: once the items are back the money is settled at "Trả tiền"
+            let key = detail.itemsReceived ? "order.settle.giveBack" : "At return: give back"
+            return OrderMoneyViews.due(key.localized(), money(amount), afterDivider: afterDivider)
         case .collectAtReturn(let amount):
-            return OrderMoneyViews.due("At return: collect".localized(), money(amount), afterDivider: afterDivider)
+            let key = detail.itemsReceived ? "order.settle.collect" : "At return: collect"
+            return OrderMoneyViews.due(key.localized(), money(amount), afterDivider: afterDivider)
         }
     }
 
@@ -1015,7 +1094,15 @@ final class OrderDetailViewController: BaseViewControler {
             buttons.append(primary)
         case .takeReturn:
             buttons.append(shortPrintButton())
-            let primary = makeButton(title: "Take back items".localized(), style: .primary, symbol: "tray.and.arrow.down")
+            // #1744: the items are back: "Hoàn tiền 850.000" / "Thu tiền 150.000" settles the money (same sheet, without the tick)
+            let settle = OrderDetailLogic.returnMoney(lateFee: detail.lateFee, damageFee: detail.damageFee,
+                                                      securityDeposit: detail.securityDeposit, payments: payments,
+                                                      deposit: detail.depositAmount, total: detail.totalAmount,
+                                                      pickupTotal: detail.pickupTotalAmount)
+            let primary = detail.itemsReceived
+                ? makeButton(title: OrderDetailLogic.settleButtonTitle(settle), style: .primary, symbol: "banknote")
+                : makeButton(title: "Take back items".localized(), style: .primary, symbol: "tray.and.arrow.down")
+            primary.accessibilityIdentifier = detail.itemsReceived ? "order.detail.settle" : "order.detail.takeReturn"
             primary.addTarget(self, action: #selector(takeReturnTapped), for: .touchUpInside)
             buttons.append(primary)
         case .none:
@@ -1207,35 +1294,42 @@ final class OrderDetailViewController: BaseViewControler {
         let sheet = OrderHandOverSheetViewController(mode: mode, detail: detail, lateDays: lateDays(for: detail),
                                                      photos: mode == .handOver ? handOverPhotoDraft : [],
                                                      comparePhotoURLs: compareURLs, comparePhotosWaiting: compareWaiting)
-        sheet.onConfirm = { [weak self] lateFee, damageFee in
-            self?.confirm(mode, lateFee: lateFee, damageFee: damageFee)
+        sheet.onConfirm = { [weak self] lateFee, damageFee, note in
+            self?.confirm(mode, lateFee: lateFee, damageFee: damageFee, note: note)
+        }
+        sheet.onReceive = { [weak self] complete, note, surcharge in
+            self?.receiveItems(complete: complete, note: note, surcharge: surcharge)
         }
         sheet.onHandOver = { [weak self] papers, securityDeposit, photos in
             self?.confirmHandOver(papers: papers, securityDeposit: securityDeposit, photos: photos)
         }
+        sheet.onCancel = { [weak self] in self?.returnToListIfStartedFromRow() }
         if let presentation = sheet.sheetPresentationController {
             // #1418: the hand-over sheet opens tall, so the photo buttons and the money show together (layout A2).
             // #1419: the return sheet too when it has photos; without them it stays as it was
-            let tall = mode == .handOver || OrderPhotoLogic.returnSheetShowsPhotos(serverCount: compareURLs.count, waiting: compareWaiting.count)
-            presentation.detents = tall ? [.large()] : [.medium()]
+            // #1744: the return sheet always: the tick, the note and "Nhận đồ, trả sau", or the received box at
+            // settling, push the money total under the buttons of a half-height sheet
+            presentation.detents = [.large()]
             presentation.prefersGrabberVisible = true
             presentation.preferredCornerRadius = 24
         }
         present(sheet, animated: true)
     }
 
-    private func confirm(_ mode: OrderHandOverSheetViewController.Mode, lateFee: Double, damageFee: Double) {
+    private func confirm(_ mode: OrderHandOverSheetViewController.Mode, lateFee: Double, damageFee: Double, note: String = "") {
         guard let detail, let viewModel = orderViewModel else { return }
         showProgressText(text: "Updating...".localized())
         // #1494 one "Phụ thu": saved only when the total changed, then as damageFee with lateFee 0
         let update = mode == .takeReturn
             ? OrderDetailLogic.surchargeUpdate(typed: lateFee + damageFee, savedLateFee: detail.lateFee, savedDamageFee: detail.damageFee)
             : nil
-        guard let update else {
+        // #1744: a note typed in the return sheet is kept as the return note
+        let noteChanged = mode == .takeReturn && !note.isEmpty && note != (detail.returnNotes ?? "")
+        guard update != nil || noteChanged else {
             changeStatus(with: viewModel)
             return
         }
-        let request = UpdateOrderRequest(damageFee: update.damageFee, lateFee: update.lateFee)
+        let request = UpdateOrderRequest(returnNotes: noteChanged ? note : nil, damageFee: update?.damageFee, lateFee: update?.lateFee)
         OrderService.shared.updateOrder(orderId: detail.id, request: request) { [weak self] updated, error in
             DispatchQueue.main.async {
                 guard let self else { return }
@@ -1245,6 +1339,33 @@ final class OrderDetailViewController: BaseViewControler {
                     return
                 }
                 self.changeStatus(with: updated.map { OrderViewModel(order: $0) } ?? viewModel)
+            }
+        }
+    }
+
+    /// #1744 "Nhận đồ, trả sau": `PUT` with `itemsReceived`, the note and the surcharge; the order stays PICKUPED
+    private func receiveItems(complete: Bool, note: String, surcharge: Double) {
+        guard let detail else { return }
+        let update = OrderDetailLogic.surchargeUpdate(typed: surcharge, savedLateFee: detail.lateFee, savedDamageFee: detail.damageFee)
+        var request = UpdateOrderRequest(returnNotes: note, damageFee: update?.damageFee, lateFee: update?.lateFee)
+        request.itemsReceived = true
+        request.itemsComplete = complete
+        showProgressText(text: "Updating...".localized())
+        OrderService.shared.updateOrder(orderId: detail.id, request: request) { [weak self] updated, error in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.hideProgress()
+                if let error {
+                    self.handleStatusError(error)
+                    return
+                }
+                if let updated {
+                    self.didChangeOrder(updated)
+                } else {
+                    OrdersChangeSignal.post()
+                    self.load()
+                }
+                self.returnToListIfStartedFromRow()
             }
         }
     }
@@ -1266,6 +1387,7 @@ final class OrderDetailViewController: BaseViewControler {
                         OrderPhotoUploader.shared.add(orderId: self.orderId, field: .pickup, baseline: baseline, photos: photos)
                     }
                     self.didChangeOrder(viewModel.currentOrder)
+                    self.returnToListIfStartedFromRow()
                 case .failure(let error):
                     self.handOverPhotoDraft = photos
                     self.handleStatusError(error as NSError)
@@ -1283,6 +1405,7 @@ final class OrderDetailViewController: BaseViewControler {
                 switch result {
                 case .success:
                     self.didChangeOrder(viewModel.currentOrder)
+                    self.returnToListIfStartedFromRow()
                 case .failure(let error):
                     self.handleStatusError(error as NSError)
                 }

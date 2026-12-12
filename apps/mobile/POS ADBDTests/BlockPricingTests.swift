@@ -130,12 +130,11 @@ final class BlockPricingTests: XCTestCase {
     func testOrderItemKeepsItsSnapshotAndOldItemsHaveNone() throws {
         let json = #"{"id":1,"quantity":1,"unitPrice":160000,"totalPrice":160000,"rentalDays":5,"pricingType":"BLOCK","pricingOptionId":9,"productName":"Áo","pricingSnapshot":{"version":1,"type":"BLOCK","optionId":9,"tiers":[80000,100000,120000],"startDay":1,"extraMode":"EXTRA_PER_DAY","extraPrice":20000,"currency":"VND","days":5,"quantity":1,"unitPrice":160000,"totalPrice":160000,"basePrice":120000,"extraDays":2,"extraAmount":40000}}"#
         let item = try JSONDecoder.shared.decode(OrderItem.self, from: json.data(using: .utf8)!)
-        let lines = try XCTUnwrap(item.blockLines)
-        XCTAssertEqual(lines.summary, block(3) + " " + String(format: "block.summary.extra".localized(), 2))
-        XCTAssertEqual(lines.formula, "120.000 (\(days(3))) + 2 × 20.000 = 160.000")
+        let detail = try XCTUnwrap(item.pricingSnapshot?.detail())
+        XCTAssertEqual(BlockPricing.summary(detail), block(3) + " " + String(format: "block.summary.extra".localized(), 2))
+        XCTAssertEqual(BlockPricing.formula(detail), "120.000 (\(days(3))) + 2 × 20.000 = 160.000")
         let old = try JSONDecoder.shared.decode(OrderItem.self, from: #"{"id":1,"quantity":1,"unitPrice":1,"totalPrice":1,"productName":"Áo"}"#.data(using: .utf8)!)
         XCTAssertNil(old.pricingSnapshot)
-        XCTAssertNil(old.blockLines)
         // a snapshot this app cannot read never fails the order
         let odd = try JSONDecoder.shared.decode(OrderItem.self, from: #"{"id":1,"quantity":1,"unitPrice":1,"totalPrice":1,"productName":"Áo","pricingSnapshot":{"x":1}}"#.data(using: .utf8)!)
         XCTAssertNil(odd.pricingSnapshot)

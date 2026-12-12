@@ -36,8 +36,8 @@ data class ShareShop(
 data class ShareDayStrip(val pickup: String, val returnDay: String, val days: Int?)
 
 /** [note]: the item's own note under its price line (#930); the order's general note is [OrderShareModel.orderNote] (#1354) */
-/** [formula] (#1189): the sum of a day-block line, "120.000 (3 ngày) + 2 × 20.000 = 160.000", under its price line */
-data class ShareLine(val name: String, val quantity: String, val total: String, val note: String? = null, val formula: String? = null)
+/** [quantity] (#1738): "x2" only, never the unit price, the days or the day-block formula */
+data class ShareLine(val name: String, val quantity: String, val total: String, val note: String? = null)
 
 data class ShareRow(val label: ShareText, val value: String)
 
@@ -67,14 +67,17 @@ sealed interface ShareMoney {
 /**
  * #1633 the "Khi nhận trả" / "Đã huỷ" block of every bill: the share image and the printed bill (iOS `BillReturnRule`,
  * web `billReturnBlock`; cases A–H of `.agent/changes/1633-bill-return-fees/spec.md`). Pure.
- * A rental with a late fee or a surcharge: Thế chân, Cọc dư, Phí trễ, Phụ thu (each only above 0), then "Thu thêm" or
- * "Trả khách" = fees − collateral money − excess deposit, the whole return (RETURN_ADJUSTMENT payments are not taken off:
- * after the return they are this settlement). A cancelled rental that kept a surcharge: "Phụ thu" and "Hoàn cho khách"
+ * A rental with a late fee, a surcharge or a rent change since hand-over (#1750): Thế chân, Cọc dư, Phí trễ, Phụ thu (each only
+ * above 0), Tiền thuê thay đổi (signed, only when not 0), then "Thu thêm" or "Trả khách" = fees + rent change − collateral money
+ * − excess deposit, the whole return (RETURN_ADJUSTMENT payments are not taken off: after the return they are this
+ * settlement). The rent change is `total − pickupTotal` (#505) and the excess deposit is measured against the rent at hand-over,
+ * as the API's `computeOrderBalance`. A cancelled rental that kept a surcharge: "Phụ thu" and "Hoàn cho khách"
  * = collected − kept, as the order detail (#1491). null (no block, the bill as before): a sale, a draft, a rental without
  * fees even with a collateral, a cancelled order that kept nothing.
  */
 object BillReturnRule {
-    data class Row(val label: Int, val amount: Double)
+    /** [signed]: #1750 "Tiền thuê thay đổi" keeps its sign (+200.000 / −100.000) */
+    data class Row(val label: Int, val amount: Double, val signed: Boolean = false)
 
     /** [givesBack]: "Trả khách" / "Hoàn cho khách" (green on the image); false: "Thu thêm" */
     data class Block(val title: Int, val rows: List<Row>, val resultLabel: Int, val result: Double, val givesBack: Boolean)
@@ -82,6 +85,8 @@ object BillReturnRule {
     fun block(
         orderType: String, isDraft: Boolean, status: String, total: Double, deposit: Double, collateralMoney: Double,
         lateFee: Double, damageFee: Double, cancelKept: Double?, hasPlan: Boolean, collected: Double?,
+        /** #1750 the order's `pickupTotalAmount` (#505); null = not recorded, the block as before */
+        pickupTotal: Double? = null,
     ): Block? {
         if (!orderType.equals("RENT", ignoreCase = true) || isDraft) return null
         if (status.equals("CANCELLED", ignoreCase = true)) {
@@ -96,16 +101,19 @@ object BillReturnRule {
         }
         val late = maxOf(0.0, lateFee)
         val surcharge = maxOf(0.0, damageFee)
-        if (late + surcharge <= 0.0) return null
+        val atHandOver = handOverTotal(status, pickupTotal)
+        val rentChange = OrderDetailLogic.rentChange(total, atHandOver)
+        if (late + surcharge <= 0.0 && rentChange == 0.0) return null
         val collateral = maxOf(0.0, collateralMoney)
-        val excess = maxOf(0.0, deposit - total)
+        val excess = maxOf(0.0, deposit - (atHandOver ?: total))
         val rows = buildList {
             if (collateral > 0) add(Row(R.string.detail_collateral_money_row, collateral))
             if (excess > 0) add(Row(R.string.bill_return_excess_deposit, excess))
             if (late > 0) add(Row(R.string.detail_late_fee, late))
             if (surcharge > 0) add(Row(R.string.surcharge, surcharge))
+            if (rentChange != 0.0) add(Row(R.string.detail_rent_change, rentChange, signed = true))
         }
-        val net = late + surcharge - collateral - excess
+        val net = late + surcharge + rentChange - collateral - excess
         val givesBack = net <= 0.0
         return Block(
             R.string.bill_return_title, rows,
@@ -114,6 +122,13 @@ object BillReturnRule {
         )
     }
 
+    /**
+     * #1750 the rent at hand-over (#505 `pickupTotalAmount`) once the items went out (the API's rule); null while booked or
+     * when it was not recorded (handed over before #505): then the total counts, as before (iOS `handOverTotal`)
+     */
+    fun handOverTotal(status: String, pickupTotal: Double?): Double? =
+        if (status.uppercase().let { it == "PICKUPED" || it == "PICKED_UP" || it == "RETURNED" }) pickupTotal else null
+
     /** The block of an order from GET /api/orders/{id} */
     fun of(order: OrderDetail): Block? = block(
         orderType = order.summary.orderType, isDraft = false, status = order.summary.status,
@@ -121,6 +136,7 @@ object BillReturnRule {
         lateFee = order.lateFee, damageFee = order.damageFee, cancelKept = order.summary.cancelKeptAmount,
         hasPlan = com.anyrent.pos.domain.deposit.DepositPlanLogic.hasPlan(order.deposit),
         collected = order.deposit?.summary?.collected,
+        pickupTotal = order.pickupTotalAmount,
     )
 }
 
@@ -128,7 +144,8 @@ object BillReturnRule {
  * #1345 "Thu khi giao" of the image, fixed by the plan so it reads the same before and after hand-over (iOS
  * `ShareMoneyRule`): the total minus the stages of the plan (void and the "rest" stage left out), or minus the single
  * deposit when the order has no plan. Never below zero, rounded to the currency's smallest unit. It does not add the
- * collateral (its own row) and, unlike the order detail's `HandOverMoney`, does not drop to what is unpaid.
+ * collateral (its own row) and, unlike the order detail's `HandOverMoney`, does not drop to what is unpaid. #1750: once
+ * handed over, the total is the rent at hand-over ([BillReturnRule.handOverTotal]); a later change is in the return block.
  */
 object ShareMoneyRule {
     /** The stages shown and counted: not void, not the "rest"; empty when the order has no plan */
@@ -256,10 +273,6 @@ data class OrderShareModel(
             printBankQr: Boolean = false,
             bankAccount: OutletBankAccount? = null,
             zone: ZoneId = ShopTime.zone,
-            /** #1189: the sum of a day-block order line (null = none); the caller owns the strings */
-            blockFormula: (com.anyrent.pos.data.model.OrderItem) -> String? = { null },
-            /** #1252: "Khối 3 ngày + 2 ngày thêm" of a day-block order line (null = none) */
-            blockSummary: (com.anyrent.pos.data.model.OrderItem) -> String? = { null },
             now: Instant = Instant.now(),
             currency: com.anyrent.pos.domain.money.ShopCurrency = com.anyrent.pos.domain.money.ShopMoney.current,
             /** #1354 the shop's "Hiện ghi chú đơn trên ảnh chia sẻ"; missing = off */
@@ -287,8 +300,10 @@ data class OrderShareModel(
                     summary.depositAmount > 0 -> row(R.string.share_deposit_paid, money(summary.depositAmount, currency))
                     else -> entries += ShareMoney.Muted(ShareText.Res(R.string.share_deposit_label), ShareText.Res(R.string.share_deposit_none))
                 }
+                // #1750: a handed-over order counts the rent at hand-over; the change since is in the return block below
+                val rentAtHandOver = BillReturnRule.handOverTotal(summary.status, order.pickupTotalAmount) ?: summary.totalAmount
                 val collect = ShareMoneyRule.collectOnDelivery(
-                    summary.totalAmount, summary.depositAmount, order.deposit?.hasPlan, order.deposit?.installments, currency,
+                    rentAtHandOver, summary.depositAmount, order.deposit?.hasPlan, order.deposit?.installments, currency,
                 )
                 // #1368: with a collateral in money the box says what is left of the rental, and the collateral and the cash follow
                 val cash = ShareMoneyRule.cashAtHandover(collect, order.securityDeposit, currency)
@@ -313,7 +328,15 @@ data class OrderShareModel(
             // #1633: the fees at return, or what a cancelled order kept, under everything above
             BillReturnRule.of(order)?.let { block ->
                 entries += ShareMoney.Heading(ShareText.Res(block.title))
-                block.rows.forEach { row(it.label, money(it.amount, currency)) }
+                block.rows.forEach {
+                    // #1750: the rent change keeps its sign ("+ 200.000đ" / "− 100.000đ", as the discount's "− 300.000đ")
+                    val value = when {
+                        !it.signed -> money(it.amount, currency)
+                        it.amount < 0 -> minus(kotlin.math.abs(it.amount), currency)
+                        else -> "+ " + money(it.amount, currency)
+                    }
+                    row(it.label, value)
+                }
                 val label = ShareText.Res(block.resultLabel)
                 entries += if (block.givesBack) ShareMoney.GiveBack(label, money(block.result, currency))
                 else ShareMoney.Collect(label, money(block.result, currency))
@@ -352,14 +375,7 @@ data class OrderShareModel(
                 itemsTitle = itemsTitle(isRent, order.items.size),
                 lines = order.items.map { item ->
                     val itemName = item.productName?.takeIf { it.isNotBlank() && !it.equals("null", true) } ?: "—"
-                    // #1252: a day-block line says which block it is, as the order detail does
-                    val block = if (isRent) blockSummary(item) else null
-                    val price = "${item.quantity} × ${money(item.unitPrice, currency)}"
-                    ShareLine(
-                        itemName, block?.let { if (item.quantity > 1) "$it · $price" else it } ?: price, money(item.totalPrice, currency),
-                        item.note?.trim()?.takeIf { it.isNotEmpty() },
-                        formula = if (isRent) blockFormula(item) else null,
-                    )
+                    ShareLine(itemName, "x${item.quantity}", money(item.totalPrice, currency), item.note?.trim()?.takeIf { it.isNotEmpty() })
                 },
                 money = entries,
                 note = null,
@@ -388,9 +404,6 @@ data class OrderShareModel(
             vi: Boolean,
             now: Instant = Instant.now(),
             zone: ZoneId = ShopTime.zone,
-            /** #1189: the sum of a day-block cart line (null = none) */
-            blockFormula: (CartLine) -> String? = { null },
-            blockSummary: (CartLine) -> String? = { null },
             currency: com.anyrent.pos.domain.money.ShopCurrency = com.anyrent.pos.domain.money.ShopMoney.current,
         ): OrderShareModel {
             val today = now.atZone(zone)
@@ -443,12 +456,7 @@ data class OrderShareModel(
                 customerPhone = customer?.phone?.trim()?.takeIf { it.isNotEmpty() },
                 dayStrip = strip,
                 itemsTitle = itemsTitle(!isSale, lines.size),
-                lines = lines.map {
-                    val price = "${it.quantity} × ${money(it.unitPrice, currency)}"
-                    val block = if (isSale) null else blockSummary(it)
-                    ShareLine(it.product.name, block?.let { b -> if (it.quantity > 1) "$b · $price" else b } ?: price, money(it.lineTotal, currency),
-                        formula = if (isSale) null else blockFormula(it))
-                },
+                lines = lines.map { ShareLine(it.product.name, "x${it.quantity}", money(it.lineTotal, currency)) },
                 money = entries,
                 note = ShareText.Res(R.string.share_draft_note),
                 qr = null,

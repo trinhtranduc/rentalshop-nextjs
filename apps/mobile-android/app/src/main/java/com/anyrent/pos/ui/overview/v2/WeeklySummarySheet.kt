@@ -39,6 +39,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +55,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -65,13 +67,17 @@ import androidx.compose.ui.unit.sp
 import com.anyrent.pos.R
 import com.anyrent.pos.domain.money.ShopMoney
 import com.anyrent.pos.domain.overview.WeeklyBadge
+import com.anyrent.pos.domain.overview.WeeklyChange
 import com.anyrent.pos.domain.overview.WeeklyContent
+import com.anyrent.pos.domain.overview.WeeklyLastYear
 import com.anyrent.pos.domain.overview.WeeklyNumbers
 import com.anyrent.pos.domain.overview.WeeklySummary
 import com.anyrent.pos.domain.overview.WeeklySummaryLogic
+import com.anyrent.pos.domain.overview.WeeklySummaryPeriod
 import com.anyrent.pos.domain.overview.WeeklySummaryStatus
 import com.anyrent.pos.domain.overview.WeeklySummaryTwinkle
 import com.anyrent.pos.domain.overview.WeeklyTone
+import com.anyrent.pos.ui.home.v2.V2Segmented
 import com.anyrent.pos.ui.theme.DS
 
 /** #1612 colours of the summary sheet (mockup "Gom 3 nhóm"), on top of the Overview's [OV] */
@@ -86,8 +92,8 @@ private object WS {
 private fun tone(badge: WeeklyBadge): Color = if (badge.tone == WeeklyTone.GOOD) WS.Good else WS.Bad
 
 /**
- * "✦ Tóm tắt tuần": small pill at the end of the Tổng quan title row (#1618, was floating above the tab bar); a red
- * dot until this week's summary is opened
+ * "✦ Tóm tắt" (#1619, was "Tóm tắt tuần"): small pill at the end of the Tổng quan title row (#1618, was floating
+ * above the tab bar); a red dot until this week's (#1619: or last month's) summary is opened
  */
 @Composable
 internal fun WeeklySummaryButton(showsDot: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -145,15 +151,23 @@ private fun TwinklingSparkle() {
     )
 }
 
-/** Large sheet (90% of the screen, like the app's page sheets) in the Overview's light colours */
+/**
+ * Large sheet (90% of the screen, like the app's page sheets) in the Overview's light colours. #1619: Tuần | Tháng
+ * tabs under the title when the API answered a month; without them it is the week sheet of #1612.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun WeeklySummarySheet(
-    button: WeeklySummary?,
-    phase: WeeklySheetPhase,
+    state: WeeklySummaryState,
+    onSelect: (WeeklySummaryPeriod) -> Unit,
     onRetry: () -> Unit,
     onClose: () -> Unit,
 ) {
+    val period = if (state.hasMonth) state.tab else WeeklySummaryPeriod.WEEK
+    val month = period == WeeklySummaryPeriod.MONTH
+    val button = state.summaryOf(period)
+    val phase = state.phaseOf(period)
+    val locale = LocalConfiguration.current.locales[0]
     val height = (LocalConfiguration.current.screenHeightDp * 0.9f).dp
     ModalBottomSheet(
         onDismissRequest = onClose,
@@ -174,18 +188,27 @@ internal fun WeeklySummarySheet(
             val summary = shown ?: button
             val weekdays = stringResource(R.string.order_row_weekdays).split(',').map { it.trim() }
             // No-break spaces: a long branch name wraps before the week, never inside "CN 15/11"
-            val week = WeeklySummaryLogic.weekLabel(summary?.weekStart, summary?.weekEnd, weekdays).replace(' ', ' ')
+            // #1619 the month tab shows the month ("Tháng 11 năm 2026")
+            val week = if (month) {
+                WeeklySummaryLogic.monthLabel(summary?.weekStart, locale)
+            } else {
+                WeeklySummaryLogic.weekLabel(summary?.weekStart, summary?.weekEnd, weekdays)
+            }.replace(' ', ' ')
             // READY names the scope ("Cả shop" / the branch); loading, empty and error show the week only (mockup 1, 5)
             val subtitle = if (shown?.status == WeeklySummaryStatus.READY) {
                 listOf(shown.branchName ?: stringResource(R.string.weekly_summary_whole_shop), week).filter { it.isNotEmpty() }.joinToString(" · ")
             } else week
-            SheetHeader(subtitle, onClose)
-            when {
+            SheetHeader(subtitle, onClose, tabs = if (state.hasMonth) period else null, onSelect = onSelect)
+            // A tab of its own: switching starts the other tab at the top
+            key(period) { when {
                 phase is WeeklySheetPhase.Loading -> Centered {
                     CircularProgressIndicator(
                         Modifier.size(30.dp), color = DS.Colors.Primary, trackColor = OV.Line, strokeWidth = 3.dp,
                     )
-                    Text(stringResource(R.string.weekly_summary_loading), fontSize = DS.TextSize.Secondary, color = OV.Ink2, textAlign = TextAlign.Center)
+                    Text(
+                        stringResource(if (month) R.string.weekly_summary_loading_month else R.string.weekly_summary_loading),
+                        fontSize = DS.TextSize.Secondary, color = OV.Ink2, textAlign = TextAlign.Center,
+                    )
                     Text(stringResource(R.string.weekly_summary_loading_hint), fontSize = DS.TextSize.Pill, color = OV.Muted, textAlign = TextAlign.Center)
                 }
                 phase is WeeklySheetPhase.Failed || shown == null -> Centered {
@@ -199,16 +222,25 @@ internal fun WeeklySummarySheet(
                 }
                 shown.status == WeeklySummaryStatus.NO_ORDERS || shown.content == null -> Centered {
                     Icon(Icons.Outlined.EventBusy, contentDescription = null, tint = OV.Muted, modifier = Modifier.size(34.dp))
-                    Text(stringResource(R.string.weekly_summary_no_orders), fontSize = DS.TextSize.Secondary, color = OV.Ink2, textAlign = TextAlign.Center)
+                    Text(
+                        stringResource(if (month) R.string.weekly_summary_no_orders_month else R.string.weekly_summary_no_orders),
+                        fontSize = DS.TextSize.Secondary, color = OV.Ink2, textAlign = TextAlign.Center,
+                    )
                 }
-                else -> ReadyBody(shown, shown.content, weekdays)
-            }
+                else -> ReadyBody(shown, shown.content, weekdays, month)
+            } }
         }
     }
 }
 
+/** Title, the period, close; #1619 the Tuần | Tháng tabs under them when [tabs] (the tab on screen) is given */
 @Composable
-private fun SheetHeader(subtitle: String, onClose: () -> Unit) {
+private fun SheetHeader(
+    subtitle: String,
+    onClose: () -> Unit,
+    tabs: WeeklySummaryPeriod? = null,
+    onSelect: (WeeklySummaryPeriod) -> Unit = {},
+) {
     Row(
         Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp, top = 2.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -230,6 +262,17 @@ private fun SheetHeader(subtitle: String, onClose: () -> Unit) {
             }
         }
     }
+    if (tabs != null) {
+        val periods = listOf(WeeklySummaryPeriod.WEEK, WeeklySummaryPeriod.MONTH)
+        V2Segmented(
+            titles = listOf(stringResource(R.string.weekly_summary_tab_week), stringResource(R.string.weekly_summary_tab_month)),
+            selected = periods.indexOf(tabs),
+            onSelect = { onSelect(periods[it]) },
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 10.dp).testTag("overview.weeklySummary.tabs"),
+            compact = true,
+            fill = true,
+        )
+    }
     Box(Modifier.fillMaxWidth().height(1.dp).background(OV.Line))
 }
 
@@ -245,7 +288,7 @@ private fun ColumnScope.Centered(content: @Composable ColumnScope.() -> Unit) {
 
 /** Mockup "2 · Gom 3 nhóm": summary, 3 actions, then Doanh thu / Đơn hàng và thuê – trả / Mẫu hot và khách */
 @Composable
-private fun ReadyBody(summary: WeeklySummary, content: WeeklyContent, weekdays: List<String>) {
+private fun ReadyBody(summary: WeeklySummary, content: WeeklyContent, weekdays: List<String>, month: Boolean) {
     val n = summary.numbers ?: WeeklyNumbers()
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
@@ -260,7 +303,8 @@ private fun ReadyBody(summary: WeeklySummary, content: WeeklyContent, weekdays: 
             Section {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        stringResource(R.string.weekly_summary_actions).uppercase(), fontSize = DS.TextSize.Pill, fontWeight = FontWeight.Bold,
+                        stringResource(if (month) R.string.weekly_summary_actions_month else R.string.weekly_summary_actions).uppercase(),
+                        fontSize = DS.TextSize.Pill, fontWeight = FontWeight.Bold,
                         color = OV.Muted, letterSpacing = 0.6.sp,
                     )
                     Text(
@@ -288,6 +332,8 @@ private fun ReadyBody(summary: WeeklySummary, content: WeeklyContent, weekdays: 
                 { Figure(stringResource(R.string.overview_dash_kpi_outstanding), money(n.outstanding)) },
                 { Figure(stringResource(R.string.detail_fees), money(n.fees)) },
             )
+            // #1619 "Cùng tháng năm ngoái": a month answer with `lastYear` only
+            WeeklySummaryLogic.lastYear(summary)?.let { LastYearRow(it) }
             // The owner's open branches only; a branch manager never gets a list
             if (summary.branchName == null) {
                 n.branches.forEach { branch ->
@@ -324,7 +370,8 @@ private fun ReadyBody(summary: WeeklySummary, content: WeeklyContent, weekdays: 
                     )
                 },
             )
-            DayBars(WeeklySummaryLogic.dayBars(n.byDay, weekdays))
+            // #1619 a month has no per-day bars
+            if (!month) DayBars(WeeklySummaryLogic.dayBars(n.byDay, weekdays))
             AiLine(content.ordersNote)
         }
         Section {
@@ -365,6 +412,40 @@ private fun ReadyBody(summary: WeeklySummary, content: WeeklyContent, weekdays: 
 }
 
 private fun money(amount: Double?): String = amount?.let { ShopMoney.withUnit(it) } ?: "—"
+
+/** #1619 "Cùng tháng năm ngoái   Giá trị đơn mới ▲12% · Đơn mới ▼3%" (this month against that month, as iOS) */
+@Composable
+private fun LastYearRow(lastYear: WeeklyLastYear) {
+    val revenue = stringResource(R.string.overview_dash_kpi_order_value)
+    val newOrders = stringResource(R.string.overview_dash_detail_new_orders)
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(OV.Track).padding(horizontal = 10.dp, vertical = 7.dp)
+            .semantics(mergeDescendants = true) {}.testTag("overview.weeklySummary.lastYear"),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(stringResource(R.string.weekly_summary_last_year), fontSize = DS.TextSize.Pill, lineHeight = 15.sp, color = OV.Muted, modifier = Modifier.weight(1f))
+        Text(
+            buildAnnotatedString {
+                growth(revenue, lastYear.orderValue)
+                append("  ·  ")
+                growth(newOrders, lastYear.newOrders)
+            },
+            fontSize = DS.TextSize.Pill, color = OV.Ink, maxLines = 2,
+        )
+    }
+}
+
+/** "Doanh thu ▲12%"; "0%" when it rounds to nothing, "—" when the figure is missing */
+private fun AnnotatedString.Builder.growth(label: String, change: WeeklyChange?) {
+    append(label)
+    append(" ")
+    val badge = WeeklySummaryLogic.percentBadge(change)
+    when {
+        badge != null -> withStyle(SpanStyle(color = tone(badge), fontWeight = FontWeight.Bold)) { append(badge.text) }
+        change != null -> withStyle(SpanStyle(color = OV.Muted, fontWeight = FontWeight.Bold)) { append("0%") }
+        else -> append("—")
+    }
+}
 
 /** A group under a 1 dp line */
 @Composable

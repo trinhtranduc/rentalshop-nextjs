@@ -788,6 +788,17 @@
       "hidden": "Tidak tampil",
       "shown": "Tampil",
       "totalStock": "Total stok"
+    },
+    "value": {
+      "scope": "Sejak awal · hanya pesanan yang sudah diambil",
+      "productsTitle": "Jumlah produk",
+      "productCount": "{count, number} produk",
+      "unitCount": "{count, number} unit",
+      "costTotal": "Total modal",
+      "missingChip": "{count, number} belum ada harga modal",
+      "earned": "Pendapatan sewa",
+      "earnedNote": "Tanpa uang muka, jaminan, dan biaya",
+      "noCostTitle": "Belum ada produk dengan harga modal"
     }
   },
   "public": {

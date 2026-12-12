@@ -25,10 +25,16 @@ final class OrderHandOverSheetViewController: UIViewController, UITextFieldDeleg
         }
     }
 
-    /// lateFee, damageFee (return sheet): the one "Phụ thu" is sent as damageFee with lateFee 0 (#1494)
-    var onConfirm: ((Double, Double) -> Void)?
+    /// lateFee, damageFee (return sheet): the one "Phụ thu" is sent as damageFee with lateFee 0 (#1494);
+    /// the return note typed in the sheet (#1744, "" when none)
+    var onConfirm: ((Double, Double, String) -> Void)?
+    /// #1744 "Nhận đồ, trả sau": everything came back (tick), the note, the surcharge typed
+    var onReceive: ((Bool, String, Double) -> Void)?
     /// papers, security deposit (hand-over sheet), both may be empty (#427); condition photos, optional (#1418)
     var onHandOver: ((String, Double, [Data]) -> Void)?
+    /// #1740: the sheet closed without a confirm (Huỷ or a swipe down)
+    var onCancel: (() -> Void)?
+    private var confirmed = false
 
     private let mode: Mode
     private let detail: OrderDetail
@@ -45,6 +51,15 @@ final class OrderHandOverSheetViewController: UIViewController, UITextFieldDeleg
     private let comparePhotosWaiting: [Data]
     private var photoBlock: OrderPhotoBlockView?
     private var keyboardManagerWasEnabled = true
+    /// #1744 "Đã nhận đủ đồ", the note and "Nhận đồ, trả sau" (return sheet of a rental whose items are still out)
+    private var itemsComplete = true
+    private let completeButton = UIButton(type: .system)
+    private let noteField = UITextField()
+    private let noteHint = UILabel()
+    private let laterButton = UIButton(type: .system)
+    /// The items are back already ("Trả tiền"): the sheet only settles the money
+    private var settlesOnly: Bool { mode == .takeReturn && detail.itemsReceived }
+    private var offersLater: Bool { mode == .takeReturn && !detail.itemsReceived }
 
     /// `photos`: chosen before a confirm that failed, so nothing has to be taken again (#1418)
     init(mode: Mode, detail: OrderDetail, lateDays: Int, photos: [Data] = [], comparePhotoURLs: [String] = [], comparePhotosWaiting: [Data] = []) {
@@ -123,8 +138,17 @@ final class OrderHandOverSheetViewController: UIViewController, UITextFieldDeleg
             content.setCustomSpacing(DS.Spacing.md, after: papers)
         }
 
+        if settlesOnly {
+            content.addArrangedSubview(receivedSummary())
+            content.setCustomSpacing(DS.Spacing.md, after: content.arrangedSubviews[content.arrangedSubviews.count - 2])
+        } else if offersLater {
+            content.addArrangedSubview(receiveBox())
+            content.setCustomSpacing(DS.Spacing.md, after: content.arrangedSubviews[content.arrangedSubviews.count - 2])
+        }
+
         if mode == .takeReturn {
             // #1494 one field: the late fee and the extra fee are both a "Phụ thu" (the days late are in the subtitle)
+            surchargeField.accessibilityIdentifier = "order.return.surcharge"
             let surcharge = feeField(surchargeField, title: "Surcharge".localized(),
                                      value: OrderDetailLogic.surchargeShown(lateFee: detail.lateFee, damageFee: detail.damageFee))
             content.addArrangedSubview(surcharge)
@@ -160,13 +184,29 @@ final class OrderHandOverSheetViewController: UIViewController, UITextFieldDeleg
         confirmButton.layer.cornerRadius = 14
         confirmButton.addTarget(self, action: #selector(confirmTapped), for: .touchUpInside)
 
-        let buttons = UIStackView(arrangedSubviews: [cancelButton, confirmButton])
-        buttons.axis = .horizontal
-        buttons.spacing = 10
+        let row = UIStackView(arrangedSubviews: [cancelButton, confirmButton])
+        row.axis = .horizontal
+        row.spacing = 10
         cancelButton.snp.makeConstraints { make in make.height.equalTo(52) }
         confirmButton.snp.makeConstraints { make in
             make.height.equalTo(52)
             make.width.equalTo(cancelButton).multipliedBy(2)
+        }
+        // #1744: "Nhận đồ, trả sau" above Huỷ | Trả khách
+        let buttons = UIStackView(arrangedSubviews: offersLater ? [laterButton, row] : [row])
+        buttons.axis = .vertical
+        buttons.spacing = 10
+        if offersLater {
+            laterButton.setTitle("order.receive.later".localized(), for: .normal)
+            laterButton.titleLabel?.font = Utils.boldFont(size: DS.TextSize.body)
+            laterButton.tintColor = DS.Color.primary
+            laterButton.backgroundColor = DS.Color.surface
+            laterButton.layer.cornerRadius = 14
+            laterButton.layer.borderWidth = 1
+            laterButton.layer.borderColor = DS.Color.primary.cgColor
+            laterButton.accessibilityIdentifier = "order.return.later"
+            laterButton.addTarget(self, action: #selector(laterTapped), for: .touchUpInside)
+            laterButton.snp.makeConstraints { make in make.height.equalTo(48) }
         }
 
         let scroll = UIScrollView()
@@ -191,6 +231,7 @@ final class OrderHandOverSheetViewController: UIViewController, UITextFieldDeleg
         }
         KeyboardDoneBar.attach([surchargeField, securityDepositField])
         renderMoney()
+        renderReceive()
     }
 
     // #1418: this sheet now opens tall. Buttons and scroll follow the keyboard (#1395); IQKeyboardManager would push the
@@ -244,8 +285,14 @@ final class OrderHandOverSheetViewController: UIViewController, UITextFieldDeleg
         case .takeReturn:
             let money = OrderDetailLogic.returnMoney(lateFee: 0, damageFee: enteredSurcharge,
                                                      securityDeposit: detail.securityDeposit, payments: payments,
-                                                     deposit: detail.depositAmount, total: detail.totalAmount)
+                                                     deposit: detail.depositAmount, total: detail.totalAmount,
+                                                     pickupTotal: detail.pickupTotalAmount)
             moneyStack.addArrangedSubview(row("Surcharge".localized(), MoneyFormatter.format(money.fees)))
+            if money.rentChange != 0 {
+                // #1750: a Gia hạn's extra rent (+) or a total lowered after hand-over (−)
+                let change = money.rentChange > 0 ? "+" + MoneyFormatter.format(money.rentChange) : MoneyFormatter.format(money.rentChange)
+                moneyStack.addArrangedSubview(row("order.rentChange".localized(), change))
+            }
             if money.collateralMoney > 0 {
                 moneyStack.addArrangedSubview(row("Collateral money held".localized(), MoneyFormatter.format(-money.collateralMoney)))
             }
@@ -270,13 +317,118 @@ final class OrderHandOverSheetViewController: UIViewController, UITextFieldDeleg
         }
     }
 
+    // MARK: - #1744 Nhận đồ, trả sau
+
+    /// "☑ Đã nhận đủ đồ" and the note under it; unticked, the note says what is missing and is required
+    private func receiveBox() -> UIView {
+        completeButton.contentHorizontalAlignment = .leading
+        completeButton.tintColor = DS.Color.primary
+        completeButton.titleLabel?.font = Utils.boldFont(size: DS.TextSize.body)
+        completeButton.setTitleColor(DS.Color.text, for: .normal)
+        completeButton.setTitle("  " + "order.receive.complete".localized(), for: .normal)
+        completeButton.accessibilityIdentifier = "order.return.complete"
+        completeButton.addTarget(self, action: #selector(completeTapped), for: .touchUpInside)
+        completeButton.snp.makeConstraints { make in make.height.greaterThanOrEqualTo(DS.touchTarget) }
+
+        noteField.font = Utils.regularFont(size: DS.TextSize.input)
+        noteField.text = detail.returnNotes
+        noteField.borderStyle = .none
+        noteField.layer.cornerRadius = 12
+        noteField.layer.borderWidth = 1
+        noteField.layer.borderColor = UIColor(hexString: "CBD5E1").cgColor
+        noteField.leftView = UIView(frame: CGRect(x: 0, y: 0, width: 12, height: 1))
+        noteField.leftViewMode = .always
+        noteField.returnKeyType = .done
+        noteField.delegate = self
+        noteField.accessibilityIdentifier = "order.return.note"
+        noteField.addTarget(self, action: #selector(noteChanged), for: .editingChanged)
+        noteField.snp.makeConstraints { make in make.height.equalTo(DS.touchTarget) }
+
+        noteHint.font = Utils.regularFont(size: DS.TextSize.secondary)
+        noteHint.textColor = UIColor(hexString: "B91C1C")
+        noteHint.text = "order.receive.noteRequired".localized()
+        noteHint.numberOfLines = 0
+        noteHint.accessibilityIdentifier = "order.return.noteHint"
+
+        let box = UIStackView(arrangedSubviews: [completeButton, noteField, noteHint])
+        box.axis = .vertical
+        box.spacing = DS.Spacing.sm
+        box.isLayoutMarginsRelativeArrangement = true
+        box.layoutMargins = UIEdgeInsets(top: 4, left: 12, bottom: 12, right: 12)
+        box.layer.cornerRadius = 14
+        box.layer.borderWidth = 1
+        box.layer.borderColor = UIColor(hexString: "E2E8F0").cgColor
+        return box
+    }
+
+    /// "✓ Đã nhận đồ · Lan · 03/12/26 14:00" and "Đủ đồ · Bẩn vạt váy" in place of the tick and the note
+    private func receivedSummary() -> UIView {
+        let title = UILabel()
+        title.font = Utils.boldFont(size: DS.TextSize.body)
+        title.textColor = UIColor(hexString: "047857")
+        title.numberOfLines = 0
+        let by = ItemsReceivedLogic.byLine(name: detail.itemsReceivedByName, at: detail.itemsReceivedAt)
+        title.text = "✓ " + ["order.receive.done".localized(), by].compactMap { $0 }.joined(separator: " · ")
+        let state = UILabel()
+        state.font = Utils.regularFont(size: DS.TextSize.body)
+        state.textColor = detail.itemsComplete == false ? UIColor(hexString: "C2410C") : DS.Color.text
+        state.numberOfLines = 0
+        state.text = ItemsReceivedLogic.state(complete: detail.itemsComplete, note: detail.returnNotes)
+        let box = UIStackView(arrangedSubviews: [title, state])
+        box.axis = .vertical
+        box.spacing = 4
+        box.isLayoutMarginsRelativeArrangement = true
+        box.layoutMargins = UIEdgeInsets(top: 12, left: 14, bottom: 12, right: 14)
+        box.backgroundColor = UIColor(hexString: "ECFDF5")
+        box.layer.cornerRadius = 14
+        box.layer.borderWidth = 1
+        box.layer.borderColor = UIColor(hexString: "A7F3D0").cgColor
+        box.accessibilityIdentifier = "order.return.received"
+        return box
+    }
+
+    private var typedNote: String { (noteField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    private func renderReceive() {
+        guard offersLater else { return }
+        let symbol = itemsComplete ? "checkmark.square.fill" : "square"
+        completeButton.setImage(UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 22)), for: .normal)
+        completeButton.accessibilityValue = itemsComplete ? "1" : "0"
+        noteField.placeholder = (itemsComplete ? "order.receive.noteOptional" : "order.receive.noteMissing").localized()
+        let canReceive = ItemsReceivedLogic.canReceive(complete: itemsComplete, note: typedNote)
+        noteHint.isHidden = canReceive
+        laterButton.isEnabled = canReceive
+        laterButton.alpha = canReceive ? 1 : 0.4
+    }
+
+    @objc private func completeTapped() {
+        itemsComplete.toggle()
+        renderReceive()
+    }
+
+    @objc private func noteChanged() {
+        renderReceive()
+    }
+
+    @objc private func laterTapped() {
+        view.endEditing(true)
+        guard ItemsReceivedLogic.canReceive(complete: itemsComplete, note: typedNote) else { return }
+        confirmed = true
+        let complete = itemsComplete
+        let note = typedNote
+        let surcharge = enteredSurcharge
+        dismiss(animated: true) { [onReceive] in
+            onReceive?(complete, note, surcharge)
+        }
+    }
+
     // MARK: - Views
 
     private func subtitleText() -> String {
         let name = [detail.customer.firstName, detail.customer.lastName ?? ""]
             .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.joined(separator: " ")
         var parts = [name, "#\(detail.orderNumber)"]
-        if mode == .takeReturn && lateDays > 0 {
+        if mode == .takeReturn && lateDays > 0 && !detail.itemsReceived {
             parts.append(LateText.returned(lateDays))
         } else if let from = detail.pickupPlanAt, let to = detail.returnPlanAt {
             parts.append("\(OrderDetailLogic.dayMonth(from)) → \(OrderDetailLogic.dayMonth(to))")
@@ -397,8 +549,14 @@ final class OrderHandOverSheetViewController: UIViewController, UITextFieldDeleg
         return true
     }
 
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        if isBeingDismissed, !confirmed { onCancel?() }
+    }
+
     @objc private func confirmTapped() {
         view.endEditing(true)
+        confirmed = true
         if mode == .handOver {
             let papers = papersField.text ?? ""
             let deposit = enteredSecurityDeposit
@@ -409,8 +567,9 @@ final class OrderHandOverSheetViewController: UIViewController, UITextFieldDeleg
             return
         }
         let surcharge = enteredSurcharge
+        let note = offersLater ? typedNote : ""
         dismiss(animated: true) { [onConfirm] in
-            onConfirm?(0, surcharge)
+            onConfirm?(0, surcharge, note)
         }
     }
 }

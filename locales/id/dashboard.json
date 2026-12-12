@@ -213,8 +213,8 @@
   },
   "home": {
     "aiSummary": {
-      "button": "Ringkasan mingguan",
-      "title": "Ringkasan mingguan",
+      "button": "Ringkasan",
+      "title": "Ringkasan",
       "wholeShop": "Seluruh toko",
       "newDot": "Ringkasan baru",
       "loading": "AI sedang membaca angka minggu lalu…",
@@ -236,7 +236,13 @@
       "footer": "Angka dihitung oleh AnyRent. Baris bertanda ✦ ditulis oleh AI dan bisa keliru.",
       "written": "Ditulis {at} · berikutnya {next}",
       "noOrders": "Minggu lalu tidak ada pesanan, jadi belum ada yang bisa diringkas.",
-      "failed": "Ringkasan belum bisa dibuat."
+      "failed": "Ringkasan belum bisa dibuat.",
+      "tabWeek": "Minggu",
+      "tabMonth": "Bulan",
+      "loadingMonth": "AI sedang membaca angka bulan lalu…",
+      "actionsMonth": "Yang perlu dilakukan bulan ini",
+      "noOrdersMonth": "Bulan lalu belum ada pesanan, jadi belum ada yang bisa diringkas.",
+      "lastYear": "Bulan yang sama tahun lalu"
     },
     "title": "Ringkasan",
     "comparedToPrevious": "dibandingkan periode sebelumnya",
@@ -308,6 +314,8 @@
       "pickupTag": "Perlu diserahkan",
       "returnTag": "Perlu dikembalikan",
       "installmentTag": "Tagih uang muka",
+      "settleTag": "Kembalikan uang",
+      "settleCollectTag": "Tagih",
       "stage": "Uang muka {n}",
       "late": "Terlambat {days} hari",
       "collect": "{amount}",

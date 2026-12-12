@@ -26,6 +26,12 @@ export interface OutletOperationsOrder {
   notes?: string | null;
   /** Items with their order snapshot name (#362) and their note (#1527) */
   items?: { name: string | null; quantity: number; notes?: string | null }[];
+  /** #1744 (capability `items-received`): the items came back, the money is settled later; absent on an older API */
+  itemsReceivedAt?: string | null;
+  itemsReceivedByName?: string | null;
+  /** false: something is missing (`returnNotes` says what) */
+  itemsComplete?: boolean | null;
+  returnNotes?: string | null;
 }
 
 /** #1199, only for a client that sends `X-Client-Capabilities: installments`: one deposit stage waiting to be collected */
@@ -77,6 +83,9 @@ export interface OutletOperations {
   installmentsDue?: InstallmentReminderGroup | null;
   installmentsDueTomorrow?: InstallmentReminderGroup | null;
   installmentsOverdue?: InstallmentReminderGroup | null;
+  /** #1744 (capability `items-received`): rentals whose items came back, money not settled, oldest receive first; they are
+   * not in returnsToday / overdueReturns / returnsSoon / tomorrowReturns then */
+  itemsReceived?: OutletOperationsList | null;
   /** Managers only */
   cash: {
     depositsHeld: { depositAmount: number; securityDeposit: number; orders: number };
@@ -191,6 +200,21 @@ export const analyticsApi = {
     
     const response = await authenticatedFetch(`${apiUrls.analytics.topCustomers}?${params.toString()}`);
     return await parseApiResponse<CustomerAnalytics[]>(response);
+  },
+
+  /**
+   * #1745 Vốn hàng: products, units, cost total (cost × units) and money earned from handed-over rentals.
+   * `outletId` narrows an owner to one branch (a branch manager is scoped by the API); `productId` gives one row.
+   * The answer is parsed by the caller (`apps/client/app/products/value/value-model.ts`).
+   */
+  async getStockValue(query: { outletId?: number | null; productId?: number | null; page?: number; limit?: number } = {}): Promise<ApiResponse<unknown>> {
+    const params = new URLSearchParams();
+    params.append('page', String(query.page ?? 1));
+    params.append('limit', String(query.limit ?? 50));
+    if (query.outletId) params.append('outletIds', String(query.outletId));
+    if (query.productId) params.append('productId', String(query.productId));
+    const response = await authenticatedFetch(`${apiUrls.analytics.stockValue}?${params.toString()}`);
+    return await parseApiResponse<unknown>(response);
   },
 
   /**
@@ -457,15 +481,20 @@ export const analyticsApi = {
     return await parseApiResponse<any>(response);
   },
 
-  /** #1612 AI summary of last week for Tổng quan: never calls AI (status NONE = not opened yet this week) */
-  async getWeeklySummary(): Promise<ApiResponse<any>> {
-    const response = await authenticatedFetch(`${apiUrls.analytics.weeklySummary}?t=${Date.now()}`);
+  /**
+   * #1612 AI summary of last week for Tổng quan: never calls AI (status NONE = not opened yet this week).
+   * #1619 `period: 'month'` = last calendar month.
+   */
+  async getWeeklySummary(period: 'week' | 'month' = 'week'): Promise<ApiResponse<any>> {
+    const query = period === 'month' ? 'period=month&' : '';
+    const response = await authenticatedFetch(`${apiUrls.analytics.weeklySummary}?${query}t=${Date.now()}`);
     return await parseApiResponse<any>(response);
   },
 
-  /** #1612 the stored summary of last week, or write it now (one AI call per shop or branch per week) */
-  async writeWeeklySummary(): Promise<ApiResponse<any>> {
-    const response = await authenticatedFetch(apiUrls.analytics.weeklySummary, { method: 'POST' });
+  /** #1612 the stored summary of last week (#1619 or month), or write it now (one AI call per scope and period) */
+  async writeWeeklySummary(period: 'week' | 'month' = 'week'): Promise<ApiResponse<any>> {
+    const url = period === 'month' ? `${apiUrls.analytics.weeklySummary}?period=month` : apiUrls.analytics.weeklySummary;
+    const response = await authenticatedFetch(url, { method: 'POST' });
     return await parseApiResponse<any>(response);
   },
 

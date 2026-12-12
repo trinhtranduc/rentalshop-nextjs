@@ -96,6 +96,7 @@ export function DaysDialog({
   weekdays,
   maxDays,
   minDay,
+  keepDay,
   onApply,
   onClose,
   t,
@@ -106,8 +107,10 @@ export function DaysDialog({
   todayKey: string;
   weekdays: string[];
   maxDays: number;
-  /** #1684: the first day a NEW order may start (today); undefined when editing an order */
+  /** #1684: the first day a rental may start (today); undefined when the shop allows past days */
   minDay?: string;
+  /** #1767: the pickup day of the order being edited, still pickable when it is before `minDay` */
+  keepDay?: string;
   onApply: (pickup: string, ret: string) => void;
   onClose: () => void;
   t: T;
@@ -120,7 +123,7 @@ export function DaysDialog({
       setTo(ret);
     }
   }, [open, pickup, ret]);
-  const problem = checkDays(from, to, maxDays, minDay);
+  const problem = checkDays(from, to, maxDays, minDay, keepDay);
   const quick = quickDays(todayKey);
   const days = problem ? 0 : rentalDays(from, to);
   return (
@@ -166,6 +169,7 @@ export function DaysDialog({
           to={to}
           todayKey={todayKey}
           min={minDay}
+          keep={keepDay}
           hints={{ start: t('editor.days.pickPickup'), end: t('editor.days.pickReturn') }}
           onPick={(r) => {
             setFrom(r.from);

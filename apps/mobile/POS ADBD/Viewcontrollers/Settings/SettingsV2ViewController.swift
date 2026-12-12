@@ -403,6 +403,7 @@ final class SettingsV2ViewController: BaseViewControler {
         case .customers: return "customers.v2.title".localized()
         case .users: return "settings.v2.users".localized()
         case .export: return "Export Data".localized()
+        case .stockValue: return "stockValue.list.products".localized() // #1756 "Sản phẩm" (was Vốn hàng)
         case .plan: return "settings.v2.plan".localized()
         case .language: return "settings.v2.language".localized()
         case .advanced: return "settings.v2.advanced".localized()
@@ -480,6 +481,8 @@ final class SettingsV2ViewController: BaseViewControler {
             let page = ExportViewController()
             page.v2 = true
             navigationController?.pushViewController(page, animated: true)
+        case .stockValue:
+            navigationController?.pushViewController(StockValueViewController(), animated: true)
         case .plan:
             // #1459: the owner opens Gói dịch vụ; other roles keep the read-only row
             guard user?.role == .merchant else { break }

@@ -213,8 +213,8 @@
   },
   "home": {
     "aiSummary": {
-      "button": "Tóm tắt tuần",
-      "title": "Tóm tắt tuần",
+      "button": "Tóm tắt",
+      "title": "Tóm tắt",
       "wholeShop": "Cả shop",
       "newDot": "Có bản tóm tắt mới",
       "loading": "AI đang đọc số liệu tuần trước…",
@@ -236,7 +236,13 @@
       "footer": "Số do AnyRent tính. Dòng có dấu ✦ do AI viết, có thể chưa đúng.",
       "written": "Viết lúc {at} · bản mới vào {next}",
       "noOrders": "Tuần trước chưa có đơn nào, nên chưa có gì để tóm tắt.",
-      "failed": "Chưa tạo được tóm tắt."
+      "failed": "Chưa tạo được tóm tắt.",
+      "tabWeek": "Tuần",
+      "tabMonth": "Tháng",
+      "loadingMonth": "AI đang đọc số liệu tháng trước…",
+      "actionsMonth": "Nên làm tháng này",
+      "noOrdersMonth": "Tháng trước chưa có đơn nào, nên chưa có gì để tóm tắt.",
+      "lastYear": "Cùng tháng năm ngoái"
     },
     "title": "Tổng quan",
     "comparedToPrevious": "so với kỳ trước",
@@ -308,6 +314,8 @@
       "pickupTag": "Cần giao",
       "returnTag": "Cần trả",
       "installmentTag": "Thu cọc",
+      "settleTag": "Hoàn tiền",
+      "settleCollectTag": "Thu tiền",
       "stage": "Cọc {n}",
       "late": "Trễ {days} ngày",
       "collect": "{amount}",

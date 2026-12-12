@@ -6,6 +6,9 @@ import org.json.JSONObject
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZoneOffset
+import java.util.Date
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -19,6 +22,15 @@ data class WeeklyBranch(val name: String, val orderValue: WeeklyChange?, val new
 data class WeeklyDayCount(val date: LocalDate, val count: Int)
 
 data class WeeklyHotProduct(val name: String, val rentals: Int, val sales: Int, val revenue: Double)
+
+/** #1619 a month against the same month last year (`current` = this month); only when that month had orders */
+data class WeeklyLastYear(
+    val start: LocalDate?,
+    val end: LocalDate?,
+    val orderValue: WeeklyChange?,
+    val collected: WeeklyChange?,
+    val newOrders: WeeklyChange?,
+)
 
 /** Figures of the week, computed by the API (never AI). Every part may be missing in an older or newer answer. */
 data class WeeklyNumbers(
@@ -40,6 +52,8 @@ data class WeeklyNumbers(
     val customers: Int? = null,
     val newCustomers: Int? = null,
     val returningCustomers: Int? = null,
+    /** #1619 month only, and only when the same month last year had orders */
+    val lastYear: WeeklyLastYear? = null,
 )
 
 /** The AI text ("✦" lines) */
@@ -53,12 +67,17 @@ data class WeeklyContent(
 
 enum class WeeklySummaryStatus { NONE, READY, NO_ORDERS }
 
+/** #1619 what a summary covers: last week (no `period` query, as before) or last month (`&period=month`) */
+enum class WeeklySummaryPeriod { WEEK, MONTH }
+
 /** `data` of GET / POST `/api/analytics/weekly-summary` */
 data class WeeklySummary(
     /** The API has an AI key; false hides the button */
     val available: Boolean,
+    /** The period summarized (`range`, else `week`): the week, or #1619 the month */
     val weekStart: LocalDate?,
     val weekEnd: LocalDate?,
+    /** When the next one can be written (`nextStart`, else `nextWeekStart`): next Monday, or the 1st of next month */
     val nextWeekStart: LocalDate?,
     /** NONE: nobody opened this week's summary yet (red dot) */
     val status: WeeklySummaryStatus,
@@ -67,6 +86,8 @@ data class WeeklySummary(
     val generatedAt: Instant? = null,
     val numbers: WeeklyNumbers? = null,
     val content: WeeklyContent? = null,
+    /** #1619 `period` of the answer; an API without #1619 has none (WEEK), even when asked for the month */
+    val period: WeeklySummaryPeriod = WeeklySummaryPeriod.WEEK,
 )
 
 enum class WeeklyTone { GOOD, BAD }
@@ -79,13 +100,58 @@ data class WeeklyDayBar(val label: String, val count: Int, val ratio: Double, va
 
 /** #1612 AI summary of last week on Tổng quan: what the button and the sheet show (iOS and web read the same API) */
 object WeeklySummaryLogic {
-    /** Same `timeZone` as the Overview routes */
-    fun path(): String = "/api/analytics/weekly-summary?timeZone=${ShopTime.timeZoneParam()}"
+    /** Same `timeZone` as the Overview routes; the week keeps the path it always had, #1619 the month adds `&period=month` */
+    fun path(period: WeeklySummaryPeriod = WeeklySummaryPeriod.WEEK): String {
+        val week = "/api/analytics/weekly-summary?timeZone=${ShopTime.timeZoneParam()}"
+        return if (period == WeeklySummaryPeriod.MONTH) "$week&period=month" else week
+    }
 
     fun showsButton(summary: WeeklySummary?): Boolean = summary?.available == true
 
     /** Red dot until this week's summary is opened (on any device of the shop / branch) */
     fun showsDot(summary: WeeklySummary?): Boolean = showsButton(summary) && summary?.status == WeeklySummaryStatus.NONE
+
+    /**
+     * #1619 the month GET answered a month. An API without #1619 ignores `period=month` and answers the week: then
+     * the sheet has no Tháng tab and the month counts for nothing.
+     */
+    fun hasMonth(month: WeeklySummary?): Boolean = month?.period == WeeklySummaryPeriod.MONTH
+
+    /** #1619 red dot on "✦ Tóm tắt" while last week or last month is not opened yet (and the AI is available) */
+    fun showsDot(week: WeeklySummary?, month: WeeklySummary?): Boolean =
+        showsButton(week) && (week?.status == WeeklySummaryStatus.NONE || (hasMonth(month) && showsDot(month)))
+
+    /** #1619 the sheet opens on Tháng while last month is not opened yet, otherwise on Tuần */
+    fun initialTab(month: WeeklySummary?): WeeklySummaryPeriod =
+        if (hasMonth(month) && month?.status == WeeklySummaryStatus.NONE) WeeklySummaryPeriod.MONTH else WeeklySummaryPeriod.WEEK
+
+    /** #1619 the "Cùng tháng năm ngoái" row: a month answer that carries `lastYear` */
+    fun lastYear(summary: WeeklySummary?): WeeklyLastYear? =
+        if (summary?.period == WeeklySummaryPeriod.MONTH) summary.numbers?.lastYear else null
+
+    /** #1619 the locale's own year + month form (CLDR skeleton), as iOS and the web ask for it */
+    const val YEAR_MONTH_SKELETON = "yMMMM"
+
+    /**
+     * #1619 "Tháng 11 năm 2026" / "November 2026" / "2026年11月" / "2026년 11월": the month of [start] in the app
+     * language, first letter upper-cased (same as iOS and the web); empty when unknown. [format] is the Android ICU
+     * formatter; JVM unit tests, which have no `android.icu`, pass their own.
+     */
+    fun monthLabel(
+        start: LocalDate?,
+        locale: Locale,
+        format: (LocalDate, Locale) -> String = { date, l -> icuYearMonth(date, l) },
+    ): String {
+        if (start == null) return ""
+        return format(start, locale).replaceFirstChar { it.titlecase(locale) }
+    }
+
+    /** `android.icu` (API 24, minSdk 26) skeleton [YEAR_MONTH_SKELETON]; the day is read in UTC so the 1st stays the 1st */
+    private fun icuYearMonth(date: LocalDate, locale: Locale): String {
+        val formatter = android.icu.text.DateFormat.getInstanceForSkeleton(YEAR_MONTH_SKELETON, locale)
+        formatter.timeZone = android.icu.util.TimeZone.getTimeZone("UTC")
+        return formatter.format(Date.from(date.atStartOfDay(ZoneOffset.UTC).toInstant()))
+    }
 
     /** A stored summary the sheet can show at once (READY with text, or NO_ORDERS) */
     fun isShowable(summary: WeeklySummary?): Boolean = when (summary?.status) {
@@ -152,13 +218,14 @@ object WeeklySummaryLogic {
     // ---- parsing (tolerant: optional fields, unknown keys ignored; org.json `optDouble` of null is NaN) ----
 
     fun fromJson(data: JSONObject): WeeklySummary {
-        val week = data.optJSONObject("week")
+        // #1619 `range` / `nextStart` (week and month); `week` / `nextWeekStart` carry the same days for older readers
+        val range = data.optJSONObject("range") ?: data.optJSONObject("week")
         val summary = data.optJSONObject("summary")
         return WeeklySummary(
             available = data.optBoolean("available", false),
-            weekStart = day(week, "start"),
-            weekEnd = day(week, "end"),
-            nextWeekStart = day(data, "nextWeekStart"),
+            weekStart = day(range, "start"),
+            weekEnd = day(range, "end"),
+            nextWeekStart = day(data, "nextStart") ?: day(data, "nextWeekStart"),
             status = when (text(data, "status")) {
                 "READY" -> WeeklySummaryStatus.READY
                 "NO_ORDERS" -> WeeklySummaryStatus.NO_ORDERS
@@ -168,6 +235,7 @@ object WeeklySummaryLogic {
             generatedAt = text(summary, "generatedAt")?.let { runCatching { Instant.parse(it) }.getOrNull() },
             numbers = summary?.optJSONObject("numbers")?.let(::numbersFromJson),
             content = summary?.optJSONObject("content")?.let(::contentFromJson),
+            period = if (text(data, "period") == "MONTH") WeeklySummaryPeriod.MONTH else WeeklySummaryPeriod.WEEK,
         )
     }
 
@@ -202,6 +270,13 @@ object WeeklySummaryLogic {
             customers = int(customers, "total"),
             newCustomers = int(customers, "new"),
             returningCustomers = int(customers, "returning"),
+            lastYear = o.optJSONObject("lastYear")?.let { y ->
+                val range = y.optJSONObject("range")
+                WeeklyLastYear(
+                    day(range, "start"), day(range, "end"),
+                    change(y.optJSONObject("orderValue")), change(y.optJSONObject("collected")), change(y.optJSONObject("newOrders")),
+                )
+            },
         )
     }
 

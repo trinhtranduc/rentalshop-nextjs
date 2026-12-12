@@ -788,6 +788,17 @@
       "hidden": "非表示",
       "shown": "表示中",
       "totalStock": "在庫合計"
+    },
+    "value": {
+      "scope": "開始以来 · 受け渡し済みの注文のみ",
+      "productsTitle": "商品数",
+      "productCount": "{count, number}商品",
+      "unitCount": "{count, number}点",
+      "costTotal": "原価合計",
+      "missingChip": "原価未入力 {count, number}商品",
+      "earned": "レンタル収入",
+      "earnedNote": "前金・保証金・追加料金は含みません",
+      "noCostTitle": "原価が入力された商品はまだありません"
     }
   },
   "public": {

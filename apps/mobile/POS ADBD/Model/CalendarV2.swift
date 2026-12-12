@@ -54,6 +54,8 @@ struct CalendarDayOrder: Decodable, Equatable {
     struct Item: Decodable, Equatable {
         let productName: String?
         let quantity: Int?
+        /// #1740: the item note (size, alterations) for the "N món" box
+        var notes: String? = nil
     }
 
     let id: Int
@@ -75,16 +77,21 @@ struct CalendarDayOrder: Decodable, Equatable {
     var isReadyToDeliver: Bool? = nil
     /// #938: days past the return day, sent by outlet-operations `overdueReturns` (by-date leaves it out)
     var lateDays: Int? = nil
+    /// #1740: the real hand-over time ("✓ Đã giao", "↗ 07/12/26 09:15"); by-date sends it
+    var pickedUpAt: Date? = nil
+    /// #1752: the items came back (#1744 "Nhận đồ, trả sau"); by-date sends it, nil when not received or on an older API
+    var itemsReceivedAt: Date? = nil
 
     enum CodingKeys: String, CodingKey {
         case id, orderNumber, customerName, status, orderType, totalAmount, orderItems, amountDue, refundDue, lateFee
-        case createdAt, pickupPlanAt, returnPlanAt, isReadyToDeliver, lateDays, items
+        case createdAt, pickupPlanAt, returnPlanAt, isReadyToDeliver, lateDays, items, pickedUpAt, itemsReceivedAt
     }
 
     /// outlet-operations rows name their items `items: [{ name, quantity }]` (#938)
     private struct OperationsItem: Decodable {
         let name: String?
         let quantity: Int?
+        let notes: String?
     }
 
     init(id: Int, orderNumber: String, customerName: String?, status: String?, orderType: String?,
@@ -115,7 +122,7 @@ struct CalendarDayOrder: Decodable, Equatable {
         totalAmount = ((try? c.decodeIfPresent(Double.self, forKey: .totalAmount)) ?? nil) ?? 0
         let operationsItems = ((try? c.decodeIfPresent([OperationsItem].self, forKey: .items)) ?? nil) ?? []
         orderItems = ((try? c.decodeIfPresent([Item].self, forKey: .orderItems)) ?? nil)
-            ?? operationsItems.map { Item(productName: $0.name, quantity: $0.quantity) }
+            ?? operationsItems.map { Item(productName: $0.name, quantity: $0.quantity, notes: $0.notes) }
         amountDue = (try? c.decodeIfPresent(Double.self, forKey: .amountDue)) ?? nil
         refundDue = (try? c.decodeIfPresent(Double.self, forKey: .refundDue)) ?? nil
         lateFee = (try? c.decodeIfPresent(Double.self, forKey: .lateFee)) ?? nil
@@ -124,6 +131,8 @@ struct CalendarDayOrder: Decodable, Equatable {
         returnPlanAt = (try? c.decodeIfPresent(Date.self, forKey: .returnPlanAt)) ?? nil
         isReadyToDeliver = (try? c.decodeIfPresent(Bool.self, forKey: .isReadyToDeliver)) ?? nil
         lateDays = (try? c.decodeIfPresent(Int.self, forKey: .lateDays)) ?? nil
+        pickedUpAt = (try? c.decodeIfPresent(Date.self, forKey: .pickedUpAt)) ?? nil
+        itemsReceivedAt = (try? c.decodeIfPresent(Date.self, forKey: .itemsReceivedAt)) ?? nil
     }
 }
 
@@ -193,9 +202,22 @@ enum CalendarNote: Equatable {
 
 struct CalendarDayRow: Equatable {
     let kind: CalendarRowKind
-    let order: CalendarDayOrder
+    var order: CalendarDayOrder
     /// Days past the planned day (0 for today or later)
     let lateDays: Int
+}
+
+/// #1740: the right side of a day row: the Giao đồ / Nhận trả button, "✓ Đã giao" / "✓ Đã trả", or the old tag
+enum CalendarRowState: Equatable {
+    case action(RowQuickAction)
+    case handedOver
+    case returned
+    case tag
+}
+
+/// #1740: the chips under the day header
+enum CalendarDayFilter: CaseIterable, Equatable {
+    case all, handOver, takeBack, notPrepared
 }
 
 enum CalendarV2Logic {
@@ -283,16 +305,28 @@ enum CalendarV2Logic {
                      returns: [CalendarDayOrder], late lateReturns: [CalendarDayOrder] = [],
                      timeZone: TimeZone = Date.shopTimeZone) -> [CalendarDayRow] {
         let late = lateDays(dayKey: dayKey, todayKey: todayKey)
+        // #1752: a rental whose items came back (#1744) is never late
         var rows = pickups.map { CalendarDayRow(kind: .handOver, order: $0, lateDays: late) }
-            + returns.map { CalendarDayRow(kind: .takeBack, order: $0, lateDays: late) }
+            + returns.map { CalendarDayRow(kind: .takeBack, order: $0, lateDays: isItemsReceived($0) ? 0 : late) }
         guard dayKey == todayKey else { return rows }
         var seen = Set(rows.map(\.order.id))
         for order in lateReturns where seen.insert(order.id).inserted {
-            let days = order.lateDays
+            let days = isItemsReceived(order) ? 0 : order.lateDays
                 ?? order.returnPlanAt.map { lateDays(dayKey: DayFormatter.key($0, timeZone: timeZone), todayKey: todayKey) } ?? 0
             rows.append(CalendarDayRow(kind: .takeBack, order: order, lateDays: days))
         }
         return rows
+    }
+
+    /// #1752: items back, money still to settle (#1744): a PICKUPED rental with `itemsReceivedAt` (same rule as
+    /// `OrdersHomeLogic.lateDays` and the web `isItemsReceived`)
+    static func isItemsReceived(_ order: CalendarDayOrder) -> Bool {
+        order.status?.uppercased() == "PICKUPED" && order.itemsReceivedAt != nil
+    }
+
+    /// #1752: the settle button of a received row says "Thu tiền" while the customer still pays, else "Hoàn tiền"
+    static func settleCollects(_ row: CalendarDayRow) -> Bool {
+        (row.order.amountDue ?? 0) > 0
     }
 
     /// Owner rule (#893): only a late order gets a note ("Trễ N ngày", plus the stored fee unless money is hidden).
@@ -301,6 +335,83 @@ enum CalendarV2Logic {
         guard row.lateDays > 0 else { return .none }
         let fee = row.order.lateFee.flatMap { $0 > 0 && !hidesMoney ? $0 : nil }
         return .late(days: row.lateDays, fee: fee)
+    }
+
+    /// #1740: a sale or a cancelled order keeps the tag; a RENT row shows the button while its task is open, then
+    /// "✓ Đã giao" / "✓ Đã trả" (an older API without `status` keeps the tag)
+    static func rowState(_ row: CalendarDayRow) -> CalendarRowState {
+        if row.order.orderType?.uppercased() == "SALE" { return .tag }
+        switch (row.kind, row.order.status?.uppercased()) {
+        case (.handOver, "RESERVED"): return .action(.handOver)
+        case (.handOver, "PICKUPED"), (.handOver, "RETURNED"), (.handOver, "COMPLETED"): return .handedOver
+        case (.takeBack, "PICKUPED"): return isItemsReceived(row.order) ? .action(.settle) : .action(.takeReturn) // #1752
+        case (.takeBack, "RETURNED"), (.takeBack, "COMPLETED"): return .returned
+        default: return .tag
+        }
+    }
+
+    /// Cancelled (or finished) orders: no ready chip, not "Chưa soạn đồ"
+    static func isClosed(_ row: CalendarDayRow) -> Bool {
+        ["CANCELLED", "RETURNED", "COMPLETED", "PICKUPED"].contains(row.order.status?.uppercased() ?? "")
+    }
+
+    /// "Chưa soạn đồ": a hand-over still to do whose items are not prepared
+    static func isNotPrepared(_ row: CalendarDayRow) -> Bool {
+        row.kind == .handOver && !isClosed(row) && row.order.isReadyToDeliver != true
+    }
+
+    static func matches(_ row: CalendarDayRow, _ filter: CalendarDayFilter) -> Bool {
+        switch filter {
+        case .all: return true
+        case .handOver: return row.kind == .handOver
+        case .takeBack: return row.kind == .takeBack
+        case .notPrepared: return isNotPrepared(row)
+        }
+    }
+
+    static func filter(_ rows: [CalendarDayRow], by filter: CalendarDayFilter) -> [CalendarDayRow] {
+        rows.filter { matches($0, filter) }
+    }
+
+    /// The number on each chip, in `CalendarDayFilter.allCases` order
+    static func filterCounts(_ rows: [CalendarDayRow]) -> [CalendarDayFilter: Int] {
+        Dictionary(uniqueKeysWithValues: CalendarDayFilter.allCases.map { f in (f, rows.filter { matches($0, f) }.count) })
+    }
+
+    /// #1740: the Monday-first week holding `key` (7 keys)
+    static func weekKeys(of key: String) -> [String] {
+        guard let p = parts(of: key) else { return [] }
+        let calendar = gregorian(TimeZone(identifier: "UTC")!)
+        let date = calendar.date(from: DateComponents(year: p.year, month: p.month, day: p.day))!
+        let back = (calendar.component(.weekday, from: date) + 5) % 7 // 1 = Sunday … 7 = Saturday → Monday 0
+        let monday = shift(key, days: -back)
+        return (0..<7).map { shift(monday, days: $0) }
+    }
+
+    /// #1740: the collapsed calendar: one week, every day tappable (days of the next month too)
+    static func weekGrid(selectedKey: String, todayKey: String) -> [CalendarCell] {
+        weekKeys(of: selectedKey).compactMap { key in
+            guard let p = parts(of: key) else { return nil }
+            return CalendarCell(key: key, day: p.day, inMonth: true, isToday: key == todayKey)
+        }
+    }
+
+    /// #1740: "T2 07 – CN 13/12/2026"; "T2 29/12 – CN 04/01/2027" when the week spans two months
+    static func weekTitle(selectedKey: String, weekdays: [String]) -> String {
+        let keys = weekKeys(of: selectedKey)
+        guard let first = keys.first.flatMap(parts(of:)), let last = keys.last.flatMap(parts(of:)), weekdays.count == 7 else {
+            return selectedKey
+        }
+        let start: String
+        if first.year != last.year {
+            start = String(format: "%@ %02d/%02d/%04d", weekdays[0], first.day, first.month, first.year)
+        } else if first.month != last.month {
+            start = String(format: "%@ %02d/%02d", weekdays[0], first.day, first.month)
+        } else {
+            start = String(format: "%@ %02d", weekdays[0], first.day)
+        }
+        let end = String(format: "%@ %02d/%02d/%04d", weekdays[6], last.day, last.month, last.year)
+        return start + " – " + end
     }
 
     /// Day selected when a month opens: today in its own month, else the first day

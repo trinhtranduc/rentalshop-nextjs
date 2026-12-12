@@ -3297,7 +3297,7 @@
 "authv2.country.empty" = "No matching country";
 
 /* #1612 AI weekly summary on Tổng quan (floating button and sheet) */
-"weeklySummary.title" = "Weekly summary";
+"weeklySummary.title" = "Summary";
 "weeklySummary.wholeShop" = "Whole shop";
 "weeklySummary.unread" = "New summary";
 "weeklySummary.loading" = "AI is reading last week's figures…";
@@ -3377,3 +3377,70 @@
 /* #1710 public price mode Theo ngày (DAILY) */
 "settings.v2.publicPage.mode.daily.subtitle" = "Customers pick the days; price = day price × days.";
 "products.detail.publicPrice.noDaily" = "The shop prices per day; this product has no per-day price.";
+/* #1740 order rows: "N items" box, calendar week and filters */
+"orders.row.items" = "%d items";
+"orders.row.items.one" = "%d item";
+"orders.row.items.open" = "expanded";
+"orders.row.items.closed" = "collapsed";
+"calendar.v2.handedOver" = "Handed over";
+"calendar.v2.returned" = "Returned";
+"calendar.v2.filter.all" = "All";
+"calendar.v2.filter.empty" = "No orders here";
+"calendar.v2.showMonth" = "Show month";
+"calendar.v2.collapse" = "Collapse";
+"calendar.v2.prevWeek" = "Previous week";
+"calendar.v2.nextWeek" = "Next week";
+
+/* #1745 Vốn hàng (stock value) */
+"stockValue.allBranches" = "All branches";
+"stockValue.costTotal" = "Total cost";
+"stockValue.earned" = "Earned from rentals";
+"stockValue.earned.note" = "Since the start · picked-up orders only · booking deposits, security deposits and extra fees not included";
+"stockValue.noCost.title" = "No product has a cost price yet";
+"stockValue.noCost.body" = "Open a product › Edit › Cost price to enter it. The total cost will show here.";
+"stockValue.list.products" = "Products";
+"stockValue.list.money" = "Cost · Earned";
+"stockValue.row.units" = "%d × %@";
+"stockValue.row.noCost" = "%d items · no cost price";
+"stockValue.row.earned" = "Earned %@";
+"stockValue.empty" = "No products yet";
+"stockValue.error" = "Could not load stock value. Pull down to try again.";
+"stockValue.products" = "%d products";
+"stockValue.productsTitle" = "Product count";
+"stockValue.missingChip" = "%d missing a cost price";
+/* #1744 Take items back now, settle the money later */
+"order.receive.complete" = "All items are back";
+"order.receive.noteOptional" = "Note (optional)";
+"order.receive.noteMissing" = "What is missing? (required)";
+"order.receive.noteRequired" = "Write what is missing to take the items first";
+"order.receive.later" = "Take items, refund later";
+"order.receive.done" = "Items received";
+"order.receive.waiting" = "Items received · not refunded";
+"order.received.complete" = "All items";
+"order.received.missing" = "Items missing";
+"order.header.step.itemsReceived" = "Items back";
+"order.settle" = "Refund";
+"order.settle.giveBack" = "At refund: give back";
+"order.settle.collect" = "At collection: collect";
+"orders.v2.section.received" = "Items received · not refunded";
+"orders.v2.tag.settle" = "Refund";
+"orders.v2.pay.giveBack" = "give back %@";
+"orders.v2.status.itemsReceived" = "Items back";
+"RETURN_NOTE_REQUIRED" = "Write what is missing to take the items back before settling.";
+"order.settle.refundAmount" = "Refund %@";
+"order.settle.collectAmount" = "Collect %@";
+"order.settle.collectShort" = "Collect";
+
+/* #1619 AI summary: Tuần | Tháng tabs, last month */
+"weeklySummary.tabWeek" = "Week";
+"weeklySummary.tabMonth" = "Month";
+"weeklySummary.loadingMonth" = "AI is reading last month’s figures…";
+"weeklySummary.actionsMonth" = "To do this month";
+"weeklySummary.noOrdersMonth" = "Last month had no orders, so there is nothing to summarize yet.";
+"weeklySummary.lastYear" = "Same month last year";
+/* #1751 Lọc & sắp xếp: Tình trạng */
+"orders.v2.filter.state" = "Stage";
+"orders.v2.state.ready" = "Packed";
+"orders.v2.state.received" = "Items received, not refunded";
+/* #1750 the rent change since hand-over, settled at return */
+"order.rentChange" = "Rent change";

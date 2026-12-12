@@ -47,6 +47,31 @@ export function defaultCustomExtensionKey(currentPeriodEnd: DateInput, now: Date
   return addDaysToKey(extensionBaseKey(currentPeriodEnd, now), 30);
 }
 
+/**
+ * #1741 A chosen end day before the day an extension counts from is a correction: the end moves back (a past day
+ * included) to undo a mistaken extension, with no money and no email.
+ */
+export function isEndCorrection(key: string, currentPeriodEnd: DateInput, now: Date = new Date()): boolean {
+  return !!key && key < extensionBaseKey(currentPeriodEnd, now);
+}
+
+/** #1741 Vietnam days the end moves back: the current end day minus the chosen day (0 without an end). */
+export function correctionDaysRemoved(key: string, currentPeriodEnd: DateInput): number {
+  const end = toInstant(currentPeriodEnd);
+  if (!key || !end) return 0;
+  const dayMs = (k: string) => {
+    const [y, m, d] = k.split('-').map(Number);
+    return Date.UTC(y, m - 1, d);
+  };
+  return Math.max(0, Math.round((dayMs(shopDateKey(end)) - dayMs(key)) / 86_400_000));
+}
+
+/** #1741 Earliest day a correction may pick: the Vietnam day the period started (an end never comes before its start). */
+export function correctionMinKey(currentPeriodStart: DateInput): string | undefined {
+  const start = toInstant(currentPeriodStart);
+  return start ? shopDateKey(start) : undefined;
+}
+
 /** The instant saved for an extension that ends on `key`: 23:59:59.999 Vietnam time. */
 export function extensionEndInstant(key: string): Date {
   return new Date(shopDayRangeIso(key, key).endDate);

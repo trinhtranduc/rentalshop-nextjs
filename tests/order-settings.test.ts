@@ -6,7 +6,6 @@ import { rejectsPastPickup } from '../apps/api/lib/order-pickup-day';
 
 const NOW = new Date('2026-11-29T03:00:00.000Z'); // 29/11 10:00 VN
 const yesterday = '2026-11-28T05:00:00.000Z';
-const req = (value?: string) => ({ headers: { get: (n: string) => (n.toLowerCase() === 'x-client-capabilities' && value !== undefined ? value : null) } });
 
 describe('readOrderSettings', () => {
   it.each([[null], [undefined], [{}], [{ orders: null }], [{ orders: {} }], [{ orders: { allowPastDates: 'true' } }], [{ orders: { allowPastDates: 1 } }], [[]], ['x']])(
@@ -49,11 +48,11 @@ describe('mergeOrderSettings', () => {
 });
 
 describe('rejectsPastPickup with the shop switch', () => {
-  it('off (default): a capable client is still refused', () => {
-    expect(rejectsPastPickup(req('no-past-orders'), 'RENT', yesterday, NOW)).toBe(true);
-    expect(rejectsPastPickup(req('no-past-orders'), 'RENT', yesterday, NOW, false)).toBe(true);
+  it('off (default): refused (#1767: for every client, no capability needed)', () => {
+    expect(rejectsPastPickup('RENT', yesterday, NOW)).toBe(true);
+    expect(rejectsPastPickup('RENT', yesterday, NOW, false)).toBe(true);
   });
   it('on: nobody is refused', () => {
-    expect(rejectsPastPickup(req('no-past-orders'), 'RENT', yesterday, NOW, true)).toBe(false);
+    expect(rejectsPastPickup('RENT', yesterday, NOW, true)).toBe(false);
   });
 });

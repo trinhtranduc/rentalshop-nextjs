@@ -213,8 +213,8 @@
   },
   "home": {
     "aiSummary": {
-      "button": "週間まとめ",
-      "title": "週間まとめ",
+      "button": "まとめ",
+      "title": "まとめ",
       "wholeShop": "店舗全体",
       "newDot": "新しいまとめ",
       "loading": "AIが先週の数字を読んでいます…",
@@ -236,7 +236,13 @@
       "footer": "数字はAnyRentが計算しています。✦の行はAIが書いたもので、誤りがある場合があります。",
       "written": "作成 {at} · 次回 {next}",
       "noOrders": "先週は注文がなかったため、まとめる内容がありません。",
-      "failed": "まとめを作成できませんでした。"
+      "failed": "まとめを作成できませんでした。",
+      "tabWeek": "週",
+      "tabMonth": "月",
+      "loadingMonth": "AIが先月の数字を読んでいます…",
+      "actionsMonth": "今月やること",
+      "noOrdersMonth": "先月は注文がなかったため、まとめる内容がありません。",
+      "lastYear": "前年同月"
     },
     "title": "概要",
     "comparedToPrevious": "前期比",
@@ -308,6 +314,8 @@
       "pickupTag": "お渡し",
       "returnTag": "返却",
       "installmentTag": "内金回収",
+      "settleTag": "返金",
+      "settleCollectTag": "集金",
       "stage": "内金{n}",
       "late": "{days}日延滞",
       "collect": "{amount}",

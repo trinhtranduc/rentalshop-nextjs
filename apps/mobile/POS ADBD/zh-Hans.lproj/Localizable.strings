@@ -3082,7 +3082,7 @@
 "authv2.country.empty" = "没有匹配的国家/地区";
 
 /* #1612 AI weekly summary on Tổng quan (floating button and sheet) */
-"weeklySummary.title" = "每周摘要";
+"weeklySummary.title" = "摘要";
 "weeklySummary.wholeShop" = "整个店铺";
 "weeklySummary.unread" = "新的摘要";
 "weeklySummary.loading" = "AI 正在读取上周的数据…";
@@ -3162,3 +3162,70 @@
 /* #1710 public price mode Theo ngày (DAILY) */
 "settings.v2.publicPage.mode.daily.subtitle" = "客户选择天数，价格 = 日租价 × 天数。";
 "products.detail.publicPrice.noDaily" = "店铺按天计价，此商品还没有按天价格。";
+/* #1740 order rows: "N items" box, calendar week and filters */
+"orders.row.items" = "%d 件";
+"orders.row.items.one" = "%d 件";
+"orders.row.items.open" = "已展开";
+"orders.row.items.closed" = "已收起";
+"calendar.v2.handedOver" = "已交付";
+"calendar.v2.returned" = "已归还";
+"calendar.v2.filter.all" = "全部";
+"calendar.v2.filter.empty" = "这里没有订单";
+"calendar.v2.showMonth" = "查看整月";
+"calendar.v2.collapse" = "收起";
+"calendar.v2.prevWeek" = "上一周";
+"calendar.v2.nextWeek" = "下一周";
+
+/* #1745 Vốn hàng (stock value) */
+"stockValue.allBranches" = "全部门店";
+"stockValue.costTotal" = "成本合计";
+"stockValue.earned" = "租赁收入";
+"stockValue.earned.note" = "自开始以来 · 仅已交付的订单 · 不含订金、押金和附加费";
+"stockValue.noCost.title" = "还没有商品填写成本价";
+"stockValue.noCost.body" = "打开商品 › 编辑 › 成本价 进行填写。成本合计会显示在这里。";
+"stockValue.list.products" = "商品";
+"stockValue.list.money" = "成本 · 收入";
+"stockValue.row.units" = "%d 件 × %@";
+"stockValue.row.noCost" = "%d 件 · 未填成本价";
+"stockValue.row.earned" = "收入 %@";
+"stockValue.empty" = "还没有商品";
+"stockValue.error" = "无法加载库存价值。下拉重试。";
+"stockValue.products" = "%d 个商品";
+"stockValue.productsTitle" = "商品数";
+"stockValue.missingChip" = "%d 个商品未填成本价";
+/* #1744 Nhận đồ trước, trả tiền sau */
+"order.receive.complete" = "已收齐";
+"order.receive.noteOptional" = "备注（可选）";
+"order.receive.noteMissing" = "缺了什么？（必填）";
+"order.receive.noteRequired" = "先写明缺了什么，才能先收货";
+"order.receive.later" = "先收货，后退款";
+"order.receive.done" = "已收货";
+"order.receive.waiting" = "已收货 · 未退款";
+"order.received.complete" = "齐全";
+"order.received.missing" = "有缺件";
+"order.header.step.itemsReceived" = "已收货";
+"order.settle" = "退款";
+"order.settle.giveBack" = "退款时：退还";
+"order.settle.collect" = "收款时：补收";
+"orders.v2.section.received" = "已收货 · 未退款";
+"orders.v2.tag.settle" = "退款";
+"orders.v2.pay.giveBack" = "退还 %@";
+"orders.v2.status.itemsReceived" = "已收货";
+"RETURN_NOTE_REQUIRED" = "请写明缺少的物品，才能先收货后结算。";
+"order.settle.refundAmount" = "退款 %@";
+"order.settle.collectAmount" = "收款 %@";
+"order.settle.collectShort" = "收款";
+
+/* #1619 AI summary: Tuần | Tháng tabs, last month */
+"weeklySummary.tabWeek" = "周";
+"weeklySummary.tabMonth" = "月";
+"weeklySummary.loadingMonth" = "AI 正在读取上个月的数据…";
+"weeklySummary.actionsMonth" = "本月建议";
+"weeklySummary.noOrdersMonth" = "上个月没有订单，暂时没有可总结的内容。";
+"weeklySummary.lastYear" = "去年同月";
+/* #1751 Lọc & sắp xếp: Tình trạng */
+"orders.v2.filter.state" = "进度";
+"orders.v2.state.ready" = "已备货";
+"orders.v2.state.received" = "已收货，未退款";
+/* #1750 the rent change since hand-over, settled at return */
+"order.rentChange" = "租金变动";

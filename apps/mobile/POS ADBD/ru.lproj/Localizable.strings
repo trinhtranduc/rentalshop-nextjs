@@ -3079,7 +3079,7 @@
 "authv2.country.empty" = "Подходящая страна не найдена";
 
 /* #1612 AI weekly summary on Tổng quan (floating button and sheet) */
-"weeklySummary.title" = "Сводка за неделю";
+"weeklySummary.title" = "Сводка";
 "weeklySummary.wholeShop" = "Весь магазин";
 "weeklySummary.unread" = "Новая сводка";
 "weeklySummary.loading" = "ИИ читает цифры прошлой недели…";
@@ -3159,3 +3159,70 @@
 /* #1710 public price mode Theo ngày (DAILY) */
 "settings.v2.publicPage.mode.daily.subtitle" = "Клиент выбирает дни, цена = цена за день × дни.";
 "products.detail.publicPrice.noDaily" = "Магазин считает за день, у этого товара нет цены за день.";
+/* #1740 order rows: "N items" box, calendar week and filters */
+"orders.row.items" = "Позиций: %d";
+"orders.row.items.one" = "Позиций: %d";
+"orders.row.items.open" = "развёрнуто";
+"orders.row.items.closed" = "свёрнуто";
+"calendar.v2.handedOver" = "Выдано";
+"calendar.v2.returned" = "Возвращено";
+"calendar.v2.filter.all" = "Все";
+"calendar.v2.filter.empty" = "Здесь нет заказов";
+"calendar.v2.showMonth" = "Показать месяц";
+"calendar.v2.collapse" = "Свернуть";
+"calendar.v2.prevWeek" = "Предыдущая неделя";
+"calendar.v2.nextWeek" = "Следующая неделя";
+
+/* #1745 Vốn hàng (stock value) */
+"stockValue.allBranches" = "Все филиалы";
+"stockValue.costTotal" = "Общая себестоимость";
+"stockValue.earned" = "Заработано на аренде";
+"stockValue.earned.note" = "С начала работы · только выданные заказы · без предоплаты, залога и доплат";
+"stockValue.noCost.title" = "Ни у одного товара ещё нет себестоимости";
+"stockValue.noCost.body" = "Откройте товар › Изменить › Себестоимость, чтобы указать её. Общая сумма появится здесь.";
+"stockValue.list.products" = "Товары";
+"stockValue.list.money" = "Себестоимость · Заработано";
+"stockValue.row.units" = "%d шт. × %@";
+"stockValue.row.noCost" = "%d шт. · нет себестоимости";
+"stockValue.row.earned" = "Заработано %@";
+"stockValue.empty" = "Товаров пока нет";
+"stockValue.error" = "Не удалось загрузить стоимость товара. Потяните вниз, чтобы повторить.";
+"stockValue.products" = "Товаров: %d";
+"stockValue.productsTitle" = "Количество товаров";
+"stockValue.missingChip" = "Без себестоимости: %d";
+/* #1744 Nhận đồ trước, trả tiền sau */
+"order.receive.complete" = "Всё возвращено";
+"order.receive.noteOptional" = "Заметка (необязательно)";
+"order.receive.noteMissing" = "Чего не хватает? (обязательно)";
+"order.receive.noteRequired" = "Укажите, чего не хватает, чтобы сначала принять вещи";
+"order.receive.later" = "Принять вещи, вернуть деньги позже";
+"order.receive.done" = "Вещи приняты";
+"order.receive.waiting" = "Вещи приняты · деньги не возвращены";
+"order.received.complete" = "Всё на месте";
+"order.received.missing" = "Не хватает вещей";
+"order.header.step.itemsReceived" = "Вещи приняты";
+"order.settle" = "Вернуть деньги";
+"order.settle.giveBack" = "При возврате: вернуть";
+"order.settle.collect" = "При оплате: доплата";
+"orders.v2.section.received" = "Вещи приняты · деньги не возвращены";
+"orders.v2.tag.settle" = "Вернуть деньги";
+"orders.v2.pay.giveBack" = "вернуть %@";
+"orders.v2.status.itemsReceived" = "Вещи приняты";
+"RETURN_NOTE_REQUIRED" = "Укажите, чего не хватает, чтобы принять вещи до расчёта.";
+"order.settle.refundAmount" = "Вернуть %@";
+"order.settle.collectAmount" = "Получить %@";
+"order.settle.collectShort" = "Получить оплату";
+
+/* #1619 AI summary: Tuần | Tháng tabs, last month */
+"weeklySummary.tabWeek" = "Неделя";
+"weeklySummary.tabMonth" = "Месяц";
+"weeklySummary.loadingMonth" = "ИИ читает цифры прошлого месяца…";
+"weeklySummary.actionsMonth" = "Что сделать в этом месяце";
+"weeklySummary.noOrdersMonth" = "В прошлом месяце не было заказов, поэтому подводить итоги пока нечего.";
+"weeklySummary.lastYear" = "Тот же месяц прошлого года";
+/* #1751 Lọc & sắp xếp: Tình trạng */
+"orders.v2.filter.state" = "Этап";
+"orders.v2.state.ready" = "Собрано";
+"orders.v2.state.received" = "Вещи приняты, деньги не возвращены";
+/* #1750 the rent change since hand-over, settled at return */
+"order.rentChange" = "Изменение аренды";

@@ -3082,7 +3082,7 @@ Abra el Calendario y lo verá.";
 "authv2.country.empty" = "No hay países que coincidan";
 
 /* #1612 AI weekly summary on Tổng quan (floating button and sheet) */
-"weeklySummary.title" = "Resumen semanal";
+"weeklySummary.title" = "Resumen";
 "weeklySummary.wholeShop" = "Toda la tienda";
 "weeklySummary.unread" = "Resumen nuevo";
 "weeklySummary.loading" = "La IA está leyendo las cifras de la semana pasada…";
@@ -3162,3 +3162,70 @@ Abra el Calendario y lo verá.";
 /* #1710 public price mode Theo ngày (DAILY) */
 "settings.v2.publicPage.mode.daily.subtitle" = "El cliente elige los días; precio = precio por día × días.";
 "products.detail.publicPrice.noDaily" = "La tienda cobra por día; este producto no tiene precio por día.";
+/* #1740 order rows: "N items" box, calendar week and filters */
+"orders.row.items" = "%d artículos";
+"orders.row.items.one" = "%d artículo";
+"orders.row.items.open" = "desplegado";
+"orders.row.items.closed" = "plegado";
+"calendar.v2.handedOver" = "Entregado";
+"calendar.v2.returned" = "Devuelto";
+"calendar.v2.filter.all" = "Todos";
+"calendar.v2.filter.empty" = "No hay pedidos aquí";
+"calendar.v2.showMonth" = "Ver el mes";
+"calendar.v2.collapse" = "Contraer";
+"calendar.v2.prevWeek" = "Semana anterior";
+"calendar.v2.nextWeek" = "Semana siguiente";
+
+/* #1745 Vốn hàng (stock value) */
+"stockValue.allBranches" = "Todas las sucursales";
+"stockValue.costTotal" = "Costo total";
+"stockValue.earned" = "Ganado en alquileres";
+"stockValue.earned.note" = "Desde el inicio · solo pedidos entregados · sin anticipo, garantía ni cargos";
+"stockValue.noCost.title" = "Ningún producto tiene precio de costo todavía";
+"stockValue.noCost.body" = "Abre un producto › Editar › Precio de costo para ingresarlo. El costo total aparecerá aquí.";
+"stockValue.list.products" = "Productos";
+"stockValue.list.money" = "Costo · Ganado";
+"stockValue.row.units" = "%d × %@";
+"stockValue.row.noCost" = "%d unidades · sin precio de costo";
+"stockValue.row.earned" = "Ganado %@";
+"stockValue.empty" = "Aún no hay productos";
+"stockValue.error" = "No se pudo cargar el valor del stock. Desliza hacia abajo para reintentar.";
+"stockValue.products" = "%d productos";
+"stockValue.productsTitle" = "Número de productos";
+"stockValue.missingChip" = "%d sin precio de costo";
+/* #1744 Nhận đồ trước, trả tiền sau */
+"order.receive.complete" = "Todo devuelto";
+"order.receive.noteOptional" = "Nota (opcional)";
+"order.receive.noteMissing" = "¿Qué falta? (obligatorio)";
+"order.receive.noteRequired" = "Escribe qué falta para recibir primero las prendas";
+"order.receive.later" = "Recibir prendas, reembolsar después";
+"order.receive.done" = "Prendas recibidas";
+"order.receive.waiting" = "Prendas recibidas · sin reembolsar";
+"order.received.complete" = "Completo";
+"order.received.missing" = "Faltan prendas";
+"order.header.step.itemsReceived" = "Prendas devueltas";
+"order.settle" = "Reembolsar";
+"order.settle.giveBack" = "Al reembolsar: devolver";
+"order.settle.collect" = "Al cobrar: cobrar extra";
+"orders.v2.section.received" = "Prendas recibidas · sin reembolsar";
+"orders.v2.tag.settle" = "Reembolsar";
+"orders.v2.pay.giveBack" = "devolver %@";
+"orders.v2.status.itemsReceived" = "Prendas devueltas";
+"RETURN_NOTE_REQUIRED" = "Indica qué falta para recibir los artículos antes de liquidar.";
+"order.settle.refundAmount" = "Reembolsar %@";
+"order.settle.collectAmount" = "Cobrar %@";
+"order.settle.collectShort" = "Cobrar";
+
+/* #1619 AI summary: Tuần | Tháng tabs, last month */
+"weeklySummary.tabWeek" = "Semana";
+"weeklySummary.tabMonth" = "Mes";
+"weeklySummary.loadingMonth" = "La IA está leyendo las cifras del mes pasado…";
+"weeklySummary.actionsMonth" = "Para hacer este mes";
+"weeklySummary.noOrdersMonth" = "El mes pasado no hubo pedidos, así que aún no hay nada que resumir.";
+"weeklySummary.lastYear" = "Mismo mes del año pasado";
+/* #1751 Lọc & sắp xếp: Tình trạng */
+"orders.v2.filter.state" = "Etapa";
+"orders.v2.state.ready" = "Preparado";
+"orders.v2.state.received" = "Prendas recibidas, sin reembolsar";
+/* #1750 the rent change since hand-over, settled at return */
+"order.rentChange" = "Cambio del alquiler";

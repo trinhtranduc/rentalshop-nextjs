@@ -815,6 +815,7 @@
       "all": "Semua",
       "RESERVED": "Dipesan",
       "PICKUPED": "Sedang disewa",
+      "ITEMS_RECEIVED": "Barang kembali",
       "RETURNED": "Dikembalikan",
       "COMPLETED": "Selesai",
       "CANCELLED": "Dibatalkan"
@@ -856,6 +857,11 @@
       "pickup": "Tanggal serah terima paling awal",
       "total": "Total tertinggi"
     },
+    "state": {
+      "label": "Tahap",
+      "ready": "Sudah disiapkan",
+      "received": "Barang diterima, uang belum dikembalikan"
+    },
     "search": {
       "result": "Hasil untuk “{q}”",
       "clear": "Hapus pencarian"
@@ -875,6 +881,7 @@
       "returnOn": "Kembali {day}",
       "dueOn": "Batas kembali {day}",
       "returnedOn": "Dikembalikan {day}",
+      "receivedOn": "Barang kembali {day}",
       "saleOn": "Jual {day}",
       "cancelledOn": "Dibatalkan {day}",
       "walkIn": "Pelanggan umum"
@@ -883,7 +890,9 @@
       "late": "Terlambat {days} hari",
       "overduePickup": "Lewat {days} hari · sebaiknya hubungi pelanggan",
       "unprepared": "Barang belum disiapkan",
-      "sale": "Pesanan jual"
+      "sale": "Pesanan jual",
+      "itemsComplete": "Lengkap",
+      "itemsMissing": "Barang kurang"
     },
     "pay": {
       "due": "masih ditagih {amount}",
@@ -926,6 +935,7 @@
         "RESERVED": "Dipesan",
         "PICKUP": "Serah terima",
         "RETURN": "Pengembalian",
+        "ITEMS_RECEIVED": "Barang kembali",
         "today": "Hari ini · {day}",
         "late": "Lewat batas · {day}"
       },
@@ -979,6 +989,8 @@
         "returnBtn": "Pengembalian · tagih {amount}",
         "returnBtnRefund": "Pengembalian · kembalikan {amount}",
         "returnBtnFree": "Pengembalian",
+        "settleBtn": "Tagih {amount}",
+        "settleBtnRefund": "Kembalikan {amount}",
         "pickupHelp": "Buka konfirmasi: jumlah tagihan dan jaminan yang diterima.",
         "returnHelp": "Buka konfirmasi: biaya tambahan, tagihan tambahan, atau pengembalian dana.",
         "lateHelp": "Sebaiknya hubungi pelanggan dulu."
@@ -998,9 +1010,12 @@
         "excessDeposit": "Uang muka lebih dari harga sewa",
         "lateFee": "Biaya keterlambatan",
         "damageFee": "Biaya tambahan",
+        "rentChange": "Perubahan sewa",
         "collectAtPickup": "Tagih saat serah terima",
         "returnRefund": "Saat pengembalian: kembalikan ke pelanggan",
         "returnCollect": "Saat pengembalian: tagih tambahan",
+        "settleRefund": "Saat pengembalian: kembalikan",
+        "settleCollect": "Saat penagihan: tagih tambahan",
         "saleCollected": "Sudah ditagih",
         "saleTotal": "Total pesanan",
         "saleDue": "Masih ditagih",
@@ -1047,6 +1062,7 @@
           "collateralMoney": "Jaminan ditagih tambahan",
           "paidBefore": "Sudah dibayar sebelumnya",
           "fees": "Biaya tambahan",
+          "rentChange": "Perubahan sewa",
           "collateralHeld": "Jaminan yang ditahan",
           "settledBefore": "Sudah dilunasi sebelumnya",
           "excessDeposit": "Uang muka lebih dari harga sewa"
@@ -1133,6 +1149,7 @@
         "excessDeposit": "Kelebihan uang muka",
         "lateFee": "Biaya keterlambatan",
         "surcharge": "Biaya tambahan",
+        "rentChange": "Perubahan sewa",
         "kept": "Biaya tambahan",
         "giveBack": "Kembalikan ke pelanggan",
         "collect": "Tagih tambahan",
@@ -1285,6 +1302,18 @@
       "label": "Tampilan",
       "table": "Tabel",
       "calendar": "Kalender"
+    },
+    "received": {
+      "group": "Barang diterima · uang belum dikembalikan · {count}",
+      "settle": "Kembalikan uang",
+      "collect": "Tagih",
+      "complete": "Semua barang kembali",
+      "noteOptional": "Catatan (opsional)",
+      "noteMissing": "Apa yang kurang? (wajib)",
+      "noteRequired": "Tulis yang kurang untuk menerima barang dulu",
+      "later": "Terima barang, kembalikan uang nanti",
+      "done": "Barang diterima",
+      "waiting": "Barang diterima · uang belum dikembalikan"
     }
   }
 }

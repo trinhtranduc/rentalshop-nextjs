@@ -19,7 +19,8 @@ import Foundation
 enum ClientCapabilities {
     static let headerName = "X-Client-Capabilities"
     /// One token per feature this build understands; the value is comma separated
-    static let tokens: [String] = ["installments", "block-pricing", "branch-listing", PickupDayRule.capabilityToken]
+    /// `items-received` (#1744): this build shows "Đã nhận đồ · chờ trả tiền", so Việc cần làm sends those rentals apart
+    static let tokens: [String] = ["installments", "block-pricing", "branch-listing", PickupDayRule.capabilityToken, "items-received"]
     static var headerValue: String { tokens.joined(separator: ", ") }
 }
 

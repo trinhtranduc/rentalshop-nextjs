@@ -788,6 +788,17 @@
       "hidden": "Non affiché",
       "shown": "Affiché",
       "totalStock": "Stock total"
+    },
+    "value": {
+      "scope": "Depuis le début · commandes retirées seulement",
+      "productsTitle": "Nombre de produits",
+      "productCount": "{count, number} produits",
+      "unitCount": "{count, number} pièces",
+      "costTotal": "Coût total",
+      "missingChip": "{count, number} sans prix de revient",
+      "earned": "Gagné en location",
+      "earnedNote": "Sans acompte, caution ni frais",
+      "noCostTitle": "Aucun produit n’a encore de prix de revient"
     }
   },
   "public": {

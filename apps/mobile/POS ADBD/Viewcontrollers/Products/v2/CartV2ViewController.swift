@@ -1182,10 +1182,15 @@ final class CartV2ViewController: BaseViewControler {
         picker.delegate = self
         picker.tag = 3
         let today = Date()
-        // #1685: a new rental cannot start before today (shop day); an edited order keeps the year back
-        let minimum = PickupDayRule.calendarMinimum(orderType: cart.orderType, isEditMode: cart.isEditMode,
-                                                    allowPast: PastDatesSetting.isAllowed,
+        // #1685: a rental cannot start before today (shop day). #1767: an edited one neither, but the pickup day the order
+        // already has stays pickable. A sale, or a shop that allows past days, keeps the year back.
+        let kept = cart.isEditMode ? cart.editOriginal?.pickupPlanAt : nil
+        let orderType = cart.orderType
+        let allowPast = PastDatesSetting.isAllowed
+        let minimum = PickupDayRule.calendarMinimum(orderType: orderType, isEditMode: cart.isEditMode,
+                                                    allowPast: allowPast, keptPickup: kept,
                                                     fallback: Calendar.current.date(byAdding: .year, value: -1, to: today))
+        picker.dayAllowed = { PickupDayRule.canPick($0, orderType: orderType, allowPast: allowPast, keptPickup: kept) }
         // FSCalendar draws the phone's days: select the cart's shop days there (#596)
         picker.configureForDateRange(startDate: cart.pickupPlanAt?.devicePickFromShopDay(),
                                      endDate: cart.returnPlanAt?.devicePickFromShopDay(),

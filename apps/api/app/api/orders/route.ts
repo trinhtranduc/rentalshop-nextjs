@@ -28,6 +28,7 @@ import {
 } from '@rentalshop/utils';
 import { checkPlanLimitIfNeeded, createAuditHelper } from '@rentalshop/utils/server';
 import { checkOrderRefsInMerchant } from '../../../lib/order-scope';
+import { orderListFlagFilters } from '../../../lib/order-list-flags';
 import {
   findBlockOption,
   priceBlockLine,
@@ -110,6 +111,8 @@ function buildAuditContext(request: NextRequest, user: { id: number; email: stri
  * planned dates by civil days (startDate/endDate); `dateField=pickupDay` (#1472, web) = planned OR actual pickup day
  * (`pickedUpAt` has no index: the OR is filtered inside the outlet scope). Indexed: (status, outletId),
  * (pickupPlanAt, returnPlanAt), Payment (orderId, status).
+ * #1744 `itemsReceived=true|false` and #1751 `isReadyToDeliver=true|false` (optional, additive): items back / marked
+ * prepared. The "Đã soạn đồ" tag sends `status=RESERVED&isReadyToDeliver=true` (the flag stays after the hand-over).
  * 
  * Authorization: All roles with 'orders.view' permission can access
  * - Automatically includes: ADMIN, MERCHANT, OUTLET_ADMIN, OUTLET_STAFF
@@ -160,7 +163,7 @@ export const GET = withPermissions(['orders.view'])(async (request, { user, user
       endDate,
       dateField,
       sortBy,
-      sortOrder
+      sortOrder,
     } = parsed.data;
 
     console.log('Parsed filters:', { 
@@ -191,6 +194,8 @@ export const GET = withPermissions(['orders.view'])(async (request, { user, user
           }
         : {}),
       dateField,
+      // #1744 `itemsReceived`, #1751 `isReadyToDeliver` (additive params; absent = no key)
+      ...orderListFlagFilters(parsed.data),
       q: q || search, // Pass 'q' parameter (database function uses 'q')
       page: page || 1,
       limit: limit || 50,
@@ -730,10 +735,10 @@ export const POST = withPermissions(['orders.create'])(async (request, { user, u
       );
     }
 
-    // #1684: a client that sends the `no-past-orders` capability does not get a rental for a day before today (Vietnam day).
-    // An installed app does not send it and is never refused here. #1698: a shop that turned on "Cho chọn ngày quá khứ"
-    // is never refused; its setting is read only when the order would otherwise be refused.
-    if (rejectsPastPickup(request, parsed.data.orderType, parsed.data.pickupPlanAt)) {
+    // #1684: no rental for a day before today (Vietnam day). #1767: for every client, with or without the `no-past-orders`
+    // capability (installed apps, direct calls). #1698: a shop that turned on "Cho chọn ngày quá khứ" is never refused; its
+    // setting is read only when the order would otherwise be refused.
+    if (rejectsPastPickup(parsed.data.orderType, parsed.data.pickupPlanAt)) {
       const settingsRow = await db.prisma.merchant.findUnique({ where: { id: outlet.merchantId }, select: { settings: true } });
       if (!readOrderSettings(settingsRow?.settings).allowPastDates) {
         return NextResponse.json(ResponseBuilder.error('PICKUP_DATE_IN_PAST'), { status: 400 });

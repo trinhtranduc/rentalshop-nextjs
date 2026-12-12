@@ -17,7 +17,8 @@ enum OrdersSegment: Int, CaseIterable {
 /// What the counter does with a "Việc cần làm" row
 enum WorkKind {
     /// `collect` (#1231): a deposit stage due today or late
-    case handOver, takeBack, collect
+    /// `settle` (#1744): the items came back ("Nhận đồ, trả sau"), the money is still to settle
+    case handOver, takeBack, collect, settle
 }
 
 enum OrdersRow {
@@ -35,8 +36,9 @@ enum OrdersRow {
 struct OrdersSection {
     enum Style { case late, normal }
     /// What the band shows: TRỄ HẠN / HÔM NAY / NGÀY MAI of "Việc cần làm", a sale day, or no band
+    /// `received` (#1744): "ĐÃ NHẬN ĐỒ · CHỜ TRẢ TIỀN", between Trễ hạn and Hôm nay
     enum Kind: Equatable {
-        case late, today, tomorrow, day(Date), plain
+        case late, received, today, tomorrow, day(Date), plain
     }
     let kind: Kind
     let rows: [OrdersRow]
@@ -54,8 +56,12 @@ struct RentOrdersFilter: Equatable {
         case any, today, next7Days, thisMonth
         case custom(from: Date, to: Date)
     }
+    /// #1751 "Tình trạng" of the sheet, one choice: Tất cả / Đã soạn đồ (RESERVED + `isReadyToDeliver`) /
+    /// Đã nhận đồ, chưa hoàn tiền (#1744: PICKUPED + `itemsReceived`). It replaces the #1744 chip "Đã nhận đồ".
+    enum State: CaseIterable { case all, ready, received }
 
     var status: OrderStatus?
+    var state: State = .all
     var sortDate: SortDate = .pickup
     var direction: Direction = .nearestFirst
     var dateRange: DateRange = .any
@@ -163,6 +169,12 @@ struct OrdersQuery: Equatable {
     var startDate: Date?
     var endDate: Date?
     var dateField: String?
+    /// #1744 "Đã nhận đồ, chưa hoàn tiền" (#1751 Tình trạng tag)
+    var itemsReceived: Bool?
+    /// #1751 "Đã soạn đồ" (sent with status RESERVED)
+    var isReadyToDeliver: Bool?
+    /// #1751: the status chip and the Tình trạng tag cannot match (e.g. Đang thuê + Đã soạn đồ): 0 orders, no request
+    var matchesNothing = false
     var page = 1
     /// Page size; a quiet refresh asks for every loaded page at once (#674)
     var limit = OrdersHomeViewModel.pageSize
@@ -196,9 +208,12 @@ enum OrdersHomeLogic {
 
     /// Days past the planned hand-over (RENT still RESERVED) or return (still PICKUPED), in civil days of `timeZone`.
     /// A note ("Trễ N ngày"), never a status. 0 when not late.
+    /// #1744: a rental whose items came back (`itemsReceivedAt`) is never late
     static func lateDays(orderType: OrderType, status: OrderStatus, pickupPlanAt: Date?, returnPlanAt: Date?,
+                         itemsReceivedAt: Date? = nil,
                          now: Date = Date(), timeZone: TimeZone = Date.shopTimeZone) -> Int {
         guard orderType == .rent else { return 0 }
+        if status == .pickuped && itemsReceivedAt != nil { return 0 }
         let planned: Date?
         switch status {
         case .reserved: planned = pickupPlanAt
@@ -225,9 +240,12 @@ enum OrdersHomeLogic {
             + work.installmentsDue.map { OrdersRow.work(TodayWorkRow(stage: $0), kind: .collect) }
         let tomorrow = (work.tomorrowPickups?.orders ?? []).map { OrdersRow.work($0, kind: .handOver) }
             + (work.tomorrowReturns?.orders ?? []).map { OrdersRow.work($0, kind: .takeBack) }
+        // #1744: items back, money to settle (oldest receive first, as the API sends them)
+        let received = work.itemsReceived.orders.map { OrdersRow.work($0, kind: .settle) }
 
         return [
             OrdersSection(kind: .late, rows: late),
+            OrdersSection(kind: .received, rows: received),
             OrdersSection(kind: .today, rows: today),
             OrdersSection(kind: .tomorrow, rows: tomorrow),
         ].filter { !$0.rows.isEmpty }
@@ -274,6 +292,7 @@ enum OrdersHomeLogic {
         orders.map { order in
             .order(order, lateDays: lateDays(orderType: order.orderType, status: order.status,
                                              pickupPlanAt: order.pickupPlanAt, returnPlanAt: order.returnPlanAt,
+                                             itemsReceivedAt: order.itemsReceivedAt,
                                              now: now, timeZone: timeZone))
         }
     }
@@ -294,6 +313,7 @@ enum OrdersHomeLogic {
             case .handOver: counts.handOver += 1
             case .takeBack: counts.takeBack += 1
             case .collect: counts.collect += 1
+            case .settle: break
             }
         }
     }
@@ -426,14 +446,29 @@ enum OrdersHomeLogic {
         var date: String? = nil
         /// #1032: "Trễ N ngày" / "Chưa soạn đồ" are drawn as a soft row warning (icon + text, no fill)
         var warning: RowWarning? = nil
-        static func == (lhs: WorkChip, rhs: WorkChip) -> Bool { lhs.text == rhs.text }
+        /// #1740: the "Chưa soạn đồ" (false) / "Sẵn sàng giao" (true) chip a tap switches; nil when it is not tappable
+        var readyToggle: Bool? = nil
+        static func == (lhs: WorkChip, rhs: WorkChip) -> Bool { lhs.text == rhs.text && lhs.readyToggle == rhs.readyToggle }
     }
 
 
     /// #893 (owner): Việc cần làm line 2: the task's own date (Lấy for a hand-over, Trả for a take-back), then
     /// "Trễ N ngày", then "Chưa soạn đồ" (hand-over rows only, never a return)
-    static func workChips(_ work: TodayWorkRow, kind: WorkKind, timeZone: TimeZone = Date.shopTimeZone) -> [WorkChip] {
+    /// #1740: `canToggleReady` (orders.update) makes "Chưa soạn đồ" tappable and adds a tappable "Sẵn sàng giao" on a
+    /// prepared hand-over; `ready` is the flag the screen shows (a just-tapped value before the list reloads)
+    static func workChips(_ work: TodayWorkRow, kind: WorkKind, canToggleReady: Bool = false, ready: Bool? = nil,
+                          timeZone: TimeZone = Date.shopTimeZone) -> [WorkChip] {
         var chips: [WorkChip] = []
+        if kind == .settle {
+            // #1744: "Đủ đồ · Bẩn vạt váy" (orange "Thiếu đồ · …" when something is missing), then who and when
+            let missing = work.itemsComplete == false
+            chips.append(WorkChip(text: ItemsReceivedLogic.state(complete: work.itemsComplete, note: work.returnNotes),
+                                  colors: missing ? RowWarning.notPrepared.colors : DS.Pill(text: DS.Color.textMuted, fill: .clear)))
+            if let by = ItemsReceivedLogic.byLine(name: work.itemsReceivedByName, at: work.itemsReceivedAt, withTime: false, timeZone: timeZone) {
+                chips.append(WorkChip(text: by, colors: DS.Pill(text: DS.Color.textMuted, fill: .clear)))
+            }
+            return chips
+        }
         if kind == .collect {
             // #1231: "Cọc 2 · #0053", then "Trễ N ngày" when the stage is late
             let text = String(format: "overview.installments.row".localized(), work.stageLabel ?? "", shortNumber(work.orderNumber))
@@ -453,30 +488,44 @@ enum OrdersHomeLogic {
         if work.lateDays > 0 {
             chips.append(WorkChip(text: LateText.days(work.lateDays), colors: RowWarning.late.colors, warning: .late))
         }
-        if notPreparedApplies(kind: kind, isReadyToDeliver: work.isReadyToDeliver) {
+        let isReady = ready ?? work.isReadyToDeliver
+        if notPreparedApplies(kind: kind, isReadyToDeliver: isReady) {
             chips.append(WorkChip(text: "orders.v2.notPrepared".localized(), colors: RowWarning.notPrepared.colors,
-                                  warning: .notPrepared))
+                                  warning: .notPrepared, readyToggle: canToggleReady ? false : nil))
+        } else if kind == .handOver, canToggleReady {
+            chips.append(WorkChip(text: "calendar.v2.ready".localized(), colors: DS.Status.done, readyToggle: true))
         }
         return chips
     }
 
     /// #893 (owner, calendar lean row): the day task's date chip; a hand-over adds "Sẵn sàng giao" (ready) or
     /// "Chưa soạn đồ"; a return row has only its date
-    static func calendarChips(_ row: CalendarDayRow, timeZone: TimeZone = Date.shopTimeZone) -> [WorkChip] {
+    /// #1740: a hand-over already done shows the real time and no ready chip; the ready chip of a RESERVED rental is
+    /// tappable with `canToggleReady`; a cancelled order shows no ready chip
+    static func calendarChips(_ row: CalendarDayRow, canToggleReady: Bool = false,
+                              timeZone: TimeZone = Date.shopTimeZone) -> [WorkChip] {
         var chips: [WorkChip] = []
         let handOver = row.kind == .handOver
-        if let date = handOver ? row.order.pickupPlanAt : row.order.returnPlanAt {
+        let state = CalendarV2Logic.rowState(row)
+        let real = handOver && state == .handedOver ? row.order.pickedUpAt : nil
+        if let date = real ?? (handOver ? row.order.pickupPlanAt : row.order.returnPlanAt) {
             let label = (handOver ? "orders.chip.pickup" : "orders.chip.return").localized()
             let chipKind: DateChip.Kind = handOver ? .pickup : .return
-            let day = DayFormatter.dmy(date, timeZone: timeZone)
+            let day = real != nil ? DayFormatter.dmyTime(date, timeZone: timeZone) : DayFormatter.dmy(date, timeZone: timeZone)
             chips.append(WorkChip(text: label + " " + day, colors: chipKind.colors, dateKind: chipKind, date: day))
         }
-        if handOver {
+        // #1752: a Trả row whose items came back (#1744): "Đã nhận đồ" after its date, never "Trễ N ngày"
+        if !handOver, CalendarV2Logic.isItemsReceived(row.order) {
+            chips.append(WorkChip(text: "orders.v2.status.itemsReceived".localized(), colors: DS.Status.done))
+        }
+        if handOver, state == .action(.handOver) || state == .tag && !CalendarV2Logic.isClosed(row) {
+            let tappable = canToggleReady && state == .action(.handOver)
             if row.order.isReadyToDeliver == true {
-                chips.append(WorkChip(text: "calendar.v2.ready".localized(), colors: DS.Status.done))
+                chips.append(WorkChip(text: "calendar.v2.ready".localized(), colors: DS.Status.done,
+                                      readyToggle: tappable ? true : nil))
             } else {
                 chips.append(WorkChip(text: "orders.v2.notPrepared".localized(), colors: RowWarning.notPrepared.colors,
-                                      warning: .notPrepared))
+                                      warning: .notPrepared, readyToggle: tappable ? false : nil))
             }
         }
         return chips
@@ -493,12 +542,19 @@ enum OrdersHomeLogic {
     }
 
     /// #891 (option C): the date chips of a rent row; `sortedBy` (Tất cả đơn only) makes that date bold
+    /// #1740: once handed over / returned, the chip shows the real day and time ("↗ 07/12/26 09:15") in place of the
+    /// planned day; an order not handed over / not returned keeps the planned day
     static func dateChips(pickupPlanAt: Date?, returnPlanAt: Date?, sortedBy: RentOrdersFilter.SortDate?,
+                          pickedUpAt: Date? = nil, returnedAt: Date? = nil,
                           timeZone: TimeZone = Date.shopTimeZone) -> [DateChip] {
-        [pickupPlanAt.map { DateChip(kind: .pickup, label: "orders.chip.pickup".localized(),
-                                     date: DayFormatter.dmy($0, timeZone: timeZone), bold: sortedBy == .pickup) },
-         returnPlanAt.map { DateChip(kind: .return, label: "orders.chip.return".localized(),
-                                     date: DayFormatter.dmy($0, timeZone: timeZone), bold: sortedBy == .returnDate) }]
+        func text(plan: Date?, real: Date?) -> String? {
+            if let real { return DayFormatter.dmyTime(real, timeZone: timeZone) }
+            return plan.map { DayFormatter.dmy($0, timeZone: timeZone) }
+        }
+        return [text(plan: pickupPlanAt, real: pickedUpAt).map {
+                    DateChip(kind: .pickup, label: "orders.chip.pickup".localized(), date: $0, bold: sortedBy == .pickup) },
+                text(plan: returnPlanAt, real: returnedAt).map {
+                    DateChip(kind: .return, label: "orders.chip.return".localized(), date: $0, bold: sortedBy == .returnDate) }]
             .compactMap { $0 }
     }
 
@@ -587,6 +643,8 @@ enum OrdersHomeLogic {
             return nil
         case .late:
             title = "\("Late section".localized()) · \(section.rows.count)"
+        case .received:
+            title = "\("orders.v2.section.received".localized()) · \(section.rows.count)"
         case .today:
             title = "\("Today section".localized()) · \(short(now))"
         case .tomorrow:
@@ -628,10 +686,35 @@ enum OrdersHomeLogic {
         }
     }
 
+    /// #1751 what a status chip plus a Tình trạng tag ask the API for. "Đã soạn đồ" = RESERVED + `isReadyToDeliver`
+    /// (the flag stays true after the hand-over, so the status is needed); "Đã nhận đồ, chưa hoàn tiền" = PICKUPED +
+    /// `itemsReceived` (#1744). The tag adds to the chip: chip "Tất cả" or the tag's own status gives the tag's list;
+    /// any other chip cannot match and gives nil (0 orders, no request).
+    static func stateQuery(status: OrderStatus?, state: RentOrdersFilter.State)
+        -> (status: OrderStatus?, isReadyToDeliver: Bool?, itemsReceived: Bool?)? {
+        switch state {
+        case .all:
+            return (status, nil, nil)
+        case .ready:
+            guard status == nil || status == .reserved else { return nil }
+            return (.reserved, true, nil)
+        case .received:
+            guard status == nil || status == .pickuped else { return nil }
+            return (.pickuped, nil, true)
+        }
+    }
+
     /// The rent list request for a filter
     static func rentQuery(_ filter: RentOrdersFilter, page: Int = 1, now: Date = Date(), timeZone: TimeZone = Date.shopTimeZone) -> OrdersQuery {
         var query = OrdersQuery(keyword: nil, orderType: .rent, status: filter.status, sortBy: filter.sortBy,
                                 sortOrder: filter.sortOrder, page: page)
+        if let state = stateQuery(status: filter.status, state: filter.state) {
+            query.status = state.status
+            query.isReadyToDeliver = state.isReadyToDeliver
+            query.itemsReceived = state.itemsReceived
+        } else {
+            query.matchesNothing = true
+        }
         if let bounds = dayBounds(filter.dateRange, now: now, timeZone: timeZone) {
             query.startDate = bounds.start
             query.endDate = bounds.end
@@ -662,7 +745,9 @@ struct LiveOrdersHomeDataSource: OrdersHomeDataSource {
         OrderService.shared.loadOrders(productIds: nil, startDate: query.startDate, endDate: query.endDate,
                                        keyword: query.keyword, page: query.page, limit: query.limit,
                                        orderType: query.orderType, sortBy: query.sortBy, sortOrder: query.sortOrder,
-                                       status: query.status, dateField: query.dateField) { response, error in
+                                       status: query.status, dateField: query.dateField,
+                                       itemsReceived: query.itemsReceived,
+                                       isReadyToDeliver: query.isReadyToDeliver) { response, error in
             if let data = response?.data {
                 completion(data, nil)
             } else {
@@ -822,10 +907,17 @@ final class OrdersHomeViewModel {
         if segment == .rent && !isSearching { reload() }
     }
 
-    /// Status chip of "Tất cả đơn"
+    /// Status chip of "Tất cả đơn"; the Tình trạng tag stays (#1751)
     func selectStatus(_ status: OrderStatus?) {
         var next = filter
         next.status = status
+        applyFilter(next)
+    }
+
+    /// #1751 the "<tag> ✕" pill next to the sort line: back to Tình trạng "Tất cả"
+    func clearState() {
+        var next = filter
+        next.state = .all
         applyFilter(next)
     }
 
@@ -833,7 +925,7 @@ final class OrdersHomeViewModel {
     func count(for candidate: RentOrdersFilter, completion: @escaping (Int?) -> Void) {
         countGeneration += 1
         let current = countGeneration
-        dataSource.loadOrders(OrdersHomeLogic.rentQuery(candidate, now: now(), timeZone: timeZone())) { [weak self] data, _ in
+        load(OrdersHomeLogic.rentQuery(candidate, now: now(), timeZone: timeZone())) { [weak self] data, _ in
             guard let self, current == self.countGeneration else { return }
             completion(data?.total)
         }
@@ -910,6 +1002,13 @@ final class OrdersHomeViewModel {
 
     // MARK: Private
 
+    /// #1751: a chip and a tag that cannot match answer an empty page at once, without a request
+    private func load(_ query: OrdersQuery, completion: @escaping (OrdersData?, NSError?) -> Void) {
+        guard query.matchesNothing else { return dataSource.loadOrders(query, completion: completion) }
+        completion(OrdersData(orders: [], total: 0, page: 1, limit: query.limit, offset: 0, hasMore: false, totalPages: 1,
+                              customer: nil, summary: nil), nil)
+    }
+
     private func query(page: Int) -> OrdersQuery {
         if isSearching {
             return OrdersQuery(keyword: searchText, orderType: nil, status: nil, sortBy: "createdAt", page: page)
@@ -925,7 +1024,7 @@ final class OrdersHomeViewModel {
         var request = query(page: pageToLoad)
         request.limit = Self.pageSize * pages
         let key = currentKey
-        dataSource.loadOrders(request) { [weak self] data, error in
+        load(request) { [weak self] data, error in
             guard let self, current == self.generation else { return }
             self.isLoadingMore = false
             if let data {
@@ -972,3 +1071,74 @@ final class OrdersHomeViewModel {
     }
 }
 
+
+// MARK: - #1740 "N món" on an order row, quick actions
+
+/// #1740: one line of the "N món" box: the item, its quantity and its note (size, alterations)
+struct RowItem: Equatable {
+    let name: String
+    let quantity: Int
+    let note: String?
+}
+
+/// #1740: the rows whose "N món" box is open, by order id. One per screen, so a reused cell shows its own order.
+final class RowItemsExpansion {
+    private(set) var openIds = Set<Int>()
+
+    func isOpen(_ id: Int) -> Bool { openIds.contains(id) }
+
+    func toggle(_ id: Int) {
+        if openIds.remove(id) == nil { openIds.insert(id) }
+    }
+}
+
+/// #1740: the button that replaces the task tag on Việc cần làm and Lịch thuê
+enum RowQuickAction: Equatable {
+    /// `settle` (#1744): "Trả tiền" of a rental whose items came back; the detail opens the same return sheet
+    case handOver, takeReturn, settle
+
+    /// The detail action it starts
+    var primary: OrderPrimaryAction { self == .handOver ? .handOver : .takeReturn }
+}
+
+enum RowItemsLogic {
+    static func items(_ order: Order) -> [RowItem] {
+        order.orderItems.map { RowItem(name: name($0.productName), quantity: max(1, $0.quantity), note: note($0.notes)) }
+    }
+
+    static func items(_ work: TodayWorkRow) -> [RowItem] {
+        work.itemLines.map { RowItem(name: name($0.name), quantity: max(1, $0.quantity), note: note($0.note)) }
+    }
+
+    static func items(_ order: CalendarDayOrder) -> [RowItem] {
+        order.orderItems.map { RowItem(name: name($0.productName), quantity: max(1, $0.quantity ?? 1), note: note($0.notes)) }
+    }
+
+    /// "3 món": counts the lines, as the share image ("Đồ thuê · 3 món"); nil when the order has no item
+    static func chipText(count: Int) -> String? {
+        count > 0 ? PluralText.format("orders.row.items", count: count, count) : nil
+    }
+
+    /// The note on one line: trimmed, line breaks become " · "; nil when empty
+    static func note(_ raw: String?) -> String? {
+        let parts = (raw ?? "").components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    static func name(_ raw: String?) -> String {
+        let trimmed = (raw ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? "—" : trimmed
+    }
+
+    /// The button of a Việc cần làm row: Giao đồ / Nhận trả; none on a deposit stage ("Thu cọc")
+    static func quickAction(_ kind: WorkKind) -> RowQuickAction? {
+        switch kind {
+        case .handOver: return .handOver
+        case .takeBack: return .takeReturn
+        case .settle: return .settle
+        case .collect: return nil
+        }
+    }
+}

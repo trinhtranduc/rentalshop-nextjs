@@ -4,6 +4,8 @@
  * `toDayKey` for ISO instants, so the result is the same under any machine TZ.
  */
 import { addDays, daysBetween, isDayKey } from '../dashboard/overview-model';
+import { dayRowAction, type RowAction } from '../orders/row-actions-model';
+import { isItemsReceived } from '../orders/items-received-model';
 
 export { addDays, daysBetween, isDayKey };
 
@@ -124,12 +126,17 @@ export interface DayOrderLike {
   orderNumber: string;
   customerName?: string | null;
   customerPhone?: string | null;
+  /** by-date rows carry them; late returns from outlet-operations do not (they are PICKUPED rentals) */
+  status?: string | null;
+  orderType?: string | null;
   pickupPlanAt?: string | null;
   returnPlanAt?: string | null;
   isReadyToDeliver?: boolean | null;
   amountDue?: number | null;
   refundDue?: number | null;
   lateFee?: number | null;
+  /** #1752 by-date: the items of a PICKUPED rental came back (#1744); null or missing when they did not */
+  itemsReceivedAt?: string | null;
   productName?: string | null;
   productNames?: string | null;
   orderItems?: Array<{ productName?: string | null; quantity?: number | null }> | null;
@@ -144,6 +151,8 @@ export type DaySub =
   | { kind: 'pickedOn'; day: string }
   /** return row past its planned return */
   | { kind: 'late'; day: string; days: number }
+  /** #1752 return row whose items came back (#1744): never late, the day they came back */
+  | { kind: 'received'; day: string }
   | null;
 
 export interface DayRow {
@@ -156,6 +165,8 @@ export interface DayRow {
   notPrepared: boolean;
   products: string;
   money: { kind: 'collect' | 'refund' | 'fee'; amount: number } | null;
+  /** #1753 the row's "↗ Giao đồ" / "↩ Nhận trả" button; #1752 `settle`: "Thu tiền" / "Hoàn tiền" of a received row; null: none */
+  action: RowAction | 'settle' | null;
 }
 
 function productsOf(o: DayOrderLike): string {
@@ -185,8 +196,11 @@ export function buildDayRow(o: DayOrderLike, kind: DayRowKind, todayKey: string,
     else if (returnKey) sub = { kind: 'returnOn', day: returnKey };
     if (due > 0) money = { kind: 'collect', amount: due };
   } else {
-    const late = returnKey && isDayKey(todayKey) ? daysBetween(returnKey, todayKey) : 0;
-    if (late > 0) sub = { kind: 'late', day: returnKey, days: late };
+    // #1752: items back, money still to settle (#1744): never late, shown as received
+    const received = isItemsReceived(o);
+    const late = !received && returnKey && isDayKey(todayKey) ? daysBetween(returnKey, todayKey) : 0;
+    if (received) sub = { kind: 'received', day: toDayKey(String(o.itemsReceivedAt)) };
+    else if (late > 0) sub = { kind: 'late', day: returnKey, days: late };
     else if (pickupKey) sub = { kind: 'pickedOn', day: pickupKey };
     if (due > 0) money = { kind: 'fee', amount: due };
     else if (refund > 0) money = { kind: 'refund', amount: refund };
@@ -201,6 +215,7 @@ export function buildDayRow(o: DayOrderLike, kind: DayRowKind, todayKey: string,
     notPrepared: kind === 'pickup' && o.isReadyToDeliver === false,
     products: productsOf(o),
     money,
+    action: kind === 'return' && isItemsReceived(o) ? 'settle' : dayRowAction(kind, o),
   };
 }
 

@@ -815,6 +815,7 @@
       "all": "Tất cả",
       "RESERVED": "Đã đặt",
       "PICKUPED": "Đang thuê",
+      "ITEMS_RECEIVED": "Đã nhận đồ",
       "RETURNED": "Đã trả",
       "COMPLETED": "Hoàn thành",
       "CANCELLED": "Đã huỷ"
@@ -856,6 +857,11 @@
       "pickup": "Ngày lấy sớm nhất",
       "total": "Tổng tiền cao nhất"
     },
+    "state": {
+      "label": "Tình trạng",
+      "ready": "Đã soạn đồ",
+      "received": "Đã nhận đồ, chưa hoàn tiền"
+    },
     "search": {
       "result": "Kết quả cho “{q}”",
       "clear": "Xoá tìm kiếm"
@@ -875,6 +881,7 @@
       "returnOn": "Trả {day}",
       "dueOn": "Hạn trả {day}",
       "returnedOn": "Đã trả {day}",
+      "receivedOn": "Đã nhận đồ {day}",
       "saleOn": "Bán {day}",
       "cancelledOn": "Huỷ {day}",
       "walkIn": "Khách lẻ"
@@ -883,7 +890,9 @@
       "late": "Trễ {days} ngày",
       "overduePickup": "Quá {days} ngày · nên gọi khách",
       "unprepared": "Chưa soạn đồ",
-      "sale": "Đơn bán"
+      "sale": "Đơn bán",
+      "itemsComplete": "Đủ đồ",
+      "itemsMissing": "Thiếu đồ"
     },
     "pay": {
       "due": "còn thu {amount}",
@@ -926,6 +935,7 @@
         "RESERVED": "Đã đặt",
         "PICKUP": "Giao đồ",
         "RETURN": "Trả đồ",
+        "ITEMS_RECEIVED": "Đã nhận đồ",
         "today": "Hôm nay · {day}",
         "late": "Quá hạn · {day}"
       },
@@ -979,6 +989,8 @@
         "returnBtn": "Nhận trả · thu {amount}",
         "returnBtnRefund": "Nhận trả · hoàn {amount}",
         "returnBtnFree": "Nhận trả",
+        "settleBtn": "Thu tiền {amount}",
+        "settleBtnRefund": "Hoàn tiền {amount}",
         "pickupHelp": "Mở hộp xác nhận: số tiền thu và thế chân nhận.",
         "returnHelp": "Mở hộp xác nhận: phụ phí, tiền thu thêm hoặc hoàn lại.",
         "lateHelp": "Nên gọi khách trước."
@@ -998,9 +1010,12 @@
         "excessDeposit": "Cọc dư so với tiền thuê",
         "lateFee": "Phí trễ",
         "damageFee": "Phụ thu",
+        "rentChange": "Tiền thuê thay đổi",
         "collectAtPickup": "Thu khi giao",
         "returnRefund": "Khi nhận trả: trả khách",
         "returnCollect": "Khi nhận trả: thu thêm",
+        "settleRefund": "Khi hoàn tiền: trả khách",
+        "settleCollect": "Khi thu tiền: thu thêm",
         "saleCollected": "Đã thu",
         "saleTotal": "Tổng đơn hàng",
         "saleDue": "Còn thu",
@@ -1047,6 +1062,7 @@
           "collateralMoney": "Thế chân thu thêm",
           "paidBefore": "Đã thu trước",
           "fees": "Phụ thu",
+          "rentChange": "Tiền thuê thay đổi",
           "collateralHeld": "Thế chân đang giữ",
           "settledBefore": "Đã thanh toán trước",
           "excessDeposit": "Cọc dư so với tiền thuê"
@@ -1133,6 +1149,7 @@
         "excessDeposit": "Cọc dư",
         "lateFee": "Phí trễ",
         "surcharge": "Phụ thu",
+        "rentChange": "Tiền thuê thay đổi",
         "kept": "Phụ thu",
         "giveBack": "Trả khách",
         "collect": "Thu thêm",
@@ -1285,6 +1302,18 @@
       "label": "Dạng xem",
       "table": "Bảng",
       "calendar": "Lịch"
+    },
+    "received": {
+      "group": "Đã nhận đồ · chưa hoàn tiền · {count}",
+      "settle": "Hoàn tiền",
+      "collect": "Thu tiền",
+      "complete": "Đã nhận đủ đồ",
+      "noteOptional": "Ghi chú (không bắt buộc)",
+      "noteMissing": "Thiếu gì? (bắt buộc)",
+      "noteRequired": "Ghi thiếu gì để nhận đồ trước",
+      "later": "Nhận đồ, hoàn tiền sau",
+      "done": "Đã nhận đồ",
+      "waiting": "Đã nhận đồ · chưa hoàn tiền"
     }
   }
 }

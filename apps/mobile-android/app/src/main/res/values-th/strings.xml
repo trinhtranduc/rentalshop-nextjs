@@ -2517,7 +2517,7 @@
         <item>bool.false|ไม่</item>
     </string-array>
     <!-- #1612 AI weekly summary on Tổng quan (button, sheet) -->
-    <string name="weekly_summary_title">สรุปประจำสัปดาห์</string>
+    <string name="weekly_summary_title">สรุป</string>
     <string name="weekly_summary_whole_shop">ทั้งร้าน</string>
     <string name="weekly_summary_loading">AI กำลังอ่านตัวเลขของสัปดาห์ที่แล้ว…</string>
     <string name="weekly_summary_loading_hint">ไม่กี่วินาที</string>
@@ -2533,6 +2533,12 @@
     <string name="weekly_summary_footer_written">เขียนเมื่อ %1$s · ฉบับใหม่ %2$s</string>
     <string name="weekly_summary_no_orders">สัปดาห์ที่แล้วไม่มีออเดอร์ จึงยังไม่มีอะไรให้สรุป</string>
     <string name="weekly_summary_error">สร้างสรุปไม่สำเร็จ</string>
+    <string name="weekly_summary_tab_week">สัปดาห์</string>
+    <string name="weekly_summary_tab_month">เดือน</string>
+    <string name="weekly_summary_loading_month">AI กำลังอ่านตัวเลขของเดือนที่แล้ว…</string>
+    <string name="weekly_summary_actions_month">สิ่งที่ควรทำเดือนนี้</string>
+    <string name="weekly_summary_no_orders_month">เดือนที่แล้วยังไม่มีออเดอร์ จึงยังไม่มีอะไรให้สรุป</string>
+    <string name="weekly_summary_last_year">เดือนเดียวกันปีที่แล้ว</string>
     <plurals name="weekly_summary_times">
         <item quantity="other">%1$d ครั้ง</item>
     </plurals>
@@ -2590,4 +2596,63 @@
     <plurals name="public_block_beyond">
         <item quantity="other">เกิน %d วัน</item>
     </plurals>
+    <!-- #1740 order rows: "N món" box, calendar week and filters -->
+    <plurals name="orders_row_items">
+        <item quantity="other">%1$d รายการ</item>
+    </plurals>
+    <string name="orders_row_items_open">ขยายอยู่</string>
+    <string name="orders_row_items_closed">ย่ออยู่</string>
+    <string name="calendar_v2_handed_over">ส่งมอบแล้ว</string>
+    <string name="calendar_v2_returned">คืนแล้ว</string>
+    <string name="calendar_v2_filter_all">ทั้งหมด</string>
+    <string name="calendar_v2_filter_empty">ไม่มีคำสั่งในหมวดนี้</string>
+    <string name="calendar_v2_show_month">ดูทั้งเดือน</string>
+    <string name="calendar_v2_collapse">ย่อ</string>
+    <string name="calendar_v2_prev_week">สัปดาห์ก่อน</string>
+    <string name="calendar_v2_next_week">สัปดาห์ถัดไป</string>
+    <!-- #1745 Vốn hàng (stock value) -->
+    <string name="stock_value_all_branches">ทุกสาขา</string>
+    <string name="stock_value_cost_total">ต้นทุนรวม</string>
+    <string name="stock_value_earned">รายได้จากการเช่า</string>
+    <string name="stock_value_earned_note">ตั้งแต่เริ่มต้น · เฉพาะออเดอร์ที่ส่งมอบแล้ว · ไม่รวมมัดจำ ของค้ำประกัน และค่าธรรมเนียม</string>
+    <string name="stock_value_no_cost_title">ยังไม่มีสินค้าที่ใส่ราคาทุน</string>
+    <string name="stock_value_no_cost_body">เปิดสินค้า › แก้ไข › ราคาทุน เพื่อใส่ราคา ต้นทุนรวมจะแสดงที่นี่</string>
+    <string name="stock_value_list_products">สินค้า</string>
+    <string name="stock_value_list_money">ต้นทุน · รายได้</string>
+    <string name="stock_value_row_units">%1$d ชิ้น × %2$s</string>
+    <string name="stock_value_row_no_cost">%d ชิ้น · ยังไม่มีราคาทุน</string>
+    <string name="stock_value_row_earned">รายได้ %s</string>
+    <string name="stock_value_empty">ยังไม่มีสินค้า</string>
+    <string name="stock_value_error">โหลดมูลค่าสินค้าไม่ได้ ดึงลงเพื่อลองอีกครั้ง</string>
+    <string name="stock_value_products">%d รายการ</string>
+    <string name="stock_value_products_title">จำนวนสินค้า</string>
+    <string name="stock_value_missing_chip">%d รายการยังไม่มีราคาทุน</string>
+    <!-- #1744 take the items back now, settle the money later -->
+    <string name="order_receive_complete">ได้ของคืนครบ</string>
+    <string name="order_receive_note_optional">หมายเหตุ (ไม่บังคับ)</string>
+    <string name="order_receive_note_missing">ขาดอะไร? (บังคับ)</string>
+    <string name="order_receive_note_required">เขียนสิ่งที่ขาดเพื่อรับของก่อน</string>
+    <string name="order_receive_later">รับของ คืนเงินทีหลัง</string>
+    <string name="order_receive_done">รับของแล้ว</string>
+    <string name="order_receive_waiting">รับของแล้ว · ยังไม่คืนเงิน</string>
+    <string name="order_received_complete">ครบ</string>
+    <string name="order_received_missing">ของขาด</string>
+    <string name="detail_step_items_received">รับของแล้ว</string>
+    <string name="order_settle">คืนเงิน</string>
+    <string name="order_settle_give_back">ตอนคืนเงิน: คืนลูกค้า</string>
+    <string name="order_settle_collect">ตอนเก็บเงิน: เก็บเพิ่ม</string>
+    <string name="orders_section_received">รับของแล้ว · ยังไม่คืนเงิน</string>
+    <string name="orders_v2_tag_settle">คืนเงิน</string>
+    <string name="orders_v2_pay_give_back">คืน %1$s</string>
+    <string name="orders_v2_status_items_received">รับของแล้ว</string>
+    <string name="api_error_return_note_required">ระบุสิ่งที่ขาดเพื่อรับของคืนก่อนชำระเงิน</string>
+    <string name="order_settle_refund_amount">คืนเงิน %1$s</string>
+    <string name="order_settle_collect_amount">เก็บเงิน %1$s</string>
+    <string name="orders_v2_tag_settle_collect">เก็บเงิน</string>
+    <!-- #1751 Lọc & sắp xếp: Tình trạng -->
+    <string name="orders_v2_filter_state">ความคืบหน้า</string>
+    <string name="orders_v2_state_ready">จัดของแล้ว</string>
+    <string name="orders_v2_state_received">รับของแล้ว ยังไม่คืนเงิน</string>
+    <!-- #1750 the rent change since hand-over, settled at return -->
+    <string name="detail_rent_change">ค่าเช่าที่เปลี่ยนแปลง</string>
 </resources>

@@ -815,6 +815,7 @@
       "all": "すべて",
       "RESERVED": "予約済み",
       "PICKUPED": "レンタル中",
+      "ITEMS_RECEIVED": "受け取り済み",
       "RETURNED": "返却済み",
       "COMPLETED": "完了",
       "CANCELLED": "キャンセル済み"
@@ -856,6 +857,11 @@
       "pickup": "お渡し日の早い順",
       "total": "合計金額の高い順"
     },
+    "state": {
+      "label": "進み具合",
+      "ready": "準備済み",
+      "received": "受け取り済み、未返金"
+    },
     "search": {
       "result": "「{q}」の検索結果",
       "clear": "検索をクリア"
@@ -875,6 +881,7 @@
       "returnOn": "返却 {day}",
       "dueOn": "返却期限 {day}",
       "returnedOn": "{day} 返却済み",
+      "receivedOn": "{day} 受け取り済み",
       "saleOn": "{day} 販売",
       "cancelledOn": "{day} キャンセル",
       "walkIn": "飛び込み客"
@@ -883,7 +890,9 @@
       "late": "{days}日遅延",
       "overduePickup": "{days}日超過 · お客様へ連絡してください",
       "unprepared": "準備が未完了です",
-      "sale": "販売"
+      "sale": "販売",
+      "itemsComplete": "全品",
+      "itemsMissing": "不足あり"
     },
     "pay": {
       "due": "残り {amount} を集金",
@@ -926,6 +935,7 @@
         "RESERVED": "予約済み",
         "PICKUP": "お渡し",
         "RETURN": "返却",
+        "ITEMS_RECEIVED": "受け取り済み",
         "today": "本日 · {day}",
         "late": "延滞 · {day}"
       },
@@ -979,6 +989,8 @@
         "returnBtn": "返却を受付 · {amount} を集金",
         "returnBtnRefund": "返却を受付 · {amount} を返金",
         "returnBtnFree": "返却を受付",
+        "settleBtn": "{amount} を集金",
+        "settleBtnRefund": "{amount} を返金",
         "pickupHelp": "確認画面を開きます。集金額と受け取る保証金を確認してください。",
         "returnHelp": "確認画面を開きます。追加料金、集金額、返金額を確認してください。",
         "lateHelp": "先にお客様へご連絡ください。"
@@ -998,9 +1010,12 @@
         "excessDeposit": "レンタル料を超える内金",
         "lateFee": "延滞料",
         "damageFee": "追加料金",
+        "rentChange": "レンタル料の変更",
         "collectAtPickup": "お渡し時に集金",
         "returnRefund": "返却時: お客様へ返金",
         "returnCollect": "返却時: 追加で集金",
+        "settleRefund": "返金時：お客様へ返す",
+        "settleCollect": "集金時：追加請求",
         "saleCollected": "集金済み",
         "saleTotal": "注文合計",
         "saleDue": "集金予定",
@@ -1047,6 +1062,7 @@
           "collateralMoney": "追加でお預かりする保証金",
           "paidBefore": "事前に受領済み",
           "fees": "追加料金",
+          "rentChange": "レンタル料の変更",
           "collateralHeld": "お預かり中の保証金",
           "settledBefore": "事前に精算済み",
           "excessDeposit": "レンタル料を超える内金"
@@ -1133,6 +1149,7 @@
         "excessDeposit": "内金の超過分",
         "lateFee": "延滞料",
         "surcharge": "追加料金",
+        "rentChange": "レンタル料の変更",
         "kept": "追加料金",
         "giveBack": "お客様へ返金",
         "collect": "追加集金",
@@ -1285,6 +1302,18 @@
       "label": "表示",
       "table": "表",
       "calendar": "カレンダー"
+    },
+    "received": {
+      "group": "受け取り済み · 未返金 · {count}",
+      "settle": "返金",
+      "collect": "集金",
+      "complete": "全品返却済み",
+      "noteOptional": "メモ（任意）",
+      "noteMissing": "不足品は？（必須）",
+      "noteRequired": "先に受け取るには不足品を記入してください",
+      "later": "受け取り、返金は後で",
+      "done": "受け取り済み",
+      "waiting": "受け取り済み · 未返金"
     }
   }
 }

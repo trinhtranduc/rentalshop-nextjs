@@ -271,6 +271,7 @@ object ApiErrorMessages {
         "DEPOSIT_SETTINGS_INVALID" -> R.string.api_error_deposit_settings_invalid
         "BLOCK_PRICE_MISMATCH" -> R.string.api_error_block_price_mismatch
         "PICKUP_DATE_IN_PAST" -> R.string.api_error_pickup_date_in_past // #1685
+        "RETURN_NOTE_REQUIRED" -> R.string.api_error_return_note_required // #1744
         "PRICING_TYPE_REQUIRES_UPDATE" -> R.string.api_error_pricing_type_requires_update
         "BLOCK_TABLE_INVALID" -> R.string.api_error_block_table_invalid
         "OUTLET_ID_REQUIRED" -> R.string.api_error_outlet_id_required

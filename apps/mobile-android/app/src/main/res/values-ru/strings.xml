@@ -2517,7 +2517,7 @@
         <item>bool.false|Нет</item>
     </string-array>
     <!-- #1612 AI weekly summary on Tổng quan (button, sheet) -->
-    <string name="weekly_summary_title">Итоги недели</string>
+    <string name="weekly_summary_title">Сводка</string>
     <string name="weekly_summary_whole_shop">Весь магазин</string>
     <string name="weekly_summary_loading">ИИ читает цифры прошлой недели…</string>
     <string name="weekly_summary_loading_hint">Несколько секунд</string>
@@ -2533,6 +2533,12 @@
     <string name="weekly_summary_footer_written">Написано %1$s · следующие %2$s</string>
     <string name="weekly_summary_no_orders">На прошлой неделе заказов не было, поэтому подводить итоги нечего.</string>
     <string name="weekly_summary_error">Не удалось составить итоги.</string>
+    <string name="weekly_summary_tab_week">Неделя</string>
+    <string name="weekly_summary_tab_month">Месяц</string>
+    <string name="weekly_summary_loading_month">ИИ читает цифры прошлого месяца…</string>
+    <string name="weekly_summary_actions_month">Что сделать в этом месяце</string>
+    <string name="weekly_summary_no_orders_month">В прошлом месяце не было заказов, поэтому подводить итоги пока нечего.</string>
+    <string name="weekly_summary_last_year">Тот же месяц прошлого года</string>
     <plurals name="weekly_summary_times">
         <item quantity="one">%1$d раз</item>
         <item quantity="few">%1$d раза</item>
@@ -2599,4 +2605,66 @@
         <item quantity="many">Больше %d дней</item>
         <item quantity="other">Больше %d дня</item>
     </plurals>
+    <!-- #1740 order rows: "N món" box, calendar week and filters -->
+    <plurals name="orders_row_items">
+        <item quantity="one">Позиций: %1$d</item>
+        <item quantity="few">Позиций: %1$d</item>
+        <item quantity="many">Позиций: %1$d</item>
+        <item quantity="other">Позиций: %1$d</item>
+    </plurals>
+    <string name="orders_row_items_open">развёрнуто</string>
+    <string name="orders_row_items_closed">свёрнуто</string>
+    <string name="calendar_v2_handed_over">Выдано</string>
+    <string name="calendar_v2_returned">Возвращено</string>
+    <string name="calendar_v2_filter_all">Все</string>
+    <string name="calendar_v2_filter_empty">Здесь нет заказов</string>
+    <string name="calendar_v2_show_month">Показать месяц</string>
+    <string name="calendar_v2_collapse">Свернуть</string>
+    <string name="calendar_v2_prev_week">Предыдущая неделя</string>
+    <string name="calendar_v2_next_week">Следующая неделя</string>
+    <!-- #1745 Vốn hàng (stock value) -->
+    <string name="stock_value_all_branches">Все филиалы</string>
+    <string name="stock_value_cost_total">Общая себестоимость</string>
+    <string name="stock_value_earned">Заработано на аренде</string>
+    <string name="stock_value_earned_note">С начала работы · только выданные заказы · без предоплаты, залога и доплат</string>
+    <string name="stock_value_no_cost_title">Ни у одного товара ещё нет себестоимости</string>
+    <string name="stock_value_no_cost_body">Откройте товар › Изменить › Себестоимость, чтобы указать её. Общая сумма появится здесь.</string>
+    <string name="stock_value_list_products">Товары</string>
+    <string name="stock_value_list_money">Себестоимость · Заработано</string>
+    <string name="stock_value_row_units">%1$d шт. × %2$s</string>
+    <string name="stock_value_row_no_cost">%d шт. · нет себестоимости</string>
+    <string name="stock_value_row_earned">Заработано %s</string>
+    <string name="stock_value_empty">Товаров пока нет</string>
+    <string name="stock_value_error">Не удалось загрузить стоимость товара. Потяните вниз, чтобы повторить.</string>
+    <string name="stock_value_products">Товаров: %d</string>
+    <string name="stock_value_products_title">Количество товаров</string>
+    <string name="stock_value_missing_chip">Без себестоимости: %d</string>
+    <!-- #1744 take the items back now, settle the money later -->
+    <string name="order_receive_complete">Всё возвращено</string>
+    <string name="order_receive_note_optional">Заметка (необязательно)</string>
+    <string name="order_receive_note_missing">Чего не хватает? (обязательно)</string>
+    <string name="order_receive_note_required">Укажите, чего не хватает, чтобы сначала принять вещи</string>
+    <string name="order_receive_later">Принять вещи, вернуть деньги позже</string>
+    <string name="order_receive_done">Вещи приняты</string>
+    <string name="order_receive_waiting">Вещи приняты · деньги не возвращены</string>
+    <string name="order_received_complete">Всё на месте</string>
+    <string name="order_received_missing">Не хватает вещей</string>
+    <string name="detail_step_items_received">Вещи приняты</string>
+    <string name="order_settle">Вернуть деньги</string>
+    <string name="order_settle_give_back">При возврате: вернуть</string>
+    <string name="order_settle_collect">При оплате: доплата</string>
+    <string name="orders_section_received">Вещи приняты · деньги не возвращены</string>
+    <string name="orders_v2_tag_settle">Вернуть деньги</string>
+    <string name="orders_v2_pay_give_back">вернуть %1$s</string>
+    <string name="orders_v2_status_items_received">Вещи приняты</string>
+    <string name="api_error_return_note_required">Укажите, чего не хватает, чтобы принять вещи до расчёта.</string>
+    <string name="order_settle_refund_amount">Вернуть %1$s</string>
+    <string name="order_settle_collect_amount">Получить %1$s</string>
+    <string name="orders_v2_tag_settle_collect">Получить оплату</string>
+    <!-- #1751 Lọc & sắp xếp: Tình trạng -->
+    <string name="orders_v2_filter_state">Этап</string>
+    <string name="orders_v2_state_ready">Собрано</string>
+    <string name="orders_v2_state_received">Вещи приняты, деньги не возвращены</string>
+    <!-- #1750 the rent change since hand-over, settled at return -->
+    <string name="detail_rent_change">Изменение аренды</string>
 </resources>

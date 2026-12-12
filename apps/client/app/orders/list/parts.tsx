@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import { ICONS, ShellIcon } from '../../components/shell/Icon';
 import { PageSizeControl } from './page-size-control';
 import { formatDayLabel, pageWindow, rangeOf, type OrderRow, type RowNote, type RowPay, type Schedule } from '../orders-model';
+import { receivedStateText, settleHref } from '../items-received-model';
+import { rowActionHref, type RowAction } from '../row-actions-model';
 
 /** `t` from `useTranslations('orders')`, scoped to `web.*` by the caller. */
 export type T = (key: string, values?: Record<string, string | number>) => string;
@@ -43,6 +45,21 @@ export function StatusTag({ status, t }: { status: string; t: T }) {
 
 export function NoteTag({ note, t }: { note: RowNote | null; t: T }) {
   if (!note) return null;
+  if (note.kind === 'received') {
+    // #1744 "Đủ đồ" / "Thiếu đồ · <note>" (orange when something is missing); the note may be long
+    const text = receivedStateText({ missing: note.missing, note: note.text }, { complete: t('note.itemsComplete'), missing: t('note.itemsMissing') });
+    return (
+      <span
+        data-received-note
+        title={text}
+        className={`inline-block max-w-[260px] truncate rounded-md px-1.5 py-0.5 align-middle text-xs ${
+          note.missing ? 'bg-ar-unprepared-bg font-semibold text-ar-unprepared' : 'bg-ar-subtle text-ar-ink-2'
+        }`}
+      >
+        {text}
+      </span>
+    );
+  }
   const cls =
     note.kind === 'late' || note.kind === 'overduePickup'
       ? 'bg-ar-late-bg text-ar-late'
@@ -79,6 +96,49 @@ export function PaidBadge({ percent, t }: { percent: number | undefined; t: T })
   );
 }
 
+/**
+ * #1753 "↗ Giao đồ" / "↩ Nhận trả" at the end of a Việc cần làm or Lịch row (the apps' row buttons, #1740), same look and
+ * place as the #1744 "Hoàn tiền" button. A link to the order with `?act=`; kept out of the row click. `t` is `orders.web`.
+ */
+export function RowActionLink({ orderNumber, action, t }: { orderNumber: string; action: RowAction; t: T }) {
+  const pickup = action === 'pickup';
+  return (
+    <Link
+      href={rowActionHref(orderNumber, action)}
+      onClick={(e) => e.stopPropagation()}
+      data-row-action={action}
+      className={`inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-lg px-3 text-sm font-semibold no-underline hover:opacity-95 ${
+        pickup ? 'bg-ar-primary text-ar-on-primary' : 'bg-ar-renting text-ar-surface'
+      }`}
+    >
+      <span aria-hidden="true">{pickup ? '↗' : '↩'}</span>
+      {t(pickup ? 'detail.next.pickupBtnFree' : 'detail.next.returnBtnFree')}
+    </Link>
+  );
+}
+
+/**
+ * #1744 "Thu tiền" (the customer still pays) / "Hoàn tiền" at the end of a row whose items came back: a link to the order
+ * with `?act=settle`, kept out of the row click. Việc cần làm and, #1752, a Lịch Trả row. `t` is `orders.web`.
+ */
+export function SettleLink({ orderNumber, collects, t }: { orderNumber: string; collects: boolean; t: T }) {
+  return (
+    <Link
+      href={settleHref(orderNumber)}
+      onClick={(e) => e.stopPropagation()}
+      data-settle
+      className="inline-flex h-8 items-center whitespace-nowrap rounded-lg bg-ar-primary px-3 text-sm font-semibold text-ar-on-primary no-underline hover:opacity-95"
+    >
+      {t(collects ? 'received.collect' : 'received.settle')}
+    </Link>
+  );
+}
+
+/** The end-of-row button slot; nothing at all for a row without a button */
+function ActionSlot({ className, children }: { className: string; children: React.ReactNode }) {
+  return children ? <span className={className}>{children}</span> : null;
+}
+
 export function scheduleText(s: Schedule | null, t: T, weekdays: string[]): string {
   if (!s) return '';
   const d = (key: string | null) => (key ? formatDayLabel(key, weekdays) : '');
@@ -92,6 +152,8 @@ export function scheduleText(s: Schedule | null, t: T, weekdays: string[]): stri
       return t('row.dueOn', { day: d(s.day) });
     case 'returned':
       return t('row.returnedOn', { day: d(s.day) });
+    case 'received':
+      return t('row.receivedOn', { day: d(s.day) });
     case 'sale':
       return t('row.saleOn', { day: d(s.day) });
     case 'cancelled':
@@ -123,7 +185,10 @@ export function OrdersTable({
   selection,
   branchOf,
   paidPercent,
+  action,
 }: {
+  /** #1744: a button at the end of a row ("Trả tiền" of Việc cần làm › Đã nhận đồ; #1753 Giao đồ / Nhận trả); kept out of the row link */
+  action?: (row: OrderRow) => React.ReactNode;
   /** #1199: "Đã thu n%" per order id, shop in staged mode only */
   paidPercent?: Record<number, number>;
   /** #852: the branch of a row (owner with 2+ branches), shown small under the status */
@@ -243,6 +308,7 @@ export function OrdersTable({
               <td className="whitespace-nowrap py-3 pl-2 pr-4 text-right align-middle">
                 <PaidBadge percent={paidPercent?.[r.id]} t={t} />
                 <PayText pay={r.pay} t={t} money={money} />
+                <ActionSlot className="mt-1.5 flex justify-end">{action?.(r)}</ActionSlot>
               </td>
             </tr>
           ))}
@@ -273,6 +339,7 @@ export function OrdersTable({
                 <NoteTag note={r.note} t={t} />
               </span>
             </Link>
+            <ActionSlot className="flex-none self-center pr-4">{action?.(r)}</ActionSlot>
           </li>
         ))}
       </ul>

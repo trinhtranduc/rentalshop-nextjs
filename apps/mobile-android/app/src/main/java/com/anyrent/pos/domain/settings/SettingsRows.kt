@@ -3,6 +3,7 @@ package com.anyrent.pos.domain.settings
 import com.anyrent.pos.data.UserRole
 import com.anyrent.pos.domain.bank.BankAccountRules
 import com.anyrent.pos.domain.products.CategoryRules
+import com.anyrent.pos.domain.products.StockValueLogic
 import org.json.JSONObject
 
 enum class SettingsItem {
@@ -13,6 +14,8 @@ enum class SettingsItem {
      */
     STORE_INFO, BANK_ACCOUNTS, DEPOSIT, PRINTING, ORDERS, PUBLIC_PAGE,
     CATEGORIES, CUSTOMERS, USERS, EXPORT,
+    /** #1745 "Vốn hàng": units, cost total and money earned from rentals (owner, branch manager), last row of QUẢN LÝ */
+    STOCK_VALUE,
     /** #1259 TÀI KHOẢN: Gói dịch vụ, Ngôn ngữ, Widget (#1381), Nâng cao (Thông tin ứng dụng + Xoá tài khoản) */
     PLAN, LANGUAGE, WIDGET, ADVANCED,
     /** #1393 "Hướng dẫn bắt đầu": the first-run card in a sheet (owner, shop with no order yet) */
@@ -42,6 +45,7 @@ object SettingsRows {
      * - customers: every role (as today)
      * - users: MERCHANT, OUTLET_ADMIN, ADMIN (`PermissionManager.canManageUsers`)
      * - export: never OUTLET_STAFF (`PermissionManager.canExport`)
+     * - stock value (#1745): MERCHANT, OUTLET_ADMIN (the API refuses every other role), last of QUẢN LÝ
      * - plan: once `subscriptions/status` answered, not for ADMIN
      * - categories (#632): whoever may add one (`CategoryRules.canAdd`: MERCHANT, OUTLET_ADMIN), as iOS
      * - notifications (#937): not a row any more; the bell at the top right of Cài đặt (every role, with the unread badge)
@@ -55,6 +59,7 @@ object SettingsRows {
             add(SettingsItem.CUSTOMERS)
             if (role in setOf("ADMIN", "MERCHANT", "OUTLET_ADMIN")) add(SettingsItem.USERS)
             if (role in setOf("ADMIN", "MERCHANT", "OUTLET_ADMIN")) add(SettingsItem.EXPORT)
+            if (StockValueLogic.isVisible(role)) add(SettingsItem.STOCK_VALUE)
         }
         val account = buildList {
             if (hasPlan && role != "ADMIN") add(SettingsItem.PLAN)
