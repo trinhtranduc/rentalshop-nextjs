@@ -2722,7 +2722,7 @@
     <string name="stock_value_all_branches">All branches</string>
     <string name="stock_value_cost_total">Total cost</string>
     <string name="stock_value_earned">Earned from rentals</string>
-    <string name="stock_value_earned_note">Since the start · picked-up orders only · deposits, collateral and fees not included</string>
+    <string name="stock_value_earned_note">Since the start · picked-up orders only · booking deposits, security deposits and extra fees not included</string>
     <string name="stock_value_no_cost_title">No product has a cost price yet</string>
     <string name="stock_value_no_cost_body">Open a product › Edit › Cost price to enter it. The total cost will show here.</string>
     <string name="stock_value_list_products">Products</string>

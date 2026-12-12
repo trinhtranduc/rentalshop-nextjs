@@ -2614,7 +2614,7 @@
     <string name="stock_value_all_branches">全部门店</string>
     <string name="stock_value_cost_total">成本合计</string>
     <string name="stock_value_earned">租赁收入</string>
-    <string name="stock_value_earned_note">自开始以来 · 仅已交付的订单 · 不含定金、押金和附加费</string>
+    <string name="stock_value_earned_note">自开始以来 · 仅已交付的订单 · 不含订金、押金和附加费</string>
     <string name="stock_value_no_cost_title">还没有商品填写成本价</string>
     <string name="stock_value_no_cost_body">打开商品 › 编辑 › 成本价 进行填写。成本合计会显示在这里。</string>
     <string name="stock_value_list_products">商品</string>
