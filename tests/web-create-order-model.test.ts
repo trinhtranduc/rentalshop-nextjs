@@ -142,6 +142,17 @@ describe('days', () => {
     expect(checkDays('2026-10-09', '2026-10-07', 365, '2026-10-07')).toBe('reversed');
   });
 
+  it('#1767 an edited order keeps its own past pickup day; any other day before today is still "past"', () => {
+    // today 12/12, the order was picked up on 05/12
+    expect(checkDays('2026-12-05', '2026-12-08', 365, '2026-12-12', '2026-12-05')).toBeNull();
+    expect(checkDays('2026-12-05', '2026-12-14', 365, '2026-12-12', '2026-12-05')).toBeNull();
+    expect(checkDays('2026-12-06', '2026-12-08', 365, '2026-12-12', '2026-12-05')).toBe('past');
+    expect(checkDays('2026-12-04', '2026-12-08', 365, '2026-12-12', '2026-12-05')).toBe('past');
+    expect(checkDays('2026-12-12', '2026-12-12', 365, '2026-12-12', '2026-12-05')).toBeNull();
+    // a kept day in the future changes nothing
+    expect(checkDays('2026-12-11', '2026-12-14', 365, '2026-12-12', '2026-12-14')).toBe('past');
+  });
+
   it('offers quick picks from today', () => {
     // 2026-10-07 is a Wednesday
     expect(quickDays('2026-10-07')).toEqual({
@@ -239,8 +250,14 @@ describe('submit', () => {
     const past = { ...base, pickup: '2026-10-06', ret: '2026-10-08' };
     expect(firstMissing({ ...past, minDay: '2026-10-07' })).toBe('days');
     expect(firstMissing({ ...past, minDay: '2026-10-06' })).toBeNull();
-    expect(firstMissing(past)).toBeNull(); // editing an order that already exists: no minimum
+    expect(firstMissing(past)).toBeNull(); // no minimum (the shop allows past days)
     expect(firstMissing({ ...past, orderType: 'SALE', minDay: '2026-10-07' })).toBeNull();
+  });
+
+  it('#1767 an edited rental keeps its own past pickup day; moved to another past day it asks for the days', () => {
+    const past = { ...base, pickup: '2026-10-06', ret: '2026-10-08' };
+    expect(firstMissing({ ...past, minDay: '2026-10-07', keepDay: '2026-10-06' })).toBeNull();
+    expect(firstMissing({ ...past, minDay: '2026-10-07', keepDay: '2026-10-05' })).toBe('days');
   });
 
   it('#684 a line note is trimmed, sent as orderItems[].notes, and blank clears it', () => {
@@ -727,18 +744,14 @@ describe('discountExceeds (#1067)', () => {
   });
 });
 
-describe('minPickupDay (#1698)', () => {
-  it('off, missing or unknown: a new rental starts from today', () => {
-    expect(minPickupDay(false, '2026-11-29', false)).toBe('2026-11-29');
-    expect(minPickupDay(false, '2026-11-29', null)).toBe('2026-11-29');
-    expect(minPickupDay(false, '2026-11-29', undefined)).toBe('2026-11-29');
+describe('minPickupDay (#1698, #1767)', () => {
+  it('off, missing or unknown: a rental starts from today, when it is created and when it is edited', () => {
+    expect(minPickupDay('2026-11-29', false)).toBe('2026-11-29');
+    expect(minPickupDay('2026-11-29', null)).toBe('2026-11-29');
+    expect(minPickupDay('2026-11-29', undefined)).toBe('2026-11-29');
   });
   it('on: no minimum day', () => {
-    expect(minPickupDay(false, '2026-11-29', true)).toBeUndefined();
-  });
-  it('editing an order: never a minimum, on or off', () => {
-    expect(minPickupDay(true, '2026-11-29', false)).toBeUndefined();
-    expect(minPickupDay(true, '2026-11-29', true)).toBeUndefined();
+    expect(minPickupDay('2026-11-29', true)).toBeUndefined();
   });
 });
 

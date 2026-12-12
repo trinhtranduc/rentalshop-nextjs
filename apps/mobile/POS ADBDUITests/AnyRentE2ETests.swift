@@ -3385,6 +3385,80 @@ final class AnyRentE2ETests: XCTestCase {
         e2e.shot("5i-4-saved")
     }
 
+    /// #1767 ("Cho chọn ngày quá khứ" off): the cart calendar of a new rental greys the days before today and a tap on one
+    /// picks nothing. Sửa đơn of E2E_ORDER_NUMBER (a booked rental picked up on day E2E_KEPT_DAY of this month, before
+    /// today) opens with its days, keeps that pickup day tappable, and the other past days do nothing.
+    func test5rPastDaysPicker() throws {
+        try e2e.requireFlag("newOrders")
+        try e2e.requireFlag("newOrderDetail")
+        try e2e.requireFlag("newProducts")
+        try e2e.requireRole("merchant")
+        let env = ProcessInfo.processInfo.environment
+        guard let number = env["E2E_ORDER_NUMBER"], let kept = Int(env["E2E_KEPT_DAY"] ?? "") else {
+            throw XCTSkip("E2E_ORDER_NUMBER and E2E_KEPT_DAY not set")
+        }
+        try e2e.start()
+        if e2e.leaveEditMode() { e2e.shot("1767-0-leftover-edit-cancelled") }
+        e2e.emptyCart()
+        let confirm = e2e.button(["Confirm", "Xác nhận"])
+        let yesterday = e2e.vnDay(-1).day
+        let today = e2e.vnDay(0).day
+        func openDates() -> Bool {
+            let row = app.descendants(matching: .any)["cart.datesRow"]
+            let empty = e2e.element(labelBeginsWith: ["Choose rental dates", "Chọn ngày thuê"])
+            if row.waitForExistence(timeout: 4) { row.tap() } else if empty.waitForExistence(timeout: 2) { empty.tap() } else { return false }
+            return confirm.waitForExistence(timeout: 5)
+        }
+        func closeDates() { // the sheet has no Huỷ: tap the dimmed area above it, then drag the grabber down if it is still up
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+            sleep(1)
+            if confirm.exists {
+                let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                top.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)))
+                sleep(1)
+            }
+            e2e.soft(!confirm.exists, "the date sheet closes")
+        }
+
+        // 1. A new rental: yesterday is greyed and does nothing, today picks a same-day range
+        guard e2e.openCartWithOneItem() else { return XCTFail("Could not open the cart with an item") }
+        e2e.tapIfExists(e2e.button(["Rent", "Thuê"]))
+        guard openDates() else { return XCTFail("the cart's date sheet did not open") }
+        let before = confirm.isEnabled
+        e2e.shot("1767-1-new-calendar")
+        e2e.pickDayInDateSheet(yesterday)
+        e2e.shot("1767-2-new-yesterday-tapped")
+        XCTAssertEqual(confirm.isEnabled, before, "a tap on yesterday (\(yesterday)) changes nothing")
+        e2e.pickDayInDateSheet(today)
+        if !confirm.isEnabled { e2e.pickDayInDateSheet(today) }
+        XCTAssertTrue(confirm.isEnabled, "today can be picked")
+        e2e.shot("1767-3-new-today-picked")
+        closeDates()
+        e2e.tapIfExists(app.buttons["cart.back"], timeout: 2) // the cart hides the tab bar
+        e2e.emptyCart()
+
+        // 2. Sửa đơn of a rental picked up on day `kept` (before today)
+        openOrder(number)
+        e2e.shot("1767-4-order-detail")
+        guard e2e.tapOrderSheetRow(["Edit order", "Sửa đơn"]) else { return XCTFail("the booked order offers Sửa đơn") }
+        if !e2e.button(["Lưu thay đổi", "Save changes"]).exists, e2e.homeCart.waitForExistence(timeout: 5) { e2e.homeCart.tap() }
+        XCTAssertTrue(e2e.button(["Lưu thay đổi", "Save changes"]).waitForExistence(timeout: 10), "the edit cart opens")
+        e2e.shot("1767-5-edit-cart")
+        guard openDates() else { return XCTFail("the edit cart's date sheet did not open") }
+        XCTAssertTrue(confirm.isEnabled, "the order's own days are a chosen range")
+        e2e.shot("1767-6-edit-calendar")
+        e2e.pickDayInDateSheet(kept + 1)
+        XCTAssertTrue(confirm.isEnabled, "a tap on another past day (\(kept + 1)) leaves the range as it was")
+        e2e.shot("1767-7-edit-other-past-day-tapped")
+        e2e.pickDayInDateSheet(kept)
+        XCTAssertFalse(confirm.isEnabled, "the order's own pickup day (\(kept)) is tappable: the first tap starts a new range")
+        e2e.pickDayInDateSheet(kept)
+        XCTAssertTrue(confirm.isEnabled, "a same-day range on the kept pickup day")
+        e2e.shot("1767-8-edit-kept-day-picked")
+        closeDates()
+        if e2e.leaveEditMode() { e2e.shot("1767-9-edit-cancelled") }
+    }
+
     /// ⋯ on the order detail opens a sheet (board CT-thao-tac), not a UIMenu: Chia sẻ đơn, Ghi chú, Sửa đơn / Gia hạn (#930), Lịch sử,
     /// then Huỷ đơn apart. Actions the screen already shows as buttons are not repeated in it.
     func test5cOrderActionSheet() throws {

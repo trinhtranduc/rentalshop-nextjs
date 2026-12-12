@@ -29,6 +29,9 @@ class DatePickerViewController: UIViewController {
 
     /// When true, remaining units are shown; green = still available, red = none left.
     var occupancyColoringEnabled = false
+    /// #1767: whether a day of a range may be picked (`PickupDayRule.canPick`). A day it refuses is drawn like a day out of
+    /// bounds, shows no stock and does nothing when tapped. nil = every day between the minimum and the maximum.
+    var dayAllowed: ((Date) -> Bool)?
     var onVisibleMonthChange: ((Date) -> Void)?
     private var occupancyLoaded = false
     private var availableByDate: [String: Int] = [:]
@@ -337,8 +340,13 @@ class DatePickerViewController: UIViewController {
         calendar.reloadData()
     }
 
+    private func isAllowed(_ date: Date) -> Bool {
+        guard selectionMode == .range, let dayAllowed else { return true }
+        return dayAllowed(date)
+    }
+
     private func remainingQuantity(for date: Date) -> Int? {
-        guard occupancyColoringEnabled, occupancyLoaded else { return nil }
+        guard occupancyColoringEnabled, occupancyLoaded, isAllowed(date) else { return nil }
         let day = Calendar.current.startOfDay(for: date)
         if let minimumDate, day < Calendar.current.startOfDay(for: minimumDate) {
             return nil
@@ -481,11 +489,14 @@ extension DatePickerViewController: FSCalendarDelegate {
     /// #696: in `.extend` only a day after the rented days moves the return day; a tap on a shaded later day
     /// shortens the extension to it instead of clearing the range
     func calendar(_ calendar: FSCalendar, shouldSelect date: Date, at monthPosition: FSCalendarMonthPosition) -> Bool {
-        selectionMode != .extend || isExtensionDay(date)
+        if selectionMode == .extend { return isExtensionDay(date) }
+        return isAllowed(date) // #1767: a past day other than the edited order's own pickup day
     }
 
     func calendar(_ calendar: FSCalendar, shouldDeselect date: Date, at monthPosition: FSCalendarMonthPosition) -> Bool {
-        guard selectionMode == .extend else { return true }
+        // #1767: a refused day inside the chosen range (the edited order's old days) does nothing either; a tap on an
+        // allowed day of the range still clears it, as before
+        guard selectionMode == .extend else { return isAllowed(date) }
         if isExtensionDay(date) {
             selectExtension(to: date)
             onExtendDayChange?(date)
@@ -537,6 +548,7 @@ extension DatePickerViewController: FSCalendarDelegateAppearance {
     }
 
     func calendar(_ calendar: FSCalendar, appearance: FSCalendarAppearance, titleDefaultColorFor date: Date) -> UIColor? {
+        if !isAllowed(date) { return appearance.titlePlaceholderColor }
         if occupancyFillColor(for: date) != nil {
             return .white
         }

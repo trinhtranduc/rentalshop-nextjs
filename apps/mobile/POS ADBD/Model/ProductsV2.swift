@@ -1252,7 +1252,8 @@ enum CartDateRowLogic {
 
 /// #1685 (#1684): a NEW rental cannot start on a shop day before today. Today stays allowed all day, even when the hour
 /// has passed. The day is the shop (Vietnam) civil day, never the phone's: the API checks the same day.
-/// Editing an order and sales are not touched.
+/// #1767: an edited rental cannot MOVE its pickup to a day before today either (the API refuses it); the pickup day the
+/// order already has stays pickable. Sales are not touched.
 enum PickupDayRule {
     /// Capability token: the API answers 400 `PICKUP_DATE_IN_PAST` to a client that sends it
     static let capabilityToken = "no-past-orders"
@@ -1282,10 +1283,31 @@ enum PickupDayRule {
         now.devicePickFromShopDay()
     }
 
-    /// The picker's earliest day: today for a new rental, `fallback` (a year back, as before) otherwise
-    static func calendarMinimum(orderType: OrderType, isEditMode: Bool, allowPast: Bool = false, fallback: Date?,
-                                now: Date = Date()) -> Date? {
-        appliesTo(orderType: orderType, isEditMode: isEditMode, allowPast: allowPast) ? firstPickableDevicePick(now: now) : fallback
+    /// #1767: the date picker holds a rental to the rule, new or edited, unless the shop allows past days
+    static func pickerApplies(orderType: OrderType, allowPast: Bool = false) -> Bool {
+        orderType == .rent && !allowPast
+    }
+
+    /// The picker's earliest day: today for a rental; on an edited rental the order's own pickup day (`keptPickup`) when it
+    /// is earlier (#1767). `fallback` (a year back, as before) for a sale or when the shop allows past days.
+    static func calendarMinimum(orderType: OrderType, isEditMode: Bool, allowPast: Bool = false, keptPickup: Date? = nil,
+                                fallback: Date?, now: Date = Date()) -> Date? {
+        guard pickerApplies(orderType: orderType, allowPast: allowPast) else { return fallback }
+        let today = firstPickableDevicePick(now: now)
+        guard isEditMode, let kept = keptPickup?.devicePickFromShopDay() else { return today }
+        return min(kept, today)
+    }
+
+    /// #1767: whether a day of the picker (a phone-zone midnight, as FSCalendar gives it) may be picked: today's shop day or
+    /// later, or the pickup day the edited order already has (`keptPickup`). Any day for a sale or when past days are allowed.
+    static func canPick(_ devicePick: Date, orderType: OrderType, allowPast: Bool = false, keptPickup: Date? = nil,
+                        now: Date = Date()) -> Bool {
+        guard pickerApplies(orderType: orderType, allowPast: allowPast) else { return true }
+        let device = Calendar.current
+        let day = device.startOfDay(for: devicePick)
+        if day >= device.startOfDay(for: firstPickableDevicePick(now: now)) { return true }
+        guard let kept = keptPickup?.devicePickFromShopDay() else { return false }
+        return day == device.startOfDay(for: kept)
     }
 }
 

@@ -86,6 +86,18 @@ describe('duration and limits', () => {
     expect(dayAllowed('2026-10-05')).toBe(true);
   });
 
+  it('#1767 `keep`: one day before `min` stays pickable (the pickup day an edited order already has)', () => {
+    const limits = { min: '2026-12-12', keep: '2026-12-05' };
+    expect(dayAllowed('2026-12-05', limits)).toBe(true);
+    expect(dayAllowed('2026-12-04', limits)).toBe(false);
+    expect(dayAllowed('2026-12-06', limits)).toBe(false);
+    expect(dayAllowed('2026-12-11', limits)).toBe(false);
+    expect(dayAllowed('2026-12-12', limits)).toBe(true);
+    expect(dayAllowed('2026-12-20', limits)).toBe(true);
+    // `max` still holds for the kept day
+    expect(dayAllowed('2026-12-05', { ...limits, max: '2026-12-01' })).toBe(false);
+  });
+
   it('says why a range cannot be applied', () => {
     expect(rangeProblem('2026-10-08', '')).toBe('missing');
     expect(rangeProblem('2026-10-08', '2026-10-08')).toBeNull();

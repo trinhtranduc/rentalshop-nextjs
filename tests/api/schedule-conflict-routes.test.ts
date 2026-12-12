@@ -158,6 +158,7 @@ import { POST as createOrder, PUT as legacyUpdateOrder } from '../../apps/api/ap
 import { PUT as updateOrder } from '../../apps/api/app/api/orders/[orderId]/route';
 import { POST as revertOrder } from '../../apps/api/app/api/orders/[orderId]/revert/route';
 import { POST as restoreOrder } from '../../apps/api/app/api/orders/[orderId]/restore/route';
+import { freezeClock } from '../api-compat/load-route';
 
 const staff = {
   user: { id: 9, role: 'OUTLET_STAFF', merchantId: 2, outletId: 1, email: 's@x' },
@@ -218,6 +219,11 @@ function givenShop(allow: boolean | undefined) {
 
 const conflictQueries = () =>
   mockPrisma.order.findMany.mock.calls.length + mockPrisma.outletStock.findMany.mock.calls.length;
+
+// #1767 a pickup before today (Vietnam day) is refused for every client: these cases were written with future pickups,
+// so the clock stays on 1 Sep 2026, before their September pickups (only Date is faked)
+beforeAll(() => freezeClock(new Date('2026-09-01T03:00:00.000Z')));
+afterAll(() => jest.useRealTimers());
 
 beforeEach(() => {
   jest.clearAllMocks();

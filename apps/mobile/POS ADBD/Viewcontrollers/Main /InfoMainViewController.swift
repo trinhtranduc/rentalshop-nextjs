@@ -1168,6 +1168,17 @@ class InfoMainViewController: BaseViewControler {
 
     private var isEditModeForDates: Bool { CartStore.shared.cart.isEditMode }
 
+    /// #1767: the pickup day of the order being edited, still pickable before today; nil for a new order
+    private var keptPickupForDates: Date? { isEditModeForDates ? CartStore.shared.cart.editOriginal?.pickupPlanAt : nil }
+
+    /// #1767: the picker lets the user pick today onward (and the edited order's own pickup day) for a rental
+    private func limitPickableDays(_ controller: DatePickerViewController) {
+        let orderType = methodSelect
+        let allowPast = PastDatesSetting.isAllowed
+        let kept = keptPickupForDates
+        controller.dayAllowed = { PickupDayRule.canPick($0, orderType: orderType, allowPast: allowPast, keptPickup: kept) }
+    }
+
     /// #1685: a day the calendar no longer offers (before its minimum) is shown as not chosen
     private func keepPickable(_ day: Date?, minimum: Date) -> Date? {
         guard let day, PickupDayRule.appliesTo(orderType: methodSelect, isEditMode: isEditModeForDates,
@@ -1182,11 +1193,12 @@ class InfoMainViewController: BaseViewControler {
 
         let calendar = Calendar.current
         let today = Date()
-        // #1685: a new rental cannot start before today (shop day)
+        // #1685: a rental cannot start before today (shop day); #1767: an edited one keeps only its own past pickup day
         let minimumDate = PickupDayRule.calendarMinimum(orderType: methodSelect, isEditMode: isEditModeForDates,
-                                                        allowPast: PastDatesSetting.isAllowed,
+                                                        allowPast: PastDatesSetting.isAllowed, keptPickup: keptPickupForDates,
                                                         fallback: calendar.date(byAdding: .year, value: -1, to: today))!
         let maximumDate = calendar.date(byAdding: .year, value: 1, to: today)!
+        limitPickableDays(controller)
 
         controller.configureForDateRange(
             startDate: keepPickable(getDate, minimum: minimumDate),
@@ -1205,10 +1217,11 @@ class InfoMainViewController: BaseViewControler {
         // Allow selecting dates in the past (1 year ago) and future (1 year from now)
         let calendar = Calendar.current
         let today = Date()
-        // #1685: a new rental cannot start before today (shop day)
+        // #1685: a rental cannot start before today (shop day); #1767: an edited one keeps only its own past pickup day
         let minDate = PickupDayRule.calendarMinimum(orderType: methodSelect, isEditMode: isEditModeForDates,
-                                                    allowPast: PastDatesSetting.isAllowed,
+                                                    allowPast: PastDatesSetting.isAllowed, keptPickup: keptPickupForDates,
                                                     fallback: calendar.date(byAdding: .year, value: -1, to: today))!
+        limitPickableDays(controller)
         let maxDate = calendar.date(byAdding: .year, value: 1, to: today)! // Allow 1 year in the future
         
         // Configure the date picker with proper bounds

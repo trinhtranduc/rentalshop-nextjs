@@ -47,6 +47,7 @@ export function RangeCalendar({
   onPick,
   min,
   max,
+  keep,
   hints,
 }: {
   from: string;
@@ -55,6 +56,8 @@ export function RangeCalendar({
   onPick: (range: DayRangePick) => void;
   /** Line above the grid: before the start is picked, and while the end is being picked */
   hints?: { start: string; end: string };
+  /** #1767: a day before `min` that stays pickable (the pickup day of the order being edited) */
+  keep?: string;
 } & DayLimits) {
   const t = useTranslations('common');
   const weekdays = t('dateRange.weekdays').split(',');
@@ -83,7 +86,7 @@ export function RangeCalendar({
         <div className="grid grid-cols-7" onMouseLeave={() => setHover(null)}>
           {monthCells(m).map((key, i) => {
             if (!key) return <span key={`e${i}`} />;
-            const allowed = dayAllowed(key, { min, max });
+            const allowed = dayAllowed(key, { min, max, keep });
             const mark = dayMark(range, key, hover);
             const ends = mark === 'start' || mark === 'end' || mark === 'single';
             return (

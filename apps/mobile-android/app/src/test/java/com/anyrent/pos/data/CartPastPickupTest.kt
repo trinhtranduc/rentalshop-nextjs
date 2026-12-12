@@ -57,17 +57,29 @@ class CartPastPickupTest {
     }
 
     @Test
-    fun `an edited order keeps its past days and has no minimum`() {
+    fun `an edited order keeps its past days, offers today onward and its own pickup day (1767)`() {
         CartStore.loadFromOrderDetail(order())
         assertTrue(CartStore.isEditing)
         assertFalse(CartStore.dropPastPickupDays(today))
         assertEquals(LocalDate.of(2026, 10, 3), CartStore.pickupDate.value)
+        assertEquals(com.anyrent.pos.domain.ShopTime.today(), CartStore.minPickupDay())
+        assertEquals(LocalDate.of(2026, 10, 3), CartStore.keptPickupDay())
+        // the kept day is the order's, not the cart's current pick
+        CartStore.setPickup(LocalDate.of(2026, 12, 20))
+        assertEquals(LocalDate.of(2026, 10, 3), CartStore.keptPickupDay())
+    }
+
+    @Test
+    fun `an edited order of a shop that allows past days has no minimum (1767)`() {
+        OrderSettingsStore.didRead(true)
+        CartStore.loadFromOrderDetail(order())
         assertNull(CartStore.minPickupDay())
     }
 
     @Test
-    fun `a new order offers no day before today`() {
+    fun `a new order offers no day before today and keeps no day`() {
         assertEquals(com.anyrent.pos.domain.ShopTime.today(), CartStore.minPickupDay())
+        assertNull(CartStore.keptPickupDay())
     }
 
     // #1698: the shop allows past days → the calendar has no minimum and a past pickup stays chosen

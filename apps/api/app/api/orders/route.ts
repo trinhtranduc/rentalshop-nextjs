@@ -735,10 +735,10 @@ export const POST = withPermissions(['orders.create'])(async (request, { user, u
       );
     }
 
-    // #1684: a client that sends the `no-past-orders` capability does not get a rental for a day before today (Vietnam day).
-    // An installed app does not send it and is never refused here. #1698: a shop that turned on "Cho chọn ngày quá khứ"
-    // is never refused; its setting is read only when the order would otherwise be refused.
-    if (rejectsPastPickup(request, parsed.data.orderType, parsed.data.pickupPlanAt)) {
+    // #1684: no rental for a day before today (Vietnam day). #1767: for every client, with or without the `no-past-orders`
+    // capability (installed apps, direct calls). #1698: a shop that turned on "Cho chọn ngày quá khứ" is never refused; its
+    // setting is read only when the order would otherwise be refused.
+    if (rejectsPastPickup(parsed.data.orderType, parsed.data.pickupPlanAt)) {
       const settingsRow = await db.prisma.merchant.findUnique({ where: { id: outlet.merchantId }, select: { settings: true } });
       if (!readOrderSettings(settingsRow?.settings).allowPastDates) {
         return NextResponse.json(ResponseBuilder.error('PICKUP_DATE_IN_PAST'), { status: 400 });

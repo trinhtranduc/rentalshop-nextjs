@@ -59,12 +59,14 @@ fun AppDateRangePickerSheet(
     onConfirm: (LocalDate, LocalDate) -> Unit,
     minDate: LocalDate? = null,
     maxDate: LocalDate? = null,
+    /** #1767: a day before [minDate] that stays selectable (the pickup day of the order being edited) */
+    keepDate: LocalDate? = null,
 ) {
     val rangeState = rememberDateRangePickerState(
         initialSelectedStartDateMillis = initialStart?.toUtcMillis(),
         initialSelectedEndDateMillis = initialEnd?.toUtcMillis(),
-        selectableDates = remember(minDate, maxDate) {
-            BoundedSelectableDates(minDate, maxDate)
+        selectableDates = remember(minDate, maxDate, keepDate) {
+            BoundedSelectableDates(minDate, maxDate, keepDate)
         },
     )
     val formatter = remember { DateTimeFormatter.ofPattern("dd/MM/yy") } // #888
@@ -216,20 +218,24 @@ internal fun Long.toLocalDateUtc(): LocalDate =
 private fun Long?.toDisplayDate(formatter: DateTimeFormatter): String =
     this?.toLocalDateUtc()?.format(formatter) ?: "—"
 
+/** A day the range calendar lets the user tap: inside [minDate]…[maxDate], or [keepDate] (#1767) even before [minDate] */
+internal fun isSelectableDay(date: LocalDate, minDate: LocalDate?, maxDate: LocalDate?, keepDate: LocalDate? = null): Boolean {
+    if (minDate != null && date.isBefore(minDate) && date != keepDate) return false
+    if (maxDate != null && date.isAfter(maxDate)) return false
+    return true
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 private class BoundedSelectableDates(
     private val minDate: LocalDate?,
     private val maxDate: LocalDate?,
+    private val keepDate: LocalDate? = null,
 ) : SelectableDates {
-    override fun isSelectableDate(utcTimeMillis: Long): Boolean {
-        val date = utcTimeMillis.toLocalDateUtc()
-        if (minDate != null && date.isBefore(minDate)) return false
-        if (maxDate != null && date.isAfter(maxDate)) return false
-        return true
-    }
+    override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+        isSelectableDay(utcTimeMillis.toLocalDateUtc(), minDate, maxDate, keepDate)
 
     override fun isSelectableYear(year: Int): Boolean {
-        if (minDate != null && year < minDate.year) return false
+        if (minDate != null && year < minDate.year && year != keepDate?.year) return false
         if (maxDate != null && year > maxDate.year) return false
         return true
     }

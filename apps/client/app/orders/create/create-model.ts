@@ -505,11 +505,14 @@ export function dayRangeIso(pickup: string, ret: string): { startDate: string; e
 
 export type DaysProblem = 'missing' | 'reversed' | 'tooLong' | 'past' | null;
 
-/** `minDay` (#1684): a NEW order cannot start before this day (today, Vietnam day key); editing passes none. */
-export function checkDays(pickup: string, ret: string, maxDays: number, minDay?: string): DaysProblem {
+/**
+ * `minDay` (#1684): a rental cannot start before this day (today, Vietnam day key); none when the shop allows past days.
+ * `keepDay` (#1767): the pickup day an edited order already has, kept even when it is before `minDay`.
+ */
+export function checkDays(pickup: string, ret: string, maxDays: number, minDay?: string, keepDay?: string): DaysProblem {
   if (!pickup || !ret) return 'missing';
   if (ret < pickup) return 'reversed';
-  if (minDay && pickup < minDay) return 'past';
+  if (minDay && pickup < minDay && pickup !== keepDay) return 'past';
   if (rentalDays(pickup, ret) > maxDays) return 'tooLong';
   return null;
 }
@@ -652,9 +655,11 @@ export function firstMissing(s: {
   lines: CartLine[];
   /** #1684: a new rental cannot start before this day; a draft saved on an earlier day asks for the days again */
   minDay?: string;
+  /** #1767: the pickup day an edited order already has, kept even when it is before `minDay` */
+  keepDay?: string;
 }): Missing {
   if (s.orderType === 'RENT' && (!s.pickup || !s.ret)) return 'days';
-  if (s.orderType === 'RENT' && s.minDay && s.pickup < s.minDay) return 'days';
+  if (s.orderType === 'RENT' && s.minDay && s.pickup < s.minDay && s.pickup !== s.keepDay) return 'days';
   if (!s.lines.length) return 'items';
   if (s.lines.some((l) => needsPrice(l, s.orderType))) return 'price';
   if (!s.customerId) return 'customer';
@@ -846,9 +851,10 @@ export function pickOutlet(current: number | null, userOutletId: number | null, 
 }
 
 /**
- * #1684 / #1698 first day a new rental may start: today (Vietnam day), or no limit when the shop turned on "Cho chọn ngày
- * quá khứ" (to enter past orders). An order being edited keeps the days it has. Unknown setting = off.
+ * #1684 / #1698 first day a rental may start: today (Vietnam day), or no limit when the shop turned on "Cho chọn ngày
+ * quá khứ" (to enter past orders). Unknown setting = off. #1767: the same when an order is edited (the API refuses a pickup
+ * moved before today); the edited order's own pickup day is kept apart (`keepDay`).
  */
-export function minPickupDay(editing: boolean, todayKey: string, allowPastDates: boolean | null | undefined): string | undefined {
-  return editing || allowPastDates === true ? undefined : todayKey;
+export function minPickupDay(todayKey: string, allowPastDates: boolean | null | undefined): string | undefined {
+  return allowPastDates === true ? undefined : todayKey;
 }

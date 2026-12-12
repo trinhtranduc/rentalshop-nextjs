@@ -12,7 +12,7 @@ import java.util.TimeZone
 
 /**
  * #1685 / #1684: no new rental for a day before today. Cases of `.agent/changes/1684-no-past-orders/spec.md`, with
- * today = 27/11/2026 in Vietnam. Every case runs with the JVM zone on Vietnam and on zones that are not Vietnam
+ * today = 27/11/2026 in Vietnam. #1767: an edited rental too (`.agent/changes/1767-past-day-strict/spec.md` 34). Every case runs with the JVM zone on Vietnam and on zones that are not Vietnam
  * (UTC, Los Angeles, Tokyo): the answer is the same.
  */
 class PickupDayRuleTest {
@@ -63,13 +63,17 @@ class PickupDayRuleTest {
 
     @Test fun todayIsTheVietnamDayNotThePhoneDay() = inEveryZone {
         // default argument: today comes from ShopTime (Vietnam), so the rule never reads the JVM zone
-        val minDay = PickupDayRule.minPickupDay(editing = false)
+        val minDay = PickupDayRule.minPickupDay()
         assertEquals(com.anyrent.pos.domain.ShopTime.today(), minDay)
     }
 
-    @Test fun editingAnOrderHasNoMinimum() = inEveryZone {
-        assertNull(PickupDayRule.minPickupDay(editing = true, today = today))
-        assertEquals(today, PickupDayRule.minPickupDay(editing = false, today = today))
+    // #1767: an edited rental starts from today too; only the order's own pickup day is kept before it
+    @Test fun editingAnOrderStartsFromTodayAndKeepsItsOwnPickupDay() = inEveryZone {
+        assertEquals(today, PickupDayRule.minPickupDay(today = today))
+        val own = LocalDate.parse("2026-11-20")
+        assertEquals(own, PickupDayRule.keptPickupDay(editing = true, original = own))
+        assertNull(PickupDayRule.keptPickupDay(editing = false, original = own))
+        assertNull(PickupDayRule.keptPickupDay(editing = true, original = null))
     }
 
     @Test fun aCartMustAskDaysAgainOnlyForANewRentalWithAPastPickup() = inEveryZone {
@@ -84,8 +88,8 @@ class PickupDayRuleTest {
     // #1698: a shop that allows past days has no minimum for a new rental; everything else is as before
     @Test fun allowedPastDaysHaveNoMinimumAndNothingToAskAgain() = inEveryZone {
         val past = LocalDate.parse("2026-11-20")
-        assertNull(PickupDayRule.minPickupDay(editing = false, allowPast = true, today = today))
-        assertEquals(today, PickupDayRule.minPickupDay(editing = false, allowPast = false, today = today))
+        assertNull(PickupDayRule.minPickupDay(allowPast = true, today = today))
+        assertEquals(today, PickupDayRule.minPickupDay(allowPast = false, today = today))
         assertFalse(PickupDayRule.mustAskDaysAgain(isSale = false, editing = false, datesChosen = true, pickup = past, today = today, allowPast = true))
         assertTrue(PickupDayRule.mustAskDaysAgain(isSale = false, editing = false, datesChosen = true, pickup = past, today = today, allowPast = false))
     }
