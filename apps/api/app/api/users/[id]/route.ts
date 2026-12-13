@@ -6,6 +6,7 @@ import { createAuditHelper } from '@rentalshop/utils/server';
 import { API, USER_ROLE } from '@rentalshop/constants';
 import { canAccessUser, canAssignRole, isAllowedPlacement, isRoleAssignable, toPublicUser } from '../../../../lib/user-scope';
 import { applyUserAccessChange, buildUserAuditContext } from '../../../../lib/user-merchant-assignment';
+import { afterUpdate, keepOutletOnUpdate, resolveGrantChange, scopeWithGrant, withManagedOutletIdsOne } from '../../../../lib/outlet-grants';
 
 /**
  * GET /api/users/[id]
@@ -42,7 +43,9 @@ export async function GET(
       const foundUser = await db.users.findById(userId);
 
       // Out of the caller's merchant/outlet → answered as not found
-      if (!foundUser || !canAccessUser(user, userScope, foundUser)) {
+      // #1763 an OUTLET_ADMIN reads users of every outlet of its grant
+      const scope = await scopeWithGrant(user, userScope, db.userOutletGrants);
+      if (!foundUser || !canAccessUser(user, scope, foundUser)) {
         console.log('❌ User not found in database for userId:', userId);
         return NextResponse.json(
           ResponseBuilder.error('USER_NOT_FOUND'),
@@ -52,7 +55,7 @@ export async function GET(
 
       return NextResponse.json({
         success: true,
-        data: toPublicUser(foundUser),
+        data: await withManagedOutletIdsOne(toPublicUser(foundUser), db.userOutletGrants),
         code: 'USER_RETRIEVED_SUCCESS',
         message: 'User retrieved successfully'
       });
@@ -112,7 +115,8 @@ export async function PUT(
 
       // Check if user exists and is in the caller's merchant/outlet
       const existingUser = await db.users.findById(userId);
-      if (!existingUser || !canAccessUser(user, userScope, existingUser)) {
+      const scope = await scopeWithGrant(user, userScope, db.userOutletGrants);
+      if (!existingUser || !canAccessUser(user, scope, existingUser)) {
         return NextResponse.json(
           ResponseBuilder.error('USER_NOT_FOUND'),
           { status: API.STATUS.NOT_FOUND }
@@ -129,7 +133,7 @@ export async function PUT(
       }
       const placementAllowed = await isAllowedPlacement(
         user,
-        userScope,
+        scope,
         { merchantId: parsed.data.merchantId, outletId: parsed.data.outletId },
         (outletId) => db.outlets.findById(outletId)
       );
@@ -155,13 +159,33 @@ export async function PUT(
       }
 
       // Moving to another merchant (ADMIN only), outlet and role changes (#443)
+      // #1763 an OUTLET_ADMIN never moves a user to another outlet (old Android sends its own outletId on every edit)
+      keepOutletOnUpdate(user.role, updateData);
       const access = await applyUserAccessChange(user, existingUser, updateData);
       if (!access.ok) {
         return NextResponse.json(ResponseBuilder.error(access.code), { status: access.status });
       }
+      // #1763 extra outlets of an OUTLET_ADMIN (merchant / platform only); dropped when the user stops being one
+      const final = afterUpdate(existingUser, updateData);
+      const grant = await resolveGrantChange(
+        {
+          actorRole: user.role,
+          requested: body?.managedOutletIds,
+          finalRole: final.role,
+          finalMerchantId: final.merchantId,
+          finalOutletId: final.outletId,
+          currentRole: existingUser.role ?? null,
+          merchantChanged: final.merchantId !== (existingUser.merchantId ?? null),
+        },
+        (outletId) => db.outlets.findById(outletId)
+      );
+      if (!grant.ok) {
+        return NextResponse.json(ResponseBuilder.error(grant.code), { status: grant.status });
+      }
 
       // Update the user using the simplified database API (use parsed data)
       const updatedUser = await db.users.update(userId, updateData);
+      if (grant.extras) await db.userOutletGrants.replaceExtraOutlets(existingUser.id, grant.extras);
 
       await createAuditHelper(prisma).logUpdate({
         entityType: 'User',
@@ -181,7 +205,7 @@ export async function PUT(
 
       return NextResponse.json({
         success: true,
-        data: toPublicUser(updatedUser),
+        data: await withManagedOutletIdsOne(toPublicUser(updatedUser), db.userOutletGrants),
         code: 'USER_UPDATED_SUCCESS',
         message: 'User updated successfully'
       });
@@ -228,7 +252,7 @@ export async function DELETE(
 
       // Check if user exists and is in the caller's merchant/outlet
       const existingUser = await db.users.findById(userId);
-      if (!existingUser || !canAccessUser(user, userScope, existingUser)) {
+      if (!existingUser || !canAccessUser(user, await scopeWithGrant(user, userScope, db.userOutletGrants), existingUser)) {
         return NextResponse.json(
           ResponseBuilder.error('USER_NOT_FOUND'),
           { status: API.STATUS.NOT_FOUND }

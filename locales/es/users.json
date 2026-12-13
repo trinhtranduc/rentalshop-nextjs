@@ -250,7 +250,7 @@
     "rolesCard": {
       "title": "Qué puede hacer cada rol",
       "owner": "Todas las sucursales, dinero, informes, personal y plan.",
-      "admin": "Una sucursal: pedidos, productos, precios, clientes, el dinero del día y el personal de la sucursal.",
+      "admin": "Una sucursal: pedidos, productos, precios, clientes y el dinero del día. Añade personal en las sucursales que le asigna el dueño.",
       "staff": "Crear pedidos, entregar, recibir devoluciones y agregar clientes. No puede cambiar precios de productos ni ver informes de dinero.",
       "rolePermissions": "Ver permisos por rol",
       "permissions": "Asignar permisos adicionales",
@@ -407,6 +407,9 @@
       "outletFixed": "El nuevo personal pertenece a su sucursal.",
       "outletsLoading": "Cargando sucursales…",
       "noOutlets": "Aún no hay sucursales",
+      "managedOutlets": "Sucursales que gestiona",
+      "managedOutletsHint": "Añade y edita personal en estas sucursales. Los pedidos y productos siguen en la sucursal de arriba.",
+      "homeOutlet": "Sucursal principal, siempre incluida",
       "passwordTitle": "Contraseña de inicio de sesión",
       "password": "Contraseña",
       "confirmPassword": "Repita la contraseña",

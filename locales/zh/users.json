@@ -250,7 +250,7 @@
     "rolesCard": {
       "title": "各角色可以做什么",
       "owner": "所有分店、资金、报表、员工和套餐。",
-      "admin": "一家分店：订单、商品、价格、客户、当日资金，以及本店员工。",
+      "admin": "一家分店：订单、商品、价格、客户、当日资金。可在店主分配的分店添加员工。",
       "staff": "创建订单、交货、接收归还、添加客户。不能修改商品价格，不能查看资金报表。",
       "rolePermissions": "查看各角色权限",
       "permissions": "为员工添加权限",
@@ -407,6 +407,9 @@
       "outletFixed": "新员工属于您的分店。",
       "outletsLoading": "正在加载分店…",
       "noOutlets": "暂无分店",
+      "managedOutlets": "管理的分店",
+      "managedOutletsHint": "可在这些分店添加和编辑员工。订单和商品仍按上方的分店。",
+      "homeOutlet": "所属分店（始终包含）",
       "passwordTitle": "登录密码",
       "password": "密码",
       "confirmPassword": "再次输入密码",

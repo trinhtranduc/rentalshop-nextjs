@@ -17,6 +17,8 @@ const mockDb = {
   users: {
     search: jest.fn(),
   },
+  // #1763 no outlet admin has extra outlets here: every grant is the home outlet
+  userOutletGrants: { extraOutletIds: jest.fn(async () => new Map()), replaceExtraOutlets: jest.fn(async () => undefined) },
 };
 jest.mock('@rentalshop/database', () => ({ db: mockDb, prisma: {} }));
 

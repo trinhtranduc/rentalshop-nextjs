@@ -19,17 +19,23 @@ import {
   canPickOutlet,
   editPayload,
   formFromUser,
+  grantFromUser,
+  grantPayload,
   passwordResetProblem,
   readOutlets,
+  showsGrant,
+  toggleGrant,
   validateStaffForm,
   type OutletOption,
   type StaffFormErrors,
   type StaffFormValues,
 } from '../staff-form-model';
-import { Avatar, BackLink, Field, NoAccess, OutletChips, PasswordInput, RoleTag, StatusPill, dangerBtn, inputClass, pageClass } from '../staff-parts';
+import { Avatar, BackLink, Field, GrantChips, NoAccess, OutletChips, PasswordInput, RoleTag, StatusPill, dangerBtn, inputClass, pageClass } from '../staff-parts';
 
 type StaffDetail = StaffLike & {
   merchantId?: number | null;
+  /** #1763 outlet admins: outlets they manage staff in (home included) */
+  managedOutletIds?: number[];
   emailVerified?: boolean | null;
   createdAt?: string | null;
   merchant?: { id?: number | null; name?: string | null } | null;
@@ -90,12 +96,15 @@ function EditDialog({
   const [outlets, setOutlets] = useState<OutletOption[]>([]);
   const [loadingOutlets, setLoadingOutlets] = useState(false);
   const [saving, setSaving] = useState(false);
+  // #1763 a merchant edits an outlet admin's outlets. An outlet admin never moves staff: the API keeps the outlet.
+  const [grant, setGrant] = useState<number[]>(() => grantFromUser(staff));
   const pickOutlet = canPickOutlet(viewerRole);
   const outletLabelId = useId();
 
   useEffect(() => {
     if (!open) return;
     setForm(formFromUser(staff));
+    setGrant(grantFromUser(staff));
     setErrors({});
   }, [open, staff]);
 
@@ -129,7 +138,8 @@ function EditDialog({
     if (Object.keys(problems).length > 0) return;
     setSaving(true);
     try {
-      const res = await usersApi.updateUserByPublicId(staff.id, editPayload(form, staff) as Partial<User>);
+      const body = { ...editPayload(form, staff), ...grantPayload(viewerRole, staff.role, grant, form.outletId) };
+      const res = await usersApi.updateUserByPublicId(staff.id, body as Partial<User>);
       if (res.success) {
         toastSuccess(tm('updateSuccess'), tm('updateSuccess'));
         onSaved();
@@ -198,6 +208,9 @@ function EditDialog({
           )}
           {errors.outletId && <span className="text-sm text-ar-danger">{err('outletId')}</span>}
         </div>
+        {showsGrant(viewerRole, staff.role) && (
+          <GrantChips outlets={outlets} value={grant} home={form.outletId} onToggle={(id) => setGrant((g) => toggleGrant(g, id, form.outletId))} t={t} />
+        )}
         <button type="submit" hidden aria-hidden="true" tabIndex={-1} />
       </form>
     </Modal>

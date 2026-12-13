@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withPermissions } from '@rentalshop/auth/server';
-import { prisma } from '@rentalshop/database';
+import { db, prisma } from '@rentalshop/database';
 import { handleApiError, ResponseBuilder } from '@rentalshop/utils';
 import { API, USER_ROLE } from '@rentalshop/constants';
 import { z } from 'zod';
+import { actorOutletIds } from '../../../../../lib/user-scope';
+import { scopeWithGrant } from '../../../../../lib/outlet-grants';
 
 /**
  * Permission update schema
@@ -59,7 +61,9 @@ export const GET = withPermissions(['users.manage'])(
 
       // Authorization check: OUTLET_ADMIN can only view permissions of users in their outlet
       if (user.role === USER_ROLE.OUTLET_ADMIN) {
-        if (foundUser.outletId !== userScope.outletId) {
+        // #1763 any outlet of the caller's grant
+        const scope = await scopeWithGrant(user, userScope, db.userOutletGrants);
+        if (foundUser.outletId == null || !actorOutletIds(user, scope).includes(foundUser.outletId)) {
           return NextResponse.json(
             ResponseBuilder.error('FORBIDDEN'),
             { status: API.STATUS.FORBIDDEN }
@@ -154,7 +158,9 @@ export const PUT = withPermissions(['users.manage'])(
 
       // Authorization check: OUTLET_ADMIN can only manage permissions of OUTLET_STAFF in their outlet
       if (user.role === USER_ROLE.OUTLET_ADMIN) {
-        if (foundUser.outletId !== userScope.outletId) {
+        // #1763 any outlet of the caller's grant
+        const scope = await scopeWithGrant(user, userScope, db.userOutletGrants);
+        if (foundUser.outletId == null || !actorOutletIds(user, scope).includes(foundUser.outletId)) {
           return NextResponse.json(
             ResponseBuilder.error('FORBIDDEN'),
             { status: API.STATUS.FORBIDDEN }

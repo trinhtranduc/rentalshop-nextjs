@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAnyAuth, hashPassword } from '@rentalshop/auth/server';
 import { db } from '@rentalshop/database';
 import { API, USER_ROLE, isOutletRole } from '@rentalshop/constants';
+import { scopeWithGrant } from '../../../../../lib/outlet-grants';
 
 /**
  * PATCH /api/users/[id]/change-password
@@ -102,8 +103,11 @@ export async function PATCH(
       }
     } else if (isOutletRole(currentUser.role)) {
       // OUTLET_* can change passwords for users in their outlet
-      // Compare both outletId (direct field) and outlet.id (relation) with userScope.outletId
-      if (targetOutletId && userScope.outletId && targetOutletId === userScope.outletId) {
+      // Compare both outletId (direct field) and outlet.id (relation) with userScope.outletId;
+      // #1763 an OUTLET_ADMIN: any outlet of its grant
+      const scope = await scopeWithGrant(currentUser, userScope, db.userOutletGrants);
+      const outletIds = scope.managedOutletIds ?? (userScope.outletId ? [userScope.outletId] : []);
+      if (targetOutletId && userScope.outletId && outletIds.includes(targetOutletId)) {
         canChangePassword = true;
         console.log(`✅ ${currentUser.role} access granted for password change`);
       } else {
