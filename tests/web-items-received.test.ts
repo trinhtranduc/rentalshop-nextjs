@@ -31,6 +31,7 @@ import {
   opsCounts,
   parseStateTag,
   parseStatus,
+  showsReceivedTag,
 } from '../apps/client/app/orders/orders-model';
 import { canCancelOrder, receiveBody, returnSaveBody } from '../apps/client/app/orders/detail/actions-model';
 import { buildTodayRows } from '../apps/client/app/dashboard/overview-model';
@@ -205,6 +206,25 @@ describe('list rows: never late (S15)', () => {
     expect(row.schedule).toEqual({ kind: 'due', day: '2026-12-05' });
     expect(row.note).toEqual({ kind: 'late', days: 4 });
     expect(row.pay).toEqual({ kind: 'fee', amount: 80_000 });
+  });
+});
+
+describe('list rows: "Đã nhận đồ" next to Đang thuê (#1776, owner 13/12 B2f)', () => {
+  const row = (o: Record<string, unknown>) => buildOrderRow(o as any, TODAY, getLocalDateKey);
+
+  it('shows on a received rental, with all items or with something missing', () => {
+    expect(showsReceivedTag(row(received()))).toBe(true);
+    expect(showsReceivedTag(row(received({ itemsComplete: false, returnNotes: 'Thiếu khăn voan' })))).toBe(true);
+  });
+
+  it('not on a rental still out, a booking, a settled or cancelled rental, a sale, or an older API row', () => {
+    expect(showsReceivedTag(row(stillOut()))).toBe(false);
+    expect(showsReceivedTag(row(received({ status: 'RESERVED', pickedUpAt: null })))).toBe(false);
+    expect(showsReceivedTag(row(received({ status: 'RETURNED', returnedAt: vn('2026-12-09') })))).toBe(false);
+    expect(showsReceivedTag(row(received({ status: 'CANCELLED' })))).toBe(false);
+    expect(showsReceivedTag(row(received({ orderType: 'SALE', status: 'COMPLETED' })))).toBe(false);
+    const { itemsReceivedAt: _gone, ...older } = received();
+    expect(showsReceivedTag(row(older))).toBe(false);
   });
 });
 

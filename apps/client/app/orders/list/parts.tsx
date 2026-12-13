@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ICONS, ShellIcon } from '../../components/shell/Icon';
 import { PageSizeControl } from './page-size-control';
-import { formatDayLabel, pageWindow, rangeOf, type OrderRow, type RowNote, type RowPay, type Schedule } from '../orders-model';
+import { formatDayLabel, pageWindow, rangeOf, showsReceivedTag, type OrderRow, type RowNote, type RowPay, type Schedule } from '../orders-model';
 import { receivedStateText, settleHref } from '../items-received-model';
 import { rowActionHref, type RowAction } from '../row-actions-model';
 
@@ -39,6 +39,15 @@ export function StatusTag({ status, t }: { status: string; t: T }) {
   return (
     <span className={`inline-block whitespace-nowrap rounded-[7px] px-2 py-[3px] text-sm font-bold ${STATUS_CLASS[status] || STATUS_CLASS.CANCELLED}`}>
       {t(`status.${STATUS_CLASS[status] ? status : 'CANCELLED'}`)}
+    </span>
+  );
+}
+
+/** #1776 orange "Đã nhận đồ" beside the status of a rental whose items came back, money not settled (owner 13/12, B2f) */
+export function ReceivedTag({ t }: { t: T }) {
+  return (
+    <span data-received-tag className="inline-block whitespace-nowrap rounded-[7px] bg-ar-unprepared-bg px-2 py-[3px] text-sm font-bold text-ar-unprepared">
+      {t('status.ITEMS_RECEIVED')}
     </span>
   );
 }
@@ -288,7 +297,10 @@ export function OrdersTable({
               {selection && <td className="py-3 pl-4 pr-1 align-middle">{box(r)}</td>}
               <td className={`py-3 pr-2 align-middle ${selection ? 'pl-2' : 'pl-4'}`}>
                 <span className="flex flex-col items-start gap-1">
-                  <StatusTag status={r.status} t={t} />
+                  <span className="flex items-center gap-1.5 whitespace-nowrap">
+                    <StatusTag status={r.status} t={t} />
+                    {showsReceivedTag(r) && <ReceivedTag t={t} />}
+                  </span>
                   {branch(r)}
                 </span>
               </td>
@@ -326,7 +338,11 @@ export function OrdersTable({
                   <span className="font-semibold text-ar-ink">{r.name || t('row.walkIn')}</span>
                   <span className="truncate text-sm tabular-nums text-ar-muted">{subline(r, t, weekdays)}</span>
                 </span>
-                <StatusTag status={r.status} t={t} />
+                {/* #1776 on a phone card the second label goes under the status, so the name keeps its width */}
+                <span className="flex flex-none flex-col items-end gap-1">
+                  <StatusTag status={r.status} t={t} />
+                  {showsReceivedTag(r) && <ReceivedTag t={t} />}
+                </span>
               </span>
               <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span className="text-sm tabular-nums text-ar-ink-2">{scheduleText(r.schedule, t, weekdays)}</span>

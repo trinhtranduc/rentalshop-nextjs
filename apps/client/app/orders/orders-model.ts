@@ -330,6 +330,11 @@ export interface OrderRow {
   outletName: string | null;
 }
 
+/** #1776 "Đã nhận đồ" next to "Đang thuê": a rental whose items came back and whose money is not settled yet (#1744) */
+export function showsReceivedTag(row: Pick<OrderRow, 'note'>): boolean {
+  return row.note?.kind === 'received';
+}
+
 /** #852: the branch name shown on a row: the branch list's name, else the row's own, else none */
 export function rowBranchName(row: Pick<OrderRow, 'outletId' | 'outletName'>, options: Array<{ id: number; name: string }>): string | null {
   if (row.outletId == null) return null;
