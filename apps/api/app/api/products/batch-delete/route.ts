@@ -4,7 +4,7 @@ import { prisma } from '@rentalshop/database';
 import { ResponseBuilder, handleApiError } from '@rentalshop/utils';
 import { softDeleteProducts, openOrdersByProductAndOutlet, PRODUCT_HAS_OPEN_ORDERS } from '../../../../lib/product-soft-delete';
 import { API, USER_ROLE } from '@rentalshop/constants';
-import { heldOutletsLabel, holdsStockAt, otherOutletsHolding, sharedFieldsLockedFor, type OtherOutletHold } from '../../../../lib/product-branch-rules';
+import { heldOutletsLabel, otherOutletsHolding, sharedFieldsLockedFor, type OtherOutletHold } from '../../../../lib/product-branch-rules';
 import { z } from 'zod';
 
 export const runtime = 'nodejs';
@@ -111,19 +111,8 @@ export const POST = withPermissions(['products.manage'])(async (request, { user,
       }
     }
 
-    // #825: OUTLET_ADMIN and Nhân viên kho delete only products their outlet holds (same rule as DELETE)
-    if (user.role === USER_ROLE.OUTLET_ADMIN || user.role === USER_ROLE.OUTLET_INVENTORY) {
-      const notHeld = products.filter((p) => !holdsStockAt(p.outletStock, userScope.outletId));
-      if (notHeld.length > 0) {
-        return NextResponse.json(
-          {
-            ...ResponseBuilder.error('PRODUCT_NOT_AVAILABLE_AT_OUTLET'),
-            data: { productIds: notHeld.map((p) => p.id) },
-          },
-          { status: API.STATUS.FORBIDDEN }
-        );
-      }
-    }
+    // #1779: OUTLET_ADMIN and Nhân viên kho no longer need units at their own outlet; products another outlet holds are
+    // reported per product below (same rule as DELETE)
 
     if (unauthorizedProducts.length > 0) {
       const errorResponse = ResponseBuilder.error('UNAUTHORIZED_TO_DELETE_SOME_PRODUCTS');
