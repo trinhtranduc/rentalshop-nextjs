@@ -41,3 +41,4 @@ None. Answered 2026-12-13 (option A): the grant covers users only.
 - 2026-12-13 — `managedOutletIds` is read by the user routes outside the shared zod schemas, so it never reaches `db.users.create` / `update` (agent).
 - 2026-12-13 — An `OUTLET_ADMIN` never moves a user on update; moving staff between outlets stays with the merchant. Old Android sends the caller's own `outletId` on every edit and lock, which would otherwise move a granted outlet's staff (agent, api-compat).
 - 2026-12-13 — Found, not changed here: `DELETE /api/users` (body id) and `POST /api/users/[id]/restore` check the merchant only, not the outlet, for outlet roles. Pre-existing; a separate issue (agent).
+- 2026-12-14 — A granted `OUTLET_ADMIN` sees and edits the other outlet's `OUTLET_ADMIN` too, the same as two admins of one outlet today (`canAssignRole`, `canAccessUser`). A stricter "an admin does not edit another admin" rule would apply to every outlet, as its own issue (owner: "đồng ý").
