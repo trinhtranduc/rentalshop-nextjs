@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { withPermissions } from '@rentalshop/auth/server';
+import { withPermissions, hasPermission } from '@rentalshop/auth/server';
 import { db } from '@rentalshop/database';
 import { 
   handleApiError, 
@@ -14,6 +14,7 @@ import {
   type ExcelColumn
 } from '@rentalshop/utils';
 import {API} from '@rentalshop/constants';
+import { exportPrices } from '../../../../lib/product-export-prices';
 
 /**
  * GET /api/products/export
@@ -29,6 +30,10 @@ import {API} from '@rentalshop/constants';
  * - period: '1month' | '3months' | '6months' | '1year' | 'custom'
  * - startDate: ISO string (required for custom period)
  * - endDate: ISO string (required for custom period)
+ *
+ * #1784: every price type has its own column (per rental, per day, day block, default pricing, sale price), plus the
+ * category; Cost Price only for callers with 'products.manage', as in the product list. Old columns keep their names
+ * and their order.
  */
 export const GET = withPermissions(['products.export'])(async (request, { user, userScope }) => {
   try {
@@ -100,17 +105,26 @@ export const GET = withPermissions(['products.export'])(async (request, { user, 
     // Include merchant/outlet columns for system-wide or multi-outlet exports
     const includeMerchant = !userScope.merchantId;
     const includeOutlet = !userScope.outletId;
+    const canViewCostPrice = await hasPermission(user, 'products.manage');
 
     // Prepare data for export
     const exportData: any[] = [];
     
     products.forEach((product: any) => {
+      const prices = exportPrices(product, canViewCostPrice);
       const baseRow = {
         ...(includeMerchant ? { merchantName: product.merchant?.name || '' } : {}),
         name: product.name || '',
         barcode: product.barcode || '',
+        category: prices.category,
         description: product.description || '',
         rentPrice: formatNumberForExcel(product.rentPrice),
+        perRentalPrice: formatNumberForExcel(prices.perRental),
+        perDayPrice: formatNumberForExcel(prices.perDay),
+        dayBlockPrice: prices.dayBlock,
+        defaultPricing: prices.defaultPricing,
+        salePrice: formatNumberForExcel(prices.salePrice),
+        ...(canViewCostPrice ? { costPrice: formatNumberForExcel(prices.costPrice) } : {}),
         deposit: formatNumberForExcel(product.deposit),
         createdAt: formatDateForExcel(product.createdAt),
         updatedAt: formatDateForExcel(product.updatedAt)
@@ -160,12 +174,19 @@ export const GET = withPermissions(['products.export'])(async (request, { user, 
         ...(includeMerchant ? [{ header: 'Merchant', key: 'merchantName', width: 25 }] : []),
         { header: 'Name', key: 'name', width: 30 },
         { header: 'Barcode', key: 'barcode', width: 15 },
+        { header: 'Category', key: 'category', width: 20 },
         { header: 'Description', key: 'description', width: 40 },
         ...(includeOutlet ? [{ header: 'Outlet', key: 'outletName', width: 20 }] : []),
         { header: 'Stock', key: 'stock', width: 10 },
         { header: 'Renting', key: 'renting', width: 10 },
         { header: 'Available', key: 'available', width: 10 },
         { header: 'Rent Price', key: 'rentPrice', width: 15 },
+        { header: 'Per-rental Price', key: 'perRentalPrice', width: 16 },
+        { header: 'Per-day Price', key: 'perDayPrice', width: 15 },
+        { header: 'Day-block Price', key: 'dayBlockPrice', width: 45 },
+        { header: 'Default Pricing', key: 'defaultPricing', width: 15 },
+        { header: 'Sale Price', key: 'salePrice', width: 15 },
+        ...(canViewCostPrice ? [{ header: 'Cost Price', key: 'costPrice', width: 15 }] : []),
         { header: 'Deposit', key: 'deposit', width: 15 },
         { header: 'Created At', key: 'createdAt', width: 20 },
         { header: 'Updated At', key: 'updatedAt', width: 20 }
@@ -185,16 +206,25 @@ export const GET = withPermissions(['products.export'])(async (request, { user, 
     }
 
     // CSV export (backward compatibility)
+    // #1784: new text cells are quoted with inner quotes doubled (a category name may hold a comma)
+    const csvText = (value: unknown) => `"${String(value ?? '').replace(/"/g, '""')}"`;
     const csvHeaders = [
       ...(includeMerchant ? ['Merchant'] : []),
       'Name',
       'Barcode',
+      'Category',
       'Description',
       ...(includeOutlet ? ['Outlet'] : []),
       'Stock',
       'Renting',
       'Available',
       'Rent Price',
+      'Per-rental Price',
+      'Per-day Price',
+      'Day-block Price',
+      'Default Pricing',
+      'Sale Price',
+      ...(canViewCostPrice ? ['Cost Price'] : []),
       'Deposit',
       'Created At',
       'Updated At'
@@ -204,12 +234,19 @@ export const GET = withPermissions(['products.export'])(async (request, { user, 
       ...(includeMerchant ? [`"${product.merchantName || ''}"`] : []),
       `"${product.name}"`,
       product.barcode,
+      csvText(product.category),
       `"${product.description}"`,
       ...(includeOutlet ? [`"${product.outletName || ''}"`] : []),
       product.stock,
       product.renting,
       product.available,
       product.rentPrice,
+      product.perRentalPrice,
+      product.perDayPrice,
+      csvText(product.dayBlockPrice),
+      product.defaultPricing,
+      product.salePrice,
+      ...(canViewCostPrice ? [product.costPrice] : []),
       product.deposit,
       product.createdAt,
       product.updatedAt
