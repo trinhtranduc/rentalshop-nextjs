@@ -250,7 +250,7 @@
     "rolesCard": {
       "title": "Apa yang bisa dilakukan setiap peran",
       "owner": "Semua cabang, uang, laporan, staf, paket langganan.",
-      "admin": "Satu cabang: pesanan, produk, harga, pelanggan, uang hari itu, staf cabang tersebut.",
+      "admin": "Satu cabang: pesanan, produk, harga, pelanggan, uang hari itu. Menambah staf di cabang yang diberikan pemilik.",
       "staff": "Membuat pesanan, serah terima, menerima pengembalian, menambah pelanggan. Tidak dapat mengubah harga produk atau melihat laporan uang.",
       "rolePermissions": "Lihat izin tiap peran",
       "permissions": "Beri izin tambahan untuk staf",
@@ -407,6 +407,9 @@
       "outletFixed": "Staf baru termasuk cabang Anda.",
       "outletsLoading": "Memuat cabang…",
       "noOutlets": "Belum ada cabang",
+      "managedOutlets": "Cabang yang dikelola",
+      "managedOutletsHint": "Menambah dan mengubah staf di cabang ini. Pesanan dan produk tetap di cabang di atas.",
+      "homeOutlet": "Cabang utama, selalu termasuk",
       "passwordTitle": "Kata sandi masuk",
       "password": "Kata sandi",
       "confirmPassword": "Ketik ulang kata sandi",

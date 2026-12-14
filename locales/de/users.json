@@ -250,7 +250,7 @@
     "rolesCard": {
       "title": "Was die Rollen dürfen",
       "owner": "Alle Filialen, Umsatz, Berichte, Mitarbeiter, Tarif.",
-      "admin": "Eine Filiale: Aufträge, Artikel, Preise, Kunden, Tagesumsatz, Mitarbeiter der Filiale.",
+      "admin": "Eine Filiale: Aufträge, Artikel, Preise, Kunden, Tagesumsatz. Legt Mitarbeiter in den Filialen an, die der Inhaber zuweist.",
       "staff": "Aufträge erstellen, ausgeben, Rückgaben annehmen, Kunden hinzufügen. Keine Artikelpreise ändern, keine Umsatzberichte einsehen.",
       "rolePermissions": "Berechtigungen je Rolle anzeigen",
       "permissions": "Zusätzliche Berechtigungen für Mitarbeiter",
@@ -407,6 +407,9 @@
       "outletFixed": "Neue Mitarbeiter gehören zu Ihrer Filiale.",
       "outletsLoading": "Filialen werden geladen…",
       "noOutlets": "Noch keine Filiale vorhanden",
+      "managedOutlets": "Verwaltete Filialen",
+      "managedOutletsHint": "Legt Mitarbeiter in diesen Filialen an und bearbeitet sie. Aufträge und Artikel bleiben bei der Filiale oben.",
+      "homeOutlet": "Stammfiliale, immer enthalten",
       "passwordTitle": "Anmeldepasswort",
       "password": "Passwort",
       "confirmPassword": "Passwort wiederholen",

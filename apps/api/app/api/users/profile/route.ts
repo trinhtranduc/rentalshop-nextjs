@@ -4,6 +4,7 @@ import { withAnyAuth } from '@rentalshop/auth/server';
 import { db, getDefaultBankAccount } from '@rentalshop/database';
 import { API, USER_ROLE, emailLanguageFor } from '@rentalshop/constants';
 import { toPublicUser } from '../../../../lib/user-scope';
+import { grantOf } from '../../../../lib/outlet-grants';
 import { readOldAppsMode } from '../../../../lib/block-pricing-settings';
 import { readShareOrderNote } from '../../../../lib/share-order-note-settings';
 import { readPublicPriceMode } from '../../../../lib/public-price-mode';
@@ -123,6 +124,18 @@ export const GET = withAnyAuth(async (request: NextRequest, { user, userScope })
         defaultBankAccount: userProfile.outlet.id ? await getDefaultBankAccount(userProfile.outlet.id) : undefined,
       } : undefined,
     };
+
+    // #1763 the outlets a signed-in OUTLET_ADMIN manages users in (additive; other roles get nothing)
+    if (userProfile.role === USER_ROLE.OUTLET_ADMIN && userProfile.outlet?.id) {
+      const extras = (await db.userOutletGrants.extraOutletIds([userProfile.id])).get(userProfile.id) ?? [];
+      const managedOutletIds = grantOf(userProfile.outlet.id, extras);
+      Object.assign(transformedUser, {
+        managedOutletIds,
+        managedOutlets: extras.length > 0
+          ? await db.userOutletGrants.outletNames(managedOutletIds)
+          : [{ id: userProfile.outlet.id, name: userProfile.outlet.name }],
+      });
+    }
 
     console.log('Profile API - User data:', {
       userId: user.id,

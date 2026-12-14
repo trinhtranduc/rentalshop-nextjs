@@ -583,5 +583,6 @@
   "POLAR_CUSTOMER_NOT_FOUND": "暂无可管理的银行卡订阅。",
   "POLAR_REQUEST_FAILED": "无法打开付款页面。请重试。",
   "PICKUP_DATE_IN_PAST": "取货日期须为今天或之后。无法创建过去日期的订单。",
-  "RETURN_NOTE_REQUIRED": "请写明缺少的物品，才能先收货后结算。"
+  "RETURN_NOTE_REQUIRED": "请写明缺少的物品，才能先收货后结算。",
+  "MANAGED_OUTLETS_INVALID": "管理的分店无效。请重新选择本商户的分店。"
 }

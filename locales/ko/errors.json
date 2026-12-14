@@ -583,5 +583,6 @@
   "POLAR_CUSTOMER_NOT_FOUND": "관리할 카드 구독이 아직 없습니다.",
   "POLAR_REQUEST_FAILED": "결제 페이지를 열 수 없습니다. 다시 시도하세요.",
   "PICKUP_DATE_IN_PAST": "수령일은 오늘 이후로 선택해 주세요. 지난 날짜의 주문은 만들 수 없습니다.",
-  "RETURN_NOTE_REQUIRED": "정산 전에 물품을 받으려면 빠진 물품을 적어 주세요."
+  "RETURN_NOTE_REQUIRED": "정산 전에 물품을 받으려면 빠진 물품을 적어 주세요.",
+  "MANAGED_OUTLETS_INVALID": "관리 지점이 올바르지 않습니다. 이 매장의 지점을 다시 선택하세요."
 }

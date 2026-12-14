@@ -10,7 +10,8 @@ import { db, prisma } from '@rentalshop/database';
 import { usersQuerySchema, userCreateSchema, userUpdateSchema, handleApiError, ResponseBuilder, resolveUsersIsActiveFilter } from '@rentalshop/utils';
 import { checkPlanLimitIfNeeded, createAuditHelper } from '@rentalshop/utils/server';
 import { API, USER_ROLE, isPlatformOpsRole, isSystemLevelUserRole, type UserRole, isOutletRole } from '@rentalshop/constants';
-import { canAccessUser, canAssignRole, isAllowedPlacement, isRoleAssignable, toPublicUser } from '../../../lib/user-scope';
+import { actorOutletIds, canAccessUser, canAssignRole, isAllowedPlacement, isRoleAssignable, toPublicUser } from '../../../lib/user-scope';
+import { afterUpdate, keepOutletOnUpdate, resolveGrantChange, scopeWithGrant, withManagedOutletIds, withManagedOutletIdsOne } from '../../../lib/outlet-grants';
 import { applyUserAccessChange, buildUserAuditContext as buildAuditContext } from '../../../lib/user-merchant-assignment';
 
 export interface UserFilters {
@@ -93,8 +94,16 @@ export const GET = withPermissions(['users.view'])(async (request, { user, userS
       // Merchants can see all outlets unless specifically filtering by outlet
       searchFilters.outletId = q.outletId;
     } else if (isOutletRole(user.role)) {
-      // Outlet users can only see users from their assigned outlet
-      searchFilters.outletId = userScope.outletId;
+      // Outlet users see users of their outlet; #1763 an OUTLET_ADMIN those of every outlet of its grant
+      const scope = await scopeWithGrant(user, userScope, db.userOutletGrants);
+      const outletIds = actorOutletIds(user, scope);
+      const asked = q.outletId != null ? Number(q.outletId) : null;
+      if (outletIds.length > 1) {
+        if (asked != null && outletIds.includes(asked)) searchFilters.outletId = asked;
+        else searchFilters.outletIds = outletIds;
+      } else {
+        searchFilters.outletId = userScope.outletId;
+      }
     } else if (isPlatformOpsRole(user.role)) {
       // Platform staff can see all users (no outlet filtering unless specified)
       searchFilters.outletId = q.outletId;
@@ -164,7 +173,7 @@ export const GET = withPermissions(['users.view'])(async (request, { user, userS
 
     return NextResponse.json({
       success: true,
-      data: result.data.map((row: any) => toPublicUser(row)),
+      data: await withManagedOutletIds(result.data.map((row) => toPublicUser(row)), db.userOutletGrants),
       pagination: {
         page: result.page,
         limit: result.limit,
@@ -230,9 +239,11 @@ export const POST = withPermissions(['users.manage'])(async (request, { user, us
     if (!isRoleAssignable(parsed.data.role)) {
       return NextResponse.json(ResponseBuilder.error('ROLE_NOT_AVAILABLE'), { status: 400 });
     }
+    // #1763 an OUTLET_ADMIN places users on any outlet of its grant
+    const scope = await scopeWithGrant(user, userScope, db.userOutletGrants);
     const placementAllowed = await isAllowedPlacement(
       user,
-      userScope,
+      scope,
       { outletId: parsed.data.outletId },
       (outletId) => db.outlets.findById(outletId)
     );
@@ -262,6 +273,22 @@ export const POST = withPermissions(['users.manage'])(async (request, { user, us
       // OUTLET users must have both merchantId and outletId
       merchantId = requestedMerchantId || userScope.merchantId;
       outletId = parsed.data.outletId || userScope.outletId;
+    }
+
+    // #1763 extra outlets of a new OUTLET_ADMIN (merchant / platform only), checked before anything is written
+    const grant = await resolveGrantChange(
+      {
+        actorRole: user.role,
+        requested: body?.managedOutletIds,
+        finalRole: parsed.data.role,
+        finalMerchantId: merchantId ?? null,
+        finalOutletId: outletId ?? null,
+        currentRole: null,
+      },
+      (id) => db.outlets.findById(id)
+    );
+    if (!grant.ok) {
+      return NextResponse.json(ResponseBuilder.error(grant.code), { status: grant.status });
     }
 
     // Hash password before creating user (same as merchant registration)
@@ -301,6 +328,9 @@ export const POST = withPermissions(['users.manage'])(async (request, { user, us
     }
 
     const newUser = await db.users.create(userData);
+    if (grant.extras && grant.extras.length > 0) {
+      await db.userOutletGrants.replaceExtraOutlets(newUser.id, grant.extras);
+    }
     const auditHelper = createAuditHelper(prisma);
     await auditHelper.logCreate({
       entityType: 'User',
@@ -315,7 +345,7 @@ export const POST = withPermissions(['users.manage'])(async (request, { user, us
 
     return NextResponse.json({
       success: true,
-      data: toPublicUser(newUser),
+      data: await withManagedOutletIdsOne(toPublicUser(newUser), db.userOutletGrants),
       code: 'USER_CREATED_SUCCESS',
         message: 'User created successfully'
     }, { status: 201 });
@@ -372,8 +402,10 @@ export const PUT = withPermissions(['users.manage'])(async (request, { user, use
       );
     }
 
-    // Scope validation: merchant callers their merchant, outlet callers their outlet (user-scope.ts)
-    if (!canAccessUser(user, userScope, existingUser)) {
+    // Scope validation: merchant callers their merchant, outlet callers their outlet (user-scope.ts);
+    // #1763 an OUTLET_ADMIN the outlets of its grant
+    const scope = await scopeWithGrant(user, userScope, db.userOutletGrants);
+    if (!canAccessUser(user, scope, existingUser)) {
       return NextResponse.json(
         ResponseBuilder.error('UPDATE_USER_OUT_OF_SCOPE'),
         { status: 403 }
@@ -382,7 +414,7 @@ export const PUT = withPermissions(['users.manage'])(async (request, { user, use
     // Merchant and outlet callers only place users inside their own merchant/outlet
     const placementAllowed = await isAllowedPlacement(
       user,
-      userScope,
+      scope,
       { merchantId: parsed.data.merchantId, outletId: parsed.data.outletId },
       (outletId) => db.outlets.findById(outletId)
     );
@@ -415,12 +447,32 @@ export const PUT = withPermissions(['users.manage'])(async (request, { user, use
 
     // Moving to another merchant (ADMIN only), outlet and role changes (#443).
     // Also clears merchant/outlet for ARTICLE and OPS.
+    // #1763 an OUTLET_ADMIN never moves a user to another outlet (old Android sends its own outletId on every edit)
+    keepOutletOnUpdate(user.role, updateData);
     const access = await applyUserAccessChange(user, existingUser, updateData);
     if (!access.ok) {
       return NextResponse.json(ResponseBuilder.error(access.code), { status: access.status });
     }
+    // #1763 extra outlets of an OUTLET_ADMIN (merchant / platform only); dropped when the user stops being one
+    const final = afterUpdate(existingUser, updateData);
+    const grant = await resolveGrantChange(
+      {
+        actorRole: user.role,
+        requested: body?.managedOutletIds,
+        finalRole: final.role,
+        finalMerchantId: final.merchantId,
+        finalOutletId: final.outletId,
+        currentRole: existingUser.role ?? null,
+        merchantChanged: final.merchantId !== (existingUser.merchantId ?? null),
+      },
+      (outletId) => db.outlets.findById(outletId)
+    );
+    if (!grant.ok) {
+      return NextResponse.json(ResponseBuilder.error(grant.code), { status: grant.status });
+    }
 
     const updatedUser = await db.users.update(id, updateData);
+    if (grant.extras) await db.userOutletGrants.replaceExtraOutlets(existingUser.id, grant.extras);
     const auditHelper = createAuditHelper(prisma);
     await auditHelper.logUpdate({
       entityType: 'User',
@@ -442,7 +494,7 @@ export const PUT = withPermissions(['users.manage'])(async (request, { user, use
 
     return NextResponse.json({
       success: true,
-      data: toPublicUser(updatedUser),
+      data: await withManagedOutletIdsOne(toPublicUser(updatedUser), db.userOutletGrants),
       code: 'USER_UPDATED_SUCCESS',
         message: 'User updated successfully'
     });

@@ -749,6 +749,8 @@ export const simplifiedUsers = {
     
     if (whereFilters.merchantId) where.merchantId = whereFilters.merchantId;
     if (whereFilters.outletId) where.outletId = whereFilters.outletId;
+    // #1763 an OUTLET_ADMIN's list covers every outlet of their grant
+    else if (Array.isArray(whereFilters.outletIds) && whereFilters.outletIds.length > 0) where.outletId = { in: whereFilters.outletIds };
     if (whereFilters.isActive !== undefined) where.isActive = whereFilters.isActive;
     
     // Handle role filtering - roles array has priority over single role

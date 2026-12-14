@@ -583,5 +583,6 @@
   "POLAR_CUSTOMER_NOT_FOUND": "管理できるカードのサブスクリプションはまだありません。",
   "POLAR_REQUEST_FAILED": "支払いページを開けませんでした。もう一度お試しください。",
   "PICKUP_DATE_IN_PAST": "受け取り日は今日以降を選んでください。過去の日付の注文は作成できません。",
-  "RETURN_NOTE_REQUIRED": "清算の前に品物を受け取るには、不足している物を記入してください。"
+  "RETURN_NOTE_REQUIRED": "清算の前に品物を受け取るには、不足している物を記入してください。",
+  "MANAGED_OUTLETS_INVALID": "管理する店舗が正しくありません。この事業者の店舗を選び直してください。"
 }

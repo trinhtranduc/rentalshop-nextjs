@@ -3,14 +3,15 @@
 /**
  * Thêm nhân viên (#544) on the shell. Same call as before (`usersApi.createUser`) and the same rules
  * as the old shared UserForm (see staff-form-model). Merchants pick the outlet; an outlet admin's new
- * staff go to their own outlet. On success the new staff page opens.
+ * staff go to their own outlet, or to one of the outlets the merchant granted them (#1763). A merchant adding
+ * an outlet admin also picks the outlets that admin manages staff in. On success the new staff page opens.
  */
 import React, { useEffect, useId, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useAuth } from '@rentalshop/hooks';
 import { useToast } from '@rentalshop/ui';
-import { outletsApi, usersApi } from '@rentalshop/utils';
+import { outletsApi, profileApi, usersApi } from '@rentalshop/utils';
 import type { UserCreateInput } from '@rentalshop/types';
 import { cardClass, outlineBtn, primaryBtn, type T } from '../../orders/list/parts';
 import {
@@ -18,14 +19,18 @@ import {
   canCreateStaff,
   canPickOutlet,
   createPayload,
+  grantPayload,
+  readManagedOutlets,
   readOutlets,
   roleChoices,
+  showsGrant,
+  toggleGrant,
   validateStaffForm,
   type OutletOption,
   type StaffFormErrors,
   type StaffFormValues,
 } from '../staff-form-model';
-import { BackLink, Field, NoAccess, OutletChips, PasswordInput, RoleCards, inputClass, pageClass } from '../staff-parts';
+import { BackLink, Field, GrantChips, NoAccess, OutletChips, PasswordInput, RoleCards, inputClass, pageClass } from '../staff-parts';
 
 type Viewer = {
   id?: number | string;
@@ -55,7 +60,7 @@ export default function AddUserPage() {
   const { toastSuccess } = useToast();
   const viewer = (user || null) as Viewer | null;
   const allowed = canCreateStaff(viewer?.role);
-  const pickOutlet = canPickOutlet(viewer?.role);
+  const merchantPicks = canPickOutlet(viewer?.role);
   const merchantId = viewer?.merchantId || viewer?.merchant?.id || null;
   const ownOutletId = viewer?.outletId || viewer?.outlet?.id || null;
   const tenantKey = viewer?.merchant?.tenantKey || '';
@@ -65,6 +70,10 @@ export default function AddUserPage() {
   const [outlets, setOutlets] = useState<OutletOption[]>([]);
   const [loadingOutlets, setLoadingOutlets] = useState(false);
   const [saving, setSaving] = useState(false);
+  // #1763 outlets a merchant grants a new outlet admin; outlets granted to the signed-in outlet admin
+  const [grant, setGrant] = useState<number[]>([]);
+  const [managed, setManaged] = useState<OutletOption[]>([]);
+  const pickOutlet = merchantPicks || managed.length > 1;
   // #682: the Nhân viên kho card shows once the API allows the role
   const [inventoryRole, setInventoryRole] = useState(false);
   const roleTitleId = useId();
@@ -81,13 +90,25 @@ export default function AddUserPage() {
   }, [allowed]);
   const outletTitleId = useId();
 
-  // Outlet admin: their outlet, fixed. Merchant: pick from GET /api/outlets (only one → preselected).
+  // Outlet admin: their outlet, or a pick among the outlets granted to them (profile `managedOutlets`, #1763).
   useEffect(() => {
-    if (!allowed) return;
-    if (!pickOutlet) {
-      if (ownOutletId) setForm((f) => ({ ...f, outletId: ownOutletId }));
-      return;
-    }
+    if (!allowed || merchantPicks) return;
+    if (ownOutletId) setForm((f) => (f.outletId ? f : { ...f, outletId: ownOutletId }));
+    let cancelled = false;
+    profileApi
+      .getProfile()
+      .then((res) => {
+        if (!cancelled) setManaged(readManagedOutlets(res?.data));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [allowed, merchantPicks, ownOutletId]);
+
+  // Merchant: pick from GET /api/outlets (only one → preselected).
+  useEffect(() => {
+    if (!allowed || !merchantPicks) return;
     let cancelled = false;
     setLoadingOutlets(true);
     outletsApi
@@ -105,7 +126,7 @@ export default function AddUserPage() {
     return () => {
       cancelled = true;
     };
-  }, [allowed, pickOutlet, ownOutletId]);
+  }, [allowed, merchantPicks]);
 
   const set = <K extends keyof StaffFormValues>(key: K, value: StaffFormValues[K]) => {
     setForm((f) => ({ ...f, [key]: value }));
@@ -124,7 +145,8 @@ export default function AddUserPage() {
     }
     setSaving(true);
     try {
-      const res = await usersApi.createUser(createPayload(form, merchantId) as UserCreateInput);
+      const body = { ...createPayload(form, merchantId), ...grantPayload(viewer?.role, form.role, grant, form.outletId) };
+      const res = await usersApi.createUser(body as UserCreateInput);
       if (res.success) {
         toastSuccess(tm('createSuccess'), tm('createSuccess'));
         const newId = (res.data as { id?: number } | undefined)?.id;
@@ -214,7 +236,7 @@ export default function AddUserPage() {
             </span>
             {pickOutlet ? (
               <OutletChips
-                outlets={outlets}
+                outlets={merchantPicks ? outlets : managed}
                 value={form.outletId}
                 onChange={(id) => set('outletId', id)}
                 loading={loadingOutlets}
@@ -229,6 +251,9 @@ export default function AddUserPage() {
             )}
             {errors.outletId && <span className="text-sm text-ar-danger">{err('outletId')}</span>}
           </div>
+          {showsGrant(viewer?.role, form.role) && (
+            <GrantChips outlets={outlets} value={grant} home={form.outletId} onToggle={(id) => setGrant((g) => toggleGrant(g, id, form.outletId))} t={t} />
+          )}
         </Section>
 
         <Section title={t('form.passwordTitle')}>

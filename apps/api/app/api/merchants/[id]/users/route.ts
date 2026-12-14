@@ -4,7 +4,8 @@ import { withPermissions, validateMerchantAccess, hashPassword } from '@rentalsh
 import { handleApiError, ResponseBuilder, userCreateSchema } from '@rentalshop/utils';
 import { checkPlanLimitIfNeeded } from '@rentalshop/utils/server';
 import { API, USER_ROLE, isOutletRole } from '@rentalshop/constants';
-import { canAssignRole, isRoleAssignable } from '../../../../../lib/user-scope';
+import { actorOutletIds, canAssignRole, isRoleAssignable } from '../../../../../lib/user-scope';
+import { resolveGrantChange, scopeWithGrant, withManagedOutletIds, withManagedOutletIdsOne } from '../../../../../lib/outlet-grants';
 
 /**
  * GET /api/merchants/[id]/users
@@ -81,7 +82,10 @@ export async function GET(
       // Role-based outlet filtering:
       // - OUTLET_ADMIN: Can only see users from their assigned outlet
       if (user.role === USER_ROLE.OUTLET_ADMIN && userScope.outletId) {
-        searchFilters.outletId = userScope.outletId;
+        // #1763 every outlet of its grant
+        const outletIds = actorOutletIds(user, await scopeWithGrant(user, userScope, db.userOutletGrants));
+        if (outletIds.length > 1) searchFilters.outletIds = outletIds;
+        else searchFilters.outletId = userScope.outletId;
       }
       // ADMIN and MERCHANT: no outlet filtering (can see all users in merchant)
 
@@ -96,11 +100,12 @@ export async function GET(
 
       // Get users for this merchant with role-based filtering and pagination
       const users = await db.users.search(searchFilters);
+      const rows = await withManagedOutletIds(users.data || [], db.userOutletGrants);
 
       return NextResponse.json({
         success: true,
-        data: users.data || [],
-        users: users.data || [], // Alias for compatibility
+        data: rows,
+        users: rows, // Alias for compatibility
         total: users.total || 0,
         page: users.page || 1,
         totalPages: users.totalPages || 1,
@@ -195,8 +200,9 @@ export async function POST(
         return NextResponse.json(ResponseBuilder.error('ROLE_NOT_AVAILABLE'), { status: 400 });
       }
 
-      // For OUTLET_ADMIN, validate they can only create users for their outlet
-      if (user.role === USER_ROLE.OUTLET_ADMIN && outletId && outletId !== userScope.outletId) {
+      // For OUTLET_ADMIN, validate they can only create users for their outlet (#1763: any outlet of its grant)
+      const scope = await scopeWithGrant(user, userScope, db.userOutletGrants);
+      if (user.role === USER_ROLE.OUTLET_ADMIN && outletId && !actorOutletIds(user, scope).includes(outletId)) {
         console.log('❌ Outlet admin trying to create user for different outlet:', {
           requestedOutletId: outletId,
           userOutletId: userScope.outletId
@@ -227,6 +233,22 @@ export async function POST(
             { status: API.STATUS.NOT_FOUND }
           );
         }
+      }
+
+      // #1763 extra outlets of a new OUTLET_ADMIN (merchant / platform only), checked before anything is written
+      const grant = await resolveGrantChange(
+        {
+          actorRole: user.role,
+          requested: body?.managedOutletIds,
+          finalRole: newRole,
+          finalMerchantId: merchant.id,
+          finalOutletId: outletId ?? null,
+          currentRole: null,
+        },
+        (id) => db.outlets.findById(id)
+      );
+      if (!grant.ok) {
+        return NextResponse.json(ResponseBuilder.error(grant.code), { status: grant.status });
       }
 
       // Hash password before creating user (same as /api/users)
@@ -270,12 +292,15 @@ export async function POST(
 
       // Create new user
       const newUser = await db.users.create(userData);
+      if (grant.extras && grant.extras.length > 0) {
+        await db.userOutletGrants.replaceExtraOutlets(newUser.id, grant.extras);
+      }
       
       console.log(`✅ Created user: ${newUser.email} (ID: ${newUser.id})`);
 
       return NextResponse.json({
         success: true,
-        data: newUser,
+        data: await withManagedOutletIdsOne(newUser, db.userOutletGrants),
         code: 'USER_CREATED_SUCCESS',
         message: 'User created successfully'
       }, { status: 201 });

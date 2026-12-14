@@ -34,6 +34,7 @@ import { simplifiedPosts } from './post';
 import { simplifiedPostCategories } from './post-category';
 import { simplifiedPostTags } from './post-tag';
 import { simplifiedEmbeddingJobs } from './embedding-job';
+import { userOutletGrants } from './user-outlet-grant';
 
 // Optimized order functions (temporarily disabled due to type issues)
 // export { 
@@ -85,6 +86,8 @@ const db = {
   // USER OPERATIONS
   // ============================================================================
   users: simplifiedUsers,
+  /** #1763 an OUTLET_ADMIN's extra outlets (users only) */
+  userOutletGrants,
 
   // ============================================================================
   // CUSTOMER OPERATIONS
