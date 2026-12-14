@@ -7,6 +7,8 @@
  *   stocked at their outlet. OUTLET_STAFF does not: a changed shared field or an attached photo is refused before any
  *   upload (the same values sent again pass and only the stock is written), and delete is refused.
  * - A new product (form or Excel import) gets a 0-stock row at every other active outlet of the shop.
+ * - #1779 (owner 2026-12-14): OUTLET_ADMIN / OUTLET_INVENTORY delete a product that no OTHER outlet holds, even with
+ *   0 units at their own (a one-branch shop deletes a sold-out product); another outlet holding it still gives 409.
  * - Outlet staff do not add products, even with a customised products.create.
  */
 jest.mock('next/server', () => ({
@@ -283,8 +285,10 @@ describe('PUT /api/products/:id — branch roles', () => {
       // its own stock it still sets
       const stock = await put({ ...wholePayload, outletStock: [{ outletId: 1, stock: 2 }] });
       expect(stock.status).toBe(200);
+      // #1779: delete asks whether another outlet holds it (outlet 3 has 4), not whether its own row has units
+      mockPrisma.orderItem.findMany.mockResolvedValue([]); // the open-order lookup now runs (no open orders)
       const del: any = await DELETE({ url: 'x', headers: { get: () => null } } as any, { params: { id: '7' } });
-      expect([del.status, del.body.code]).toEqual([403, 'PRODUCT_NOT_AVAILABLE_AT_OUTLET']);
+      expect([del.status, del.body.code]).toEqual([409, 'PRODUCT_HELD_BY_OTHER_OUTLETS']);
     }
   );
 
@@ -404,11 +408,56 @@ describe('deleting products', () => {
     expect(res.status).toBe(200);
   });
 
-  it.each([['OUTLET_ADMIN', outletAdmin], ['OUTLET_INVENTORY', inventory]])('DELETE: %s cannot delete a product with no row at its outlet', async (_r, who) => {
+  it.each([['OUTLET_ADMIN', outletAdmin], ['OUTLET_INVENTORY', inventory]])('DELETE: %s with no row at its outlet cannot delete what other outlets hold (409, #1779)', async (_r, who) => {
     ctx = { ...who, userScope: { merchantId: 2, outletId: 5 } };
     const res = await del();
-    expect([res.status, res.body.code]).toEqual([403, 'PRODUCT_NOT_AVAILABLE_AT_OUTLET']);
+    expect([res.status, res.body.code]).toEqual([409, 'PRODUCT_HELD_BY_OTHER_OUTLETS']);
     expect(mockPrisma.product.updateMany).not.toHaveBeenCalled();
+  });
+
+  /** #1779 one-branch shop: product 7 has only its 0-unit row at outlet 1 (iOS 14/12: "Sản phẩm này không có ở chi nhánh này.") */
+  const oneBranchSoldOut = {
+    ...product,
+    outletStock: [{ outletId: 1, stock: 0, renting: 0, available: 0, isListed: true, outlet: { id: 1, name: 'Main' } }],
+  };
+
+  it.each([['OUTLET_ADMIN', outletAdmin], ['OUTLET_INVENTORY', inventory]])('DELETE: %s deletes a 0-unit product of a one-branch shop (#1779)', async (_r, who) => {
+    ctx = who;
+    mockDb.products.findById.mockResolvedValue(oneBranchSoldOut);
+    const res = await del();
+    expect([res.status, res.body.code]).toEqual([200, 'PRODUCT_DELETED_SUCCESS']);
+    expect(mockPrisma.product.updateMany).toHaveBeenCalledTimes(1);
+  });
+
+  it('DELETE: a branch role deletes a product no outlet holds in a multi-branch shop, even unlisted at its own (#1779)', async () => {
+    ctx = outletAdmin;
+    mockDb.products.findById.mockResolvedValue({
+      ...product,
+      outletStock: [
+        { outletId: 1, stock: 0, renting: 0, available: 0, isListed: false, outlet: { id: 1, name: 'Main' } },
+        { outletId: 3, stock: 0, renting: 0, available: 0, isListed: true, outlet: { id: 3, name: 'Second' } },
+      ],
+    });
+    const res = await del();
+    expect(res.status).toBe(200);
+  });
+
+  it('DELETE: an open order at its own outlet still blocks a 0-unit product (#1779)', async () => {
+    ctx = inventory;
+    mockDb.products.findById.mockResolvedValue(oneBranchSoldOut);
+    mockPrisma.orderItem.findMany.mockResolvedValue([openLine(1, 'Main')]);
+    const res = await del();
+    expect([res.status, res.body.code]).toEqual([409, 'PRODUCT_HAS_OPEN_ORDERS']);
+    expect(mockPrisma.product.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('batch-delete: OUTLET_ADMIN deletes 0-unit products of a one-branch shop (#1779)', async () => {
+    ctx = outletAdmin;
+    mockPrisma.product.findMany.mockResolvedValue([{ ...oneBranchSoldOut, merchant: { id: 2 } }]);
+    const res: any = await batchDelete({ json: async () => ({ productIds: [7] }) } as any);
+    expect(res.status).toBe(200);
+    expect(res.body.data).toMatchObject({ deleted: 1, failed: 0 });
+    expect(mockPrisma.product.updateMany.mock.calls[0][0].where).toEqual({ id: { in: [7] }, deletedAt: null });
   });
 
   it('batch-delete: OUTLET_ADMIN deletes what only its outlet holds and reports the rest per product', async () => {

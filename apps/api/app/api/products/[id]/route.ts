@@ -24,7 +24,7 @@ import { softDeleteProducts, openOrdersByProductAndOutlet, PRODUCT_HAS_OPEN_ORDE
 import { buildProductAuditSnapshot, safeAudit } from '../../../../lib/change-timeline';
 import { API, USER_ROLE, VALIDATION, ORDER_STATUS, isOutletRole } from '@rentalshop/constants';
 import { otherActiveOutletsFor, otherOutletStock } from '../../../../lib/other-outlet-stock';
-import { changedSharedFields, heldOutletsLabel, holdsOrListsAt, holdsStockAt, otherOutletsHolding, sharedFieldsLockedFor } from '../../../../lib/product-branch-rules';
+import { changedSharedFields, heldOutletsLabel, holdsOrListsAt, otherOutletsHolding, sharedFieldsLockedFor } from '../../../../lib/product-branch-rules';
 import { autoListOutletIdsForStockWrite, isOldListingClient } from '../../../../lib/product-listing';
 
 function buildImageUploadErrorResponse() {
@@ -904,8 +904,8 @@ export async function PUT(
  * - Response shape unchanged: { id, name, images }, code PRODUCT_DELETED_SUCCESS.
  *
  * Authorization: 'products.manage'; OUTLET_STAFF gets 403 PRODUCT_DELETE_MERCHANT_ONLY (#825); OUTLET_ADMIN and
- * OUTLET_INVENTORY only for a product their outlet holds (403 PRODUCT_NOT_AVAILABLE_AT_OUTLET otherwise) and no other
- * outlet holds (409 PRODUCT_HELD_BY_OTHER_OUTLETS, `data.outlets` lists them)
+ * OUTLET_INVENTORY only for a product no other outlet holds (409 PRODUCT_HELD_BY_OTHER_OUTLETS, `data.outlets` lists
+ * them). Their own row may have 0 units (#1779: a one-branch shop deletes a sold-out product).
  * - Single source of truth: ROLE_PERMISSIONS in packages/auth/src/core.ts
  */
 export async function DELETE(
@@ -976,16 +976,10 @@ export async function DELETE(
         );
       }
 
-      // OUTLET_ADMIN and Nhân viên kho (#682) delete only products their outlet holds (a 0-stock row does not count)
+      // OUTLET_ADMIN and Nhân viên kho (#682) delete a product only when no other outlet still holds it (stock, units on
+      // rent, open order; #825). #1779 (owner 2026-12-14): their own row may have 0 units, so a one-branch shop deletes
+      // a sold-out product (it used to get 403 PRODUCT_NOT_AVAILABLE_AT_OUTLET).
       if (user.role === USER_ROLE.OUTLET_ADMIN || user.role === USER_ROLE.OUTLET_INVENTORY) {
-        if (!holdsStockAt(existingProduct.outletStock, userScope.outletId)) {
-          return NextResponse.json(
-            ResponseBuilder.error('PRODUCT_NOT_AVAILABLE_AT_OUTLET'),
-            { status: API.STATUS.FORBIDDEN }
-          );
-        }
-
-        // #825 (owner 2026-10-11): and only when no other outlet still holds it (stock, units on rent, open order)
         const openOrders = (await openOrdersByProductAndOutlet(prisma, [productId])).get(productId) || [];
         const heldElsewhere = otherOutletsHolding(existingProduct.outletStock, userScope.outletId, openOrders);
         if (heldElsewhere.length > 0) {
