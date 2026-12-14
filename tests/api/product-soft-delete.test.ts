@@ -141,12 +141,11 @@ describe('product soft delete (#389)', () => {
       expect(mockPrisma.product.updateMany).not.toHaveBeenCalled();
     });
 
-    it('403 for an outlet admin whose outlet does not stock the product', async () => {
+    it('an outlet admin deletes a product that no other outlet holds, even without units at its own (#1779)', async () => {
       ctx = outletAdmin;
       const res: any = await del();
-      expect(res.status).toBe(403);
-      expect(res.body.code).toBe('PRODUCT_NOT_AVAILABLE_AT_OUTLET');
-      expect(mockPrisma.product.updateMany).not.toHaveBeenCalled();
+      expect(res.status).toBe(200);
+      expect(mockPrisma.product.updateMany).toHaveBeenCalledTimes(1);
     });
 
     it('404 PRODUCT_NOT_FOUND for an unknown or already deleted product', async () => {
