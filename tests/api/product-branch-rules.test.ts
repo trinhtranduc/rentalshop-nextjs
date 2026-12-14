@@ -286,6 +286,7 @@ describe('PUT /api/products/:id — branch roles', () => {
       const stock = await put({ ...wholePayload, outletStock: [{ outletId: 1, stock: 2 }] });
       expect(stock.status).toBe(200);
       // #1779: delete asks whether another outlet holds it (outlet 3 has 4), not whether its own row has units
+      mockPrisma.orderItem.findMany.mockResolvedValue([]); // the open-order lookup now runs (no open orders)
       const del: any = await DELETE({ url: 'x', headers: { get: () => null } } as any, { params: { id: '7' } });
       expect([del.status, del.body.code]).toEqual([409, 'PRODUCT_HELD_BY_OTHER_OUTLETS']);
     }
