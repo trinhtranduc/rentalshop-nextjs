@@ -738,7 +738,7 @@ cả câu trả lời của API và dòng dữ liệu (`Outlet`, `OutletStock` d
 | BF-BRANCH-24 | Staff không sửa, không xóa | đổi tên/giá; `DELETE` sản phẩm chi nhánh mình có | 403 `INSUFFICIENT_PERMISSIONS`; tên, giá, tồn, `deletedAt` không đổi |
 | BF-BRANCH-25 | Admin chi nhánh và kho tạo sản phẩm | tồn ở A; tồn ở B; tồn A + B | A: 200, dòng A `3/3/0`, B `0/0/0`; có B: 403 `CANNOT_CREATE_PRODUCT_AT_OTHER_OUTLET`, không có dòng |
 | BF-BRANCH-26 | Sửa tên, giá khi chi nhánh mình có hàng | sản phẩm tồn ở A; sản phẩm chỉ B có | A: 200, tên/giá đổi; B: 403 `PRODUCT_NOT_AVAILABLE_AT_OUTLET`, không đổi |
-| BF-BRANCH-27 | Xóa khi chi nhánh mình có hàng | như trên với `DELETE` | A: 200, `deletedAt` có; B: 403 `PRODUCT_NOT_AVAILABLE_AT_OUTLET`, không xóa |
+| BF-BRANCH-27 | Xóa khi không chi nhánh nào khác giữ (#1779) | như trên với `DELETE`; thêm sản phẩm 0 cái ở mọi nơi | A: 200, `deletedAt` có; B: 409 `PRODUCT_HELD_BY_OTHER_OUTLETS`, không xóa; 0 cái mọi nơi: 200 |
 | BF-BRANCH-28 | Tồn chỉ ghi ở chi nhánh mình | sản phẩm chỉ B có; ghi tồn B; ghi tồn A = 6 | B: 403 `CANNOT_CREATE_PRODUCT_AT_OTHER_OUTLET`, không đổi; A: 200, `6/6/0`, B giữ `4/4/0` |
 | BF-BRANCH-29 | Chi nhánh của shop khác trong `outletStock` | MERCHANT `PUT /api/products/[id]`; ADMIN `PUT /api/merchants/[id]/products/[pid]` | 404 `OUTLET_NOT_FOUND` cả hai; tên, giá, mọi dòng tồn giữ nguyên; không có dòng ở chi nhánh lạ |
 | BF-BRANCH-30 | Vai trò chi nhánh chưa gán chi nhánh | OUTLET_ADMIN `outletId` null tạo / sửa | 403 `OUTLET_REQUIRED`; không ghi gì |
