@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withPermissions } from '@rentalshop/auth/server';
-import { prisma } from '@rentalshop/database';
+import { db, prisma } from '@rentalshop/database';
 import { handleApiError, ResponseBuilder } from '@rentalshop/utils';
 import { API, USER_ROLE } from '@rentalshop/constants';
 import { z } from 'zod';
+import { actorOutletIds } from '../../../../../lib/user-scope';
+import { scopeWithGrant } from '../../../../../lib/outlet-grants';
 
 /**
  * Bulk permission update schema
@@ -61,8 +63,10 @@ export const POST = withPermissions(['users.manage'])(
 
       // Authorization check: OUTLET_ADMIN can only manage permissions of OUTLET_STAFF in their outlet
       if (user.role === USER_ROLE.OUTLET_ADMIN) {
+        // #1763 any outlet of the caller's grant
+        const outletIds = actorOutletIds(user, await scopeWithGrant(user, userScope, db.userOutletGrants));
         const invalidUsers = users.filter(
-          (u) => u.outletId !== userScope.outletId || u.role !== USER_ROLE.OUTLET_STAFF
+          (u) => u.outletId == null || !outletIds.includes(u.outletId) || u.role !== USER_ROLE.OUTLET_STAFF
         );
         if (invalidUsers.length > 0) {
           return NextResponse.json(

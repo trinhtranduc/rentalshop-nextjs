@@ -4,12 +4,14 @@ import { USER_ROLE, OUTLET_USER_ROLES, isPlatformOpsRole } from '@rentalshop/con
  * Who may read or change which user (user routes).
  * - ADMIN / OPS: every user.
  * - MERCHANT: users of its merchant.
- * - OUTLET_ADMIN / OUTLET_STAFF / OUTLET_INVENTORY: users of its outlet.
+ * - OUTLET_ADMIN: users of the outlets of its grant (#1763: home outlet + outlets the merchant granted;
+ *   `scope.managedOutletIds` from `scopeWithGrant` in outlet-grants.ts; without it, the home outlet only).
+ * - OUTLET_STAFF / OUTLET_INVENTORY: users of its outlet.
  * Out-of-scope users are answered as "not found" by the routes, so ids cannot be probed.
  */
 
 type Actor = { role: string };
-type Scope = { merchantId?: number | null; outletId?: number | null };
+type Scope = { merchantId?: number | null; outletId?: number | null; managedOutletIds?: number[] | null };
 type TargetUser = {
   role?: string | null;
   merchantId?: number | null;
@@ -20,12 +22,20 @@ type TargetUser = {
 
 const OUTLET_ROLES: string[] = [...OUTLET_USER_ROLES];
 
+/** Outlets an outlet-role caller manages users in: an OUTLET_ADMIN's grant, else its own outlet */
+export function actorOutletIds(actor: Actor, scope: Scope): number[] {
+  if (actor.role === USER_ROLE.OUTLET_ADMIN && Array.isArray(scope.managedOutletIds) && scope.managedOutletIds.length > 0) {
+    return scope.managedOutletIds;
+  }
+  return scope.outletId != null ? [scope.outletId] : [];
+}
+
 export function canAccessUser(actor: Actor, scope: Scope, target: TargetUser): boolean {
   if (isPlatformOpsRole(actor.role)) return true;
   const targetMerchantId = target.merchantId ?? target.merchant?.id ?? null;
   const targetOutletId = target.outletId ?? target.outlet?.id ?? null;
   if (OUTLET_ROLES.includes(actor.role)) {
-    return scope.outletId != null && targetOutletId === scope.outletId;
+    return targetOutletId != null && actorOutletIds(actor, scope).includes(targetOutletId);
   }
   return scope.merchantId != null && targetMerchantId === scope.merchantId;
 }
@@ -62,7 +72,7 @@ export function isRoleAssignable(role: string, env: Record<string, string | unde
 
 /**
  * For merchant and outlet callers: a requested merchant must be their own, a requested outlet must belong to
- * their merchant (outlet roles: be their own outlet). Platform roles are not limited here.
+ * their merchant (outlet roles: be their own outlet; an OUTLET_ADMIN: an outlet of its grant, #1763). Platform roles are not limited here.
  */
 export async function isAllowedPlacement(
   actor: Actor,
@@ -73,7 +83,7 @@ export async function isAllowedPlacement(
   if (isPlatformOpsRole(actor.role)) return true;
   if (requested.merchantId != null && requested.merchantId !== scope.merchantId) return false;
   if (requested.outletId != null) {
-    if (OUTLET_ROLES.includes(actor.role) && requested.outletId !== scope.outletId) return false;
+    if (OUTLET_ROLES.includes(actor.role) && !actorOutletIds(actor, scope).includes(requested.outletId)) return false;
     const outlet = await findOutlet(requested.outletId);
     if (!outlet || outlet.merchantId !== scope.merchantId) return false;
   }

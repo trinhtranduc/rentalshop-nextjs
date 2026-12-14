@@ -250,7 +250,7 @@
     "rolesCard": {
       "title": "Ce que peut faire chaque rôle",
       "owner": "Tous les points de location, la caisse, les rapports, le personnel et les forfaits.",
-      "admin": "Un point de location : commandes, produits, prix, clients, caisse du jour, personnel du point de location.",
+      "admin": "Un point de location : commandes, produits, prix, clients, caisse du jour. Ajoute du personnel dans les points de location que le propriétaire lui confie.",
       "staff": "Créer des commandes, remettre les articles, enregistrer les retours, ajouter des clients. Ne peut pas modifier le prix des produits ni consulter les rapports financiers.",
       "rolePermissions": "Voir les autorisations de chaque rôle",
       "permissions": "Autorisations supplémentaires du personnel",
@@ -407,6 +407,9 @@
       "outletFixed": "Le nouveau membre du personnel appartient à votre point de location.",
       "outletsLoading": "Chargement des points de location…",
       "noOutlets": "Aucun point de location pour l'instant",
+      "managedOutlets": "Points de location gérés",
+      "managedOutletsHint": "Ajoute et modifie le personnel de ces points de location. Commandes et produits restent sur le point de location ci-dessus.",
+      "homeOutlet": "Point de location principal, toujours inclus",
       "passwordTitle": "Mot de passe de connexion",
       "password": "Mot de passe",
       "confirmPassword": "Ressaisir le mot de passe",

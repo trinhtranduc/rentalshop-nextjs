@@ -15,6 +15,13 @@ import {
   roleChoices,
   splitName,
   validateStaffForm,
+  canGrantOutlets,
+  grantFromUser,
+  grantPayload,
+  readManagedOutlets,
+  showsGrant,
+  toggleGrant,
+  withHome,
   type StaffFormValues,
 } from '../apps/client/app/users/staff-form-model';
 
@@ -137,5 +144,45 @@ describe('readOutlets', () => {
     ]);
     expect(readOutlets([{ id: 1 }])).toEqual([{ id: 1, name: '#1', address: null }]);
     expect(readOutlets(null)).toEqual([]);
+  });
+});
+
+describe('#1763 Chi nhánh được quản lý (outlet admin grant)', () => {
+  it('only a merchant or platform admin grants, and only for an outlet admin', () => {
+    expect(canGrantOutlets('MERCHANT')).toBe(true);
+    expect(canGrantOutlets('ADMIN')).toBe(true);
+    expect(canGrantOutlets('OUTLET_ADMIN')).toBe(false);
+    expect(showsGrant('MERCHANT', 'OUTLET_ADMIN')).toBe(true);
+    expect(showsGrant('MERCHANT', 'OUTLET_STAFF')).toBe(false);
+    expect(showsGrant('MERCHANT', '')).toBe(false);
+    expect(showsGrant('OUTLET_ADMIN', 'OUTLET_ADMIN')).toBe(false);
+  });
+
+  it('keeps the home outlet in the grant; a tap toggles any other outlet', () => {
+    expect(withHome([5, 3], 1)).toEqual([1, 3, 5]);
+    expect(toggleGrant([1], 3, 1)).toEqual([1, 3]);
+    expect(toggleGrant([1, 3], 3, 1)).toEqual([1]);
+    expect(toggleGrant([1, 3], 1, 1)).toEqual([1, 3]);
+  });
+
+  it('starts from managedOutletIds, else the home outlet', () => {
+    expect(grantFromUser({ id: 13, role: 'OUTLET_ADMIN', outletId: 1, managedOutletIds: [1, 3] })).toEqual([1, 3]);
+    expect(grantFromUser({ id: 13, role: 'OUTLET_ADMIN', outlet: { id: 2 } })).toEqual([2]);
+  });
+
+  it('sends managedOutletIds only when the viewer grants and the user is an outlet admin', () => {
+    expect(grantPayload('MERCHANT', 'OUTLET_ADMIN', [3], 1)).toEqual({ managedOutletIds: [1, 3] });
+    expect(grantPayload('MERCHANT', 'OUTLET_STAFF', [3], 1)).toEqual({});
+    expect(grantPayload('OUTLET_ADMIN', 'OUTLET_ADMIN', [3], 1)).toEqual({});
+    expect(grantPayload('MERCHANT', 'OUTLET_ADMIN', [3], null)).toEqual({});
+  });
+
+  it("reads the signed-in outlet admin's outlets from the profile", () => {
+    expect(readManagedOutlets({ managedOutlets: [{ id: 1, name: 'Q1' }, { id: 3, name: 'Q3' }] })).toEqual([
+      { id: 1, name: 'Q1', address: null },
+      { id: 3, name: 'Q3', address: null },
+    ]);
+    expect(readManagedOutlets({ role: 'OUTLET_STAFF' })).toEqual([]);
+    expect(readManagedOutlets(null)).toEqual([]);
   });
 });

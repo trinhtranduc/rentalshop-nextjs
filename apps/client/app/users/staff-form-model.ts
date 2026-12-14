@@ -191,3 +191,52 @@ export function readOutlets(data: unknown): OutletOption[] {
       return { id: r.id, name: r.name || `#${r.id}`, address: r.address ?? null };
     });
 }
+
+// ----------------------------------------------------------------------------
+// #1763 Outlets an outlet admin manages users in (users only; orders and products stay on outletId)
+// ----------------------------------------------------------------------------
+
+/** A merchant (or platform admin) gives an outlet admin more outlets; an outlet admin never does. */
+export function canGrantOutlets(viewerRole?: string | null): boolean {
+  return canPickOutlet(viewerRole);
+}
+
+/** "Chi nhánh được quản lý" shows when the viewer may grant and the user is (or becomes) an outlet admin. */
+export function showsGrant(viewerRole?: string | null, role?: string | null): boolean {
+  return canGrantOutlets(viewerRole) && upper(role) === 'OUTLET_ADMIN';
+}
+
+/** The grant always holds the home outlet; unique, sorted. */
+export function withHome(grant: number[], home: number | null): number[] {
+  const ids = new Set(grant.filter((id) => Number.isInteger(id) && id > 0));
+  if (home) ids.add(home);
+  return Array.from(ids).sort((a, b) => a - b);
+}
+
+/** Chip tap: the home outlet cannot be removed. */
+export function toggleGrant(grant: number[], id: number, home: number | null): number[] {
+  if (id === home) return withHome(grant, home);
+  return grant.includes(id) ? withHome(grant.filter((x) => x !== id), home) : withHome([...grant, id], home);
+}
+
+/** Start value from a user answer (`managedOutletIds`, else the home outlet). */
+export function grantFromUser(user: StaffLikeUser & { managedOutletIds?: unknown }): number[] {
+  const home = user.outletId ?? user.outlet?.id ?? null;
+  const ids = Array.isArray(user.managedOutletIds) ? user.managedOutletIds.filter((id): id is number => Number.isInteger(id)) : [];
+  return withHome(ids, home);
+}
+
+/** `managedOutlets` of the signed-in outlet admin's profile (`[{ id, name }]`). */
+export function readManagedOutlets(profile: unknown): OutletOption[] {
+  const list = profile && typeof profile === 'object' ? (profile as { managedOutlets?: unknown }).managedOutlets : null;
+  return readOutlets(Array.isArray(list) ? list : []);
+}
+
+/**
+ * Body field for create / edit: `managedOutletIds` only when the viewer may grant and the user is an outlet admin.
+ * Anything else sends nothing, so the API keeps (or, on a role change, drops) what is stored.
+ */
+export function grantPayload(viewerRole: string | null | undefined, role: string | null | undefined, grant: number[], home: number | null): { managedOutletIds?: number[] } {
+  if (!showsGrant(viewerRole, role) || !home) return {};
+  return { managedOutletIds: withHome(grant, home) };
+}

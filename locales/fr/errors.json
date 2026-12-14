@@ -583,5 +583,6 @@
   "POLAR_CUSTOMER_NOT_FOUND": "Aucun abonnement par carte à gérer pour l'instant.",
   "POLAR_REQUEST_FAILED": "Impossible d'ouvrir la page de paiement. Veuillez réessayer.",
   "PICKUP_DATE_IN_PAST": "Choisissez une date de retrait à partir d'aujourd'hui. Impossible de créer une commande pour un jour passé.",
-  "RETURN_NOTE_REQUIRED": "Indiquez ce qui manque pour reprendre les articles avant de régler."
+  "RETURN_NOTE_REQUIRED": "Indiquez ce qui manque pour reprendre les articles avant de régler.",
+  "MANAGED_OUTLETS_INVALID": "Les points de location gérés ne sont pas valides. Choisissez à nouveau les points de location de cette entreprise."
 }

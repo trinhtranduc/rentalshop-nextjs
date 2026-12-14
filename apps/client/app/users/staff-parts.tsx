@@ -238,3 +238,55 @@ export function OutletChips({
     </div>
   );
 }
+
+/**
+ * #1763 "Chi nhánh được quản lý": outlets an outlet admin adds and edits staff in. Multi-select chips;
+ * the home outlet (picked above) is always on and cannot be turned off.
+ */
+export function GrantChips({
+  outlets,
+  value,
+  home,
+  onToggle,
+  t,
+}: {
+  outlets: OutletOption[];
+  value: number[];
+  home: number | null;
+  onToggle: (id: number) => void;
+  t: T;
+}) {
+  const labelId = useId();
+  const hintId = useId();
+  if (outlets.length < 2) return null;
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span id={labelId} className="text-sm font-semibold text-ar-ink-2">
+        {t('form.managedOutlets')}
+      </span>
+      <div role="group" aria-labelledby={labelId} aria-describedby={hintId} className="flex flex-wrap gap-2">
+        {outlets.map((o) => {
+          const isHome = o.id === home;
+          const on = isHome || value.includes(o.id);
+          return (
+            <button
+              key={o.id}
+              type="button"
+              aria-pressed={on}
+              disabled={isHome}
+              title={isHome ? t('form.homeOutlet') : undefined}
+              onClick={() => onToggle(o.id)}
+              className={`min-h-9 max-w-full truncate rounded-full px-3.5 py-1.5 text-sm ${on ? 'bg-ar-ink font-semibold text-ar-page' : 'border border-ar-line bg-ar-surface text-ar-ink hover:bg-ar-subtle'} ${isHome ? 'cursor-default opacity-80' : ''}`}
+            >
+              {on ? '✓ ' : ''}
+              {o.name}
+            </button>
+          );
+        })}
+      </div>
+      <span id={hintId} className="text-sm text-ar-muted">
+        {t('form.managedOutletsHint')}
+      </span>
+    </div>
+  );
+}

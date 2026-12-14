@@ -13,6 +13,8 @@ import {
   type ExcelColumn
 } from '@rentalshop/utils';
 import { API } from '@rentalshop/constants';
+import { actorOutletIds } from '../../../../lib/user-scope';
+import { scopeWithGrant } from '../../../../lib/outlet-grants';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,7 +32,7 @@ export const dynamic = 'force-dynamic';
  * - startDate / endDate: ISO strings (required for custom period)
  * - merchantId: optional filter for ADMIN only
  */
-export const GET = withPermissions(['users.view'])(async (request, { userScope }) => {
+export const GET = withPermissions(['users.view'])(async (request, { user, userScope }) => {
   try {
     const { searchParams } = new URL(request.url);
     const format = searchParams.get('format') || 'excel';
@@ -65,7 +67,10 @@ export const GET = withPermissions(['users.view'])(async (request, { userScope }
       }
     }
     if (userScope.outletId) {
-      filters.outletId = userScope.outletId;
+      // #1763 an OUTLET_ADMIN exports the users of every outlet of its grant
+      const outletIds = actorOutletIds(user, await scopeWithGrant(user, userScope, db.userOutletGrants));
+      if (outletIds.length > 1) filters.outletIds = outletIds;
+      else filters.outletId = userScope.outletId;
     }
 
     const result = await db.users.search(filters);

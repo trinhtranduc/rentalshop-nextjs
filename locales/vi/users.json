@@ -250,7 +250,7 @@
     "rolesCard": {
       "title": "Vai trò làm được gì",
       "owner": "Mọi chi nhánh, tiền, báo cáo, nhân viên, gói dịch vụ.",
-      "admin": "Một chi nhánh: đơn, sản phẩm, giá, khách, tiền trong ngày, nhân viên của chi nhánh.",
+      "admin": "Một chi nhánh: đơn, sản phẩm, giá, khách, tiền trong ngày. Thêm nhân viên ở các chi nhánh chủ cửa hàng giao.",
       "staff": "Tạo đơn, giao đồ, nhận trả, thêm khách. Không sửa giá sản phẩm, không xem báo cáo tiền.",
       "rolePermissions": "Xem quyền từng vai trò",
       "permissions": "Phân quyền thêm cho nhân viên",
@@ -407,6 +407,9 @@
       "outletFixed": "Nhân viên mới thuộc chi nhánh của bạn.",
       "outletsLoading": "Đang tải chi nhánh…",
       "noOutlets": "Chưa có chi nhánh nào",
+      "managedOutlets": "Chi nhánh được quản lý",
+      "managedOutletsHint": "Thêm và sửa nhân viên ở các chi nhánh này. Đơn hàng, sản phẩm vẫn theo chi nhánh ở trên.",
+      "homeOutlet": "Chi nhánh chính, luôn được chọn",
       "passwordTitle": "Mật khẩu đăng nhập",
       "password": "Mật khẩu",
       "confirmPassword": "Nhập lại mật khẩu",

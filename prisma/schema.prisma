@@ -50,6 +50,8 @@ model User {
   shiftDays              ShiftDay[]
   attendanceRecords      AttendanceRecord[]
   attendanceScans        AttendanceScan[]
+  /// #1763 extra outlets an OUTLET_ADMIN manages users in (the home outlet is outletId)
+  outletGrants           UserOutletGrant[]
 
   @@unique([merchantId, email])
   @@unique([merchantId, phone])
@@ -279,10 +281,24 @@ model Outlet {
   users        User[]
   attendanceSetting AttendanceSetting?
   shiftTemplates    ShiftTemplate[]
+  userGrants        UserOutletGrant[]
 
   @@index([merchantId])
   @@index([name])
   @@index([isDefault])
+}
+
+/// #1763 An OUTLET_ADMIN's outlets beyond the home User.outletId. Grant = outletId + these rows; users only (create,
+/// edit, list), never orders or products. No row = today's single outlet.
+model UserOutletGrant {
+  userId    Int
+  outletId  Int
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  outlet    Outlet   @relation(fields: [outletId], references: [id], onDelete: Cascade)
+
+  @@id([userId, outletId])
+  @@index([outletId])
 }
 
 model Category {
