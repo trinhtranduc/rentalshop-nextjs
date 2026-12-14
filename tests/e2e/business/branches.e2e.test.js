@@ -569,14 +569,18 @@ describeBranch('BF-BRANCH products: staff read-only, OUTLET_ADMIN / kho for what
     }
   });
 
-  test('BF-BRANCH-27 delete: allowed for a product only their outlet holds; 403 PRODUCT_NOT_AVAILABLE_AT_OUTLET at 0 stock', async () => {
+  // #1779 (owner 2026-12-14): delete needs no units at their own outlet, only that no other outlet holds the product
+  test('BF-BRANCH-27 delete: allowed unless another outlet holds the product (409 PRODUCT_HELD_BY_OTHER_OUTLETS); 0 units everywhere is allowed', async () => {
     for (const [role, s] of branchRoles()) {
       const mine = await product(m, [[w.outletId, 1]]);
       expect({ role, ...brief(await del(s, mine.id)) }).toEqual({ role, status: 200, code: 'PRODUCT_DELETED_SUCCESS' });
       expect(productRow(mine.id).deleted).toBe(true);
       const theirs = await product(m, [[b.id, 1]]);
-      expect({ role, ...brief(await del(s, theirs.id)) }).toEqual({ role, status: 403, code: 'PRODUCT_NOT_AVAILABLE_AT_OUTLET' });
+      expect({ role, ...brief(await del(s, theirs.id)) }).toEqual({ role, status: 409, code: 'PRODUCT_HELD_BY_OTHER_OUTLETS' });
       expect(productRow(theirs.id).deleted).toBe(false);
+      const soldOut = await product(m, [[w.outletId, 0]]);
+      expect({ role, ...brief(await del(s, soldOut.id)) }).toEqual({ role, status: 200, code: 'PRODUCT_DELETED_SUCCESS' });
+      expect(productRow(soldOut.id).deleted).toBe(true);
     }
   });
 
