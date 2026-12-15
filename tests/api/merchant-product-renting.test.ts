@@ -161,6 +161,23 @@ describe('PUT /api/merchants/:id/products/:productId — outletStock keeps renti
     expect(writes).toEqual([]);
     expect(JSON.stringify([...rows])).toBe(before);
   });
+
+  // #1788: 1 in stock, 2 out on rent (a rental never marked returned). The form sends the stock it shows.
+  it('#1788 a rename with the saved stock is saved although more is out on rent: available 0', async () => {
+    rows.set(rowKey(7, 1), { productId: 7, outletId: 1, stock: 1, renting: 2, available: 0 });
+    const res = await put({ name: 'Áo lông (tên mới)', outletStock: [{ outletId: 1, stock: 1 }] });
+    expect(res.status).toBe(200);
+    expect(stored(1)).toEqual({ stock: 1, renting: 2, available: 0 });
+  });
+
+  it('#1788 raising a stock that stays below renting is saved; lowering it below renting is refused', async () => {
+    rows.set(rowKey(7, 1), { productId: 7, outletId: 1, stock: 1, renting: 3, available: 0 });
+    expect((await put({ name: 'x', outletStock: [{ outletId: 1, stock: 2 }] })).status).toBe(200);
+    expect(stored(1)).toEqual({ stock: 2, renting: 3, available: 0 });
+    const res = await put({ name: 'x', outletStock: [{ outletId: 1, stock: 1 }] });
+    expect([res.status, res.body.code]).toEqual([400, 'STOCK_BELOW_RENTED']);
+    expect(stored(1)).toEqual({ stock: 2, renting: 3, available: 0 });
+  });
 });
 
 describe('PUT /api/merchants/:id/products/:productId — refusals that stay as they were', () => {

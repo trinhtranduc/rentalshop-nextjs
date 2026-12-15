@@ -115,4 +115,35 @@ describe('PUT /api/products/:id keeps rented stock (#359)', () => {
     expect(res.body).toEqual(expect.objectContaining({ success: false, code: 'STOCK_BELOW_RENTED' }));
     expect(mockDb.products.update).not.toHaveBeenCalled();
   });
+
+  // #1788: 1 in stock, 2 out on rent (a rental never marked returned). The apps send the whole product, stock included.
+  const overRented = {
+    ...existingProduct,
+    outletStock: [{ outletId: 1, stock: 1, renting: 2, available: 0, outlet: { id: 1, name: 'Outlet 1' } }],
+  };
+
+  it('#1788 a rename with the saved stock is saved although more is out on rent: available 0', async () => {
+    mockDb.products.findById.mockResolvedValue(overRented);
+    const res: any = await PUT(
+      putRequest({ name: 'Áo lông (tên mới)', outletStock: [{ outletId: 1, stock: 1 }] }),
+      { params: { id: '7' } }
+    );
+
+    expect(res.status).toBe(200);
+    const data = mockDb.products.update.mock.calls[0][1];
+    expect(data.name).toBe('Áo lông (tên mới)');
+    expect(data.outletStock.upsert[0].update).toEqual({ stock: 1, available: 0 });
+  });
+
+  it('#1788 raising a stock that stays below renting is saved; lowering it is refused', async () => {
+    mockDb.products.findById.mockResolvedValue({ ...overRented, outletStock: [{ ...overRented.outletStock[0], renting: 3 }] });
+    const raised: any = await PUT(putRequest({ outletStock: [{ outletId: 1, stock: 2 }] }), { params: { id: '7' } });
+    expect(raised.status).toBe(200);
+    expect(mockDb.products.update.mock.calls[0][1].outletStock.upsert[0].update).toEqual({ stock: 2, available: 0 });
+
+    mockDb.products.update.mockClear();
+    const lowered: any = await PUT(putRequest({ outletStock: [{ outletId: 1, stock: 0 }] }), { params: { id: '7' } });
+    expect([lowered.status, lowered.body.code]).toEqual([400, 'STOCK_BELOW_RENTED']);
+    expect(mockDb.products.update).not.toHaveBeenCalled();
+  });
 });
