@@ -823,10 +823,11 @@ final class ProductFormViewController: BaseViewControler {
             quantity: boxed ? BranchListing.total(tickRows) : quantityStepper.value,
             rented: boxed ? 0 : (isEdit ? rented : 0),
             photoCount: photos.count,
-            showsPrices: showsPrices
+            showsPrices: showsPrices,
+            savedQuantity: isEdit ? stockCounts?.total : nil
         )
         var issues = ProductFormValidator.validate(input)
-        if boxed, let low = BranchListing.belowRented(tickRows) { issues.append(.quantityBelowRented(low.renting)) }
+        if boxed, let low = BranchListing.belowRented(tickRows, original: tickOriginal) { issues.append(.quantityBelowRented(low.renting)) }
         guard issues.isEmpty else {
             UIAlertController.alert(parent: self, title: "Error".localized(), message: issues.map { $0.message }.joined(separator: "\n"))
             return

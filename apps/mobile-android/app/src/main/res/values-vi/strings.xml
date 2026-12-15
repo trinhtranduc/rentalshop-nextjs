@@ -640,7 +640,7 @@
     <string name="v2_form_error_negative">Giá và tiền cọc không được âm.</string>
     <string name="v2_form_error_daily_default">Mặc định tính theo ngày cần có giá thuê theo ngày.</string>
     <string name="v2_form_error_quantity">Số lượng không được âm.</string>
-    <string name="v2_form_error_below_rented">Số lượng không được thấp hơn %1$d đang cho thuê.</string>
+    <string name="v2_form_error_below_rented">Đang có %1$d món khách đang thuê. Không giảm Số lượng xuống dưới số này được.</string>
     <string name="v2_form_error_photos">Tối đa %1$d ảnh.</string>
     <string name="v2_form_error_outlet">Không xác định được cửa hàng để lưu số lượng.</string>
     <string name="v2_cart_title">Tạo đơn</string>

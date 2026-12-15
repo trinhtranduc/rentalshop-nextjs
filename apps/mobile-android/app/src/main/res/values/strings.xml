@@ -641,7 +641,7 @@
     <string name="v2_form_error_negative">Prices and booking deposit cannot be negative.</string>
     <string name="v2_form_error_daily_default">Charging per day by default needs a per-day price.</string>
     <string name="v2_form_error_quantity">Quantity cannot be negative.</string>
-    <string name="v2_form_error_below_rented">Quantity cannot be lower than the %1$d units on rent.</string>
+    <string name="v2_form_error_below_rented">%1$d units are out with customers. The quantity cannot go below that.</string>
     <string name="v2_form_error_photos">At most %1$d photos.</string>
     <string name="v2_form_error_outlet">Could not tell which store keeps this stock.</string>
     <string name="v2_cart_title">New order</string>

@@ -262,8 +262,9 @@ fun ProductFormV2Screen(
             rented = if (boxed) 0 else counts?.rented ?: 0,
             photoCount = photos.size,
             showsPrices = showsPrices,
+            savedQuantity = if (initial != null) counts?.total else null,
         )
-        val low = if (boxed) BranchListing.belowRented(tickRows) else null
+        val low = if (boxed) BranchListing.belowRented(tickRows, tickOriginal) else null
         val issues = ProductFormValidator.validate(input) + listOfNotNull(low?.let { ProductFormIssue.QuantityBelowRented(it.renting) })
         if (issues.isNotEmpty()) {
             error = issues.joinToString("\n") { issue ->

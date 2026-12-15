@@ -321,6 +321,11 @@ data class ProductFormInput(
     val showsPrices: Boolean,
     /** #1249: the day table "Theo ngày" sends; null = none */
     val block: BlockTable? = null,
+    /**
+     * #1788: the quantity when the form opened (edit). Only lowering the quantity below [rented] is refused, so a shop
+     * with more out on rent than in stock can still rename the product. null = any quantity below [rented] is refused.
+     */
+    val savedQuantity: Int? = null,
 )
 
 sealed class ProductFormIssue {
@@ -350,7 +355,8 @@ object ProductFormValidator {
         }
         when {
             input.quantity < 0 -> issues += ProductFormIssue.NegativeQuantity
-            input.quantity < input.rented -> issues += ProductFormIssue.QuantityBelowRented(input.rented)
+            input.quantity < input.rented && input.quantity < (input.savedQuantity ?: Int.MAX_VALUE) ->
+                issues += ProductFormIssue.QuantityBelowRented(input.rented)
         }
         if (input.photoCount > MAX_PHOTOS) issues += ProductFormIssue.TooManyPhotos(MAX_PHOTOS)
         return issues
