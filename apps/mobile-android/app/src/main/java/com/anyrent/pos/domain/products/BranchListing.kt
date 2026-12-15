@@ -129,8 +129,14 @@ object BranchListing {
     /** #1607 (#1603): the product must be shown at one branch at least; the form says so before sending anything */
     fun needsBranch(rows: List<BranchTickRow>): Boolean = rows.none { it.listed }
 
-    /** #1607: the first row whose quantity is below its units on rent (the API refuses it: STOCK_BELOW_RENTED) */
-    fun belowRented(rows: List<BranchTickRow>): BranchTickRow? = rows.firstOrNull { it.stock < it.renting }
+    /**
+     * #1607: the first row whose quantity is below its units on rent (the API refuses it: STOCK_BELOW_RENTED).
+     * #1788: with [original] (the rows as the form opened), a row that kept or raised its quantity is not below.
+     */
+    fun belowRented(rows: List<BranchTickRow>, original: List<BranchTickRow> = emptyList()): BranchTickRow? {
+        val saved = original.associate { it.outletId to it.stock }
+        return rows.firstOrNull { it.stock < it.renting && it.stock < (saved[it.outletId] ?: Int.MAX_VALUE) }
+    }
 
     /**
      * The ticks that moved between the form as opened and as saved. #1605: every tick before every untick, so a move

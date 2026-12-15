@@ -524,9 +524,19 @@ final class ProductsV2Tests: XCTestCase {
     // MARK: - Form validation
 
     private func input(name: String = "Áo", perRental: Double? = 100_000, perDay: Double? = nil, mode: ProductPricingMode = .perRental,
-                       deposit: Double? = nil, quantity: Int = 1, rented: Int = 0, photos: Int = 0, showsPrices: Bool = true) -> ProductFormInput {
+                       deposit: Double? = nil, quantity: Int = 1, rented: Int = 0, saved: Int? = nil, photos: Int = 0,
+                       showsPrices: Bool = true) -> ProductFormInput {
         ProductFormInput(name: name, perRental: perRental, perDay: perDay, defaultMode: mode, salePrice: nil, deposit: deposit,
-                         quantity: quantity, rented: rented, photoCount: photos, showsPrices: showsPrices)
+                         quantity: quantity, rented: rented, photoCount: photos, showsPrices: showsPrices, savedQuantity: saved)
+    }
+
+    /// #1788: 1 in stock, 2 out on rent (a rental never marked returned). A rename keeps the quantity and is saved;
+    /// only lowering the quantity below the units on rent is refused.
+    func testAQuantityKeptBelowTheUnitsOnRentStillSaves() {
+        XCTAssertEqual(ProductFormValidator.validate(input(quantity: 1, rented: 2, saved: 1)), [])
+        XCTAssertEqual(ProductFormValidator.validate(input(quantity: 2, rented: 3, saved: 1)), [])
+        XCTAssertEqual(ProductFormValidator.validate(input(quantity: 0, rented: 2, saved: 1)), [.quantityBelowRented(2)])
+        XCTAssertEqual(ProductFormValidator.validate(input(quantity: 2, rented: 3, saved: 4)), [.quantityBelowRented(3)])
     }
 
     func testFormValidation() {
@@ -2214,6 +2224,19 @@ final class BranchListingTests: XCTestCase {
         XCTAssertNil(BranchListing.belowRented(rows))
         rows[1].stock = 2
         XCTAssertEqual(BranchListing.belowRented(rows)?.outletId, 7)
+    }
+
+    /// #1788: a branch with 1 in stock and 2 out on rent keeps its quantity: nothing is below rented. Lowering it is.
+    func testABranchKeptBelowItsUnitsOnRentIsNotFound() throws {
+        let p = try product(#"{"id":12,"name":"Áo","outletStock":[{"outletId":1,"stock":1,"renting":2,"isListed":true},{"outletId":7,"stock":4,"renting":3,"isListed":true}]}"#)
+        let original = BranchListing.rows(outlets: outlets, product: p, creatingAt: nil)
+        var rows = original
+        XCTAssertNil(BranchListing.belowRented(rows, original: original))
+        rows[0].stock = 0
+        XCTAssertEqual(BranchListing.belowRented(rows, original: original)?.outletId, 1)
+        rows[0].stock = 1
+        rows[1].stock = 2
+        XCTAssertEqual(BranchListing.belowRented(rows, original: original)?.outletId, 7)
     }
 
     // MARK: Requests

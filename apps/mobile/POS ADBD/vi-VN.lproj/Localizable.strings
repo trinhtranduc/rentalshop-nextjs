@@ -1591,7 +1591,7 @@
 "products.form.error.negative" = "Giá và tiền cọc không được âm.";
 "products.form.error.dailyDefault" = "Mặc định tính theo ngày cần có giá thuê theo ngày.";
 "products.form.error.quantity" = "Số lượng không được âm.";
-"products.form.error.belowRented" = "Số lượng không được thấp hơn %d đang cho thuê.";
+"products.form.error.belowRented" = "Đang có %d món khách đang thuê. Không giảm Số lượng xuống dưới số này được.";
 "products.form.error.photos" = "Tối đa %d ảnh.";
 "products.form.error.outlet" = "Không xác định được cửa hàng để lưu số lượng.";
 "products.cart.title" = "Tạo đơn";

@@ -1593,7 +1593,7 @@
 "products.form.error.negative" = "Prices and booking deposit cannot be negative.";
 "products.form.error.dailyDefault" = "Charging per day by default needs a per-day price.";
 "products.form.error.quantity" = "Quantity cannot be negative.";
-"products.form.error.belowRented" = "Quantity cannot be lower than the %d units on rent.";
+"products.form.error.belowRented" = "%d units are out with customers. The quantity cannot go below that.";
 "products.form.error.photos" = "At most %d photos.";
 "products.form.error.outlet" = "Could not tell which store keeps this stock.";
 "products.cart.title" = "New order";
