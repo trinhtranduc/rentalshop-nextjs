@@ -312,6 +312,23 @@ class BranchListingTest {
         assertEquals(7, BranchListing.belowRented(rows)?.outletId)
     }
 
+    /** #1788: a branch with 1 in stock and 2 out on rent keeps its quantity: nothing is below rented. Lowering it is. */
+    @Test
+    fun aBranchKeptBelowItsUnitsOnRentIsNotFound() {
+        val p = product(
+            ProductOutletStock(1, 1, 2, 0, isListed = true),
+            ProductOutletStock(7, 4, 3, 1, isListed = true),
+        )
+        val original = BranchListing.rows(outlets, product = p, creatingAt = null)
+        val rows = original.toMutableList()
+        assertNull(BranchListing.belowRented(rows, original))
+        rows[0] = rows[0].copy(stock = 0)
+        assertEquals(1, BranchListing.belowRented(rows, original)?.outletId)
+        rows[0] = rows[0].copy(stock = 1)
+        rows[1] = rows[1].copy(stock = 2)
+        assertEquals(7, BranchListing.belowRented(rows, original)?.outletId)
+    }
+
     // Requests
 
     @Test

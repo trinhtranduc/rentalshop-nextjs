@@ -469,6 +469,9 @@ struct ProductFormInput {
     var rented: Int
     var photoCount: Int
     var showsPrices: Bool
+    /// #1788: the quantity when the form opened (edit). Only lowering the quantity below `rented` is refused, so a shop
+    /// with more out on rent than in stock can still rename the product. nil = any quantity below `rented` is refused.
+    var savedQuantity: Int? = nil
 }
 
 enum ProductFormIssue: Equatable {
@@ -516,7 +519,7 @@ enum ProductFormValidator {
         }
         if input.quantity < 0 {
             issues.append(.negativeQuantity)
-        } else if input.quantity < input.rented {
+        } else if input.quantity < input.rented && input.quantity < (input.savedQuantity ?? Int.max) {
             issues.append(.quantityBelowRented(input.rented))
         }
         if input.photoCount > maxPhotos {
@@ -1421,8 +1424,12 @@ enum BranchListing {
     /// #1607 (#1603): the product must be shown at one branch at least; the form says so before sending anything
     static func needsBranch(_ rows: [BranchTickRow]) -> Bool { !rows.contains { $0.listed } }
 
-    /// #1607: the first row whose quantity is below its units on rent (the API refuses it: STOCK_BELOW_RENTED)
-    static func belowRented(_ rows: [BranchTickRow]) -> BranchTickRow? { rows.first { $0.stock < $0.renting } }
+    /// #1607: the first row whose quantity is below its units on rent (the API refuses it: STOCK_BELOW_RENTED).
+    /// #1788: with `original` (the rows as the form opened), a row that kept or raised its quantity is not below.
+    static func belowRented(_ rows: [BranchTickRow], original: [BranchTickRow] = []) -> BranchTickRow? {
+        let saved = Dictionary(original.map { ($0.outletId, $0.stock) }, uniquingKeysWith: { first, _ in first })
+        return rows.first { $0.stock < $0.renting && $0.stock < (saved[$0.outletId] ?? Int.max) }
+    }
 
     /// The ticks that moved between the form as opened and as saved. #1605: every tick before every untick, so a move
     /// A -> B never leaves the product shown nowhere in between (the API refuses that untick, #1603).

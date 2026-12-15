@@ -170,7 +170,17 @@ class ProductRulesTest {
         rented: Int = 0,
         photos: Int = 0,
         showsPrices: Boolean = true,
-    ) = ProductFormInput(name, perRental, perDay, mode, null, deposit, quantity, rented, photos, showsPrices)
+        saved: Int? = null,
+    ) = ProductFormInput(name, perRental, perDay, mode, null, deposit, quantity, rented, photos, showsPrices, savedQuantity = saved)
+
+    /** #1788: 1 in stock, 2 out on rent (a rental never marked returned). A rename keeps the quantity and is saved. */
+    @Test
+    fun `a quantity kept below the units on rent still saves`() {
+        assertEquals(emptyList<ProductFormIssue>(), ProductFormValidator.validate(input(quantity = 1, rented = 2, saved = 1)))
+        assertEquals(emptyList<ProductFormIssue>(), ProductFormValidator.validate(input(quantity = 2, rented = 3, saved = 1)))
+        assertEquals(listOf(ProductFormIssue.QuantityBelowRented(2)), ProductFormValidator.validate(input(quantity = 0, rented = 2, saved = 1)))
+        assertEquals(listOf(ProductFormIssue.QuantityBelowRented(3)), ProductFormValidator.validate(input(quantity = 2, rented = 3, saved = 4)))
+    }
 
     @Test
     fun `form validation`() {

@@ -26,6 +26,7 @@ import { API, USER_ROLE, VALIDATION, ORDER_STATUS, isOutletRole } from '@rentals
 import { otherActiveOutletsFor, otherOutletStock } from '../../../../lib/other-outlet-stock';
 import { changedSharedFields, heldOutletsLabel, holdsOrListsAt, otherOutletsHolding, sharedFieldsLockedFor } from '../../../../lib/product-branch-rules';
 import { autoListOutletIdsForStockWrite, isOldListingClient } from '../../../../lib/product-listing';
+import { availableStock, lowersStockBelowRenting } from '../../../../lib/outlet-stock-upsert';
 
 function buildImageUploadErrorResponse() {
   // #1408 The S3 or storage detail stays in the log; message and error are the catalog sentence.
@@ -632,10 +633,13 @@ export async function PUT(
       if (outletStock && Array.isArray(outletStock) && outletStock.length > 0) {
         console.log('🔄 Preparing outlet stock nested write:', outletStock);
         
-        // Units out on rent stay rented (#359): keep each outlet's `renting`, available = stock − renting,
+        // Units out on rent stay rented (#359): keep each outlet's `renting`, available = stock − renting (≥ 0),
         // and leave outlets that are not in the payload untouched.
         const rentingByOutlet = new Map<number, number>(
           (existingProduct.outletStock || []).map((row: any) => [row.outletId, row.renting || 0])
+        );
+        const savedStockByOutlet = new Map<number, number>(
+          (existingProduct.outletStock || []).map((row: { outletId: number; stock?: number | null }) => [row.outletId, row.stock || 0])
         );
         // #1341: an old app has no "Hiện ở chi nhánh" tick; when it raises the stock of an unlisted branch the server lists it.
         // The same stock sent back (an app saves the whole product) never lists, so the owner's untick stays.
@@ -660,7 +664,8 @@ export async function PUT(
               );
             }
             const renting = rentingByOutlet.get(outlet.id) || 0;
-            if (stock.stock < renting) {
+            // #1788: only lowering the stock below the units on rent is refused; the saved stock sent back saves
+            if (lowersStockBelowRenting(stock.stock, renting, savedStockByOutlet.get(outlet.id) || 0)) {
               return NextResponse.json(
                 ResponseBuilder.error('STOCK_BELOW_RENTED'),
                 { status: 400 }
@@ -668,7 +673,7 @@ export async function PUT(
             }
             outletStockUpserts.push({
               where: { productId_outletId: { productId, outletId: outlet.id } },
-              update: { stock: stock.stock, available: stock.stock - renting, ...(autoListed.has(outlet.id) ? { isListed: true } : {}) },
+              update: { stock: stock.stock, available: availableStock(stock.stock, renting), ...(autoListed.has(outlet.id) ? { isListed: true } : {}) },
               create: { outletId: outlet.id, stock: stock.stock, available: stock.stock, renting: 0 }
             });
           } else {
