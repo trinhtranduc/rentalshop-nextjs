@@ -110,6 +110,7 @@ import com.anyrent.pos.domain.orders.BalancePayment
 import com.anyrent.pos.domain.orders.OrderRowDates
 import com.anyrent.pos.domain.orders.DetailPrimary
 import com.anyrent.pos.domain.orders.OrderActionSheet
+import com.anyrent.pos.domain.orders.RentedOrderEdit
 import com.anyrent.pos.domain.orders.OrderDetailHeader
 import com.anyrent.pos.domain.orders.OrderDetailLogic
 import com.anyrent.pos.domain.orders.ItemsReceivedLogic
@@ -119,7 +120,6 @@ import com.anyrent.pos.domain.orders.OrderMoneyPlan
 import com.anyrent.pos.domain.history.ChangeHistory
 import com.anyrent.pos.data.ApiClient
 import com.anyrent.pos.ui.history.changeHistoryTexts
-import com.anyrent.pos.domain.orders.RentalExtension
 import com.anyrent.pos.print.PrintFeedback
 import com.anyrent.pos.print.ThermalPrinter
 import com.anyrent.pos.ui.common.AppAlertConfirm
@@ -193,7 +193,6 @@ fun OrderDetailV2Screen(
     var cancelSheet by remember { mutableStateOf(false) }
     var editingPlan by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
-    var extending by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(false) }
     var previewImage by remember { mutableStateOf<Any?>(null) }
     // Notes draft lives here so the gallery round-trip cannot drop it with the sheet
@@ -338,10 +337,6 @@ fun OrderDetailV2Screen(
             itemsReceived = it.summary.itemsReceived, // #1744: no Huỷ đơn once the items are back
         )
     }
-    // #390: "Gia hạn" for open rentals (orders.update, OUTLET_STAFF included; the API checks the outlet)
-    val canExtend = detail?.let {
-        RentalExtension.canExtend(it.summary.orderType, it.summary.status, PermissionManager.canUpdateOrders())
-    } == true
     // #1279: "Giấy tờ & thế chân" card with "Sửa" on a picked-up rental (same orders.update gate; the API is the lock)
     val canEditCollateral = detail?.let {
         OrderDetailLogic.canEditCollateral(it.summary.orderType, it.summary.status, PermissionManager.canUpdateOrders())
@@ -363,10 +358,21 @@ fun OrderDetailV2Screen(
         }
     }
 
+    // ⋯ › Sửa đơn, and (#1762) the "Sửa đơn ›" link of the Nhận trả sheet: the order goes into the cart in edit mode
+    fun openEdit() {
+        if (editing) return
+        editing = true
+        scope.launch {
+            loadOrderIntoCart(orderId)
+                .onSuccess { onEditInCart() }
+                .onFailure { toast(it.message) }
+            editing = false
+        }
+    }
     // #1515: the sheet rows are known up front so ⋯ is hidden when nothing is left in the sheet
     val canViewHistory = remember { PermissionManager.canViewChangeHistory() }
     val sheetRows = if (detail != null && actions != null) {
-        OrderActionSheet.rows(actions, detail.summary.orderType.equals("SALE", ignoreCase = true), canExtend, canViewHistory)
+        OrderActionSheet.rows(actions, detail.summary.orderType.equals("SALE", ignoreCase = true), canViewHistory)
     } else {
         null
     }
@@ -568,18 +574,7 @@ fun OrderDetailV2Screen(
                     OrderActionSheet.Action.PRINT -> print(detail)
                     OrderActionSheet.Action.NOTES -> openNotes(detail)
                     OrderActionSheet.Action.HISTORY -> if (canViewHistory) onOpenHistory(historySubtitleText)
-                    OrderActionSheet.Action.EDIT -> {
-                        if (!editing) {
-                            editing = true
-                            scope.launch {
-                                loadOrderIntoCart(orderId)
-                                    .onSuccess { onEditInCart() }
-                                    .onFailure { toast(it.message) }
-                                editing = false
-                            }
-                        }
-                    }
-                    OrderActionSheet.Action.EXTEND -> { extending = true }
+                    OrderActionSheet.Action.EDIT -> openEdit()
                     OrderActionSheet.Action.SHARE -> {
                         scope.launch { runCatching { shareOrderReceipt(context, detail) }.onFailure { toast(it.message) } }
                     }
@@ -656,6 +651,16 @@ fun OrderDetailV2Screen(
                 } else {
                     null
                 },
+                // #1762: "Cần giảm giá, đổi ngày hay bớt món? Sửa đơn ›" for whoever may edit this order; back on the detail the sheet shows the new amount
+                onEdit = if (RentedOrderEdit.showsReturnEditLink(actions?.canEdit == true, detail.summary.orderType, detail.summary.status)) {
+                    {
+                        sheet = null
+                        startedFromRow = false
+                        openEdit()
+                    }
+                } else {
+                    null
+                },
                 onDismiss = {
                     sheet = null
                     returnToListIfStartedFromRow()
@@ -710,19 +715,6 @@ fun OrderDetailV2Screen(
             )
             null -> Unit
         }
-    }
-
-    if (extending && detail != null) {
-        val doneTemplate = stringResource(R.string.extend_rental_done)
-        OrderExtendSheet(
-            detail = detail,
-            onDismiss = { extending = false },
-            onExtended = { day ->
-                extending = false
-                toast(doneTemplate.format(formatDayShort(day)))
-                vm.extended()
-            },
-        )
     }
 
     // --- #1199 Thu cọc theo giai đoạn

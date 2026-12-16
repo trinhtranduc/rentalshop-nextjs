@@ -93,6 +93,7 @@ import com.anyrent.pos.domain.error.AppError
 import com.anyrent.pos.domain.orders.CreateOrderSheet
 import com.anyrent.pos.domain.orders.CreateOrderSubmission
 import com.anyrent.pos.domain.orders.EditOrderSheet
+import com.anyrent.pos.domain.orders.RentedOrderEdit
 import com.anyrent.pos.domain.customers.CustomerPickerEdit
 import com.anyrent.pos.domain.products.BlockPricing
 import com.anyrent.pos.domain.products.BlockText
@@ -191,6 +192,15 @@ fun CartV2Screen(
         if (!isSale && editingOrderId == null && stagedMode && depositStages == null && template != null) CartStore.setDepositTemplate(template)
     }
     val staged = !isSale && editingOrderId == null && stagedMode && depositStages != null
+    // #1762: a rental that is out is edited with its pickup day, deposit and order type locked
+    val rented = !isSale && editingOrderId != null && RentedOrderEdit.isRented("RENT", editOriginal?.status.orEmpty())
+    val customerLocked = RentedOrderEdit.customerLocked(rented, editOriginal?.loyaltyPointsRedeemed ?: 0)
+    // Q4: an item added while out is checked from today (Vietnam day) to the return day
+    val (checkFrom, checkTo) = if (rented) {
+        RentedOrderEdit.availabilityWindow(ShopTime.today(), editOriginal?.pickup ?: pickup, ret)
+    } else {
+        pickup to ret
+    }
     val app = LocalContext.current.applicationContext as AnyRentApp
 
     // Same money as the old cart: computed from the collected lines so every change redraws
@@ -269,7 +279,7 @@ fun CartV2Screen(
     // Batch availability for the dates (rent) or today (sale), same call as the old cart's check
     // #951: a product may be on several lines; availability is asked for the units of all its lines
     val productQuantities = CartV2Logic.quantitiesByProduct(lines)
-    val availabilityKey = productQuantities to listOf(isSale, pickup, ret, datesChosen, editingOrderId)
+    val availabilityKey = productQuantities to listOf(isSale, checkFrom, checkTo, datesChosen, editingOrderId)
     LaunchedEffect(availabilityKey) {
         // iOS checks a rental only once dates are picked
         if (lines.isEmpty() || (!isSale && !datesChosen)) {
@@ -281,8 +291,8 @@ fun CartV2Screen(
         val result = runCatching {
             app.container.availabilityRepository.checkBatchAvailability(
                 requests = productQuantities.map { (productId, quantity) -> AvailabilityRequest(productId, quantity) },
-                startDate = if (isSale) today else pickup,
-                endDate = if (isSale) today else ret,
+                startDate = if (isSale) today else checkFrom,
+                endDate = if (isSale) today else checkTo,
                 // #634: an edited order does not count against itself (iOS `excludeOrderId: cart.orderId`)
                 excludeOrderId = editingOrderId,
             )
@@ -302,7 +312,7 @@ fun CartV2Screen(
         emptyList<OverlapWarnings.LineConflict>()
     } else {
         lines.distinctBy { it.product.id }.mapNotNull { line ->
-            OverlapWarnings.conflict(line.product.id, line.product.name, productQuantities[line.product.id] ?: line.quantity, availability[line.product.id], pickup, ret)
+            OverlapWarnings.conflict(line.product.id, line.product.name, productQuantities[line.product.id] ?: line.quantity, availability[line.product.id], checkFrom, checkTo)
         }
     }
     // #1353 (mockup C1a): under a short line, "Chi nhánh khác còn: Quận 7 (3), Thủ Đức (1)" for the owner, a manager and a stock
@@ -316,14 +326,14 @@ fun CartV2Screen(
         emptyList()
     }
     val otherOutletId = CurrentOutlet.id
-    val otherKey = OtherBranchesHint.key(shortIds, isSale, pickup.takeIf { datesChosen }, ret.takeIf { datesChosen }, otherOutletId, ShopTime.today())
+    val otherKey = OtherBranchesHint.key(shortIds, isSale, checkFrom.takeIf { datesChosen }, checkTo.takeIf { datesChosen }, otherOutletId, ShopTime.today())
     var otherAnswer by remember { mutableStateOf<Pair<String, Map<Int, List<OtherBranchStock>>>?>(null) }
     LaunchedEffect(otherKey) {
         if (otherKey.isEmpty()) {
             otherAnswer = null
             return@LaunchedEffect
         }
-        val body = OtherBranchesHint.requestBody(shortIds, isSale, pickup.takeIf { datesChosen }, ret.takeIf { datesChosen }, otherOutletId)
+        val body = OtherBranchesHint.requestBody(shortIds, isSale, checkFrom.takeIf { datesChosen }, checkTo.takeIf { datesChosen }, otherOutletId)
             ?: return@LaunchedEffect
         val hints = withContext(Dispatchers.IO) { ProductsV2Api.otherBranches(body) }
         otherAnswer = otherKey to hints
@@ -545,7 +555,7 @@ fun CartV2Screen(
             // #1079: with 2+ carts open, "Giỏ · name · i/n · Đổi" opens the cart list (not while editing an order)
             if (editingOrderId == null) CartSwitchRow()
             Spacer(Modifier.fillMaxWidth().height(8.dp).background(DS.Colors.Background))
-            CustomerRow(name = customer?.displayName, phone = customer?.phone, onClick = { showCustomer = true })
+            CustomerRow(name = customer?.displayName, phone = customer?.phone, locked = customerLocked, onClick = { showCustomer = true })
             if (!isSale) {
                 HorizontalDivider(color = DS.Colors.Divider)
                 // #952 (owner): calendar icon in a light-blue circle, same size and margin as the customer avatar
@@ -567,7 +577,15 @@ fun CartV2Screen(
                         )
                     } else {
                         Text(
-                            dateRow.text.orEmpty(),
+                            // #1762: the pickup day of a rental that is out is grey (locked), the return day stays black
+                            if (rented) {
+                                androidx.compose.ui.text.buildAnnotatedString {
+                                    withStyle(androidx.compose.ui.text.SpanStyle(color = DS.Colors.TextMuted)) { append(com.anyrent.pos.domain.DayText.dmy(pickup)) }
+                                    append(" → " + com.anyrent.pos.domain.DayText.dmy(ret))
+                                }
+                            } else {
+                                androidx.compose.ui.text.AnnotatedString(dateRow.text.orEmpty())
+                            },
                             fontSize = DS.TextSize.Body, fontWeight = FontWeight.Normal, maxLines = 1, softWrap = false,
                             overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
                         )
@@ -654,6 +672,10 @@ fun CartV2Screen(
                         },
                         onCollectFirst = { CartStore.setCollectFirstStage(it) },
                     )
+                } else if (rented) {
+                    // #1762: the booking deposit of a rental that is out is locked: grey, no pencil, no tap
+                    V2ValueRow(stringResource(R.string.v2_cart_deposit), formatMoneyVnd(deposit), valueColor = DS.Colors.TextMuted)
+                    ThinDivider()
                 } else if (!(stagedMode && editingOrderId == null)) {
                     CartMoneyEditRow(
                         stringResource(R.string.v2_cart_deposit), formatMoneyVnd(deposit),
@@ -847,10 +869,12 @@ fun CartV2Screen(
             initialStart = pickup,
             initialEnd = ret,
             onDismiss = { showDates = false },
-            minDate = CartStore.minPickupDay(), // #1685: no pickup day before today (#1767: when editing too)
-            keepDate = CartStore.keptPickupDay(), // #1767: the edited order's own pickup day stays
+            // #1762: a rental that is out takes only a return day, today or later and not before its pickup day
+            minDate = if (rented) RentedOrderEdit.floorDay(ShopTime.today(), editOriginal?.pickup ?: pickup) else CartStore.minPickupDay(), // #1685: no pickup day before today (#1767: when editing too)
+            keepDate = if (rented) null else CartStore.keptPickupDay(), // #1767: the edited order's own pickup day stays
+            lockedStart = if (rented) pickup else null,
             onConfirm = { start, end ->
-                CartStore.setPickup(start)
+                CartStore.setPickup(start) // no-op while the pickup day is locked
                 CartStore.setReturn(end)
                 showDates = false
             },
@@ -1056,9 +1080,10 @@ fun CartV2Screen(
 private fun formatDay(date: LocalDate): String = com.anyrent.pos.domain.DayText.dmy(date)
 
 @Composable
-private fun CustomerRow(name: String?, phone: String?, onClick: () -> Unit) {
+private fun CustomerRow(name: String?, phone: String?, onClick: () -> Unit, locked: Boolean = false) {
     Row(
-        Modifier.fillMaxWidth().coachAnchor("cart.customerRow").clickable(onClick = onClick).heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+        // #1762: grey and untappable when the order (a rental that is out) used loyalty points
+        Modifier.fillMaxWidth().coachAnchor("cart.customerRow").then(if (locked) Modifier else Modifier.clickable(onClick = onClick)).heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -1072,11 +1097,11 @@ private fun CustomerRow(name: String?, phone: String?, onClick: () -> Unit) {
             Text(
                 name ?: stringResource(R.string.v2_cart_pick_customer),
                 fontSize = DS.TextSize.Body, fontWeight = FontWeight.Medium,
-                color = if (name == null) DS.Colors.Primary else DS.Colors.Text,
+                color = if (locked) DS.Colors.TextMuted else if (name == null) DS.Colors.Primary else DS.Colors.Text,
             )
             if (!phone.isNullOrBlank()) Text(phone, fontSize = DS.TextSize.Secondary, color = DS.Colors.TextMuted)
         }
-        if (name != null) Text(stringResource(R.string.v2_cart_change), fontSize = DS.TextSize.Body, fontWeight = FontWeight.SemiBold, color = DS.Colors.Primary)
+        if (name != null && !locked) Text(stringResource(R.string.v2_cart_change), fontSize = DS.TextSize.Body, fontWeight = FontWeight.SemiBold, color = DS.Colors.Primary)
     }
 }
 

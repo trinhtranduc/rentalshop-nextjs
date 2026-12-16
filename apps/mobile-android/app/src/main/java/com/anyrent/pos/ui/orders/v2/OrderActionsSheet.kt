@@ -21,7 +21,6 @@ import androidx.compose.material.icons.outlined.Cancel
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.Share
@@ -104,7 +103,6 @@ internal fun OrderActionsSheet(
                     OrderActionSheet.Action.NOTES -> ActionRow(action, stringResource(R.string.order_sheet_notes), notesSubtitle) { onAction(action) }
                     OrderActionSheet.Action.HISTORY -> ActionRow(action, stringResource(R.string.order_sheet_history), historySubtitle ?: stringResource(R.string.order_sheet_history_hint)) { onAction(action) }
                     OrderActionSheet.Action.EDIT -> ActionRow(action, stringResource(R.string.order_sheet_edit), stringResource(R.string.order_sheet_edit_hint)) { onAction(action) }
-                    OrderActionSheet.Action.EXTEND -> ActionRow(action, stringResource(R.string.order_sheet_extend), stringResource(R.string.order_sheet_extend_hint)) { onAction(action) }
                     OrderActionSheet.Action.SHARE -> ActionRow(action, stringResource(R.string.order_sheet_share), stringResource(R.string.order_sheet_share_hint)) { onAction(action) }
                     else -> Unit
                 }
@@ -133,7 +131,6 @@ internal fun orderActionIcon(action: OrderActionSheet.Action): ImageVector = whe
     OrderActionSheet.Action.NOTES -> Icons.AutoMirrored.Outlined.Notes
     OrderActionSheet.Action.HISTORY -> Icons.Outlined.History
     OrderActionSheet.Action.EDIT -> Icons.Outlined.Edit
-    OrderActionSheet.Action.EXTEND -> Icons.Outlined.Event
     OrderActionSheet.Action.SHARE -> Icons.Outlined.Share
     OrderActionSheet.Action.CANCEL -> Icons.Outlined.Cancel
     OrderActionSheet.Action.DELETE -> Icons.Outlined.Delete

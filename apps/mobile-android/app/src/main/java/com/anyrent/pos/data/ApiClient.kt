@@ -1741,6 +1741,7 @@ class ApiClient(
             deposit = com.anyrent.pos.domain.deposit.DepositPlanInfo.fromJson(root),
             returnNotes = root.nullableString("returnNotes"), // #1744
             pickupTotalAmount = optionalAmount(root, "pickupTotalAmount"), // #1750 (#505): absent or null = not recorded
+            loyaltyPointsRedeemed = root.optInt("loyaltyPointsRedeemed", 0), // #1762
         )
     }
 

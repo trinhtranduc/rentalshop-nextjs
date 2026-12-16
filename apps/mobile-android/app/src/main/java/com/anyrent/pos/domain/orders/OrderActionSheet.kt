@@ -4,13 +4,13 @@ package com.anyrent.pos.domain.orders
  * #519 order detail ⋯ sheet (board CT-thao-tac, note actNote): the header keeps only ⋯, and the sheet lists only
  * what is NOT already a button on the screen. The bottom bar of the detail decides what is on screen:
  * - HAND_OVER: "In" + "Giao đồ" (#930: "Sửa đơn" moved into the sheet)
- * - TAKE_RETURN: "In" + "Nhận trả" (#930: "Gia hạn" moved into the sheet)
+ * - TAKE_RETURN: "In" + "Nhận trả" (#1762: Gia hạn is gone; Sửa đơn is in the sheet)
  * - a sale that can be cancelled: "Huỷ đơn" + "In hoá đơn"
  * - anything else (finished orders): "In hoá đơn"
  * Pure and unit tested.
  */
 object OrderActionSheet {
-    enum class Action { PRINT, NOTES, HISTORY, EDIT, EXTEND, SHARE, CANCEL, DELETE }
+    enum class Action { PRINT, NOTES, HISTORY, EDIT, SHARE, CANCEL, DELETE }
 
     /** [main] then the red group [danger] (empty = no red group) */
     data class Rows(val main: List<Action>, val danger: List<Action>) {
@@ -19,7 +19,7 @@ object OrderActionSheet {
     }
 
     /** Buttons the detail's bottom bar shows (same branches as `DetailBottomBar`) */
-    fun onScreen(actions: DetailActions, isSale: Boolean, canExtend: Boolean): Set<Action> = when {
+    fun onScreen(actions: DetailActions, isSale: Boolean): Set<Action> = when {
         actions.primary == DetailPrimary.HAND_OVER || actions.primary == DetailPrimary.TAKE_RETURN -> setOf(Action.PRINT)
         isSale && actions.canCancel -> setOf(Action.CANCEL, Action.PRINT)
         else -> setOf(Action.PRINT)
@@ -27,13 +27,12 @@ object OrderActionSheet {
 
     /**
      * #670: HISTORY only when [canViewHistory] (not OUTLET_STAFF). #1515 layout D: Print is on the bottom bar, Share and
-     * Notes are buttons under the status block, so the sheet keeps only Edit, Extend, History, then the red group.
+     * Notes are buttons under the status block, so the sheet keeps only Edit, History, then the red group.
      */
-    fun rows(actions: DetailActions, isSale: Boolean, canExtend: Boolean, canViewHistory: Boolean = true): Rows {
-        val shown = onScreen(actions, isSale, canExtend)
+    fun rows(actions: DetailActions, isSale: Boolean, canViewHistory: Boolean = true): Rows {
+        val shown = onScreen(actions, isSale)
         val main = buildList {
             if (actions.canEdit) add(Action.EDIT)
-            if (canExtend) add(Action.EXTEND)
             if (canViewHistory) add(Action.HISTORY)
         }.filterNot { it in shown }
         val danger = buildList {

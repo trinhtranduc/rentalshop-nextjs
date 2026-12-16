@@ -696,6 +696,10 @@
     </plurals>
     <string name="v2_edit_confirm_paid">入金済み</string>
     <string name="v2_edit_confirm_collect_at_hand_over">お渡し時に入金</string>
+    <string name="v2_edit_confirm_collect_at_return">返却時に追加集金</string>
+    <string name="v2_edit_confirm_refund_at_return">返却時にお客様へ返金</string>
+    <string name="v2_edit_confirm_at_return">返却時</string>
+    <string name="v2_edit_confirm_nothing_to_settle">精算なし</string>
     <string name="v2_edit_confirm_changed">変更あり</string>
     <string name="v2_edit_confirm_keep_editing">編集を続ける</string>
     <string name="v2_edit_saved">注文 #%1$sを保存しました</string>
@@ -1055,20 +1059,9 @@
     <string name="orders_v2_sort_nearest_hint">直近の作業順: 返却延滞の注文を先に、次にお渡しまたは返却が最も近い注文。</string>
     <string name="calendar_v2_fee">料金 %1$s</string>
     <string name="v2_product_deleted">商品を削除しました</string>
-    <string name="extend_rental">延長</string>
-    <string name="extend_rental_current">返却予定 %1$s</string>
-    <plurals name="extend_rental_extra_days">
-        <item quantity="other">%1$d日追加</item>
-    </plurals>
-    <string name="extend_rental_pick">返却予定日より後の新しい返却日を選択してください</string>
-    <string name="extend_rental_confirm">%1$s まで延長</string>
-    <string name="extend_rental_unavailable">追加日に在庫が不足しています: %1$s</string>
-    <string name="extend_rental_done">%1$s まで延長しました</string>
     <string name="detail_hand_over_papers">預かり書類</string>
     <string name="detail_hand_over_papers_hint">例: 身分証明書, 運転免許証</string>
     <string name="detail_hand_over_deposit">預かり保証金</string>
-    <string name="extend_rental_extra_rent">追加のレンタル料</string>
-    <string name="extend_rental_new_total">新しい合計: %1$s</string>
     <string name="v2_cart_pick_dates">レンタル日を選択</string>
     <string name="v2_cart_need_pickup">レンタル注文のお渡し日を選択してください。</string>
     <string name="v2_cart_pickup_past">お渡し日は今日以降にしてください。</string>
@@ -1252,13 +1245,11 @@
     <string name="order_sheet_notes_add">注文にメモや写真を追加</string>
     <string name="order_sheet_history">変更履歴</string>
     <string name="order_sheet_edit">注文を編集</string>
-    <string name="order_sheet_extend">延長</string>
     <string name="order_sheet_share">注文を共有</string>
     <string name="order_sheet_cancel">注文をキャンセル</string>
     <string name="order_sheet_cancel_hint">注文をキャンセルし、内金があれば処理します</string>
     <string name="order_sheet_delete">注文を削除</string>
     <string name="order_sheet_edit_hint">商品、レンタル日、顧客を変更</string>
-    <string name="order_sheet_extend_hint">レンタル日を追加し、追加料金を計算</string>
     <string name="order_sheet_history_hint">誰が何をいつ変更したか</string>
     <string name="order_sheet_share_hint">伝票の画像を保存または送信</string>
     <string name="order_sheet_delete_hint">キャンセル済みの注文を完全に削除します。元に戻せません。</string>
@@ -2396,7 +2387,6 @@
     <string name="order_sheet_title_actions">注文の操作</string>
     <string name="order_sheet_title_hand_over">お客様へお渡し</string>
     <string name="order_sheet_title_return">返却を受け付け</string>
-    <string name="order_sheet_title_extend">注文を延長</string>
     <string name="order_sheet_title_collateral">証明書類・保証金</string>
     <string name="order_sheet_title_collect">内金を受け取る</string>
     <string name="order_sheet_title_unpaid">未受取の内金</string>
@@ -2655,4 +2645,6 @@
     <string name="orders_v2_state_received">受け取り済み、未返金</string>
     <!-- #1750 the rent change since hand-over, settled at return -->
     <string name="detail_rent_change">レンタル料の変更</string>
+    <!-- #1762 Nhận trả: link to Sửa đơn -->
+    <string name="detail_return_edit_link">割引、日付変更、品数の変更は？ 注文を編集 ›</string>
 </resources>

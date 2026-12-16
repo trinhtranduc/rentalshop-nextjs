@@ -48,11 +48,14 @@ class OrderDetailLogicTest {
     }
 
     @Test
-    fun `rent picked up takes the return, can cancel but not edit`() {
+    fun `rent picked up takes the return, can edit and cancel (#1762, orders manage only)`() {
         val a = actions("RENT", "PICKUPED")
         assertEquals(DetailPrimary.TAKE_RETURN, a.primary)
-        assertFalse(a.canEdit)
+        assertTrue(a.canEdit)
         assertTrue(a.canCancel)
+        assertTrue("PICKED_UP is the same status", actions("RENT", "PICKED_UP").canEdit)
+        assertFalse("staff have no orders.manage (Q1)", actions("RENT", "PICKUPED", manage = false).canEdit)
+        assertFalse("a sale is never picked up", actions("SALE", "PICKUPED").canEdit)
     }
 
     @Test

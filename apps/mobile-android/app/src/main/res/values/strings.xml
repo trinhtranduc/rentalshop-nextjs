@@ -708,6 +708,10 @@
     </plurals>
     <string name="v2_edit_confirm_paid">Collected</string>
     <string name="v2_edit_confirm_collect_at_hand_over">Collect at hand-over</string>
+    <string name="v2_edit_confirm_collect_at_return">Collect more at return</string>
+    <string name="v2_edit_confirm_refund_at_return">Give back to customer at return</string>
+    <string name="v2_edit_confirm_at_return">At return</string>
+    <string name="v2_edit_confirm_nothing_to_settle">Nothing to settle</string>
     <string name="v2_edit_confirm_changed">Changed</string>
     <string name="v2_edit_confirm_keep_editing">Keep editing</string>
     <string name="v2_edit_saved">Saved order #%1$s</string>
@@ -1093,21 +1097,9 @@
     <string name="orders_v2_sort_nearest_hint">Nearest task: late returns first, then the next hand-overs and returns.</string>
     <string name="calendar_v2_fee">fee %1$s</string>
     <string name="v2_product_deleted">Product deleted</string>
-    <string name="extend_rental">Extend</string>
-    <string name="extend_rental_current">Due back %1$s</string>
-    <plurals name="extend_rental_extra_days">
-        <item quantity="one">%1$d more day</item>
-        <item quantity="other">%1$d more days</item>
-    </plurals>
-    <string name="extend_rental_pick">Pick a later return day</string>
-    <string name="extend_rental_confirm">Extend to %1$s</string>
-    <string name="extend_rental_unavailable">Not enough stock on the added days: %1$s</string>
-    <string name="extend_rental_done">Extended to %1$s</string>
     <string name="detail_hand_over_papers">Papers left</string>
     <string name="detail_hand_over_papers_hint">e.g. ID card, driver\'s license</string>
     <string name="detail_hand_over_deposit">Security deposit</string>
-    <string name="extend_rental_extra_rent">Extra rent</string>
-    <string name="extend_rental_new_total">New total: %1$s</string>
     <!-- #448: new cart and review match iOS -->
     <string name="v2_cart_pick_dates">Choose rental dates</string>
     <string name="v2_cart_need_pickup">Please set pickup date for rental order.</string>
@@ -1305,13 +1297,11 @@
     <string name="order_sheet_notes_add">Add a note or photos to the order</string>
     <string name="order_sheet_history">Change history</string>
     <string name="order_sheet_edit">Edit order</string>
-    <string name="order_sheet_extend">Extend</string>
     <string name="order_sheet_share">Share order</string>
     <string name="order_sheet_cancel">Cancel order</string>
     <string name="order_sheet_cancel_hint">Cancel the order, handle the booking deposit if any</string>
     <string name="order_sheet_delete">Delete order</string>
     <string name="order_sheet_edit_hint">Change items, rental dates, customer</string>
-    <string name="order_sheet_extend_hint">Add rental days, charge the extra</string>
     <string name="order_sheet_history_hint">Who changed what, and when</string>
     <string name="order_sheet_share_hint">Receipt image to save or send</string>
     <string name="order_sheet_delete_hint">Removes the cancelled order for good</string>
@@ -2491,7 +2481,6 @@
     <string name="order_sheet_title_actions">Order actions</string>
     <string name="order_sheet_title_hand_over">Hand over to customer</string>
     <string name="order_sheet_title_return">Take back items</string>
-    <string name="order_sheet_title_extend">Extend order</string>
     <string name="order_sheet_title_collateral">Papers &amp; security deposit</string>
     <string name="order_sheet_title_collect">Collect booking deposit</string>
     <string name="order_sheet_title_unpaid">Uncollected booking deposit stages</string>
@@ -2763,4 +2752,6 @@
     <string name="orders_v2_state_received">Items received, not refunded</string>
     <!-- #1750 the rent change since hand-over, settled at return -->
     <string name="detail_rent_change">Rent change</string>
+    <!-- #1762 Nhận trả: link to Sửa đơn -->
+    <string name="detail_return_edit_link">Need a discount, a new day or fewer items? Edit order ›</string>
 </resources>

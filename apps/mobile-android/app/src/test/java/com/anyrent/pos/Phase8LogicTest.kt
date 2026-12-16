@@ -10,7 +10,6 @@ import com.anyrent.pos.domain.calendar.CalendarLogic
 import com.anyrent.pos.domain.calendar.CalendarNote
 import com.anyrent.pos.domain.calendar.CalendarRowKind
 import com.anyrent.pos.domain.error.ApiErrorMessages
-import com.anyrent.pos.domain.orders.RentalExtension
 import com.anyrent.pos.domain.products.ProductAccess
 import com.anyrent.pos.ui.orders.v2.DateRangeChoice
 import com.anyrent.pos.ui.orders.v2.OrdersBoardLogic
@@ -28,7 +27,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** #390 — balances on rows, nearest-task sort, planned ranges, calendar notes, product delete, extend rental */
+/** #390 — balances on rows, nearest-task sort, planned ranges, calendar notes, product delete */
 class Phase8LogicTest {
     private val vietnam = ZoneId.of("Asia/Ho_Chi_Minh")
     private val utc = ZoneId.of("UTC")
@@ -143,94 +142,5 @@ class Phase8LogicTest {
     fun `open orders conflict has its own message`() {
         assertEquals(R.string.api_error_product_has_open_orders, ApiErrorMessages.stringId("PRODUCT_HAS_OPEN_ORDERS"))
     }
-
-    // --- 5. Extend rental ---
-
-    @Test
-    fun `extend only open rentals with orders update`() {
-        assertFalse(RentalExtension.canExtend("RENT", "RESERVED", canUpdateOrders = true))
-        assertTrue(RentalExtension.canExtend("RENT", "PICKUPED", canUpdateOrders = true))
-        assertFalse(RentalExtension.canExtend("RENT", "RETURNED", canUpdateOrders = true))
-        assertFalse(RentalExtension.canExtend("RENT", "CANCELLED", canUpdateOrders = true))
-        assertFalse(RentalExtension.canExtend("SALE", "RESERVED", canUpdateOrders = true))
-        assertFalse(RentalExtension.canExtend("RENT", "PICKUPED", canUpdateOrders = false))
-    }
-
-    @Test
-    fun `current return day is the device day of the instant`() {
-        // 05/10 23:59:59 in Vietnam, as the cart sends it
-        val raw = "2026-10-05T16:59:59.000Z"
-        assertEquals(LocalDate.of(2026, 10, 5), RentalExtension.currentReturnDay(raw, vietnam))
-        assertEquals(LocalDate.of(2026, 10, 6), RentalExtension.firstSelectableDay(LocalDate.of(2026, 10, 5)))
-        assertNull(RentalExtension.currentReturnDay(null, vietnam))
-    }
-
-    @Test
-    fun `window covers only the extra days`() {
-        val old = LocalDate.of(2026, 10, 5)
-        assertNull(RentalExtension.window(old, old))
-        assertNull(RentalExtension.window(old, old.minusDays(1)))
-        val window = RentalExtension.window(old, LocalDate.of(2026, 10, 8))!!
-        assertEquals(LocalDate.of(2026, 10, 6), window.first)
-        assertEquals(LocalDate.of(2026, 10, 8), window.second)
-        assertEquals(3, RentalExtension.extraDays(old, LocalDate.of(2026, 10, 8)))
-        // One extra day: start and end are the same day, which is still occupied
-        assertEquals(LocalDate.of(2026, 10, 6) to LocalDate.of(2026, 10, 6), RentalExtension.window(old, LocalDate.of(2026, 10, 6)))
-        // Across a month
-        assertEquals(LocalDate.of(2026, 11, 1) to LocalDate.of(2026, 11, 2), RentalExtension.window(LocalDate.of(2026, 10, 31), LocalDate.of(2026, 11, 2)))
-    }
-
-    @Test
-    fun `new return instant is the last second of the day in the device zone`() {
-        assertEquals("2026-10-08T16:59:59.000Z", RentalExtension.returnPlanAt(LocalDate.of(2026, 10, 8), vietnam))
-        assertEquals("2026-10-08T23:59:59.000Z", RentalExtension.returnPlanAt(LocalDate.of(2026, 10, 8), utc))
-    }
-
-    @Test
-    fun `availability lines sum the quantity per product`() {
-        fun item(productId: Int, qty: Int, name: String) = OrderItem(null, productId, name, qty, 0.0, 0.0)
-        val lines = RentalExtension.lines(listOf(item(1, 1, "Vest"), item(2, 2, "Áo dài"), item(1, 2, "Vest")))
-        assertEquals(listOf(1 to 3, 2 to 2), lines.map { it.productId to it.quantity })
-        assertEquals("Vest", lines.first().productName)
-    }
-
-    // #425 — extra rent on Gia hạn
-
-    @Test
-    fun `new total only when the extra is above zero`() {
-        assertNull(RentalExtension.newTotal(300000.0, null))
-        assertNull(RentalExtension.newTotal(300000.0, 0.0))
-        assertEquals(300050.0, RentalExtension.newTotal(300000.0, 50.0)!!, 0.0)
-    }
-
-    @Test
-    fun `rental duration counts pickup day to new day inclusive`() {
-        // Pickup 04/10 00:00 in Vietnam (03/10 in UTC)
-        val pickup = "2026-10-03T17:00:00.000Z"
-        assertEquals(5, RentalExtension.rentalDuration(pickup, LocalDate.of(2026, 10, 8), vietnam))
-        assertEquals(6, RentalExtension.rentalDuration(pickup, LocalDate.of(2026, 10, 8), utc))
-        assertNull(RentalExtension.rentalDuration(null, LocalDate.of(2026, 10, 8), vietnam))
-    }
-
-    @Test
-    fun `update without extra sends no total`() {
-        val body = RentalExtension.update("2026-10-03T17:00:00.000Z", LocalDate.of(2026, 10, 8), 300000.0, 0.0, vietnam).toJson()
-        assertEquals("2026-10-08T16:59:59.000Z", body.getString("returnPlanAt"))
-        assertEquals(5, body.getInt("rentalDuration"))
-        assertFalse(body.has("totalAmount"))
-        assertEquals(setOf("returnPlanAt", "rentalDuration"), body.keys().asSequence().toSet())
-    }
-
-    @Test
-    fun `update with extra adds it to the total`() {
-        val update = RentalExtension.update("2026-10-03T17:00:00.000Z", LocalDate.of(2026, 10, 6), 300000.0, 50.0, vietnam)
-        assertEquals(300050.0, update.totalAmount!!, 0.0)
-        assertEquals(3, update.rentalDuration)
-        val body = update.toJson()
-        assertEquals(300050.0, body.getDouble("totalAmount"), 0.0)
-        assertEquals(setOf("returnPlanAt", "rentalDuration", "totalAmount"), body.keys().asSequence().toSet())
-        // No pickup day: only the return day and the total
-        val noPickup = RentalExtension.update(null, LocalDate.of(2026, 10, 6), 300000.0, 100.0, vietnam).toJson()
-        assertEquals(setOf("returnPlanAt", "totalAmount"), noPickup.keys().asSequence().toSet())
-    }
+    // #1762: Gia hạn (extend rental) is gone from the app; Sửa đơn covers a rental that is out (EditRentedOrderTest)
 }

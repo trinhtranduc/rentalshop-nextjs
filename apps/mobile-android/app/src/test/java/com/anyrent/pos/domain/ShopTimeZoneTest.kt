@@ -7,7 +7,6 @@ import com.anyrent.pos.domain.customers.CustomerOrderRow
 import com.anyrent.pos.domain.customers.CustomerRules
 import com.anyrent.pos.domain.orders.OrderDetailLogic
 import com.anyrent.pos.domain.orders.OrderPlanDays
-import com.anyrent.pos.domain.orders.RentalExtension
 import com.anyrent.pos.domain.overview.DayRange
 import com.anyrent.pos.domain.overview.OverviewLinks
 import com.anyrent.pos.domain.overview.OverviewLogic
@@ -99,7 +98,7 @@ class ShopTimeZoneTest(private val phoneZone: String) {
         assertEquals("2026-12-31T16:59:59.000Z", OrderPlanDays.returnInstant(LocalDate.of(2026, 12, 31)))
     }
 
-    // AND-2 edit / extend load and save
+    // AND-2 edit load and save
 
     @Test
     fun `an order instant reads back as its Vietnam day`() {
@@ -111,19 +110,6 @@ class ShopTimeZoneTest(private val phoneZone: String) {
             assertEquals(day, OrderPlanDays.dayOf(OrderPlanDays.pickupInstant(day)))
             assertEquals(day, OrderPlanDays.dayOf(OrderPlanDays.returnInstant(day)))
         }
-    }
-
-    @Test
-    fun `extension keeps the Vietnam return day and saves the Vietnam end of the new day`() {
-        assertEquals(LocalDate.of(2026, 10, 12), RentalExtension.currentReturnDay("2026-10-12T16:59:59.000Z"))
-        val update = RentalExtension.update(
-            pickupPlanAt = "2026-10-09T17:00:00.000Z",
-            newDay = LocalDate.of(2026, 10, 14),
-            oldTotal = 100.0,
-            extra = null,
-        )
-        assertEquals("2026-10-14T16:59:59.000Z", update.returnPlanAt)
-        assertEquals(5, update.rentalDuration)
     }
 
     // AND-3 availability: the window is the cart window (the repository uses OrderPlanDays; see

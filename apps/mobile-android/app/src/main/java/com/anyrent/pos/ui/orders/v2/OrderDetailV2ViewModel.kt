@@ -337,12 +337,6 @@ class OrderDetailV2ViewModel(
 
     fun dismissStatusError() = _state.update { it.copy(statusError = null) }
 
-    /** Extend (board Gia-han) saved by its sheet: signal it (#674) and show the new dates */
-    fun extended() {
-        ordersChanged()
-        load()
-    }
-
     /** The order was deleted from the screen (#674) */
     fun deleted() = ordersChanged()
 

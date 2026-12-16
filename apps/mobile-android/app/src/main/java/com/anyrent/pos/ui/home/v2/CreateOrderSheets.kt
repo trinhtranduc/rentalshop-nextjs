@@ -219,6 +219,17 @@ fun EditOrderConfirmSheet(
                     confirm.collectAtHandOver?.let {
                         add(Triple(stringResource(R.string.v2_edit_confirm_collect_at_hand_over), formatMoneyVnd(it), false))
                     }
+                    // #1762: a rental that is out: what Nhận trả will settle with the new total, instead of "Thu khi giao"
+                    confirm.atReturn?.let { row ->
+                        when (row.kind) {
+                            EditOrderSheet.AtReturn.Kind.COLLECT ->
+                                add(Triple(stringResource(R.string.v2_edit_confirm_collect_at_return), formatMoneyVnd(row.amount), false))
+                            EditOrderSheet.AtReturn.Kind.REFUND ->
+                                add(Triple(stringResource(R.string.v2_edit_confirm_refund_at_return), formatMoneyVnd(row.amount), false))
+                            EditOrderSheet.AtReturn.Kind.NOTHING ->
+                                add(Triple(stringResource(R.string.v2_edit_confirm_at_return), stringResource(R.string.v2_edit_confirm_nothing_to_settle), false))
+                        }
+                    }
                 }
                 rows.forEachIndexed { index, (title, value, changed) ->
                     if (index > 0) HorizontalDivider(color = DS.Colors.Divider)
