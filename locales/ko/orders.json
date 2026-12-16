@@ -602,7 +602,7 @@
       "title": "주문 생성",
       "editTitle": "주문 #{number} 수정",
       "backToOrder": "주문 #{number}(으)로 돌아가기",
-      "notEditable": "이 주문은 더 이상 수정할 수 없습니다. 예약된 대여 주문과 완료된 판매 주문만 수정할 수 있습니다.",
+      "notEditable": "이 주문은 더 이상 수정할 수 없습니다. 반납 전 대여 주문과 완료된 판매 주문만 수정할 수 있습니다.",
       "outlet": "지점",
       "pickDays": "대여 및 반납 날짜 선택",
       "daysButton": "수령 {from} → 반납 {to} · {days}일",
@@ -633,7 +633,9 @@
         "prev": "이전 달",
         "next": "다음 달",
         "pickPickup": "수령일을 누른 다음 반납일을 누르십시오",
-        "pickReturn": "반납일을 누르십시오 (당일 반납은 수령일을 다시 누르십시오)"
+        "pickReturn": "반납일을 누르십시오 (당일 반납은 수령일을 다시 누르십시오)",
+        "pickReturnOnly": "새 반납일을 선택하십시오. 물품이 나가 있어 수령일은 바꿀 수 없습니다.",
+        "pastReturn": "새 반납일은 오늘 이후여야 합니다."
       },
       "grid": {
         "search": "이름 검색 또는 바코드 스캔",
@@ -802,7 +804,10 @@
         "labelExtra": "{n}일 블록 + 추가 {m}일",
         "days": "{n}일"
       },
-      "notListed": "이 매장에서는 이 상품을 표시하지 않습니다"
+      "notListed": "이 매장에서는 이 상품을 표시하지 않습니다",
+      "collectAtReturn": "반납 시 추가 수금",
+      "refundAtReturn": "반납 시 고객에게 환불",
+      "atReturnNothing": "반납 시"
     },
     "tabs": {
       "label": "주문 목록",
@@ -1096,7 +1101,8 @@
           "uploading": "사진 업로드 중…",
           "uploadFailed": "사진 {count}장을 업로드하지 못했습니다",
           "retry": "다시 시도"
-        }
+        },
+        "editLink": "할인, 날짜 변경, 물품 줄이기가 필요하신가요? 주문 수정 ›"
       }
     },
     "receipt": {
