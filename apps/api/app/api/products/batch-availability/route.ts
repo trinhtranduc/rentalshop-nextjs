@@ -380,8 +380,13 @@ export const POST = withPermissions(['products.view'], { requireActiveSubscripti
 
       // Group conflicts by product ID
       const conflictsByProduct = new Map<number, typeof conflictingOrders>();
+      // #1795 An order goes into a product's list once, however many rows it has for that product: the loops below
+      // already walk every row of the order, so one entry per row counted n rows n × n times.
       conflictingOrders.forEach(order => {
+        const seen = new Set<number>();
         order.orderItems.forEach((item: any) => {
+          if (seen.has(item.productId)) return;
+          seen.add(item.productId);
           if (!conflictsByProduct.has(item.productId)) {
             conflictsByProduct.set(item.productId, []);
           }
