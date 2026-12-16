@@ -93,6 +93,22 @@ Từ ngữ: **sản phẩm chính** = một dòng `ProductGroup`. **Loại** = m
     Lịch còn trống (#1646) và giỏ thuê (#1722) theo loại đã chọn.
 28. Tab trang shop cũ chưa tải lại: thấy từng loại như sản phẩm rời, vẫn đặt được.
 
+### Ghi vào mọi đường sửa, giới hạn gói, bật dần (owner chốt 16/12)
+
+29. Mọi đường ghi vào `Product` đi qua một hàm chung giữ luật 4, 5: `POST/PUT /api/products`, `PUT /api/products/{id}`,
+    `POST /api/products/listing` (tick / bỏ tick "Hiện ở chi nhánh" một loại thì áp cho cả nhóm), `bulk-import`,
+    `batch-delete`. Đường `merchants/[id]/products`, `admin/import-data`, `sync-standalone` không được tạo
+    hay sửa riêng một loại: từ chối hoặc bỏ qua loại, có test.
+30. Giới hạn số sản phẩm của gói: mỗi loại tính 1 sản phẩm (như hôm nay khi tạo rời). Mọi lần tạo thêm
+    (sản phẩm chính kèm N loại, thêm loại, thêm nhiều loại cùng lúc) kiểm tra `số đang có + số dòng sắp tạo`
+    so với giới hạn gói, không chỉ kiểm tra một lần. Vượt thì từ chối cả lần tạo, không tạo dở.
+31. Bật dần: `/api/mobile/app-config` có cờ `productVariants`. App mới chỉ hiện giao diện loại khi cờ bật
+    (cờ tắt thì app chạy như hôm nay); web và trang shop theo cờ tương tự. Chỉ bật cờ sau khi API đã lên production.
+32. Test "không loại nào lệch": sau mỗi đường ghi ở luật 29, mọi loại cùng nhóm có cùng cọc, ảnh, danh mục, mô tả,
+    "Hiện ở chi nhánh", và cùng giá khi `ownPrice = false`.
+33. Tìm bằng ảnh trên app cũ trả loại đầu tiên và app cũ thêm thẳng vào giỏ không hỏi size: ghi vào ghi chú
+    phát hành (không sửa được vì app cũ không cập nhật). App mới nhận `groupId` và mở bảng chọn loại.
+
 ## Out of scope
 
 - Nút "Gộp" các sản phẩm đã tạo rời, nút "Tách ra" (issue sau, owner 15/12).
@@ -101,7 +117,7 @@ Từ ngữ: **sản phẩm chính** = một dòng `ProductGroup`. **Loại** = m
 - Cọc riêng từng loại.
 - Nhập/xuất file theo nhóm: xuất vẫn mỗi loại một dòng; nhập tạo sản phẩm thường.
 - Trang `admin`.
-- Báo cáo gộp theo sản phẩm chính: báo cáo vẫn mỗi loại một dòng.
+- Báo cáo gộp theo sản phẩm chính: báo cáo vẫn mỗi loại một dòng ("Áo dài đỏ · S", "· M" tách dòng). Làm ở issue sau cùng "Gộp".
 
 ## API and data
 
@@ -136,8 +152,8 @@ Từ ngữ: **sản phẩm chính** = một dòng `ProductGroup`. **Loại** = m
 
 ## Acceptance
 
-- [ ] Mỗi luật 1–28 có test, lệnh hoặc bước kiểm tra UI trong `plan.md`
-- [ ] Golden api-compat xanh ở `TZ=UTC` và `TZ=Asia/Ho_Chi_Minh`; test riêng cho luật 4, 5, 10, 12, 13
+- [ ] Mỗi luật 1–33 có test, lệnh hoặc bước kiểm tra UI trong `plan.md`
+- [ ] Golden api-compat xanh ở `TZ=UTC` và `TZ=Asia/Ho_Chi_Minh`; test riêng cho luật 4, 5, 10, 12, 13, 29, 30, 32
 - [ ] iOS và Android cùng làm luật 17–25; iOS là chuẩn
 - [ ] Câu chữ mới đủ các ngôn ngữ; mã lỗi mới đủ catalog mobile
 - [ ] Đơn huỷ không tính doanh thu, ngày theo giờ Việt Nam, giới hạn vai trò vẫn đúng

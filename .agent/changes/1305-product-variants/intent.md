@@ -40,9 +40,7 @@ Mockup: tab "★ Sản phẩm con" trong https://claude.ai/artifact/9b56KwErJWiG
 
 ## Open questions
 
-- Giới hạn số sản phẩm của gói (500 / 3.000 / 5.000 / 15.000, `packages/constants/src/subscription.ts:202`)
-  tính mỗi loại là 1 sản phẩm (như hôm nay khi tạo rời), hay chỉ tính sản phẩm chính?
-  Mặc định nếu chưa chốt: mỗi loại tính 1.
+Không còn. (Giới hạn gói đã chốt 16/12, xem nhật ký quyết định.)
 
 ## Decision log
 
@@ -56,3 +54,6 @@ Mockup: tab "★ Sản phẩm con" trong https://claude.ai/artifact/9b56KwErJWiG
 - 2026-12-15 — Trang shop công khai làm luôn đợt này. (owner)
 - 2026-12-15 — Thêm loại cho sản phẩm đang có bất cứ lúc nào; loại đầu tiên giữ số lượng, mã vạch, đơn cũ (cách A). (owner)
 - 2026-12-15 — Nút "Gộp" các sản phẩm đã tạo rời: để sau, issue riêng. (owner)
+- 2026-12-16 — Đã xem bảng rủi ro; owner chốt theo đề xuất: giới hạn gói tính mỗi loại 1 sản phẩm và kiểm tra `đang có + số dòng sắp tạo`;
+  thêm `products/listing`, `bulk-import`, `merchants/[id]/products` vào plan; bật dần bằng cờ `productVariants`;
+  ghi bảng rủi ro vào issue. (owner)

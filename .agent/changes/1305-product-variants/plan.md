@@ -25,7 +25,11 @@ Một PR vào `dev`. Nếu PR quá lớn, tách thành phần A (API + web + tra
    - xoá: `apps/api/app/api/products/[id]/route.ts` DELETE và batch-delete theo luật 9;
    - chỉ mục ảnh: chỉ loại đầu tiên đưa ảnh vào Qdrant; kết quả tìm bằng ảnh có `groupId` (luật 15);
    - trang shop: `apps/api/lib/public-product.ts`, `apps/api/app/api/public/[tenantKey]/products/route.ts` (luật 26);
-   - đếm giới hạn gói theo câu trả lời câu hỏi mở (mặc định: mỗi loại 1, không đổi code).
+   - `apps/api/app/api/products/listing/route.ts`: tick / bỏ tick áp cho cả nhóm (luật 29);
+   - `bulk-import` (nhập tạo sản phẩm thường, không tạo nhóm), `merchants/[id]/products`, `admin/import-data`,
+     `sync-standalone`: từ chối hoặc bỏ qua loại (luật 29);
+   - giới hạn gói: `checkPlanLimitIfNeeded` nhận số dòng sắp tạo, kiểm tra `đang có + N` (luật 30);
+   - cờ `productVariants` trong `apps/api/lib/mobile-app-config.ts` (luật 31).
 4. **Mã lỗi, câu chữ** (`i18n-keys`): 3 mã lỗi mới vào `locales/*/errors.json`, iOS, Android, `errors-mobile.json`;
    chuỗi giao diện mới cho web và 2 app.
 5. **Web** (`apps/client`):
@@ -47,6 +51,8 @@ Một PR vào `dev`. Nếu PR quá lớn, tách thành phần A (API + web + tra
 8. **LOG** `.agent/api-changes/LOG.md`: một dòng #1305, status `dev`.
 
 ## Verify
+
+- Test mới thêm: `product-groups-no-drift` (luật 29, 32: mọi đường ghi), `product-groups-plan-limit` (luật 30: N loại vượt trần thì từ chối cả lần).
 
 - `cd tests && TZ=UTC yarn test` và `TZ=Asia/Ho_Chi_Minh yarn test`: không suite mới đỏ.
   Test mới:
@@ -74,6 +80,8 @@ Một PR vào `dev`. Nếu PR quá lớn, tách thành phần A (API + web + tra
 - iOS, Android: các file ở bước 6, 7; `locales/**`
 
 ## Risks
+
+Bảng rủi ro đầy đủ (16/12) nằm ở issue #1305. Chốt: cao nhất là loại lệch nhau (luật 29, 32); bật dần bằng cờ (luật 31); tách PR A (API + web + trang shop) và B (iOS + Android).
 
 - Phần dùng chung lệch giữa các loại nếu một đường ghi bỏ qua luật 4/5: mọi đường sửa sản phẩm đi qua một hàm chung, có test.
 - App cũ sửa tên một loại không có tác dụng (luật 13); ghi trong ghi chú phát hành.
