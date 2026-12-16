@@ -1,6 +1,6 @@
 # Spec — icon Sửa / Xóa
 
-Issue: #1792 · Status: accepted · Intent: ./intent.md
+Issue: #1792 · Status: in-progress · Intent: ./intent.md
 
 ## Behavior
 
