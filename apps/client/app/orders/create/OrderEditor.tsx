@@ -52,6 +52,9 @@ import {
   syncBlockPrices,
   refreshBlockOptions,
   minPickupDay,
+  rentedAvailabilityStart,
+  rentedEditLocks,
+  rentedEditMoney,
 } from './create-model';
 import { allowsOverlap, conflictFromResult, ctaState, dayRangeText, orderListText, type BatchResultLike, type LineConflict } from './schedule-model';
 import { asksOtherOutlets, otherOutletsKey, otherOutletsRequest, otherOutletsText, shortProductIds, type OtherOutlet } from './other-outlets-model';
@@ -282,6 +285,8 @@ export function OrderEditor({ order }: { order?: OrderLike & { id: number; order
   const merchantId = (user?.merchant?.id ?? (user as { merchantId?: number } | null)?.merchantId ?? null) as number | null;
 
   const draft = useMemo(() => (order ? draftFromOrder(order, getLocalDateKey) : null), [order]);
+  // #1762 an order that is out: edited like a booked one, with the pickup day, the deposit and the order type locked
+  const locks = useMemo(() => (order ? rentedEditLocks(order) : null), [order]);
 
   // The carts (#1293): every part of the order that used to be its own state lives in the cart in use.
   // Editing an order is one cart that is never saved.
@@ -533,7 +538,10 @@ export function OrderEditor({ order }: { order?: OrderLike & { id: number; order
     lines.forEach((l) => set.add(l.productId));
     return Array.from(set);
   }, [grid.products, lines]);
-  const availability = useAvailability(ids, orderType, pickup, ret, outletId, order?.id);
+  // #1762 / Q4: an item added to an order that is out is checked from today (Vietnam day) to the return day, not from the past pickup;
+  // a late order (return before today) is checked on its return day
+  const availabilityFrom = locks && pickup && ret ? (rentedAvailabilityStart(todayKey, pickup) < ret ? rentedAvailabilityStart(todayKey, pickup) : ret) : pickup;
+  const availability = useAvailability(ids, orderType, availabilityFrom, ret, outletId, order?.id);
   const { view: stockView, result: resultOf } = availability;
   const overlap = useOverlapSetting(user?.merchant);
 
@@ -607,6 +615,8 @@ export function OrderEditor({ order }: { order?: OrderLike & { id: number; order
     loyaltyDiscount: loyalty.discount,
   });
   const stageTotal = totals.totalAmount - totals.loyaltyDiscount;
+  // #1762 the return row of an order that is out: what Nhận trả will collect / give back with this total (replaces "Còn thu khi giao")
+  const rentedMoney = locks && order ? rentedEditMoney(order, totals.totalAmount) : null;
   const stages = useMemo(
     () =>
       staged
@@ -1030,8 +1040,9 @@ export function OrderEditor({ order }: { order?: OrderLike & { id: number; order
               type="button"
               aria-haspopup="dialog"
               onClick={() => setCustomerOpen(true)}
-              className={`flex min-h-14 items-center gap-3 rounded-xl border bg-ar-surface px-3 py-2 text-left ${
-                customer ? 'border-ar-line-strong' : 'border-dashed border-ar-line-strong'
+              disabled={!!locks?.customer}
+              className={`flex min-h-14 items-center gap-3 rounded-xl border px-3 py-2 text-left ${
+                locks?.customer ? 'cursor-not-allowed border-ar-line bg-ar-subtle' : `bg-ar-surface ${customer ? 'border-ar-line-strong' : 'border-dashed border-ar-line-strong'}`
               }`}
             >
               <span className="flex min-w-0 flex-1 flex-col">
@@ -1040,7 +1051,7 @@ export function OrderEditor({ order }: { order?: OrderLike & { id: number; order
                   {customer ? [customer.name, customer.phone].filter(Boolean).join(' · ') : t('editor.cart.pickCustomer')}
                 </span>
               </span>
-              <span className="text-sm font-semibold text-ar-primary-ink">{customer ? t('editor.cart.change') : t('editor.cart.choose')}</span>
+              {!locks?.customer && <span className="text-sm font-semibold text-ar-primary-ink">{customer ? t('editor.cart.change') : t('editor.cart.choose')}</span>}
             </button>
 
             {loyalty.canUse && (
@@ -1254,8 +1265,16 @@ export function OrderEditor({ order }: { order?: OrderLike & { id: number; order
                 {/* Thế chân is taken at hand-over (Giao đồ / Thế chấp & phí), not here (#614); an edited order keeps its stored value. */}
                 <label className="flex flex-col gap-1.5 text-sm text-ar-muted">
                   {t('editor.money.deposit')}
-                  <MoneyInput value={totals.depositAmount} onChange={setDepositAmount} label={t('editor.money.deposit')} />
+                  <MoneyInput value={totals.depositAmount} onChange={setDepositAmount} label={t('editor.money.deposit')} locked={!!locks?.deposit} />
                 </label>
+                {rentedMoney ? (
+                  <div className="flex justify-between text-[15px] text-ar-unprepared" data-testid="cart-at-return">
+                    <span>
+                      {t(rentedMoney.kind === 'refund' ? 'editor.refundAtReturn' : rentedMoney.kind === 'collect' ? 'editor.collectAtReturn' : 'editor.atReturnNothing')}
+                    </span>
+                    <span className="font-bold tabular-nums">{rentedMoney.kind === 'nothing' ? t('detail.dialog.result.nothing') : money(rentedMoney.amount)}</span>
+                  </div>
+                ) : (
                 <div className="flex flex-col gap-0.5">
                   <div className="flex justify-between text-[15px] text-ar-unprepared">
                     <span>{t('editor.money.dueAtPickup')}</span>
@@ -1269,6 +1288,7 @@ export function OrderEditor({ order }: { order?: OrderLike & { id: number; order
                     </span>
                   )}
                 </div>
+                )}
               </>
               )
             )}
@@ -1326,6 +1346,8 @@ export function OrderEditor({ order }: { order?: OrderLike & { id: number; order
         maxDays={BUSINESS.MAX_RENTAL_DAYS}
         minDay={minDay}
         keepDay={keepDay}
+        lockedStart={locks ? pickup : undefined}
+        keepRet={locks ? draft?.ret || undefined : undefined}
         onApply={(a, b) => {
           setPickup(a);
           setRet(b);

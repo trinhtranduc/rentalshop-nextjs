@@ -512,6 +512,80 @@ async function main() {
       if (idx >= 0) created.splice(idx, 1);
     }, sp);
 
+    // #1762 Sửa đơn of an order that is out: the same screen as for a booked order, the pickup day and the deposit locked, the
+    // money row says what Nhận trả will do, and the API ends with the same numbers (spec M1: return +2 days over 3 days = +200.000)
+    await H.runCase('WEB-UI-ORD-19', 'Sửa đơn of a rented order: pickup day and deposit locked, "Thu thêm khi nhận trả" 200.000, API total and hand-over total, Nhận trả link', async () => {
+      const dmy = (key) => key.split('-').reverse().join('/');
+      const subtotal = 300000;
+      const orent = await api.call('POST', '/api/orders', {
+        orderType: 'RENT',
+        customerId: custB.id,
+        outletId,
+        pickupPlanAt: dayIso(today),
+        returnPlanAt: dayIso(addDays(today, 2)),
+        subtotal,
+        taxAmount: 0,
+        discountType: 'amount',
+        discountValue: 0,
+        discountAmount: 0,
+        depositAmount: 100000,
+        securityDeposit: 0,
+        totalAmount: subtotal,
+        orderItems: [{ productId: prodA.id, quantity: 1, unitPrice: 100000, totalPrice: subtotal, deposit: 0, notes: '', rentDays: 3, pricingType: 'DAILY' }]
+      });
+      created.push(orent.id);
+      await api.call('PUT', `/api/orders/${orent.id}`, { status: 'PICKUPED' });
+      const before = await getOrder(orent.id);
+      check('ORD-19 setup: PICKUPED with a hand-over total 300.000', before.status === 'PICKUPED' && before.pickupTotalAmount === 300000, `${before.status} ${before.pickupTotalAmount}`);
+
+      await openOrder(orent);
+      check('ORD-19 the order page offers "Sửa đơn" for an order that is out', await page.getByRole('link', { name: 'Sửa đơn' }).first().isVisible({ timeout: 5000 }).catch(() => false));
+      await openOrder(orent, '/edit');
+      const t0 = await H.bodyText(page);
+      check('ORD-19 the edit screen opens (no "không sửa được nữa")', t0.includes(`Sửa đơn #${orent.orderNumber}`) && !/không sửa được nữa/.test(t0), t0.slice(0, 300));
+      const cart = page.locator('[aria-label="Đơn đang tạo"]').first();
+      const deposit = cart.getByLabel('Thu cọc ngay');
+      check('ORD-19 the deposit box is read-only', (await deposit.getAttribute('readonly')) !== null);
+      check('ORD-19 return row at the start: nothing to settle ("Khi nhận trả")', /Khi nhận trả/.test(await cart.innerText()), (await cart.innerText()).slice(-300));
+
+      await page.locator('[data-testid="cart-days"]').click();
+      const days = page.getByRole('dialog');
+      await days.waitFor({ timeout: 10000 });
+      check('ORD-19 days dialog: no quick picks (they would move the pickup day)', (await days.getByRole('button', { name: 'Hôm nay' }).count()) === 0);
+      await days.getByRole('button', { name: dmy(addDays(today, 4)), exact: true }).click();
+      await days.getByRole('button', { name: /^Chọn · 5 ngày/ }).click();
+      await page.waitForTimeout(500);
+      const row = cart.locator('[data-testid="cart-at-return"]');
+      const rt = await row.innerText();
+      check('ORD-19 return row: "Thu thêm khi nhận trả" 200.000', /Thu thêm khi nhận trả/.test(rt) && /200[.,]000/.test(rt), rt);
+
+      const put = page.waitForResponse((r) => /\/api\/orders\/\d+$/.test(r.url().split('?')[0]) && r.request().method() === 'PUT', { timeout: 30000 });
+      await cart.getByRole('button', { name: /^Lưu thay đổi/ }).click();
+      const confirm = page.getByRole('dialog').getByRole('button', { name: /^(Vẫn lưu thay đổi|Lưu thay đổi|Xác nhận)/ });
+      if (await confirm.count()) await confirm.first().click().catch(() => {});
+      const res = await put.catch(() => null);
+      check('ORD-19 PUT /api/orders/:id succeeded', !!res && res.status() === 200, res && res.status());
+      const o = await getOrder(orent.id);
+      check('ORD-19 API: total 500.000, hand-over total still 300.000, still PICKUPED', o.totalAmount === 500000 && o.pickupTotalAmount === 300000 && o.status === 'PICKUPED', `${o.totalAmount} ${o.pickupTotalAmount} ${o.status}`);
+      check('ORD-19 API: pickup day unchanged, return day moved, deposit unchanged', o.pickupPlanAt === before.pickupPlanAt && o.returnPlanAt === dayIso(addDays(today, 4)) && o.depositAmount === 100000, `${o.pickupPlanAt} ${o.returnPlanAt} ${o.depositAmount}`);
+      // amountDue / refundDue are on the list rows (#389), not on GET /api/orders/{id}
+      const listed = await api.get(`/api/orders?${qs({ search: orent.orderNumber, limit: 5 })}`);
+      const listRow = (listed.orders || listed.items || []).find((r) => r.id === orent.id) || {};
+      check('ORD-19 API: Nhận trả will collect 200.000 (amountDue)', listRow.amountDue === 200000, `${listRow.amountDue} ${listRow.refundDue}`);
+
+      await openOrder(orent);
+      const t1 = await H.bodyText(page);
+      check('ORD-19 order page offers Nhận trả again', /Nhận trả/.test(t1), t1.slice(-400));
+      await page.getByRole('button', { name: /^Nhận trả/ }).first().click();
+      const dlg = page.getByRole('dialog');
+      await dlg.waitFor({ timeout: 10000 });
+      const dt = await dlg.innerText();
+      check('ORD-19 Nhận trả: "Tiền thuê thay đổi" +200.000 and the "Sửa đơn ›" link', /Tiền thuê thay đổi/.test(dt) && /200[.,]000/.test(dt) && /Cần giảm giá, đổi ngày hay bớt món\? Sửa đơn/.test(dt), dt.replace(/\s+/g, ' ').slice(0, 400));
+      await dlg.locator('[data-edit-link]').click();
+      await page.waitForURL(new RegExp(`/orders/${orent.orderNumber}/edit`), { timeout: 15000 }).catch(() => {});
+      check('ORD-19 the link opens Sửa đơn of this order', page.url().includes(`/orders/${orent.orderNumber}/edit`), page.url());
+    }, sp);
+
   } finally {
     for (const id of created) await api.cancel(id);
     await browser.close();

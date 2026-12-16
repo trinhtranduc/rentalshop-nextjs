@@ -16,6 +16,7 @@ import {
   resolveOrderLinePricingType,
 } from '@rentalshop/utils';
 import { addDays } from '../../dashboard/overview-model';
+import { returnMoney, type PaymentLike } from '../orders-model';
 
 export type OrderType = 'RENT' | 'SALE';
 export type DiscountType = 'amount' | 'percentage';
@@ -780,11 +781,108 @@ export interface OrderLike {
   securityDeposit?: number | null;
   notes?: string | null;
   orderItems?: OrderItemLike[] | null;
+  /** #1762 money of a rented order, read for the "khi nhận trả" row and the locks */
+  totalAmount?: number | null;
+  /** #505 the total collected at hand-over; null = not recorded (an order handed over before 10/10/2026) */
+  pickupTotalAmount?: number | null;
+  lateFee?: number | null;
+  damageFee?: number | null;
+  payments?: PaymentLike[] | null;
+  loyaltyPointsRedeemed?: number | null;
 }
 
-/** Same rule as the old edit page: a reserved rental or a completed sale. */
-export const canEditOrder = (o: OrderLike): boolean =>
-  (o.orderType === 'RENT' && o.status === 'RESERVED') || (o.orderType === 'SALE' && o.status === 'COMPLETED');
+/** RENT order handed over and not yet returned (the apps' "rented order"). */
+export const isRentedOrder = (o: { orderType?: string; status?: string }): boolean => o.orderType === 'RENT' && o.status === 'PICKUPED';
+
+/**
+ * A reserved rental, a completed sale, or (#1762) a rental that is out: Sửa đơn of a rented order is for
+ * `orders.manage` only (owner, 09/12), like the apps; the other two keep today's rule (no role check on the web).
+ */
+export const canEditOrder = (o: OrderLike, canManageOrders = true): boolean =>
+  (o.orderType === 'RENT' && o.status === 'RESERVED') ||
+  (o.orderType === 'SALE' && o.status === 'COMPLETED') ||
+  (isRentedOrder(o) && canManageOrders);
+
+// ----------------------------------------------------------------------------
+// Rented order (#1762): edited like a booked one, the money settles at Nhận trả
+// ----------------------------------------------------------------------------
+
+export interface RentedEditLocks {
+  /** The pickup day is the fixed start of the calendar; quick picks (they set both ends) are hidden */
+  pickup: true;
+  /** "Cọc trả trước" stays as it was paid */
+  deposit: true;
+  orderType: true;
+  /** Q3: loyalty points were used, so the customer cannot change (the server would reverse the points) */
+  customer: boolean;
+  quickPicks: false;
+}
+
+/** What Sửa đơn locks on a rented order; null for any other order. */
+export function rentedEditLocks(o: OrderLike): RentedEditLocks | null {
+  if (!isRentedOrder(o)) return null;
+  return { pickup: true, deposit: true, orderType: true, customer: num(o.loyaltyPointsRedeemed) > 0, quickPicks: false };
+}
+
+/** The first day a return can be moved to, and from which an added item must be free: `max(today, pickup day)`, Vietnam day keys. */
+export const rentedReturnFloor = (todayKey: string, pickup: string): string => (pickup > todayKey ? pickup : todayKey);
+
+/** Q4: an item added while the order is out is checked from today (or the pickup day when later) to the return day. */
+export const rentedAvailabilityStart = rentedReturnFloor;
+
+/**
+ * Why a return day of a rented order cannot be used: before the pickup day (`reversed`), or a newly picked day before
+ * today (`past`). The return day the order already has stays, even when it is late (`keepRet`, D6).
+ */
+export function rentedReturnProblem(ret: string, o: { pickup: string; todayKey: string; keepRet?: string }): 'reversed' | 'past' | null {
+  if (ret < o.pickup) return 'reversed';
+  if (ret < rentedReturnFloor(o.todayKey, o.pickup) && ret !== o.keepRet) return 'past';
+  return null;
+}
+
+export interface RentedEditMoney {
+  kind: 'collect' | 'refund' | 'nothing';
+  /** The amount of the row ("Thu thêm" / "Trả khách"); 0 for `nothing` */
+  amount: number;
+  /** `newTotal − P'` */
+  rentChange: number;
+  excessDeposit: number;
+  net: number;
+  collect: number;
+  refund: number;
+}
+
+/**
+ * The "khi nhận trả" row of Sửa đơn on a rented order: what Nhận trả will collect (+) or give back (−) once the order is
+ * saved with `newTotal`, before any surcharge typed later. Same rule as the detail, the Nhận trả dialog and the API
+ * (`computeOrderBalance`): `P' = P ?? total as loaded` (the API stores it when it was null), `net = late + damage +
+ * (newTotal − P') − thế chân − completed RETURN_ADJUSTMENT − max(0, cọc − P')`.
+ */
+export function rentedEditMoney(o: OrderLike, newTotal: number): RentedEditMoney {
+  const loaded = num(o.totalAmount);
+  const handOver = o.pickupTotalAmount == null ? loaded : num(o.pickupTotalAmount);
+  const m = returnMoney({
+    id: num(o.id),
+    orderNumber: String(o.orderNumber ?? ''),
+    totalAmount: newTotal,
+    pickupTotalAmount: handOver,
+    depositAmount: num(o.depositAmount),
+    securityDeposit: num(o.securityDeposit),
+    lateFee: num(o.lateFee),
+    damageFee: num(o.damageFee),
+    payments: o.payments,
+  });
+  const kind = m.refund > 0 ? 'refund' : m.collect > 0 ? 'collect' : 'nothing';
+  return {
+    kind,
+    amount: kind === 'refund' ? m.refund : kind === 'collect' ? m.collect : 0,
+    rentChange: m.rentChange,
+    excessDeposit: m.excessDeposit,
+    net: m.net,
+    collect: m.collect,
+    refund: m.refund,
+  };
+}
 
 export interface CustomerPick {
   id: number;

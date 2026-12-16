@@ -4,7 +4,7 @@
  * Day logic must hold under TZ=UTC and TZ=Asia/Ho_Chi_Minh.
  */
 import { describe, expect, it } from '@jest/globals';
-import { canCancelOrder, dialogFocusSelector, handOverView, parseFee, returnFeesUpdate, returnView, scheduleRange } from '../apps/client/app/orders/detail/actions-model';
+import { canCancelOrder, dialogFocusSelector, handOverView, parseFee, returnEditHref, returnFeesUpdate, returnView, scheduleRange } from '../apps/client/app/orders/detail/actions-model';
 import { orderBalance } from '../apps/client/app/orders/orders-model';
 import { getLocalDateKey } from '../packages/utils/src/core/date';
 
@@ -142,5 +142,18 @@ describe('scheduleRange (Vietnam civil days)', () => {
 
   it('null without both days', () => {
     expect(scheduleRange(rent({ pickupPlanAt: '2026-10-07T03:00:00.000Z' }), getLocalDateKey)).toBeNull();
+  });
+});
+
+describe('returnEditHref (#1762: "Sửa đơn ›" under the money box of Nhận trả)', () => {
+  it('links to the edit page of a rented order for a user who may edit it (orders.manage)', () => {
+    expect(returnEditHref({ orderType: 'RENT', status: 'PICKUPED', orderNumber: '482913' }, true)).toBe('/orders/482913/edit');
+  });
+
+  it('no link without orders.manage, and none for an order that cannot be edited here', () => {
+    expect(returnEditHref({ orderType: 'RENT', status: 'PICKUPED', orderNumber: '482913' }, false)).toBeNull();
+    expect(returnEditHref({ orderType: 'RENT', status: 'RETURNED', orderNumber: '482913' }, true)).toBeNull();
+    expect(returnEditHref({ orderType: 'SALE', status: 'COMPLETED', orderNumber: '482913' }, true)).toBeNull();
+    expect(returnEditHref({ orderType: 'RENT', status: 'PICKUPED' }, true)).toBeNull();
   });
 });
