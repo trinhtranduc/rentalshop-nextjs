@@ -121,6 +121,7 @@ Domain (`.claude/skills/`):
 ## Things agents get wrong
 
 - Mixing `??` with `||` in one expression without parentheses. Next 14 fails the API build.
+- Grouping orders by product inside a loop over the order's rows (`orders.forEach(o => o.rows.forEach(r => map[r.productId].push(o)))`): an order with n rows of one product lands in the list n times and its quantity is counted n × n (#1795, `batch-availability`). Dedupe per order and product, and test an order with two rows of the same product.
 - Using the UTC day instead of the Vietnam civil day for "today", calendar taps, availability, and income-by-day.
 - Revenue and top-product rankings must exclude `CANCELLED` orders.
 - Order and customer search must be scoped to the caller's merchant, and match by word prefix, accent-insensitively.

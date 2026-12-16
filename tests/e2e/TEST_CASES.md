@@ -408,6 +408,9 @@ Each case runs for every client flavour: `web`, `app`, `appStoreIosOrderCheck`, 
 | BF-AV-05 | batch `date=k` | reads VN day k |
 | BF-AV-06 | Ranh giới 17:00Z | 17:00:00.000Z is the next VN day, 16:59:59.999Z is not |
 | BF-AV-07 | Hình dạng response | unchanged (fields old apps decode) |
+| BF-AV-08 | `batch-availability`, đơn 2 dòng cùng sản phẩm (1 + 1), kho 4 | giữ 2, còn 2, `conflicts` 2 dòng (#1795) |
+| BF-AV-09 | Đơn 3 dòng cùng sản phẩm (1 + 1 + 1), kho 4 | giữ 3, còn 1; số lượng 2 không đủ (#1795) |
+| BF-AV-10 | `batch-availability` và `GET /api/products/{id}/availability` | cùng số còn (#1795) |
 
 ## BF-CASH — Tiền trong tay gồm thế chân (`cash-on-hand.e2e.test.js`, #710 #711)
 
