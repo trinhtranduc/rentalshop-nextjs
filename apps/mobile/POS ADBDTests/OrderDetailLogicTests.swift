@@ -19,11 +19,13 @@ final class OrderDetailLogicTests: XCTestCase {
         XCTAssertFalse(result.canDelete)
     }
 
-    func testRentPickupedTakesBackAndCanCancelButNotEdit() {
+    /// #1762: a rental that is out opens Sửa đơn like a booked one, for who manages orders
+    func testRentPickupedTakesBackAndCanEditAndCancel() {
         let result = actions(.rent, .pickuped)
         XCTAssertEqual(result.primary, .takeReturn)
-        XCTAssertFalse(result.canEdit)
+        XCTAssertTrue(result.canEdit)
         XCTAssertTrue(result.canCancel)
+        XCTAssertFalse(actions(.rent, .pickuped, manage: false).canEdit)
     }
 
     func testRentReturnedAndCancelledHaveNoPrimaryAction() {

@@ -2360,6 +2360,7 @@ final class AnyRentE2ETests: XCTestCase {
         e2e.note("ownBranchLinks \(e2e.role)")
     }
 
+    /// Sửa đơn / print of a renting order (Gia hạn is gone, #1762) and Sửa đơn of a booked one
     func test5bOrderExtendEditPrint() throws {
         try e2e.requireFlag("newOrders")
         try e2e.requireFlag("newOrderDetail")
@@ -2380,26 +2381,13 @@ final class AnyRentE2ETests: XCTestCase {
         let print = e2e.button(["Print", "In"])
         XCTAssertTrue(print.waitForExistence(timeout: 10), "A renting order shows In on the bottom bar")
         e2e.shot("58-detail-renting")
-        XCTAssertTrue(e2e.tapOrderSheetRow(["Extend", "Gia hạn"]), "A renting order offers Gia hạn in ⋯")
-        let confirm = e2e.element(labelBeginsWith: ["Extend to", "Gia hạn đến"], type: .button)
-        XCTAssertTrue(confirm.waitForExistence(timeout: 8), "Extend sheet with Gia hạn đến <day>")
-        e2e.shot("59-detail-extend-sheet")
-        // #696: the cart's calendar; a tap on a later day moves the new return day (pickup stays)
-        let before = confirm.label
-        let later = Calendar.current.component(.day, from: Calendar.current.date(byAdding: .day, value: 5, to: Date())!)
-        if let day = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "\(later)")).allElementsBoundByIndex
-            .first(where: { $0.isHittable }) {
-            day.tap()
-            sleep(1)
-            e2e.soft(confirm.label != before, "a later day changes Gia hạn đến (\(before) → \(confirm.label))")
-            e2e.shot("59b-detail-extend-later-day")
-        } else {
-            e2e.soft(false, "day \(later) on the extend calendar")
-        }
-        confirm.tap()
-        sleep(4)
-        e2e.dismissAlerts()
-        e2e.shot("5a-detail-extended")
+        // #1762: Sửa đơn replaces Gia hạn on a renting order (orders.manage); the ⋯ sheet has no Gia hạn any more
+        XCTAssertTrue(e2e.openOrderSheet(), "⋯ opens the sheet of a renting order")
+        XCTAssertTrue(e2e.button(["Edit order", "Sửa đơn"]).waitForExistence(timeout: 3), "A renting order offers Sửa đơn in ⋯")
+        XCTAssertFalse(e2e.button(["Extend", "Gia hạn"]).exists, "Gia hạn is gone")
+        e2e.shot("59-detail-renting-sheet")
+        e2e.tapIfExists(e2e.button(["Close", "Đóng"]), timeout: 2)
+        sleep(1)
 
         // #930: Print is the bottom bar's "In"
         if print.waitForExistence(timeout: 5) {
@@ -3459,7 +3447,124 @@ final class AnyRentE2ETests: XCTestCase {
         if e2e.leaveEditMode() { e2e.shot("1767-9-edit-cancelled") }
     }
 
-    /// ⋯ on the order detail opens a sheet (board CT-thao-tac), not a UIMenu: Chia sẻ đơn, Ghi chú, Sửa đơn / Gia hạn (#930), Lịch sử,
+    /// #1762 Sửa đơn of a rental that is out. E2E_ORDER_NUMBER is a rented order of the seed (Váy 100.000 ×1 per day, 3 days,
+    /// Cọc, handed over). The ⋯ sheet offers Sửa đơn (no Gia hạn); the cart greys the pickup day and Cọc; the calendar sets only
+    /// the return day (M1: a later day asks for more, M3: today gives back); the save sheet ends with "Thu thêm / Trả khách khi
+    /// nhận trả"; saving shows the detail again; Nhận trả links back to Sửa đơn (M8). Screenshots 1762-*.
+    func test5jEditRentedOrder() throws {
+        try e2e.requireFlag("newOrders")
+        try e2e.requireFlag("newOrderDetail")
+        try e2e.requireFlag("newProducts")
+        try e2e.requireRole("merchant")
+        guard let number = ProcessInfo.processInfo.environment["E2E_ORDER_NUMBER"] else { throw XCTSkip("E2E_ORDER_NUMBER not set") }
+        try e2e.start()
+        if e2e.leaveEditMode() { e2e.shot("1762-0-leftover-edit-cancelled") }
+        e2e.emptyCart()
+        let confirm = e2e.button(["Confirm", "Xác nhận"])
+        let collect = ["Collect more at return", "Thu thêm khi nhận trả"]
+        let refund = ["Give back to customer at return", "Trả khách khi nhận trả"]
+
+        func openOrder() {
+            e2e.tapTab(["My Order", "Đơn hàng"], index: 1)
+            sleep(2)
+            e2e.tapIfExists(e2e.button(["All orders", "Tất cả đơn"]), timeout: 5)
+            sleep(2)
+            let search = e2e.ordersSearchField
+            XCTAssertTrue(search.waitForExistence(timeout: 5), "Orders search field")
+            search.tap()
+            // the list keeps the last search when this runs a second time: clear it first
+            if let typed = search.value as? String, !typed.isEmpty, typed != search.placeholderValue {
+                search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: typed.count))
+            }
+            search.typeText(number)
+            sleep(3)
+            let row = app.cells.firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 8), "order \(number) in the list")
+            e2e.tapRow(row)
+            XCTAssertTrue(e2e.orderMoreButton.waitForExistence(timeout: 10), "the order detail opens")
+            sleep(2)
+        }
+        func openEditCart() -> Bool {
+            guard e2e.tapOrderSheetRow(["Edit order", "Sửa đơn"]) else { return false }
+            if !e2e.button(["Lưu thay đổi", "Save changes"]).exists, e2e.homeCart.waitForExistence(timeout: 5) { e2e.homeCart.tap() }
+            return e2e.button(["Lưu thay đổi", "Save changes"]).waitForExistence(timeout: 10)
+        }
+        func openDates() -> Bool {
+            let row = app.descendants(matching: .any)["cart.datesRow"]
+            guard row.waitForExistence(timeout: 5) else { return false }
+            row.tap()
+            return confirm.waitForExistence(timeout: 5)
+        }
+        func openSaveSheet() {
+            e2e.button(["Lưu thay đổi", "Save changes"]).tap()
+            sleep(2)
+        }
+
+        // 1. The ⋯ sheet: Sửa đơn, no Gia hạn
+        openOrder()
+        e2e.shot("1762-1-detail-renting")
+        XCTAssertTrue(e2e.openOrderSheet(), "⋯ opens the sheet")
+        XCTAssertTrue(e2e.button(["Edit order", "Sửa đơn"]).waitForExistence(timeout: 3), "a renting order offers Sửa đơn")
+        XCTAssertFalse(e2e.button(["Extend", "Gia hạn"]).exists, "no Gia hạn")
+        e2e.shot("1762-2-sheet")
+        e2e.tapIfExists(e2e.button(["Close", "Đóng"]), timeout: 2)
+
+        // 2. The edit cart: Cọc is grey and does nothing; the calendar sets the return day only
+        XCTAssertTrue(openEditCart(), "the edit cart opens")
+        e2e.shot("1762-3-edit-cart")
+        let deposit = e2e.element(labelBeginsWith: ["Booking deposit", "Cọc trả trước"])
+        if deposit.exists {
+            deposit.tap()
+            sleep(1)
+            XCTAssertFalse(e2e.button(["Confirm", "Xác nhận", "Done", "Xong"]).exists, "Cọc does not open a number pad")
+        }
+        guard openDates() else { return XCTFail("the date sheet did not open") }
+        e2e.shot("1762-4-calendar")
+        let later = e2e.vnDay(5).day
+        e2e.pickDayInDateSheet(later)
+        XCTAssertTrue(confirm.isEnabled, "a later return day can be picked")
+        e2e.shot("1762-5-later-day")
+        confirm.tap()
+        sleep(2)
+        e2e.shot("1762-6-cart-later-return")
+
+        // 3. M1: a later return asks for more at Nhận trả
+        openSaveSheet()
+        e2e.shot("1762-7-save-sheet-later")
+        XCTAssertTrue(e2e.element(labelBeginsWith: collect).waitForExistence(timeout: 5), "Thu thêm khi nhận trả")
+        XCTAssertFalse(e2e.element(labelBeginsWith: ["Collect at hand-over", "Thu khi giao"]).exists, "no Thu khi giao")
+        e2e.tapIfExists(e2e.button(["Keep editing", "Tiếp tục sửa"]), timeout: 2)
+
+        // 4. M3: today as return day gives back
+        guard openDates() else { return XCTFail("the date sheet did not open (2)") }
+        e2e.pickDayInDateSheet(e2e.vnDay(0).day)
+        if confirm.isEnabled { confirm.tap() }
+        sleep(2)
+        openSaveSheet()
+        e2e.shot("1762-8-save-sheet-today")
+        e2e.soft(e2e.element(labelBeginsWith: refund).waitForExistence(timeout: 5) || e2e.element(labelBeginsWith: collect).exists,
+                 "the save sheet says what Nhận trả settles")
+        e2e.tapIfExists(e2e.button(["Keep editing", "Tiếp tục sửa"]), timeout: 2)
+        XCTAssertTrue(e2e.leaveEditMode(), "Huỷ sửa leaves the edit cart")
+
+        // 5. M8: Nhận trả links to Sửa đơn
+        openOrder()
+        let takeBack = e2e.element(labelBeginsWith: ["Take back", "Nhận trả"], type: .button)
+        XCTAssertTrue(takeBack.waitForExistence(timeout: 8), "Nhận trả is on the renting order")
+        takeBack.tap()
+        let link = app.buttons["order.return.editLink"]
+        XCTAssertTrue(link.waitForExistence(timeout: 8), "Nhận trả shows the link to Sửa đơn")
+        e2e.shot("1762-9-return-sheet-link")
+        link.tap()
+        sleep(3)
+        // like the ⋯ › Sửa đơn path: the edit cart may need the cart tap on Home
+        if !e2e.button(["Lưu thay đổi", "Save changes"]).exists, e2e.homeCart.waitForExistence(timeout: 5) { e2e.homeCart.tap() }
+        XCTAssertTrue(e2e.button(["Lưu thay đổi", "Save changes"]).waitForExistence(timeout: 10), "the link opens Sửa đơn")
+        e2e.shot("1762-10-edit-from-return")
+        _ = e2e.leaveEditMode()
+    }
+
+    /// ⋯ on the order detail opens a sheet (board CT-thao-tac), not a UIMenu: Chia sẻ đơn, Ghi chú, Sửa đơn (#930; #1762: also on a renting order, Gia hạn is gone), Lịch sử,
     /// then Huỷ đơn apart. Actions the screen already shows as buttons are not repeated in it.
     func test5cOrderActionSheet() throws {
         try e2e.requireFlag("newOrders")
@@ -3476,13 +3581,13 @@ final class AnyRentE2ETests: XCTestCase {
                         shotPrefix: "47a-order-sheet-booked")
         e2e.goBack()
 
-        // A renting order: In + Nhận trả on screen; Gia hạn in the sheet
+        // A renting order: In + Nhận trả on screen; Sửa đơn in the sheet since #1762, Gia hạn is gone
         guard e2e.openFirstOrder(chip: ["Renting", "Đang thuê"]) else { return XCTFail("No renting order to open") }
         checkOrderSheet(onScreen: [["Print", "In"], ["Reorder", "Đặt lại"], ["Share", "Chia sẻ"]],
                         onScreenPrefixes: [["Take back", "Nhận trả"], ["Notes", "Ghi chú"]],
-                        expected: [["Extend", "Gia hạn"], ["Change history", "Lịch sử thay đổi"]],
-                        destructive: ["Cancel order", "Huỷ đơn"], shotPrefix: "47b-order-sheet-renting")
-        XCTAssertFalse(e2e.button(["Edit order", "Sửa đơn"]).exists, "A renting order is not editable: no Sửa đơn in the sheet")
+                        expected: [["Edit order", "Sửa đơn"], ["Change history", "Lịch sử thay đổi"]],
+                        destructive: ["Cancel order", "Huỷ đơn"], absent: [["Extend", "Gia hạn"]],
+                        shotPrefix: "47b-order-sheet-renting")
         e2e.goBack()
     }
 

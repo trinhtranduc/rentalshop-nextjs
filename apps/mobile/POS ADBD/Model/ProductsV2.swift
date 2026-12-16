@@ -978,10 +978,28 @@ struct EditOrderConfirm: Equatable {
     /// "Thu khi giao" (#677): what Giao đồ will ask after saving (hand-over formula with the new total); rentals still
     /// booked only, else nil
     let collectAtHandOver: Double?
+    /// #1762 the last row of a rental that is out: what Nhận trả will settle with the new total; nil for any other order
+    var atReturn: EditOrderAtReturn? = nil
     let datesChanged: Bool
     let itemsChanged: Bool
 
     var itemsKey: String { isSale ? "products.cart.edit.saleItems" : "products.cart.edit.rentItems" }
+}
+
+/// #1762 "Thu thêm / Trả khách khi nhận trả" of the save sheet of a rental that is out
+struct EditOrderAtReturn: Equatable {
+    enum Kind: Equatable { case collect, refund, nothing }
+    let kind: Kind
+    /// Always positive; 0 for `.nothing`
+    let amount: Double
+
+    var titleKey: String {
+        switch kind {
+        case .collect: return "products.cart.edit.collectAtReturn"
+        case .refund: return "products.cart.edit.refundAtReturn"
+        case .nothing: return "products.cart.edit.atReturnNothing"
+        }
+    }
 }
 
 enum EditOrderSheetLogic {
@@ -1036,6 +1054,7 @@ enum EditOrderSheetLogic {
             total: cart.totalAmount,
             paid: paid > 0 ? paid : nil,
             collectAtHandOver: collectAtHandOver(cart),
+            atReturn: atReturn(cart),
             datesChanged: !isSale && datesChanged(cart, original: original, timeZone: timeZone),
             itemsChanged: itemsChanged(cart, original: original)
         )
@@ -1050,6 +1069,21 @@ enum EditOrderSheetLogic {
         guard let original = cart.editOriginal else { return deposit }
         guard let payments = original.payments else { return deposit + original.paid }
         return deposit + OrderDetailLogic.paid(payments, purpose: isSale ? "SALE" : "PICKUP")
+    }
+
+    /// #1762 the row of a rental that is out: `OrderDetailLogic.returnMoney` with the cart's new total, against the total at
+    /// hand-over (`pickupTotalAmount`, else the total as loaded), so it equals the detail's "Khi nhận trả" and the server's
+    /// `amountDue` / `refundDue` after the save. The late and extra fees are the stored ones; a surcharge typed later in
+    /// Nhận trả is not in it. nil for every other order, and when the payments are not known.
+    static func atReturn(_ cart: Cart) -> EditOrderAtReturn? {
+        guard cart.isRentedEdit, let original = cart.editOriginal, let payments = original.payments else { return nil }
+        let handOverTotal = original.pickupTotal ?? original.totalAmount ?? cart.totalAmount
+        let money = OrderDetailLogic.returnMoney(lateFee: original.lateFee ?? 0, damageFee: original.damageFee ?? 0,
+                                                 securityDeposit: cart.manualSecurityDeposit ?? 0, payments: payments,
+                                                 deposit: cart.depositAmount, total: cart.totalAmount, pickupTotal: handOverTotal)
+        if money.refund > 0 { return EditOrderAtReturn(kind: .refund, amount: money.refund) }
+        if money.collect > 0 { return EditOrderAtReturn(kind: .collect, amount: money.collect) }
+        return EditOrderAtReturn(kind: .nothing, amount: 0)
     }
 
     /// #677 "Thu khi giao": `OrderDetailLogic.handOver(...).due` with the cart's new total, deposit and thế chân, so

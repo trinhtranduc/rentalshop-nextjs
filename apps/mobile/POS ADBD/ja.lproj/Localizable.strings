@@ -1910,19 +1910,9 @@
 "products.detail.deleteTitle" = "商品を削除しますか？";
 "products.detail.deleteMessage" = "「%@」は商品一覧から消えます。過去の注文には商品名が残ります。";
 "products.detail.deleted" = "商品を削除しました";
-"order.extend" = "延長";
-"order.extend.current" = "返却予定 %@";
-"order.extend.extraDay" = "1日追加";
-"order.extend.extraDays" = "%d日追加";
-"order.extend.pick" = "返却予定日より後の新しい返却日を選択してください";
-"order.extend.confirm" = "%@まで延長";
-"order.extend.unavailable" = "追加日は在庫が不足しています: %@";
-"order.extend.done" = "%@まで延長しました";
 "order.handOver.papers" = "提出書類";
 "order.handOver.papersHint" = "例: 身分証、運転免許証";
 "order.handOver.deposit" = "保証金";
-"order.extend.extraRent" = "追加レンタル料";
-"order.extend.newTotal" = "新しい合計: %@";
 "notifications.v2.markAllRead" = "すべて既読";
 "notifications.v2.all" = "すべて";
 "notifications.v2.unread" = "未読 · %d";
@@ -2829,7 +2819,6 @@
 "order.detail.section.payment" = "お支払い";
 "order.detail.rentTotal" = "レンタル料合計";
 "order.sheet.edit.subtitle" = "商品、レンタル日、顧客を変更";
-"order.sheet.extend.subtitle" = "レンタル日を追加し、追加料金を計算";
 "order.sheet.history.subtitle" = "誰がいつ何を変更したか";
 "printer.outlet.branch" = "店舗";
 "printer.outlet.readonly" = "メモとQRコードを編集できるのはオーナーだけです。店舗全体に適用されます。";
@@ -2960,7 +2949,6 @@
 "order.sheetTitle.actions" = "注文の操作";
 "order.sheetTitle.handOver" = "お客様へお渡し";
 "order.sheetTitle.return" = "返却を受け付け";
-"order.sheetTitle.extend" = "注文を延長";
 "order.sheetTitle.collateral" = "証明書類と保証金";
 "order.sheetTitle.collect" = "内金を受け取る";
 "order.sheetTitle.unpaid" = "未受取の段階";
@@ -3226,3 +3214,9 @@
 "orders.v2.state.received" = "受け取り済み、未返金";
 /* #1750 the rent change since hand-over, settled at return */
 "order.rentChange" = "レンタル料の変更";
+
+/* #1762 Sửa đơn of a rental that is out: what Nhận trả settles with the new total; the link in the Nhận trả sheet */
+"products.cart.edit.collectAtReturn" = "返却時に追加集金";
+"products.cart.edit.refundAtReturn" = "返却時にお客様へ返金";
+"products.cart.edit.atReturnNothing" = "返却時";
+"order.return.editLink" = "割引、日付変更、品数の変更は？ 注文を編集 ›";
