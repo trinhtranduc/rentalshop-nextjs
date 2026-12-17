@@ -198,6 +198,8 @@ data class OrderDetail(
      * rent change `totalAmount − pickupTotalAmount` is settled at return, as the API's `computeOrderBalance`
      */
     val pickupTotalAmount: Double? = null,
+    /** #1762: points the customer used on the order; above 0 the customer of a rented order cannot change */
+    val loyaltyPointsRedeemed: Int = 0,
 )
 
 data class PaymentEntry(

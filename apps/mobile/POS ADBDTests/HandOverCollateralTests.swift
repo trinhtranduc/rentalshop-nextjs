@@ -119,7 +119,6 @@ final class PickupSheetNoItemsTests: XCTestCase {
             "order.sheetTitle.actions": ("Thao tác với đơn", "Order actions"),
             "order.sheetTitle.handOver": ("Giao đồ cho khách", "Hand over to customer"),
             "order.sheetTitle.return": ("Nhận trả đồ", "Take back items"),
-            "order.sheetTitle.extend": ("Gia hạn đơn", "Extend order"),
             "order.sheetTitle.collateral": ("Giấy tờ & thế chân", "Papers & security deposit"),
             "order.sheetTitle.collect": ("Thu tiền cọc", "Collect booking deposit"),
             "order.sheetTitle.unpaid": ("Đợt cọc chưa thu", "Uncollected booking deposit stages"),

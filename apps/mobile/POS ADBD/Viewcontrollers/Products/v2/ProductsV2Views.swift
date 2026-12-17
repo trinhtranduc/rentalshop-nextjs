@@ -693,6 +693,11 @@ final class EditOrderConfirmSheet: V2FittingSheet {
         if let due = confirm.collectAtHandOver {
             rows.append(row("products.cart.edit.collectAtHandOver".localized(), MoneyFormatter.format(due), changed: false))
         }
+        // #1762 a rental that is out: what Nhận trả will settle with the new total, instead of "Thu khi giao"
+        if let atReturn = confirm.atReturn {
+            let value = atReturn.kind == .nothing ? "Nothing to settle".localized() : MoneyFormatter.format(atReturn.amount)
+            rows.append(row(atReturn.titleKey.localized(), value, changed: false))
+        }
         for (index, row) in rows.enumerated() {
             if index > 0 { card.addArrangedSubview(V2.divider()) }
             card.addArrangedSubview(row)

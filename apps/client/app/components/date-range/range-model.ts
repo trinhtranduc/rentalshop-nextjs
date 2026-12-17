@@ -41,9 +41,12 @@ export interface DayRangePick {
 /**
  * A click on a day: the first click (or a click after a full range) starts a new range; the second ends it.
  * A second click before the start swaps them; the same day twice is a same-day rental (one day).
+ * `lockedStart` (#1762): the start never moves, a tap sets the end.
  */
-export function pickDay(range: DayRangePick, key: string): DayRangePick {
+export function pickDay(range: DayRangePick, key: string, lockedStart?: string): DayRangePick {
   if (!KEY.test(key)) return range;
+  // #1762 fixed start (the pickup day of a rented order): every tap sets the end only; a day before the start does nothing
+  if (lockedStart) return key < lockedStart ? range : { from: lockedStart, to: key };
   if (!range.from || range.to) return { from: key, to: '' };
   return key < range.from ? { from: key, to: range.from } : { from: range.from, to: key };
 }

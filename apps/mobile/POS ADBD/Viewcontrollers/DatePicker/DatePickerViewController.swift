@@ -41,16 +41,9 @@ class DatePickerViewController: UIViewController {
     enum SelectionMode {
         case single     // Select a single date
         case range      // Select a date range
-        case extend     // #696 Gia hạn: the pickup day is fixed, a tap moves the return day past the rented days
+        case returnOnly // #1762 Sửa đơn of a rental that is out: the pickup day is fixed and grey, a tap sets the return day
     }
 
-    /// #696: shown inside another sheet (Gia hạn), without the header and the Confirm button
-    var isEmbedded = false
-    /// #696: the new return day (phone-zone midnight, as FSCalendar reports it) after each tap in `.extend`
-    var onExtendDayChange: ((Date) -> Void)?
-    /// #696: last day already rented; only later days can be picked in `.extend`
-    private var rentedEnd: Date?
-    
     private var selectionMode: SelectionMode = .single
     
     // MARK: - UI Components
@@ -156,17 +149,6 @@ class DatePickerViewController: UIViewController {
     // MARK: - Setup
     private func setupUI() {
         view.backgroundColor = .systemBackground
-        if isEmbedded {
-            view.backgroundColor = .clear
-            view.addSubview(calendar)
-            NSLayoutConstraint.activate([
-                calendar.topAnchor.constraint(equalTo: view.topAnchor),
-                calendar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-                calendar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-                calendar.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            ])
-            return
-        }
 
         headerView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(headerView)
@@ -272,22 +254,24 @@ class DatePickerViewController: UIViewController {
         }
     }
     
-    /// #696 Gia hạn: shade pickup → current return, and the new return day after it. Dates are phone-zone midnights
-    /// (`devicePickFromShopDay`), like the cart's range.
-    func configureForExtension(pickup: Date, currentReturn: Date, newReturn: Date, maximumDate: Date? = nil) {
-        selectionMode = .extend
+    /// #1762 Sửa đơn of a rental that is out: the pickup day starts the range, grey; a tap on an allowed day (`dayAllowed`,
+    /// `RentedOrderEdit.canPickReturn`) moves the return day, earlier or later. Dates are phone-zone midnights
+    /// (`devicePickFromShopDay`), like the cart's range. The return day the order has stays selected until another is picked,
+    /// even when it is already past.
+    func configureForReturnDay(pickup: Date, returnDay: Date, minimumDate: Date, maximumDate: Date? = nil) {
+        selectionMode = .returnOnly
         calendar.allowsMultipleSelection = true
         let day = Calendar.current
-        minimumDate = day.startOfDay(for: pickup)
+        self.minimumDate = day.startOfDay(for: minimumDate)
         self.maximumDate = maximumDate
         firstDate = day.startOfDay(for: pickup)
-        rentedEnd = day.startOfDay(for: currentReturn)
         calendar.reloadData()
-        selectExtension(to: newReturn)
-        calendar.setCurrentPage(newReturn, animated: false)
+        selectReturn(to: max(day.startOfDay(for: returnDay), day.startOfDay(for: pickup)))
+        calendar.setCurrentPage(returnDay, animated: false)
+        confirmButton.isEnabled = true
     }
 
-    private func selectExtension(to date: Date) {
+    private func selectReturn(to date: Date) {
         guard let first = firstDate else { return }
         for d in calendar.selectedDates { calendar.deselect(d) }
         let range = datesRange(from: first, to: date)
@@ -295,11 +279,6 @@ class DatePickerViewController: UIViewController {
         datesRange = range
         range.forEach { calendar.select($0, scrollToDate: false) }
         calendar.reloadData()
-    }
-
-    private func isExtensionDay(_ date: Date) -> Bool {
-        guard let rentedEnd else { return false }
-        return Calendar.current.startOfDay(for: date) > rentedEnd
     }
 
     // Helper method to generate a range of dates
@@ -341,7 +320,7 @@ class DatePickerViewController: UIViewController {
     }
 
     private func isAllowed(_ date: Date) -> Bool {
-        guard selectionMode == .range, let dayAllowed else { return true }
+        guard selectionMode == .range || selectionMode == .returnOnly, let dayAllowed else { return true }
         return dayAllowed(date)
     }
 
@@ -372,7 +351,7 @@ class DatePickerViewController: UIViewController {
             guard let date = selectedDate else { return }
             delegate?.didSelectDate(date, sender: self)
             
-        case .extend:
+        case .returnOnly:
             guard let first = firstDate, let last = lastDate else { return }
             delegate?.didSelectDateRange(start: first, end: last, sender: self)
 
@@ -434,9 +413,8 @@ extension DatePickerViewController: FSCalendarDelegate {
             selectedDate = date
             confirmButton.isEnabled = true
 
-        case .extend:
-            selectExtension(to: date)
-            onExtendDayChange?(date)
+        case .returnOnly:
+            selectReturn(to: date)
 
         case .range:
             // Nothing selected yet
@@ -486,21 +464,16 @@ extension DatePickerViewController: FSCalendarDelegate {
         }
     }
     
-    /// #696: in `.extend` only a day after the rented days moves the return day; a tap on a shaded later day
-    /// shortens the extension to it instead of clearing the range
     func calendar(_ calendar: FSCalendar, shouldSelect date: Date, at monthPosition: FSCalendarMonthPosition) -> Bool {
-        if selectionMode == .extend { return isExtensionDay(date) }
-        return isAllowed(date) // #1767: a past day other than the edited order's own pickup day
+        return isAllowed(date) // #1767: a past day other than the edited order's own pickup day; #1762: before the return floor
     }
 
     func calendar(_ calendar: FSCalendar, shouldDeselect date: Date, at monthPosition: FSCalendarMonthPosition) -> Bool {
         // #1767: a refused day inside the chosen range (the edited order's old days) does nothing either; a tap on an
         // allowed day of the range still clears it, as before
-        guard selectionMode == .extend else { return isAllowed(date) }
-        if isExtensionDay(date) {
-            selectExtension(to: date)
-            onExtendDayChange?(date)
-        }
+        // #1762: in `.returnOnly` a tap on a day of the range moves the return day there, never clears it
+        guard selectionMode == .returnOnly else { return isAllowed(date) }
+        if isAllowed(date) { selectReturn(to: date) }
         return false
     }
 
@@ -556,11 +529,11 @@ extension DatePickerViewController: FSCalendarDelegateAppearance {
     }
 
     func calendar(_ calendar: FSCalendar, appearance: FSCalendarAppearance, fillSelectionColorFor date: Date) -> UIColor? {
-        if selectionMode == .extend {
-            // Pickup black as in the cart, rented days grey, added days light blue, the new return day blue
-            if date == lastDate, isExtensionDay(date) { return DS.Color.primary }
-            if date == firstDate { return .label }
-            return isExtensionDay(date) ? UIColor(hexString: "DBEAFE") : UIColor.label.withAlphaComponent(0.12)
+        if selectionMode == .returnOnly {
+            // The pickup day starts the range and cannot be tapped: grey. The return day is black, the days between light grey
+            if date == firstDate, date != lastDate { return UIColor.systemGray }
+            if date == lastDate { return .label }
+            return UIColor.label.withAlphaComponent(0.12)
         }
         if selectionMode == .range {
             if date == firstDate || date == lastDate {
@@ -576,9 +549,9 @@ extension DatePickerViewController: FSCalendarDelegateAppearance {
     }
 
     func calendar(_ calendar: FSCalendar, appearance: FSCalendarAppearance, titleSelectionColorFor date: Date) -> UIColor? {
-        if selectionMode == .extend {
-            if date == firstDate || (date == lastDate && isExtensionDay(date)) { return .white }
-            return isExtensionDay(date) ? DS.Color.primary : .textPrimary
+        if selectionMode == .returnOnly {
+            if date == firstDate || date == lastDate { return .white }
+            return .textPrimary
         }
         if selectionMode == .range, datesRange?.contains(date) == true,
            date != firstDate, date != lastDate {

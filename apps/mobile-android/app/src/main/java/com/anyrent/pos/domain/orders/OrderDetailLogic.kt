@@ -175,7 +175,8 @@ object OrderDetailLogic {
             isRent && st == "PICKUPED" -> DetailPrimary.TAKE_RETURN
             else -> DetailPrimary.NONE
         }
-        val canEdit = canManageOrders && ((isRent && st == "RESERVED") || (isSale && st == "COMPLETED"))
+        // #1762: a rental that is out is edited like a booked one (Q1: orders.manage only; Gia hạn is gone)
+        val canEdit = canManageOrders && ((isRent && (st == "RESERVED" || st == "PICKUPED")) || (isSale && st == "COMPLETED"))
         val canCancel = canManageOrders && !(itemsReceived && st == "PICKUPED") && (
             (isRent && (st == "RESERVED" || st == "PICKUPED" || st == "RETURNED")) || // #1688: a returned rental can be cancelled
                 (isSale && (st == "RESERVED" || st == "COMPLETED"))

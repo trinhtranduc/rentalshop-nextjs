@@ -1910,19 +1910,9 @@
 "products.detail.deleteTitle" = "Удалить товар?";
 "products.detail.deleteMessage" = "«%@» исчезнет из списка товаров. В прошлых заказах название товара сохранится.";
 "products.detail.deleted" = "Товар удалён";
-"order.extend" = "Продлить";
-"order.extend.current" = "Возврат назначен на %@";
-"order.extend.extraDay" = "Ещё 1 день";
-"order.extend.extraDays" = "Ещё %d дн.";
-"order.extend.pick" = "Выберите новый день возврата, позже текущего";
-"order.extend.confirm" = "Продлить до %@";
-"order.extend.unavailable" = "Недостаточно товара в добавленные дни: %@";
-"order.extend.done" = "Продлено до %@";
 "order.handOver.papers" = "Оставленные документы";
 "order.handOver.papersHint" = "Напр.: паспорт, водительские права";
 "order.handOver.deposit" = "Залог";
-"order.extend.extraRent" = "Доплата за продление";
-"order.extend.newTotal" = "Новая сумма: %@";
 "notifications.v2.markAllRead" = "Прочитать все";
 "notifications.v2.all" = "Все";
 "notifications.v2.unread" = "Непрочитанные · %d";
@@ -2829,7 +2819,6 @@
 "order.detail.section.payment" = "ОПЛАТА";
 "order.detail.rentTotal" = "Итого за аренду";
 "order.sheet.edit.subtitle" = "Изменить товары, даты аренды, клиента";
-"order.sheet.extend.subtitle" = "Добавить дни аренды, взять доплату";
 "order.sheet.history.subtitle" = "Кто что менял и когда";
 "printer.outlet.branch" = "Филиал";
 "printer.outlet.readonly" = "Только владелец магазина может менять примечание и QR-код. Они действуют для всей филиала.";
@@ -2960,7 +2949,6 @@
 "order.sheetTitle.actions" = "Действия с заказом";
 "order.sheetTitle.handOver" = "Выдать товары клиенту";
 "order.sheetTitle.return" = "Принять товары";
-"order.sheetTitle.extend" = "Продлить заказ";
 "order.sheetTitle.collateral" = "Документы и залог";
 "order.sheetTitle.collect" = "Принять предоплату";
 "order.sheetTitle.unpaid" = "Неоплаченные этапы предоплаты";
@@ -3226,3 +3214,9 @@
 "orders.v2.state.received" = "Вещи приняты, деньги не возвращены";
 /* #1750 the rent change since hand-over, settled at return */
 "order.rentChange" = "Изменение аренды";
+
+/* #1762 Sửa đơn of a rental that is out: what Nhận trả settles with the new total; the link in the Nhận trả sheet */
+"products.cart.edit.collectAtReturn" = "Доплата при возврате";
+"products.cart.edit.refundAtReturn" = "Вернуть клиенту при возврате";
+"products.cart.edit.atReturnNothing" = "При возврате";
+"order.return.editLink" = "Нужна скидка, другая дата или меньше товаров? Изменить заказ ›";

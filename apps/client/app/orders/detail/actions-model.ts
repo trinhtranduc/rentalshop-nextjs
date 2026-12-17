@@ -119,6 +119,15 @@ export function receiveBody(
   return { itemsComplete: input.complete, returnNotes: input.note.trim(), ...(returnFeesUpdate(saved, input.fees) ?? {}) };
 }
 
+/**
+ * #1762 "Cần giảm giá, đổi ngày hay bớt món? Sửa đơn ›" under the money box of Nhận trả: the edit page of this order for a
+ * user who may edit a rented order (`orders.manage`), else null (no link).
+ */
+export function returnEditHref(o: { orderType?: string | null; status?: string | null; orderNumber?: string | null }, canManageOrders: boolean): string | null {
+  if (!canManageOrders || o.orderType !== 'RENT' || o.status !== 'PICKUPED' || !o.orderNumber) return null;
+  return `/orders/${encodeURIComponent(String(o.orderNumber).replace(/^ORD-/, ''))}/edit`;
+}
+
 /** Pickup and return plan days (Vietnam civil days) for the dialog subtitle. */
 export function scheduleRange(o: OrderDetailLike, toDayKey: ToDayKey): { from: string; to: string } | null {
   const from = dayKeyOf(o.pickupPlanAt, toDayKey);

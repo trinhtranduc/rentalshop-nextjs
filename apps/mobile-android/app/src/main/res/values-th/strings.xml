@@ -696,6 +696,10 @@
     </plurals>
     <string name="v2_edit_confirm_paid">ชำระแล้ว</string>
     <string name="v2_edit_confirm_collect_at_hand_over">เก็บตอนส่งมอบ</string>
+    <string name="v2_edit_confirm_collect_at_return">เก็บเพิ่มตอนรับคืน</string>
+    <string name="v2_edit_confirm_refund_at_return">คืนเงินลูกค้าตอนรับคืน</string>
+    <string name="v2_edit_confirm_at_return">ตอนรับคืน</string>
+    <string name="v2_edit_confirm_nothing_to_settle">ไม่มีรายการเพิ่ม</string>
     <string name="v2_edit_confirm_changed">เปลี่ยนแล้ว</string>
     <string name="v2_edit_confirm_keep_editing">แก้ไขต่อ</string>
     <string name="v2_edit_saved">บันทึกออเดอร์ #%1$s แล้ว</string>
@@ -1055,20 +1059,9 @@
     <string name="orders_v2_sort_nearest_hint">งานที่ใกล้ที่สุด: ออเดอร์ที่เกินกำหนดคืนก่อน แล้วตามด้วยออเดอร์ที่ต้องส่งมอบหรือรับคืนเร็วที่สุด</string>
     <string name="calendar_v2_fee">ค่าธรรมเนียม %1$s</string>
     <string name="v2_product_deleted">ลบสินค้าแล้ว</string>
-    <string name="extend_rental">ต่อเวลาเช่า</string>
-    <string name="extend_rental_current">กำหนดคืนปัจจุบัน %1$s</string>
-    <plurals name="extend_rental_extra_days">
-        <item quantity="other">เพิ่ม %1$d วัน</item>
-    </plurals>
-    <string name="extend_rental_pick">เลือกวันคืนใหม่ หลังวันคืนเดิม</string>
-    <string name="extend_rental_confirm">ต่อถึง %1$s</string>
-    <string name="extend_rental_unavailable">สินค้าไม่พอในวันที่เพิ่ม: %1$s</string>
-    <string name="extend_rental_done">ต่อเวลาถึง %1$s แล้ว</string>
     <string name="detail_hand_over_papers">เอกสารที่ฝากไว้</string>
     <string name="detail_hand_over_papers_hint">เช่น บัตรประชาชน ใบขับขี่</string>
     <string name="detail_hand_over_deposit">เงินประกัน</string>
-    <string name="extend_rental_extra_rent">ค่าเช่าเพิ่ม</string>
-    <string name="extend_rental_new_total">ยอดรวมใหม่: %1$s</string>
     <string name="v2_cart_pick_dates">เลือกวันเช่า</string>
     <string name="v2_cart_need_pickup">กรุณาเลือกวันส่งมอบสำหรับออเดอร์เช่า</string>
     <string name="v2_cart_pickup_past">วันส่งมอบต้องไม่ก่อนวันนี้</string>
@@ -1252,13 +1245,11 @@
     <string name="order_sheet_notes_add">เพิ่มหมายเหตุหรือรูปให้ออเดอร์</string>
     <string name="order_sheet_history">ประวัติการแก้ไข</string>
     <string name="order_sheet_edit">แก้ไขออเดอร์</string>
-    <string name="order_sheet_extend">ต่อเวลาเช่า</string>
     <string name="order_sheet_share">แชร์ออเดอร์</string>
     <string name="order_sheet_cancel">ยกเลิกออเดอร์</string>
     <string name="order_sheet_cancel_hint">ยกเลิกออเดอร์ และจัดการเงินมัดจำถ้ามี</string>
     <string name="order_sheet_delete">ลบออเดอร์</string>
     <string name="order_sheet_edit_hint">เปลี่ยนสินค้า วันเช่า หรือลูกค้า</string>
-    <string name="order_sheet_extend_hint">เพิ่มวันเช่า คิดเงินเพิ่ม</string>
     <string name="order_sheet_history_hint">ใครแก้อะไร เมื่อไหร่</string>
     <string name="order_sheet_share_hint">รูปใบเสร็จไว้บันทึกหรือส่ง</string>
     <string name="order_sheet_delete_hint">ลบออเดอร์ที่ยกเลิกแล้วถาวร ย้อนกลับไม่ได้</string>
@@ -2317,7 +2308,6 @@
     <string name="order_sheet_title_actions">การดำเนินการกับออเดอร์</string>
     <string name="order_sheet_title_hand_over">ส่งมอบสินค้าให้ลูกค้า</string>
     <string name="order_sheet_title_return">รับคืนสินค้า</string>
-    <string name="order_sheet_title_extend">ต่อเวลาออเดอร์</string>
     <string name="order_sheet_title_collateral">เอกสาร &amp; เงินประกัน</string>
     <string name="order_sheet_title_collect">เก็บเงินมัดจำ</string>
     <string name="order_sheet_title_unpaid">งวดมัดจำที่ยังไม่ได้เก็บ</string>
@@ -2655,4 +2645,6 @@
     <string name="orders_v2_state_received">รับของแล้ว ยังไม่คืนเงิน</string>
     <!-- #1750 the rent change since hand-over, settled at return -->
     <string name="detail_rent_change">ค่าเช่าที่เปลี่ยนแปลง</string>
+    <!-- #1762 Nhận trả: link to Sửa đơn -->
+    <string name="detail_return_edit_link">ต้องการลดราคา เปลี่ยนวัน หรือลดรายการ? แก้ไขออเดอร์ ›</string>
 </resources>

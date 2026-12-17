@@ -1910,19 +1910,9 @@
 "products.detail.deleteTitle" = "¿Eliminar producto?";
 "products.detail.deleteMessage" = "“%@” ya no aparecerá en la lista de productos. Los pedidos antiguos conservan el nombre del producto.";
 "products.detail.deleted" = "Producto eliminado";
-"order.extend" = "Extender";
-"order.extend.current" = "Devolución programada: %@";
-"order.extend.extraDay" = "Agregar 1 día";
-"order.extend.extraDays" = "Agregar %d días";
-"order.extend.pick" = "Elija una nueva fecha de devolución, posterior a la fecha programada";
-"order.extend.confirm" = "Extender hasta %@";
-"order.extend.unavailable" = "No hay suficientes unidades en los días adicionales: %@";
-"order.extend.done" = "Extendido hasta %@";
 "order.handOver.papers" = "Documentos entregados en garantía";
 "order.handOver.papersHint" = "Ej: CCCD, licencia de conducir";
 "order.handOver.deposit" = "Depósito de garantía";
-"order.extend.extraRent" = "Alquiler adicional";
-"order.extend.newTotal" = "Nuevo total: %@";
 "notifications.v2.markAllRead" = "Marcar todo como leído";
 "notifications.v2.all" = "Todos";
 "notifications.v2.unread" = "No leídos · %d";
@@ -2829,7 +2819,6 @@
 "order.detail.section.payment" = "PAGO";
 "order.detail.rentTotal" = "Total del alquiler";
 "order.sheet.edit.subtitle" = "Cambiar artículos, fechas de alquiler o cliente";
-"order.sheet.extend.subtitle" = "Agregar días de alquiler, con cobro adicional";
 "order.sheet.history.subtitle" = "Quién cambió qué y cuándo";
 "printer.outlet.branch" = "Sucursal";
 "printer.outlet.readonly" = "Solo el propietario puede editar las notas y el QR. Se aplica a toda la sucursal.";
@@ -2963,7 +2952,6 @@ Abra el Calendario y lo verá.";
 "order.sheetTitle.actions" = "Acciones del pedido";
 "order.sheetTitle.handOver" = "Entregar artículos al cliente";
 "order.sheetTitle.return" = "Recibir devolución";
-"order.sheetTitle.extend" = "Extender pedido";
 "order.sheetTitle.collateral" = "Documentos y depósito de garantía";
 "order.sheetTitle.collect" = "Cobrar anticipo";
 "order.sheetTitle.unpaid" = "Anticipo por etapas sin cobrar";
@@ -3229,3 +3217,9 @@ Abra el Calendario y lo verá.";
 "orders.v2.state.received" = "Prendas recibidas, sin reembolsar";
 /* #1750 the rent change since hand-over, settled at return */
 "order.rentChange" = "Cambio del alquiler";
+
+/* #1762 Sửa đơn of a rental that is out: what Nhận trả settles with the new total; the link in the Nhận trả sheet */
+"products.cart.edit.collectAtReturn" = "Cobrar adicional en la devolución";
+"products.cart.edit.refundAtReturn" = "Devolver al cliente en la devolución";
+"products.cart.edit.atReturnNothing" = "En la devolución";
+"order.return.editLink" = "¿Necesita un descuento, otro día o menos artículos? Editar pedido ›";

@@ -1925,19 +1925,9 @@
 "products.detail.deleteTitle" = "刪除商品？";
 "products.detail.deleteMessage" = "「%@」將從商品列表移除。舊訂單仍會保留商品名稱。";
 "products.detail.deleted" = "已刪除商品";
-"order.extend" = "延長";
-"order.extend.current" = "目前預約歸還 %@";
-"order.extend.extraDay" = "增加 1 天";
-"order.extend.extraDays" = "增加 %d 天";
-"order.extend.pick" = "選擇晚於預約歸還日的新歸還日";
-"order.extend.confirm" = "延長至 %@";
-"order.extend.unavailable" = "延長的日期內庫存不足：%@";
-"order.extend.done" = "已延長至 %@";
 "order.handOver.papers" = "留存證件";
 "order.handOver.papersHint" = "例：身分證、駕照";
 "order.handOver.deposit" = "押金";
-"order.extend.extraRent" = "額外租金";
-"order.extend.newTotal" = "新總額：%@";
 "notifications.v2.markAllRead" = "全部已讀";
 "notifications.v2.all" = "全部";
 "notifications.v2.unread" = "未讀 · %d";
@@ -2844,7 +2834,6 @@
 "order.detail.section.payment" = "付款";
 "order.detail.rentTotal" = "租金總額";
 "order.sheet.edit.subtitle" = "變更商品、租借日期、客人";
-"order.sheet.extend.subtitle" = "增加租借日期，加收費用";
 "order.sheet.history.subtitle" = "誰在何時修改了什麼";
 "printer.outlet.branch" = "分店";
 "printer.outlet.readonly" = "只有店家負責人可編輯備註與 QR 碼。適用於所有分店。";
@@ -2978,7 +2967,6 @@ App 會事先提醒。";
 "order.sheetTitle.actions" = "訂單操作";
 "order.sheetTitle.handOver" = "交付商品給客人";
 "order.sheetTitle.return" = "收回歸還商品";
-"order.sheetTitle.extend" = "延長訂單";
 "order.sheetTitle.collateral" = "證件與押金";
 "order.sheetTitle.collect" = "收訂金";
 "order.sheetTitle.unpaid" = "未收的訂金期別";
@@ -3244,3 +3232,9 @@ App 會事先提醒。";
 "orders.v2.state.received" = "已收貨，未退款";
 /* #1750 the rent change since hand-over, settled at return */
 "order.rentChange" = "租金變動";
+
+/* #1762 Sửa đơn of a rental that is out: what Nhận trả settles with the new total; the link in the Nhận trả sheet */
+"products.cart.edit.collectAtReturn" = "歸還時補收";
+"products.cart.edit.refundAtReturn" = "歸還時退還客人";
+"products.cart.edit.atReturnNothing" = "歸還時";
+"order.return.editLink" = "需要折扣、改日期或減少商品？編輯訂單 ›";

@@ -105,3 +105,10 @@ describe('duration and limits', () => {
     expect(rangeProblem('2026-10-01', '2026-10-30', 30)).toBeNull();
   });
 });
+
+describe('pickDay with a fixed start (#1762, the pickup day of a rented order)', () => {
+  it('a tap sets the end only; a day before the start does nothing', () => {
+    expect(pickDay({ from: '2026-12-10', to: '2026-12-12' }, '2026-12-14', '2026-12-10')).toEqual({ from: '2026-12-10', to: '2026-12-14' });
+    expect(pickDay({ from: '2026-12-10', to: '2026-12-12' }, '2026-12-08', '2026-12-10')).toEqual({ from: '2026-12-10', to: '2026-12-12' });
+  });
+});

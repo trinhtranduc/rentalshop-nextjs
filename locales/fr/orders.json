@@ -602,7 +602,7 @@
       "title": "Créer une commande",
       "editTitle": "Modifier la commande n° {number}",
       "backToOrder": "Retour à la commande n° {number}",
-      "notEditable": "Cette commande ne peut plus être modifiée. Seules les commandes de location réservées ou les ventes terminées peuvent être modifiées.",
+      "notEditable": "Cette commande ne peut plus être modifiée. Seules les locations pas encore rendues et les ventes terminées peuvent être modifiées.",
       "outlet": "Point de location",
       "pickDays": "Choisir les dates de remise et de retour",
       "daysButton": "Remise {from} → Retour {to} · {days} jours",
@@ -633,7 +633,9 @@
         "prev": "Mois précédent",
         "next": "Mois suivant",
         "pickPickup": "Cliquez sur la date de remise, puis sur la date de retour",
-        "pickReturn": "Cliquez sur la date de retour (recliquez sur la date de remise si le retour a lieu le même jour)"
+        "pickReturn": "Cliquez sur la date de retour (recliquez sur la date de remise si le retour a lieu le même jour)",
+        "pickReturnOnly": "Choisissez le nouveau jour de retour. Le jour de remise ne change pas : les articles sont sortis.",
+        "pastReturn": "Le nouveau jour de retour ne peut pas être antérieur à aujourd'hui."
       },
       "grid": {
         "search": "Rechercher un nom ou scanner un code-barres",
@@ -802,7 +804,10 @@
         "labelExtra": "Tranche de {n} jours + {m} jours en plus",
         "days": "{n} jours"
       },
-      "notListed": "Ce point de location ne propose pas encore cet article"
+      "notListed": "Ce point de location ne propose pas encore cet article",
+      "collectAtReturn": "Encaisser en plus au retour",
+      "refundAtReturn": "Rembourser le client au retour",
+      "atReturnNothing": "Au retour"
     },
     "tabs": {
       "label": "Liste des commandes",
@@ -1096,7 +1101,8 @@
           "uploading": "Envoi des photos…",
           "uploadFailed": "{count} photo(s) non envoyée(s)",
           "retry": "Réessayer"
-        }
+        },
+        "editLink": "Besoin d'une remise, d'un autre jour ou de moins d'articles ? Modifier la commande ›"
       }
     },
     "receipt": {

@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,6 +62,11 @@ fun AppDateRangePickerSheet(
     maxDate: LocalDate? = null,
     /** #1767: a day before [minDate] that stays selectable (the pickup day of the order being edited) */
     keepDate: LocalDate? = null,
+    /**
+     * #1762: the pickup day of a rental that is out. It stays the start of the range, drawn grey and untappable; every tap
+     * on an allowed day ([minDate] or later) sets only the return day, so the range never starts anywhere else.
+     */
+    lockedStart: LocalDate? = null,
 ) {
     val rangeState = rememberDateRangePickerState(
         initialSelectedStartDateMillis = initialStart?.toUtcMillis(),
@@ -69,6 +75,15 @@ fun AppDateRangePickerSheet(
             BoundedSelectableDates(minDate, maxDate, keepDate)
         },
     )
+    if (lockedStart != null) {
+        val lockedMillis = lockedStart.toUtcMillis()
+        LaunchedEffect(rangeState.selectedStartDateMillis, rangeState.selectedEndDateMillis) {
+            val start = rangeState.selectedStartDateMillis
+            val end = rangeState.selectedEndDateMillis
+            val tapped = LockedStartRange.tapped(start?.toLocalDateUtc(), end?.toLocalDateUtc(), lockedStart) ?: return@LaunchedEffect
+            rangeState.setSelection(lockedMillis, tapped.toUtcMillis())
+        }
+    }
     val formatter = remember { DateTimeFormatter.ofPattern("dd/MM/yy") } // #888
     val canConfirm = rangeState.selectedStartDateMillis != null &&
         rangeState.selectedEndDateMillis != null
@@ -159,7 +174,7 @@ fun AppDateRangePickerSheet(
                     }
                 }
 
-                AppRangeCalendar(rangeState, Modifier.fillMaxWidth().height(420.dp))
+                AppRangeCalendar(rangeState, Modifier.fillMaxWidth().height(420.dp), lockedStart = lockedStart != null)
 
                 AppPrimaryButton(
                     text = stringResource(R.string.confirm),
@@ -178,7 +193,7 @@ fun AppDateRangePickerSheet(
 /** The rental-dates calendar (cart, export, Overview) — also inside Gia hạn (#696), so both look the same */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AppRangeCalendar(state: DateRangePickerState, modifier: Modifier = Modifier) {
+fun AppRangeCalendar(state: DateRangePickerState, modifier: Modifier = Modifier, lockedStart: Boolean = false) {
     DateRangePicker(
         state = state,
         modifier = modifier,
@@ -190,7 +205,12 @@ fun AppRangeCalendar(state: DateRangePickerState, modifier: Modifier = Modifier)
             selectedDayContainerColor = MaterialTheme.colorScheme.onSurface,
             selectedDayContentColor = Color.White,
             // #696: Gia hạn keeps the pickup selected though it cannot be tapped; draw it like any selected day
-            disabledSelectedDayContainerColor = MaterialTheme.colorScheme.onSurface,
+            // #1762: a locked pickup day (rental that is out) is grey: it is the start of the range but cannot be tapped
+            disabledSelectedDayContainerColor = if (lockedStart) {
+                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            },
             disabledSelectedDayContentColor = Color.White,
             todayContentColor = MaterialTheme.colorScheme.onSurface,
             todayDateBorderColor = MaterialTheme.colorScheme.onSurface,
@@ -238,5 +258,20 @@ private class BoundedSelectableDates(
         if (minDate != null && year < minDate.year && year != keepDate?.year) return false
         if (maxDate != null && year > maxDate.year) return false
         return true
+    }
+}
+
+/** #1762: what a tap does to a range whose start is locked (pure, unit tested) */
+internal object LockedStartRange {
+    /**
+     * The return day the calendar must be set to, or null when the selection already is `[locked] → end` (or a bare tap on
+     * the locked day that is still waiting for its end, which stays as it is). A tap after a full range starts a new range at
+     * the tapped day ([start] = tapped, [end] = null): the locked day stays the start and the tapped day is the return day.
+     */
+    fun tapped(start: LocalDate?, end: LocalDate?, locked: LocalDate): LocalDate? = when {
+        start == null -> null // cleared: the next tap restores the range
+        start == locked && end != null -> null
+        start == locked -> locked // the locked day tapped (only when it is selectable): a one-day rental
+        else -> start
     }
 }

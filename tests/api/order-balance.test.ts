@@ -102,3 +102,43 @@ describe('computeOrderBalance with a deposit above the rent (#1490)', () => {
     expect(picked(500000, 300000, 0, 0, { pickupTotalAmount: 100000 })).toEqual({ amountDue: 200000, refundDue: 0 });
   });
 });
+
+/**
+ * #1762: the server balance (what Nhận trả collects or gives back) after a rented order is edited with Sửa đơn.
+ * Base order R: Váy A 100.000/ngày x 3 days, T = P = 300.000, Cọc trả trước D = 100.000, no thế chân (C = 0), no fees.
+ * `T` is the total after the edit; `P` is the hand-over total the server stores (behaviour 23). The iOS, Android and
+ * web unit tests assert the same M numbers on their own money rule (spec.md, "Money examples").
+ */
+describe('computeOrderBalance after Sửa đơn of a rented order (#1762, M1-M12)', () => {
+  const rented = (o: { T: number; P: number | null; D?: number; C?: number }) => ({
+    orderType: 'RENT', status: 'PICKUPED', totalAmount: o.T, pickupTotalAmount: o.P,
+    depositAmount: o.D ?? 100000, securityDeposit: o.C ?? 0, lateFee: 0, damageFee: 0, payments: [],
+  });
+
+  it.each([
+    ['M1 return +2 days', { T: 500000, P: 300000 }, { amountDue: 200000, refundDue: 0 }],
+    ['M2 M1 with thế chân 1.000.000', { T: 500000, P: 300000, C: 1000000 }, { amountDue: 0, refundDue: 800000 }],
+    ['M3 return to today (2 days)', { T: 200000, P: 300000 }, { amountDue: 0, refundDue: 100000 }],
+    ['M4 add Khăn C 30.000/ngày x 3', { T: 390000, P: 300000 }, { amountDue: 90000, refundDue: 0 }],
+    ['M5 remove Vest B 150.000', { T: 300000, P: 450000 }, { amountDue: 0, refundDue: 150000 }],
+    ['M6 swap Váy A for Váy D 120.000/ngày', { T: 360000, P: 300000 }, { amountDue: 60000, refundDue: 0 }],
+    ['M7 line price 100.000 -> 80.000/ngày', { T: 240000, P: 300000 }, { amountDue: 0, refundDue: 60000 }],
+    ['M8 after M1: discount 50.000 (before the phụ thu of Nhận trả)', { T: 450000, P: 300000 }, { amountDue: 150000, refundDue: 0 }],
+    ['M9 D = 500.000: the excess deposit 200.000 pays the extra rent', { T: 500000, P: 300000, D: 500000 }, { amountDue: 0, refundDue: 0 }],
+    ['M10 handed over before #505 (P stored by the first edit): M1', { T: 500000, P: 300000 }, { amountDue: 200000, refundDue: 0 }],
+    ['M11 M10 then a second edit to 4 days', { T: 400000, P: 300000 }, { amountDue: 100000, refundDue: 0 }],
+    ['M12 order 482913: 900.000 -> 400.000, C = 1.000.000, D = 300.000', { T: 400000, P: 900000, D: 300000, C: 1000000 }, { amountDue: 0, refundDue: 1500000 }],
+    ['X1 Gia hạn of an old app then Sửa đơn with Q2(A): 400.000 over 300.000', { T: 400000, P: 300000 }, { amountDue: 100000, refundDue: 0 }],
+  ] as const)('%s', (_name, o, expected) => {
+    expect(computeOrderBalance(rented(o))).toEqual(expected);
+  });
+
+  it('M8 at Nhận trả: the phụ thu of 30.000 is added to the 150.000 (Thu thêm 180.000)', () => {
+    expect(computeOrderBalance({ ...rented({ T: 450000, P: 300000 }), damageFee: 30000 })).toEqual({ amountDue: 180000, refundDue: 0 });
+  });
+
+  it('M10 without behaviour 23 (P stays null): the extra rent is never asked for', () => {
+    expect(computeOrderBalance(rented({ T: 500000, P: null }))).toEqual({ amountDue: 0, refundDue: 0 });
+  });
+});
+

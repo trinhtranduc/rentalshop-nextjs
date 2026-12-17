@@ -2,13 +2,13 @@
 
 /**
  * Sửa đơn (#523): the Tạo đơn screen with the order loaded. `[id]` is the order number.
- * Same edit rule as before: a reserved rental or a completed sale; the order type is locked.
+ * A reserved rental, a completed sale, or (#1762, orders.manage) a rental that is out; the order type is locked.
  */
 import React from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useDedupedApi } from '@rentalshop/hooks';
+import { useDedupedApi, usePermissions } from '@rentalshop/hooks';
 import { ordersApi } from '@rentalshop/utils';
 import { cardClass, outlineBtn, type T } from '../../list/parts';
 import { DetailSkeleton } from '../../detail/sections';
@@ -21,6 +21,7 @@ export default function EditOrderPage() {
   const params = useParams();
   const orderNumber = String(params.id || '').replace(/^ORD-/, '');
   const t = useTranslations('orders.web') as unknown as T;
+  const { canManageOrders } = usePermissions();
 
   const { data, loading, error } = useDedupedApi({
     filters: { orderNumber, edit: true },
@@ -39,7 +40,7 @@ export default function EditOrderPage() {
 
   if (loading && !order) return <DetailSkeleton />;
 
-  if (!order || !canEditOrder(order)) {
+  if (!order || !canEditOrder(order, canManageOrders)) {
     const message = !order ? (error && !/not.?found/i.test(error.message || '') ? t('detail.loadFailed') : t('detail.notFound')) : t('editor.notEditable');
     return (
       <div className="mx-auto box-border flex w-full max-w-[640px] flex-col gap-4 px-4 pb-12 pt-10 text-ar-ink sm:px-8">

@@ -699,8 +699,24 @@ class Cart {
             cartItem.adoptSnapshot(orderItem.pricingSnapshot)
             return cartItem
         }
-        cart.editOriginal = CartEditOriginal.capture(cart, orderNumber: order.orderNumber, paid: order.totalPaid,
-                                                     status: order.status, payments: payments)
+        // #1762 (owner Q2): a rental that is out opens with the order's current days. An old app's Gia hạn raised the total and
+        // the return day but left the lines at their old days: day and block lines take pickup → return, so the cart shows
+        // (and saves) the total the order really has, not the one before the extension
+        if order.orderType == .rent && order.status == .pickuped {
+            cart.syncRentalDaysFromDates()
+        }
+        var original = CartEditOriginal.capture(cart, orderNumber: order.orderNumber, paid: order.totalPaid,
+                                                status: order.status, payments: payments)
+        if order.orderType == .rent && order.status == .pickuped {
+            original.totalAmount = order.totalAmount
+            original.pickupTotal = order.pickupTotalAmount
+            original.depositAmount = order.depositAmount
+            original.securityDeposit = order.securityDeposit
+            original.lateFee = order.lateFee
+            original.damageFee = order.damageFee
+            original.loyaltyPointsRedeemed = order.loyaltyPointsRedeemed
+        }
+        cart.editOriginal = original
         
         return cart
     }
@@ -793,6 +809,10 @@ class Cart {
                 if returnDate < pickup {
                     errors.append("Return date must be on or after pickup date".localized())
                 }
+            }
+            // #1762: a rental that is out, a return day picked now cannot be before today (nor before the pickup day)
+            if RentedOrderEdit.returnDayInvalid(self) {
+                errors.append("Return date must be on or after pickup date".localized())
             }
             // #1685: a new rental cannot start before today (shop day); an edited order keeps its old days.
             // #1698: unless the shop turned "Cho chọn ngày quá khứ" on
@@ -1306,6 +1326,16 @@ struct CartEditOriginal: Codable, Equatable {
     /// before #677 or an edit started without the payments
     var status: OrderStatus? = nil
     var payments: [OrderPaymentLine]? = nil
+    /// #1762 what a rental that is out had when it was loaded (all nil on an order that is not out, and on a draft saved
+    /// before): the total, the hand-over total (`pickupTotalAmount`, #505), the booking deposit, the thế chân money, the
+    /// stored late and extra fees, and the points used (they grey the customer row)
+    var totalAmount: Double? = nil
+    var pickupTotal: Double? = nil
+    var depositAmount: Double? = nil
+    var securityDeposit: Double? = nil
+    var lateFee: Double? = nil
+    var damageFee: Double? = nil
+    var loyaltyPointsRedeemed: Int? = nil
 
     static func lines(of cart: Cart) -> [Line] {
         cart.items.map { item in

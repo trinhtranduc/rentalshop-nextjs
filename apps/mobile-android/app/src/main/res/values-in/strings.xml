@@ -696,6 +696,10 @@
     </plurals>
     <string name="v2_edit_confirm_paid">Sudah diterima</string>
     <string name="v2_edit_confirm_collect_at_hand_over">Terima saat diserahkan</string>
+    <string name="v2_edit_confirm_collect_at_return">Tagih tambahan saat kembali</string>
+    <string name="v2_edit_confirm_refund_at_return">Kembalikan ke pelanggan saat kembali</string>
+    <string name="v2_edit_confirm_at_return">Saat kembali</string>
+    <string name="v2_edit_confirm_nothing_to_settle">Tidak ada yang perlu dilunasi</string>
     <string name="v2_edit_confirm_changed">Diubah</string>
     <string name="v2_edit_confirm_keep_editing">Lanjutkan mengubah</string>
     <string name="v2_edit_saved">Pesanan #%1$s tersimpan</string>
@@ -1055,20 +1059,9 @@
     <string name="orders_v2_sort_nearest_hint">Tugas terdekat: pesanan terlambat kembali dulu, lalu pesanan yang perlu diserahkan atau dikembalikan paling cepat.</string>
     <string name="calendar_v2_fee">biaya %1$s</string>
     <string name="v2_product_deleted">Produk dihapus</string>
-    <string name="extend_rental">Perpanjang sewa</string>
-    <string name="extend_rental_current">Jadwal pengembalian %1$s</string>
-    <plurals name="extend_rental_extra_days">
-        <item quantity="other">Tambah %1$d hari</item>
-    </plurals>
-    <string name="extend_rental_pick">Pilih tanggal pengembalian baru, setelah tanggal jadwal pengembalian</string>
-    <string name="extend_rental_confirm">Perpanjang sampai %1$s</string>
-    <string name="extend_rental_unavailable">Stok tidak cukup pada hari tambahan: %1$s</string>
-    <string name="extend_rental_done">Sewa diperpanjang sampai %1$s</string>
     <string name="detail_hand_over_papers">Dokumen yang ditinggalkan</string>
     <string name="detail_hand_over_papers_hint">Contoh: KTP, SIM</string>
     <string name="detail_hand_over_deposit">Jaminan</string>
-    <string name="extend_rental_extra_rent">Tambahan biaya sewa</string>
-    <string name="extend_rental_new_total">Total baru: %1$s</string>
     <string name="v2_cart_pick_dates">Pilih tanggal sewa</string>
     <string name="v2_cart_need_pickup">Pilih tanggal serah untuk pesanan sewa.</string>
     <string name="v2_cart_pickup_past">Tanggal serah terima tidak boleh sebelum hari ini.</string>
@@ -1252,13 +1245,11 @@
     <string name="order_sheet_notes_add">Tambah catatan atau foto untuk pesanan</string>
     <string name="order_sheet_history">Riwayat perubahan</string>
     <string name="order_sheet_edit">Ubah pesanan</string>
-    <string name="order_sheet_extend">Perpanjang</string>
     <string name="order_sheet_share">Bagikan pesanan</string>
     <string name="order_sheet_cancel">Batalkan pesanan</string>
     <string name="order_sheet_cancel_hint">Batalkan pesanan, proses uang muka jika ada</string>
     <string name="order_sheet_delete">Hapus pesanan</string>
     <string name="order_sheet_edit_hint">Ubah barang, tanggal sewa, pelanggan</string>
-    <string name="order_sheet_extend_hint">Tambah hari sewa, dikenakan biaya tambahan</string>
     <string name="order_sheet_history_hint">Siapa mengubah apa, kapan</string>
     <string name="order_sheet_share_hint">Foto struk untuk disimpan atau dikirim</string>
     <string name="order_sheet_delete_hint">Hapus permanen pesanan yang sudah dibatalkan, tidak bisa dikembalikan</string>
@@ -2317,7 +2308,6 @@
     <string name="order_sheet_title_actions">Tindakan pesanan</string>
     <string name="order_sheet_title_hand_over">Serahkan barang ke pelanggan</string>
     <string name="order_sheet_title_return">Terima pengembalian barang</string>
-    <string name="order_sheet_title_extend">Perpanjang pesanan</string>
     <string name="order_sheet_title_collateral">Dokumen &amp; jaminan</string>
     <string name="order_sheet_title_collect">Tagih uang muka</string>
     <string name="order_sheet_title_unpaid">Tahap uang muka belum ditagih</string>
@@ -2655,4 +2645,6 @@
     <string name="orders_v2_state_received">Barang diterima, uang belum dikembalikan</string>
     <!-- #1750 the rent change since hand-over, settled at return -->
     <string name="detail_rent_change">Perubahan sewa</string>
+    <!-- #1762 Nhận trả: link to Sửa đơn -->
+    <string name="detail_return_edit_link">Perlu diskon, ganti hari, atau kurangi barang? Ubah pesanan ›</string>
 </resources>

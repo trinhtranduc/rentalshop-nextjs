@@ -26,7 +26,7 @@ struct OrderDetailActions: Equatable {
 
 /// A row of the ⋯ sheet (#519, board CT-thao-tac)
 enum OrderSheetAction: Equatable {
-    case print, share, notes, edit, extend, history
+    case print, share, notes, edit, history
     /// #1515: "Đặt lại" lives in the button row under the status block, never in the ⋯ sheet
     case reorder
     case cancel, delete
@@ -220,8 +220,9 @@ enum OrderDetailLogic {
         case (.rent, .pickuped): primary = .takeReturn
         default: primary = .none
         }
-        // Same rule as the current swipe "Update Order" (SaleViewController)
-        let editable = (orderType == .rent && status == .reserved) || (orderType == .sale && status == .completed)
+        // Same rule as the current swipe "Update Order" (SaleViewController), and (#1762) a rental that is out: Sửa đơn takes the
+        // place of Gia hạn, for orders.manage only
+        let editable = (orderType == .rent && (status == .reserved || status == .pickuped)) || (orderType == .sale && status == .completed)
         // ORDER_STATUS_TRANSITIONS: RENT RESERVED/PICKUPED/RETURNED → CANCELLED (#1688, a returned rental only for
         // canManageOrders, which `canCancel` below requires), SALE RESERVED/COMPLETED → CANCELLED
         let cancellable: Bool
@@ -240,8 +241,8 @@ enum OrderDetailLogic {
     // MARK: ⋯ sheet (#519, board CT-thao-tac)
 
     /// Buttons the bottom bar shows besides the primary one (the same rule as the screen). #930: the secondary
-    /// button is always Print next to Giao đồ / Nhận trả; Edit and Extend live in the ⋯ sheet.
-    static func bottomButtons(_ actions: OrderDetailActions, orderType: OrderType, canExtend: Bool) -> [OrderSheetAction] {
+    /// button is always Print next to Giao đồ / Nhận trả; Edit lives in the ⋯ sheet (#1762: Gia hạn is gone).
+    static func bottomButtons(_ actions: OrderDetailActions, orderType: OrderType) -> [OrderSheetAction] {
         switch actions.primary {
         case .handOver, .takeReturn:
             return [.print]
@@ -262,14 +263,13 @@ enum OrderDetailLogic {
     }
 
     /// Only the work on the order itself (#1515, layout D: Đặt lại, Chia sẻ and Ghi chú are buttons on the screen):
-    /// Edit / Extend when allowed, History; then Cancel / Delete when allowed and not on screen.
+    /// Edit when allowed, History; then Cancel / Delete when allowed and not on screen.
     /// #670: History only when [canViewHistory] (not OUTLET_STAFF)
-    static func sheetActions(_ actions: OrderDetailActions, orderType: OrderType, canExtend: Bool,
+    static func sheetActions(_ actions: OrderDetailActions, orderType: OrderType,
                              canViewHistory: Bool = true) -> OrderSheetActions {
-        let onScreen = bottomButtons(actions, orderType: orderType, canExtend: canExtend)
+        let onScreen = bottomButtons(actions, orderType: orderType)
         var candidates: [OrderSheetAction] = []
         if actions.canEdit { candidates.append(.edit) }
-        if canExtend { candidates.append(.extend) }
         if canViewHistory { candidates.append(.history) }
         var danger: [OrderSheetAction] = []
         if actions.canCancel { danger.append(.cancel) }

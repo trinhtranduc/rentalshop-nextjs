@@ -2026,21 +2026,11 @@
 "products.detail.deleteTitle" = "Delete product?";
 "products.detail.deleteMessage" = "“%@” will no longer be in the product list. Past orders keep its name.";
 "products.detail.deleted" = "Product deleted";
-"order.extend" = "Extend";
-"order.extend.current" = "Due back %@";
-"order.extend.extraDay" = "1 more day";
-"order.extend.extraDays" = "%d more days";
-"order.extend.pick" = "Pick a later return day";
-"order.extend.confirm" = "Extend to %@";
-"order.extend.unavailable" = "Not enough stock on the added days: %@";
-"order.extend.done" = "Extended to %@";
 
 /* #427 hand-over: optional papers and security deposit */
 "order.handOver.papers" = "Papers left";
 "order.handOver.papersHint" = "e.g. ID card, driver's license";
 "order.handOver.deposit" = "Security deposit";
-"order.extend.extraRent" = "Extra rent";
-"order.extend.newTotal" = "New total: %@";
 
 /* #477 Notifications and note editor (new UI) */
 "notifications.v2.markAllRead" = "Mark all read";
@@ -3021,7 +3011,6 @@
 "order.detail.section.payment" = "PAYMENT";
 "order.detail.rentTotal" = "Rental total";
 "order.sheet.edit.subtitle" = "Change items, rental dates, customer";
-"order.sheet.extend.subtitle" = "Add rental days, charge the extra";
 "order.sheet.history.subtitle" = "Who changed what, and when";
 "printer.outlet.branch" = "Branch";
 "printer.outlet.readonly" = "Only the shop owner can change the note and the QR. They apply to the whole branch.";
@@ -3164,7 +3153,6 @@
 "order.sheetTitle.actions" = "Order actions";
 "order.sheetTitle.handOver" = "Hand over to customer";
 "order.sheetTitle.return" = "Take back items";
-"order.sheetTitle.extend" = "Extend order";
 "order.sheetTitle.collateral" = "Papers & security deposit";
 "order.sheetTitle.collect" = "Collect booking deposit";
 "order.sheetTitle.unpaid" = "Uncollected booking deposit stages";
@@ -3444,3 +3432,9 @@
 "orders.v2.state.received" = "Items received, not refunded";
 /* #1750 the rent change since hand-over, settled at return */
 "order.rentChange" = "Rent change";
+
+/* #1762 Sửa đơn of a rental that is out: what Nhận trả settles with the new total; the link in the Nhận trả sheet */
+"products.cart.edit.collectAtReturn" = "Collect more at return";
+"products.cart.edit.refundAtReturn" = "Give back to customer at return";
+"products.cart.edit.atReturnNothing" = "At return";
+"order.return.editLink" = "Need a discount, a new day or fewer items? Edit order ›";

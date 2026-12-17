@@ -392,9 +392,11 @@ describe('edit', () => {
     expect(d.lines[0]).toMatchObject({ productId: 11, name: 'Áo dài đỏ', unitPrice: 150_000, selectedPricingOptionId: 2 });
   });
 
-  it('allows a reserved rental or a completed sale', () => {
+  it('allows a reserved rental, a rented-out rental (#1762, orders.manage) or a completed sale', () => {
     expect(canEditOrder({ orderType: 'RENT', status: 'RESERVED' })).toBe(true);
-    expect(canEditOrder({ orderType: 'RENT', status: 'PICKUPED' })).toBe(false);
+    expect(canEditOrder({ orderType: 'RENT', status: 'PICKUPED' })).toBe(true);
+    expect(canEditOrder({ orderType: 'RENT', status: 'PICKUPED' }, false)).toBe(false);
+    expect(canEditOrder({ orderType: 'RENT', status: 'RETURNED' })).toBe(false);
     expect(canEditOrder({ orderType: 'SALE', status: 'COMPLETED' })).toBe(true);
     expect(canEditOrder({ orderType: 'SALE', status: 'CANCELLED' })).toBe(false);
   });
