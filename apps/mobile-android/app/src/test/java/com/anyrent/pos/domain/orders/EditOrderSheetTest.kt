@@ -186,6 +186,91 @@ class EditOrderSheetTest {
         assertNull(old.collectAtHandOver)
     }
 
+    // #1762 — "Thu thêm / Trả khách khi nhận trả" of a rented order (spec.md money examples; iOS `EditOrderSheetLogic.atReturn`)
+
+    /** Order R: Váy A DAILY 100.000 × 1, 3 days, T = P = 300.000, D = 100.000 (booking deposit), handed over */
+    private fun rented(
+        total: Double = 300_000.0, pickupTotal: Double? = 300_000.0, deposit: Double = 100_000.0, security: Double = 0.0,
+        late: Double = 0.0, damage: Double = 0.0, payments: List<BalancePayment> = emptyList(), status: String = "PICKUPED",
+    ) = original().copy(
+        status = status, payments = payments, totalAmount = total, pickupTotal = pickupTotal, depositAmount = deposit,
+        securityDeposit = security, lateFee = late, damageFee = damage,
+    )
+
+    private fun net(newTotal: Double, original: EditOrderSheet.Original?, security: Double = original?.securityDeposit ?: 0.0) =
+        EditOrderSheet.atReturn(false, newTotal, security, original)
+
+    private fun assertAtReturn(kind: EditOrderSheet.AtReturn.Kind, amount: Double, row: EditOrderSheet.AtReturn?) {
+        assertEquals(kind, row!!.kind)
+        assertEquals(amount, row.amount, 0.0)
+    }
+
+    @Test
+    fun `M1 to M7 the return row for an order that is out`() {
+        val collect = EditOrderSheet.AtReturn.Kind.COLLECT
+        val refund = EditOrderSheet.AtReturn.Kind.REFUND
+        assertAtReturn(collect, 200_000.0, net(500_000.0, rented())) // M1 return +2 days
+        assertAtReturn(refund, 800_000.0, net(500_000.0, rented(security = 1_000_000.0))) // M2 with thế chân
+        assertAtReturn(refund, 100_000.0, net(200_000.0, rented())) // M3 return today
+        assertAtReturn(collect, 90_000.0, net(390_000.0, rented())) // M4 add Khăn C
+        assertAtReturn(refund, 150_000.0, net(300_000.0, rented(total = 450_000.0, pickupTotal = 450_000.0))) // M5 remove Vest B
+        assertAtReturn(collect, 60_000.0, net(360_000.0, rented())) // M6 swap
+        assertAtReturn(refund, 60_000.0, net(240_000.0, rented())) // M7 lower price
+    }
+
+    @Test
+    fun `M8 after a discount the row is the rent change, and Nhan tra adds the surcharge`() {
+        val saved = rented(total = 500_000.0)
+        assertAtReturn(EditOrderSheet.AtReturn.Kind.COLLECT, 150_000.0, net(450_000.0, saved))
+        assertEquals(180_000.0, OrderDetailLogic.returnMoney(0.0, 30_000.0, 0.0, emptyList(), 100_000.0, 450_000.0, 300_000.0).net, 0.0)
+    }
+
+    @Test
+    fun `M9 a deposit above the rent at hand-over comes back at return and nets the rent change`() {
+        val row = net(500_000.0, rented(deposit = 500_000.0))
+        assertAtReturn(EditOrderSheet.AtReturn.Kind.NOTHING, 0.0, row)
+        assertEquals(0.0, row!!.net, 0.0)
+    }
+
+    @Test
+    fun `M10 and M11 an order without a hand-over total uses the total it was loaded with`() {
+        assertAtReturn(EditOrderSheet.AtReturn.Kind.COLLECT, 200_000.0, net(500_000.0, rented(pickupTotal = null)))
+        // the API stored P = 300.000 on the first save; the second edit reads it
+        assertAtReturn(EditOrderSheet.AtReturn.Kind.COLLECT, 100_000.0, net(400_000.0, rented(total = 500_000.0, pickupTotal = 300_000.0)))
+    }
+
+    @Test
+    fun `M12 the mockup order 482913`() {
+        val order = rented(total = 900_000.0, pickupTotal = 900_000.0, deposit = 300_000.0, security = 1_000_000.0)
+        assertAtReturn(EditOrderSheet.AtReturn.Kind.REFUND, 1_500_000.0, net(400_000.0, order))
+    }
+
+    @Test
+    fun `stored late and damage fees and settled payments are part of the row`() {
+        val settled = listOf(BalancePayment(50_000.0, "COMPLETED", "RETURN_ADJUSTMENT"), BalancePayment(70_000.0, "PENDING", "RETURN_ADJUSTMENT"))
+        // 20.000 + 10.000 + 200.000 − 0 − 50.000 (completed RETURN_ADJUSTMENT only)
+        assertAtReturn(EditOrderSheet.AtReturn.Kind.COLLECT, 180_000.0, net(500_000.0, rented(late = 20_000.0, damage = 10_000.0, payments = settled)))
+    }
+
+    @Test
+    fun `the row is only for a rental that is out`() {
+        assertNull(net(500_000.0, rented(status = "RESERVED")))
+        assertNull(net(500_000.0, null))
+        assertNull(EditOrderSheet.atReturn(true, 500_000.0, 0.0, rented()))
+        assertNull(net(500_000.0, rented(status = "RETURNED")))
+    }
+
+    @Test
+    fun `the confirm sheet carries the row instead of Thu khi giao`() {
+        val confirm = EditOrderSheet.confirm(
+            isSale = false, customerName = "Trần Văn Minh", pickup = pickup, returnDate = ret, lines = listOf(vest, aoDai),
+            total = 500_000.0, original = rented(), deposit = 100_000.0, securityDeposit = 0.0,
+        )
+        assertAtReturn(EditOrderSheet.AtReturn.Kind.COLLECT, 200_000.0, confirm.atReturn)
+        assertNull(confirm.collectAtHandOver)
+        assertNull("a booked order has no return row", bookedConfirm(booked(emptyList())).atReturn)
+    }
+
     // #677 — the Home cart bar
 
     @Test

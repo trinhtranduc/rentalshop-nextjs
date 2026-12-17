@@ -1910,19 +1910,9 @@
 "products.detail.deleteTitle" = "Produkt löschen?";
 "products.detail.deleteMessage" = "„%@“ wird nicht mehr in der Produktliste angezeigt. Frühere Bestellungen behalten den Namen.";
 "products.detail.deleted" = "Produkt gelöscht";
-"order.extend" = "Verlängern";
-"order.extend.current" = "Rückgabe fällig am %@";
-"order.extend.extraDay" = "1 weiterer Tag";
-"order.extend.extraDays" = "%d weitere Tage";
-"order.extend.pick" = "Neuen Rückgabetag nach dem bisherigen wählen";
-"order.extend.confirm" = "Verlängern bis %@";
-"order.extend.unavailable" = "Nicht genug Bestand an den zusätzlichen Tagen: %@";
-"order.extend.done" = "Verlängert bis %@";
 "order.handOver.papers" = "Hinterlegte Dokumente";
 "order.handOver.papersHint" = "z. B. Ausweis, Führerschein";
 "order.handOver.deposit" = "Kaution";
-"order.extend.extraRent" = "Zusätzliche Miete";
-"order.extend.newTotal" = "Neue Gesamtsumme: %@";
 "notifications.v2.markAllRead" = "Alle als gelesen markieren";
 "notifications.v2.all" = "Alle";
 "notifications.v2.unread" = "Ungelesen · %d";
@@ -2829,7 +2819,6 @@
 "order.detail.section.payment" = "ZAHLUNG";
 "order.detail.rentTotal" = "Mietsumme";
 "order.sheet.edit.subtitle" = "Artikel, Mietdaten, Kunde ändern";
-"order.sheet.extend.subtitle" = "Mietdauer verlängern, Zusatzbetrag berechnen";
 "order.sheet.history.subtitle" = "Wer hat was wann geändert";
 "printer.outlet.branch" = "Filiale";
 "printer.outlet.readonly" = "Nur der Geschäftsinhaber kann Notiz und QR-Code ändern. Sie gelten für die gesamte Filiale.";
@@ -2960,7 +2949,6 @@
 "order.sheetTitle.actions" = "Bestellaktionen";
 "order.sheetTitle.handOver" = "Artikel an Kunden übergeben";
 "order.sheetTitle.return" = "Artikel zurücknehmen";
-"order.sheetTitle.extend" = "Bestellung verlängern";
 "order.sheetTitle.collateral" = "Papiere & Kaution";
 "order.sheetTitle.collect" = "Anzahlung kassieren";
 "order.sheetTitle.unpaid" = "Offene Anzahlungsstufen";
@@ -3226,3 +3214,9 @@
 "orders.v2.state.received" = "Teile angenommen, noch nicht erstattet";
 /* #1750 the rent change since hand-over, settled at return */
 "order.rentChange" = "Mietänderung";
+
+/* #1762 Sửa đơn of a rental that is out: what Nhận trả settles with the new total; the link in the Nhận trả sheet */
+"products.cart.edit.collectAtReturn" = "Bei Rückgabe nachkassieren";
+"products.cart.edit.refundAtReturn" = "Bei Rückgabe erstatten";
+"products.cart.edit.atReturnNothing" = "Bei Rückgabe";
+"order.return.editLink" = "Rabatt, anderer Tag oder weniger Artikel? Bestellung bearbeiten ›";

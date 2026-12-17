@@ -1910,19 +1910,9 @@
 "products.detail.deleteTitle" = "Hapus produk?";
 "products.detail.deleteMessage" = "“%@” tidak akan ada lagi di daftar produk. Pesanan lama tetap menyimpan nama produknya.";
 "products.detail.deleted" = "Produk sudah dihapus";
-"order.extend" = "Perpanjang";
-"order.extend.current" = "Batas kembali %@";
-"order.extend.extraDay" = "Tambah 1 hari";
-"order.extend.extraDays" = "Tambah %d hari";
-"order.extend.pick" = "Pilih tanggal kembali yang lebih lama";
-"order.extend.confirm" = "Perpanjang sampai %@";
-"order.extend.unavailable" = "Stok tidak cukup pada hari tambahan: %@";
-"order.extend.done" = "Sudah diperpanjang sampai %@";
 "order.handOver.papers" = "Dokumen yang ditinggalkan";
 "order.handOver.papersHint" = "Contoh: KTP, SIM";
 "order.handOver.deposit" = "Jaminan";
-"order.extend.extraRent" = "Biaya sewa tambahan";
-"order.extend.newTotal" = "Total baru: %@";
 "notifications.v2.markAllRead" = "Tandai semua sudah dibaca";
 "notifications.v2.all" = "Semua";
 "notifications.v2.unread" = "Belum dibaca · %d";
@@ -2829,7 +2819,6 @@
 "order.detail.section.payment" = "PEMBAYARAN";
 "order.detail.rentTotal" = "Total sewa";
 "order.sheet.edit.subtitle" = "Ubah barang, tanggal sewa, pelanggan";
-"order.sheet.extend.subtitle" = "Tambah hari sewa, tagih tambahannya";
 "order.sheet.history.subtitle" = "Siapa mengubah apa, dan kapan";
 "printer.outlet.branch" = "Cabang";
 "printer.outlet.readonly" = "Hanya pemilik toko yang dapat mengubah catatan dan QR. Berlaku untuk seluruh cabang.";
@@ -2960,7 +2949,6 @@
 "order.sheetTitle.actions" = "Tindakan pesanan";
 "order.sheetTitle.handOver" = "Serahkan barang ke pelanggan";
 "order.sheetTitle.return" = "Terima barang kembali";
-"order.sheetTitle.extend" = "Perpanjang pesanan";
 "order.sheetTitle.collateral" = "Dokumen & jaminan";
 "order.sheetTitle.collect" = "Tagih uang muka";
 "order.sheetTitle.unpaid" = "Tahap uang muka belum ditagih";
@@ -3226,3 +3214,9 @@
 "orders.v2.state.received" = "Barang diterima, uang belum dikembalikan";
 /* #1750 the rent change since hand-over, settled at return */
 "order.rentChange" = "Perubahan sewa";
+
+/* #1762 Sửa đơn of a rental that is out: what Nhận trả settles with the new total; the link in the Nhận trả sheet */
+"products.cart.edit.collectAtReturn" = "Tagih tambahan saat kembali";
+"products.cart.edit.refundAtReturn" = "Kembalikan ke pelanggan saat kembali";
+"products.cart.edit.atReturnNothing" = "Saat kembali";
+"order.return.editLink" = "Perlu diskon, ganti hari, atau kurangi barang? Ubah pesanan ›";

@@ -4,7 +4,6 @@ import XCTest
 /// #390 — balances on rows, nearest-task sort, planned ranges, calendar notes, product delete, extend rental
 final class Phase8Tests: XCTestCase {
     private let vietnam = TimeZone(identifier: "Asia/Ho_Chi_Minh")!
-    private let utc = TimeZone(identifier: "UTC")!
     private let iso: ISO8601DateFormatter = {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -198,45 +197,7 @@ final class Phase8Tests: XCTestCase {
         XCTAssertNil(APIErrorText.message(forCode: "UNKNOWN_CODE", params: ["outlets": "A"], lookup: lookup))
     }
 
-    // MARK: 5. Extend rental
-
-    func testExtendOnlyRentingOrdersWithOrdersUpdate() {
-        XCTAssertFalse(RentalExtension.canExtend(orderType: .rent, status: .reserved, canUpdateOrders: true), "booked: no Gia hạn")
-        XCTAssertTrue(RentalExtension.canExtend(orderType: .rent, status: .pickuped, canUpdateOrders: true))
-        XCTAssertFalse(RentalExtension.canExtend(orderType: .rent, status: .returned, canUpdateOrders: true))
-        XCTAssertFalse(RentalExtension.canExtend(orderType: .rent, status: .cancelled, canUpdateOrders: true))
-        XCTAssertFalse(RentalExtension.canExtend(orderType: .sale, status: .reserved, canUpdateOrders: true))
-        XCTAssertFalse(RentalExtension.canExtend(orderType: .rent, status: .pickuped, canUpdateOrders: false))
-    }
-
-    func testWindowCoversOnlyTheAddedDays() {
-        // Current return 05/10 23:59:59 in Vietnam, as the cart sends it
-        let current = iso.date(from: "2026-10-05T16:59:59.000Z")!
-        let first = RentalExtension.firstSelectableDay(after: current, timeZone: vietnam)
-        XCTAssertEqual(iso.string(from: first), "2026-10-05T17:00:00.000Z") // 06/10 00:00
-        XCTAssertNil(RentalExtension.window(currentReturn: current, newDay: current, timeZone: vietnam))
-        // Picking any time of 08/10
-        let newDay = iso.date(from: "2026-10-08T03:00:00.000Z")!
-        let window = RentalExtension.window(currentReturn: current, newDay: newDay, timeZone: vietnam)
-        XCTAssertEqual(window.map { iso.string(from: $0.start) }, "2026-10-05T17:00:00.000Z")
-        XCTAssertEqual(window.map { iso.string(from: $0.end) }, "2026-10-08T16:59:59.000Z")
-        XCTAssertEqual(RentalExtension.extraDays(currentReturn: current, newDay: newDay, timeZone: vietnam), 3)
-        // One added day still occupies that day
-        let next = iso.date(from: "2026-10-06T10:00:00.000Z")!
-        let one = RentalExtension.window(currentReturn: current, newDay: next, timeZone: vietnam)
-        XCTAssertEqual(one.map { iso.string(from: $0.start) }, "2026-10-05T17:00:00.000Z")
-        XCTAssertEqual(one.map { iso.string(from: $0.end) }, "2026-10-06T16:59:59.000Z")
-        XCTAssertEqual(iso.string(from: RentalExtension.returnPlanAt(newDay, timeZone: vietnam)), "2026-10-08T16:59:59.000Z")
-    }
-
-    func testWindowInUtcAndAcrossMonths() {
-        let current = iso.date(from: "2026-10-31T23:59:59.000Z")!
-        let newDay = iso.date(from: "2026-11-02T08:00:00.000Z")!
-        let window = RentalExtension.window(currentReturn: current, newDay: newDay, timeZone: utc)
-        XCTAssertEqual(window.map { iso.string(from: $0.start) }, "2026-11-01T00:00:00.000Z")
-        XCTAssertEqual(window.map { iso.string(from: $0.end) }, "2026-11-02T23:59:59.000Z")
-        XCTAssertEqual(RentalExtension.extraDays(currentReturn: current, newDay: newDay, timeZone: utc), 2)
-    }
+    // MARK: 5. Batch availability answer
 
     /// A conflict's overlap comes with fractional hours; decoding must not fail (it hid every conflict before)
     func testBatchAvailabilityWithConflictDecodes() throws {
@@ -244,67 +205,5 @@ final class Phase8Tests: XCTestCase {
         let response = try JSONDecoder().decode(BatchAvailabilityResponse.self, from: Data(json.utf8))
         let results = try XCTUnwrap(response.data?.results)
         XCTAssertEqual(results.first?.availabilityByOutlet?.first?.conflicts?.first?.conflictHours, 26.57)
-        XCTAssertEqual(RentalExtension.unavailableNames(results, items: []), ["Product 6"])
-    }
-
-    func testAvailabilityRequestsAndVerdict() throws {
-        let items = #"[{"id":1,"productId":1,"productName":"Vest","quantity":1,"unitPrice":1,"totalPrice":1},{"id":2,"productId":2,"productName":"Áo dài","quantity":2,"unitPrice":1,"totalPrice":2},{"id":3,"productId":1,"productName":"Vest","quantity":2,"unitPrice":1,"totalPrice":2}]"#
-        let decoded = try JSONDecoder.shared.decode([OrderItem].self, from: Data(items.utf8))
-        let requests = RentalExtension.requests(decoded)
-        XCTAssertEqual(requests.map(\.productId), [1, 2])
-        XCTAssertEqual(requests.map(\.quantity), [3, 2])
-
-        let results = #"[{"productId":1,"productName":"Vest","requestedQuantity":3,"isAvailable":false,"stockAvailable":true,"hasNoConflicts":false,"totalAvailableStock":1},{"productId":2,"productName":"Áo dài","requestedQuantity":2,"isAvailable":true,"stockAvailable":true,"hasNoConflicts":true,"totalAvailableStock":5}]"#
-        let parsed = try JSONDecoder().decode([BatchProductAvailabilityResult].self, from: Data(results.utf8))
-        XCTAssertEqual(RentalExtension.unavailableNames(parsed, items: decoded), ["Vest"])
-        XCTAssertEqual(RentalExtension.unavailableNames(Array(parsed.suffix(1)), items: decoded), [])
-    }
-
-    // MARK: #425 — extra rent on Gia hạn
-
-    private func json(_ request: UpdateOrderRequest) throws -> [String: Any] {
-        let data = try JSONEncoder().encode(request)
-        return try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]
-    }
-
-    func testNewTotalOnlyWhenExtraAboveZero() {
-        XCTAssertNil(RentalExtension.newTotal(oldTotal: 300_000, extra: nil))
-        XCTAssertNil(RentalExtension.newTotal(oldTotal: 300_000, extra: 0))
-        XCTAssertEqual(RentalExtension.newTotal(oldTotal: 300_000, extra: 50), 300_050)
-    }
-
-    func testRentalDurationCountsPickupToNewDayInclusive() {
-        // Pickup 04/10 00:00 Vietnam, new return day 08/10 → 5 days
-        let pickup = iso.date(from: "2026-10-03T17:00:00.000Z")!
-        let newDay = iso.date(from: "2026-10-08T03:00:00.000Z")!
-        XCTAssertEqual(RentalExtension.rentalDuration(pickup: pickup, newDay: newDay, timeZone: vietnam), 5)
-        // Same instants in UTC: pickup is 03/10 there → 6 days
-        XCTAssertEqual(RentalExtension.rentalDuration(pickup: pickup, newDay: newDay, timeZone: utc), 6)
-        XCTAssertNil(RentalExtension.rentalDuration(pickup: nil, newDay: newDay, timeZone: vietnam))
-    }
-
-    func testUpdateWithoutExtraSendsNoTotal() throws {
-        let pickup = iso.date(from: "2026-10-03T17:00:00.000Z")!
-        let newDay = iso.date(from: "2026-10-08T03:00:00.000Z")!
-        let body = try json(RentalExtension.updateRequest(pickup: pickup, newDay: newDay, oldTotal: 300_000,
-                                                          extra: 0, timeZone: vietnam))
-        XCTAssertEqual(body["returnPlanAt"] as? String, "2026-10-08T16:59:59.000Z")
-        XCTAssertEqual(body["rentalDuration"] as? Int, 5)
-        XCTAssertNil(body["totalAmount"])
-        XCTAssertEqual(Set(body.keys), ["returnPlanAt", "rentalDuration"])
-    }
-
-    func testUpdateWithExtraAddsItToTheTotal() throws {
-        let pickup = iso.date(from: "2026-10-03T17:00:00.000Z")!
-        let newDay = iso.date(from: "2026-10-06T03:00:00.000Z")!
-        let body = try json(RentalExtension.updateRequest(pickup: pickup, newDay: newDay, oldTotal: 300_000,
-                                                          extra: 50, timeZone: vietnam))
-        XCTAssertEqual(body["totalAmount"] as? Double, 300_050)
-        XCTAssertEqual(body["rentalDuration"] as? Int, 3)
-        XCTAssertEqual(Set(body.keys), ["returnPlanAt", "rentalDuration", "totalAmount"])
-        // No pickup day: only the return day and the total
-        let noPickup = try json(RentalExtension.updateRequest(pickup: nil, newDay: newDay, oldTotal: 300_000,
-                                                              extra: 100, timeZone: vietnam))
-        XCTAssertEqual(Set(noPickup.keys), ["returnPlanAt", "totalAmount"])
     }
 }

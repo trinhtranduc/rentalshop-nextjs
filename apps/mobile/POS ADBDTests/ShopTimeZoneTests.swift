@@ -169,24 +169,6 @@ final class ShopTimeZoneTests: XCTestCase {
         }
     }
 
-    // MARK: - IOS-2 extension
-
-    func testExtensionUsesShopDays() throws {
-        try inEachZone { zone in
-            let pickup = at("2026-10-09T17:00:00Z")         // VN 10/10
-            let currentReturn = at("2026-10-12T16:59:59Z")  // VN 12/10 end
-            let newDay = at("2026-10-14T05:00:00Z")         // VN 14/10, as a shop-zone picker gives it
-            XCTAssertEqual(iso(RentalExtension.firstSelectableDay(after: currentReturn)), "2026-10-12T17:00:00.000Z", zone)
-            XCTAssertEqual(RentalExtension.extraDays(currentReturn: currentReturn, newDay: newDay), 2, zone)
-            let window = try XCTUnwrap(RentalExtension.window(currentReturn: currentReturn, newDay: newDay))
-            XCTAssertEqual(iso(window.start), "2026-10-12T17:00:00.000Z", zone)
-            XCTAssertEqual(iso(window.end), "2026-10-14T16:59:59.000Z", zone)
-            let body = RentalExtension.updateRequest(pickup: pickup, newDay: newDay, oldTotal: 300_000, extra: nil)
-            XCTAssertEqual(body.returnPlanAt, "2026-10-14T16:59:59.000Z", zone)
-            XCTAssertEqual(body.rentalDuration, 5, zone)
-        }
-    }
-
     // MARK: - IOS-3 rent list filters
 
     func testRentListFilterBoundsAreShopMidnights() {
@@ -275,17 +257,6 @@ final class ShopTimeZoneTests: XCTestCase {
             let bounds = CartV2Logic.rentalBounds(pickedStart: start, pickedEnd: end)
             XCTAssertEqual(iso(bounds.pickup), iso(start.startOfDay()))
             XCTAssertEqual(iso(bounds.return), iso(max(start, end).endOfDay()))
-
-            // Extension: before = device zone
-            let currentReturn = at("2026-10-12T16:59:59Z")
-            let newDay = at("2026-10-14T05:00:00Z")
-            let pickup = at("2026-10-09T17:00:00Z")
-            let after = RentalExtension.updateRequest(pickup: pickup, newDay: newDay, oldTotal: 1, extra: nil)
-            let before = RentalExtension.updateRequest(pickup: pickup, newDay: newDay, oldTotal: 1, extra: nil, timeZone: .current)
-            // #923: fixed key order, or two equal bodies can encode to different bytes
-            let encoder = JSONEncoder()
-            encoder.outputFormatting = .sortedKeys
-            XCTAssertEqual(try encoder.encode(after), try encoder.encode(before))
 
             // Rent list: before = device zone
             for range: RentOrdersFilter.DateRange in [.today, .next7Days, .thisMonth,

@@ -602,7 +602,7 @@
       "title": "Nuevo pedido",
       "editTitle": "Editar pedido #{number}",
       "backToOrder": "Volver al pedido #{number}",
-      "notEditable": "Este pedido ya no se puede editar. Solo se pueden editar alquileres reservados o ventas completadas.",
+      "notEditable": "Este pedido ya no se puede editar. Solo se pueden editar alquileres aún no devueltos y ventas completadas.",
       "outlet": "Sucursal",
       "pickDays": "Elija los días de entrega y devolución",
       "daysButton": "Entrega {from} → Devolución {to} · {days} días",
@@ -633,7 +633,9 @@
         "prev": "Mes anterior",
         "next": "Mes siguiente",
         "pickPickup": "Haga clic en el día de entrega y luego en el de devolución",
-        "pickReturn": "Haga clic en el día de devolución (vuelva a hacer clic en el día de entrega si la devolución es el mismo día)"
+        "pickReturn": "Haga clic en el día de devolución (vuelva a hacer clic en el día de entrega si la devolución es el mismo día)",
+        "pickReturnOnly": "Elija el nuevo día de devolución. El día de entrega no cambia porque los artículos ya salieron.",
+        "pastReturn": "El nuevo día de devolución no puede ser anterior a hoy."
       },
       "grid": {
         "search": "Buscar nombre o escanear código de barras",
@@ -802,7 +804,10 @@
         "labelExtra": "Bloque de {n} días + {m} días adicionales",
         "days": "{n} días"
       },
-      "notListed": "Esta sucursal todavía no muestra este producto"
+      "notListed": "Esta sucursal todavía no muestra este producto",
+      "collectAtReturn": "Cobrar adicional en la devolución",
+      "refundAtReturn": "Devolver al cliente en la devolución",
+      "atReturnNothing": "En la devolución"
     },
     "tabs": {
       "label": "Listas de pedidos",
@@ -1096,7 +1101,8 @@
           "uploading": "Subiendo fotos…",
           "uploadFailed": "No se pudieron subir {count} fotos",
           "retry": "Reintentar"
-        }
+        },
+        "editLink": "¿Necesita un descuento, otro día o menos artículos? Editar pedido ›"
       }
     },
     "receipt": {

@@ -703,6 +703,10 @@
     </plurals>
     <string name="v2_edit_confirm_paid">Đã thu</string>
     <string name="v2_edit_confirm_collect_at_hand_over">Thu khi giao</string>
+    <string name="v2_edit_confirm_collect_at_return">Thu thêm khi nhận trả</string>
+    <string name="v2_edit_confirm_refund_at_return">Trả khách khi nhận trả</string>
+    <string name="v2_edit_confirm_at_return">Khi nhận trả</string>
+    <string name="v2_edit_confirm_nothing_to_settle">Không phát sinh</string>
     <string name="v2_edit_confirm_changed">Đã đổi</string>
     <string name="v2_edit_confirm_keep_editing">Tiếp tục sửa</string>
     <string name="v2_edit_saved">Đã lưu đơn #%1$s</string>
@@ -1073,20 +1077,9 @@
     <string name="orders_v2_sort_nearest_hint">Việc gần nhất: đơn trễ hạn trả trước, rồi đơn cần giao hoặc nhận trả sớm nhất.</string>
     <string name="calendar_v2_fee">phí %1$s</string>
     <string name="v2_product_deleted">Đã xóa sản phẩm</string>
-    <string name="extend_rental">Gia hạn</string>
-    <string name="extend_rental_current">Đang hẹn trả %1$s</string>
-    <plurals name="extend_rental_extra_days">
-        <item quantity="other">Thêm %1$d ngày</item>
-    </plurals>
-    <string name="extend_rental_pick">Chọn ngày trả mới, sau ngày hẹn trả</string>
-    <string name="extend_rental_confirm">Gia hạn đến %1$s</string>
-    <string name="extend_rental_unavailable">Không đủ hàng trong những ngày thêm: %1$s</string>
-    <string name="extend_rental_done">Đã gia hạn đến %1$s</string>
     <string name="detail_hand_over_papers">Giấy tờ để lại</string>
     <string name="detail_hand_over_papers_hint">VD: CCCD, GPLX</string>
     <string name="detail_hand_over_deposit">Cọc thế chân</string>
-    <string name="extend_rental_extra_rent">Tiền thuê thêm</string>
-    <string name="extend_rental_new_total">Tổng mới: %1$s</string>
     <!-- #448: giỏ hàng và màn tạo đơn mới giống iOS -->
     <string name="v2_cart_pick_dates">Chọn ngày thuê</string>
     <string name="v2_cart_need_pickup">Vui lòng chọn ngày lấy hàng cho đơn thuê.</string>
@@ -1281,13 +1274,11 @@
     <string name="order_sheet_notes_add">Thêm ghi chú hoặc ảnh cho đơn</string>
     <string name="order_sheet_history">Lịch sử thay đổi</string>
     <string name="order_sheet_edit">Sửa đơn</string>
-    <string name="order_sheet_extend">Gia hạn</string>
     <string name="order_sheet_share">Chia sẻ đơn</string>
     <string name="order_sheet_cancel">Huỷ đơn</string>
     <string name="order_sheet_cancel_hint">Huỷ đơn, xử lý tiền cọc nếu có</string>
     <string name="order_sheet_delete">Xoá đơn</string>
     <string name="order_sheet_edit_hint">Đổi món, ngày thuê, khách</string>
-    <string name="order_sheet_extend_hint">Thêm ngày thuê, tính thêm tiền</string>
     <string name="order_sheet_history_hint">Ai sửa gì, lúc nào</string>
     <string name="order_sheet_share_hint">Ảnh hoá đơn để lưu hoặc gửi</string>
     <string name="order_sheet_delete_hint">Xoá hẳn đơn đã huỷ, không hoàn tác được</string>
@@ -2461,7 +2452,6 @@
     <string name="order_sheet_title_actions">Thao tác với đơn</string>
     <string name="order_sheet_title_hand_over">Giao đồ cho khách</string>
     <string name="order_sheet_title_return">Nhận trả đồ</string>
-    <string name="order_sheet_title_extend">Gia hạn đơn</string>
     <string name="order_sheet_title_collateral">Giấy tờ &amp; thế chân</string>
     <string name="order_sheet_title_collect">Thu tiền cọc</string>
     <string name="order_sheet_title_unpaid">Đợt cọc chưa thu</string>
@@ -2726,4 +2716,6 @@
     <string name="orders_v2_state_received">Đã nhận đồ, chưa hoàn tiền</string>
     <!-- #1750 the rent change since hand-over, settled at return -->
     <string name="detail_rent_change">Tiền thuê thay đổi</string>
+    <!-- #1762 Nhận trả: link to Sửa đơn -->
+    <string name="detail_return_edit_link">Cần giảm giá, đổi ngày hay bớt món? Sửa đơn ›</string>
 </resources>

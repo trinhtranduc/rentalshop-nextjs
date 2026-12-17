@@ -696,6 +696,10 @@
     </plurals>
     <string name="v2_edit_confirm_paid">수금 완료</string>
     <string name="v2_edit_confirm_collect_at_hand_over">인도 시 받기</string>
+    <string name="v2_edit_confirm_collect_at_return">반납 시 추가 수금</string>
+    <string name="v2_edit_confirm_refund_at_return">반납 시 고객에게 환불</string>
+    <string name="v2_edit_confirm_at_return">반납 시</string>
+    <string name="v2_edit_confirm_nothing_to_settle">추가 발생 없음</string>
     <string name="v2_edit_confirm_changed">변경됨</string>
     <string name="v2_edit_confirm_keep_editing">계속 수정</string>
     <string name="v2_edit_saved">주문 #%1$s을(를) 저장했습니다</string>
@@ -1055,20 +1059,9 @@
     <string name="orders_v2_sort_nearest_hint">가장 급한 순: 반납이 지연된 주문을 먼저, 그다음 가장 빨리 인도하거나 반납받을 주문 순.</string>
     <string name="calendar_v2_fee">수수료 %1$s</string>
     <string name="v2_product_deleted">상품을 삭제했습니다</string>
-    <string name="extend_rental">기간 연장</string>
-    <string name="extend_rental_current">반납 예정일 %1$s</string>
-    <plurals name="extend_rental_extra_days">
-        <item quantity="other">%1$d일 추가</item>
-    </plurals>
-    <string name="extend_rental_pick">반납 예정일 이후의 새 반납일을 선택하세요</string>
-    <string name="extend_rental_confirm">%1$s까지 연장</string>
-    <string name="extend_rental_unavailable">추가 기간 동안 재고가 부족합니다: %1$s</string>
-    <string name="extend_rental_done">%1$s까지 연장했습니다</string>
     <string name="detail_hand_over_papers">맡긴 서류</string>
     <string name="detail_hand_over_papers_hint">예: 신분증, 운전면허증</string>
     <string name="detail_hand_over_deposit">보증금</string>
-    <string name="extend_rental_extra_rent">추가 대여료</string>
-    <string name="extend_rental_new_total">새 합계: %1$s</string>
     <string name="v2_cart_pick_dates">대여 기간 선택</string>
     <string name="v2_cart_need_pickup">대여 주문의 수령일을 선택해 주십시오.</string>
     <string name="v2_cart_pickup_past">수령일은 오늘 이후여야 합니다.</string>
@@ -1252,13 +1245,11 @@
     <string name="order_sheet_notes_add">주문에 메모나 사진 추가</string>
     <string name="order_sheet_history">변경 기록</string>
     <string name="order_sheet_edit">주문 수정</string>
-    <string name="order_sheet_extend">연장</string>
     <string name="order_sheet_share">주문 공유</string>
     <string name="order_sheet_cancel">주문 취소</string>
     <string name="order_sheet_cancel_hint">주문을 취소하고, 예약금이 있으면 처리합니다</string>
     <string name="order_sheet_delete">주문 삭제</string>
     <string name="order_sheet_edit_hint">상품, 대여 날짜, 고객 변경</string>
-    <string name="order_sheet_extend_hint">대여 날짜 추가, 추가 요금 계산</string>
     <string name="order_sheet_history_hint">누가, 무엇을, 언제 수정했는지</string>
     <string name="order_sheet_share_hint">저장하거나 보낼 수 있는 영수증 이미지</string>
     <string name="order_sheet_delete_hint">취소된 주문을 완전히 삭제합니다. 되돌릴 수 없습니다</string>
@@ -2317,7 +2308,6 @@
     <string name="order_sheet_title_actions">주문 작업</string>
     <string name="order_sheet_title_hand_over">상품 인도</string>
     <string name="order_sheet_title_return">상품 반납 접수</string>
-    <string name="order_sheet_title_extend">주문 연장</string>
     <string name="order_sheet_title_collateral">서류 &amp; 보증금</string>
     <string name="order_sheet_title_collect">예약금 수금</string>
     <string name="order_sheet_title_unpaid">미수 예약금 단계</string>
@@ -2655,4 +2645,6 @@
     <string name="orders_v2_state_received">물건 받음, 환불 전</string>
     <!-- #1750 the rent change since hand-over, settled at return -->
     <string name="detail_rent_change">대여료 변경</string>
+    <!-- #1762 Nhận trả: link to Sửa đơn -->
+    <string name="detail_return_edit_link">할인, 날짜 변경, 물품 줄이기가 필요하신가요? 주문 수정 ›</string>
 </resources>

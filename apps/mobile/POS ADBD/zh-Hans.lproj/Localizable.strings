@@ -1910,19 +1910,9 @@
 "products.detail.deleteTitle" = "删除商品？";
 "products.detail.deleteMessage" = "“%@”将不再出现在商品列表中。旧订单仍保留该商品名称。";
 "products.detail.deleted" = "已删除商品";
-"order.extend" = "续租";
-"order.extend.current" = "当前约定归还 %@";
-"order.extend.extraDay" = "再加 1 天";
-"order.extend.extraDays" = "再加 %d 天";
-"order.extend.pick" = "选择晚于约定日期的新归还日";
-"order.extend.confirm" = "续租至 %@";
-"order.extend.unavailable" = "新增天数库存不足：%@";
-"order.extend.done" = "已续租至 %@";
 "order.handOver.papers" = "留存证件";
 "order.handOver.papersHint" = "例如：身份证、驾照";
 "order.handOver.deposit" = "押金";
-"order.extend.extraRent" = "额外租金";
-"order.extend.newTotal" = "新总额：%@";
 "notifications.v2.markAllRead" = "全部标为已读";
 "notifications.v2.all" = "全部";
 "notifications.v2.unread" = "未读 · %d";
@@ -2829,7 +2819,6 @@
 "order.detail.section.payment" = "付款";
 "order.detail.rentTotal" = "租金合计";
 "order.sheet.edit.subtitle" = "修改物品、租赁日期、客户";
-"order.sheet.extend.subtitle" = "增加租赁天数，并加收费用";
 "order.sheet.history.subtitle" = "谁在何时修改了什么";
 "printer.outlet.branch" = "分店";
 "printer.outlet.readonly" = "只有店主可以修改备注和二维码。适用于整个分店。";
@@ -2963,7 +2952,6 @@
 "order.sheetTitle.actions" = "订单操作";
 "order.sheetTitle.handOver" = "向客户交付物品";
 "order.sheetTitle.return" = "收回物品";
-"order.sheetTitle.extend" = "续租订单";
 "order.sheetTitle.collateral" = "证件与押金";
 "order.sheetTitle.collect" = "收取订金";
 "order.sheetTitle.unpaid" = "未收取的订金阶段";
@@ -3229,3 +3217,9 @@
 "orders.v2.state.received" = "已收货，未退款";
 /* #1750 the rent change since hand-over, settled at return */
 "order.rentChange" = "租金变动";
+
+/* #1762 Sửa đơn of a rental that is out: what Nhận trả settles with the new total; the link in the Nhận trả sheet */
+"products.cart.edit.collectAtReturn" = "归还时补收";
+"products.cart.edit.refundAtReturn" = "归还时退还客户";
+"products.cart.edit.atReturnNothing" = "归还时";
+"order.return.editLink" = "需要折扣、改日期或减少物品？编辑订单 ›";

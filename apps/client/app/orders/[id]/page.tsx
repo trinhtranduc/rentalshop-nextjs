@@ -57,6 +57,7 @@ import {
   decidePhotoSend,
   photoRoom,
   receiveBody,
+  returnEditHref,
   returnSaveBody,
   scheduleRange,
   showPickupPhotosCard,
@@ -64,6 +65,7 @@ import {
   pickupPhotosForm,
 } from '../detail/actions-model';
 import { PhotoUploadWarning, PickupPhotosCard } from '../detail/photos';
+import { canEditOrder, type OrderLike } from '../create/create-model';
 import {
   isItemsReceived,
   opensSettleDialog,
@@ -253,7 +255,8 @@ export default function OrderDetailPage() {
         missing: receivedState(detail).missing,
       }
     : null;
-  const canEdit = (isRent && status === 'RESERVED') || (!isRent && status === 'COMPLETED');
+  // #1762: a rented order too, for orders.manage only; a booked rental and a completed sale keep their rule
+  const canEdit = canEditOrder(order as unknown as OrderLike, canManageOrders);
   const canCancel = canCancelOrder(order.orderType, status, canManageOrders, itemsReceived);
   const canDelete = canDeleteOrders && status === 'CANCELLED';
   const settingsOpen = isRent && status !== 'CANCELLED';
@@ -630,6 +633,7 @@ export default function OrderDetailPage() {
         onConfirm={confirmReturn}
         onReceive={returnDialogMode(detail) === 'receive' ? receiveItems : undefined}
         received={received}
+        editHref={returnEditHref(detail as unknown as { orderType?: string; status?: string; orderNumber?: string }, canManageOrders)}
         t={t}
         money={money}
       />

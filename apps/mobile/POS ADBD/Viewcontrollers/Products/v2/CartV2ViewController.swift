@@ -369,9 +369,16 @@ final class CartV2ViewController: BaseViewControler {
             content.addArrangedSubview(orderNoteRow())
             content.addArrangedSubview(stagedSection())
         } else if isRent && !(DepositModeStore.current == .staged && !cart.isEditMode) {
-            let deposit = V2ValueRow(title: "products.cart.deposit".localized(), editable: true)
+            // #1762: on a rental that is out the booking deposit is grey: no pencil, no tap (the save sends it as loaded)
+            let locked = RentedOrderEdit.depositLocked(cart)
+            let deposit = locked ? V2ValueRow(title: "products.cart.deposit".localized(), chevron: false)
+                                 : V2ValueRow(title: "products.cart.deposit".localized(), editable: true)
             deposit.valueLabel.text = MoneyFormatter.format(cart.depositAmount)
-            deposit.addTarget(self, action: #selector(editDeposit), for: .touchUpInside)
+            if locked {
+                deposit.isUserInteractionEnabled = false
+            } else {
+                deposit.addTarget(self, action: #selector(editDeposit), for: .touchUpInside)
+            }
             content.addArrangedSubview(deposit)
             content.addArrangedSubview(V2.divider())
         }
@@ -638,7 +645,13 @@ final class CartV2ViewController: BaseViewControler {
         let texts = UIStackView(arrangedSubviews: [title, phone])
         texts.axis = .vertical
         texts.isUserInteractionEnabled = false
-        let change = V2.label(name == nil ? nil : "products.cart.change".localized(), size: DS.TextSize.body, weight: .bold, color: DS.Color.primary)
+        // #1762 (Q3): points were used on a rental that is out: the customer stays, the row is grey and does nothing
+        let locked = RentedOrderEdit.customerLocked(cart)
+        let change = V2.label(name == nil || locked ? nil : "products.cart.change".localized(), size: DS.TextSize.body, weight: .bold, color: DS.Color.primary)
+        if locked {
+            row.isEnabled = false
+            row.alpha = 0.5
+        }
         [avatar, texts, change].forEach(row.addSubview)
         avatar.snp.makeConstraints { make in
             make.leading.equalToSuperview().offset(DS.Spacing.lg)
@@ -676,6 +689,12 @@ final class CartV2ViewController: BaseViewControler {
         icon.layer.cornerRadius = CartDateRowLogic.iconSize / 2
         icon.clipsToBounds = true
         let label = V2.label(text, size: DS.TextSize.body, weight: days == nil ? .medium : .regular, color: days == nil ? DS.Color.primary : DS.Color.text)
+        // #1762: on a rental that is out the pickup day is grey, only the return day is picked
+        if RentedOrderEdit.pickupLocked(cart), days != nil, let arrow = text.range(of: " → ") {
+            let styled = NSMutableAttributedString(string: text, attributes: [.font: label.font as Any, .foregroundColor: DS.Color.text])
+            styled.addAttribute(.foregroundColor, value: DS.Color.textMuted, range: NSRange(text.startIndex..<arrow.lowerBound, in: text))
+            label.attributedText = styled
+        }
         // #893 (owner): room inside the pill (10pt left/right, 4pt top/bottom), one line
         let pill = InsetLabel()
         pill.insets = UIEdgeInsets(top: 4, left: 10, bottom: 4, right: 10)
@@ -944,8 +963,15 @@ final class CartV2ViewController: BaseViewControler {
                 loadOtherBranches()
                 return
             }
-            start = pickup
-            end = ret
+            if RentedOrderEdit.isRented(cart) {
+                // #1762 (Q4): a rental that is out checks stock from today (or its pickup day) to the return day, not the days gone by
+                let window = RentedOrderEdit.availabilityWindow(pickup: pickup, returnPlan: ret)
+                start = window.start
+                end = window.end
+            } else {
+                start = pickup
+                end = ret
+            }
         } else {
             clearConflicts()
             guard !requests.isEmpty else {
@@ -1182,6 +1208,17 @@ final class CartV2ViewController: BaseViewControler {
         picker.delegate = self
         picker.tag = 3
         let today = Date()
+        // #1762: a rental that is out: the pickup day is the grey start of the range, a tap sets the return day (today or later,
+        // not before the pickup day)
+        if RentedOrderEdit.isRented(cart), let pickup = cart.pickupPlanAt {
+            let pickupPick = pickup.devicePickFromShopDay()
+            picker.dayAllowed = { RentedOrderEdit.canPickReturn($0, pickup: pickup) }
+            picker.configureForReturnDay(pickup: pickupPick, returnDay: (cart.returnPlanAt ?? pickup).devicePickFromShopDay(),
+                                         minimumDate: pickupPick,
+                                         maximumDate: Calendar.current.date(byAdding: .year, value: 1, to: today))
+            present(picker, animated: true)
+            return
+        }
         // #1685: a rental cannot start before today (shop day). #1767: an edited one neither, but the pickup day the order
         // already has stays pickable. A sale, or a shop that allows past days, keeps the year back.
         let kept = cart.isEditMode ? cart.editOriginal?.pickupPlanAt : nil
@@ -1598,6 +1635,14 @@ extension CartV2ViewController: DatePickerViewControllerDelegate {
 
     /// Pickup at the start of its shop day, return at the end of its shop day, whatever the phone zone (#596)
     private func setDates(start: Date, end: Date) {
+        // #1762: a rental that is out changes its return day only; the day it already has keeps its stored instant
+        if RentedOrderEdit.isRented(CartStore.shared.cart) {
+            if let newReturn = RentedOrderEdit.newReturn(devicePick: end, current: CartStore.shared.cart.returnPlanAt) {
+                CartStore.shared.setReturnDate(newReturn)
+            }
+            loadAvailability()
+            return
+        }
         let bounds = CartV2Logic.rentalBounds(pickedStart: start, pickedEnd: end)
         CartStore.shared.setPickupDate(bounds.pickup)
         CartStore.shared.setReturnDate(bounds.return)

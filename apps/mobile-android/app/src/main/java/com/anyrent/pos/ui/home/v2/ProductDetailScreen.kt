@@ -35,6 +35,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Checkroom
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material3.HorizontalDivider
@@ -239,13 +241,20 @@ fun ProductDetailScreen(
                     // #390: delete needs products.manage (never OUTLET_STAFF); the API also refuses it
                     if (ProductAccess.canDelete(PermissionManager.role)) {
                         RoundButton(onClick = { confirmDelete = true }, label = stringResource(R.string.delete_product)) {
-                            Text(stringResource(R.string.delete), fontSize = DS.TextSize.Body, fontWeight = FontWeight.SemiBold, color = V2Colors.Danger, modifier = Modifier.padding(horizontal = 12.dp))
+                            // #1792: icon + text, both red
+                            Row(Modifier.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Icon(Icons.Outlined.DeleteOutline, contentDescription = null, tint = V2Colors.Danger, modifier = Modifier.size(DS.Icon.Md))
+                                Text(stringResource(R.string.delete), fontSize = DS.TextSize.Body, fontWeight = FontWeight.SemiBold, color = V2Colors.Danger)
+                            }
                         }
                         Spacer(Modifier.width(8.dp))
                     }
                     if (ProductAccess.canEdit(PermissionManager.role)) {
                         RoundButton(onClick = { showEdit = true }, label = stringResource(R.string.edit_product)) {
-                            Text(stringResource(R.string.v2_detail_edit), fontSize = DS.TextSize.Body, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 12.dp))
+                            Row(Modifier.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(DS.Icon.Md))
+                                Text(stringResource(R.string.v2_detail_edit), fontSize = DS.TextSize.Body, fontWeight = FontWeight.SemiBold)
+                            }
                         }
                     }
                 }

@@ -3,7 +3,6 @@ package com.anyrent.pos.domain
 import com.anyrent.pos.data.CartStore
 import com.anyrent.pos.domain.calendar.CalendarLogic
 import com.anyrent.pos.domain.orders.OrderPlanDays
-import com.anyrent.pos.domain.orders.RentalExtension
 import com.anyrent.pos.domain.overview.DayRange
 import com.anyrent.pos.domain.overview.OverviewLogic
 import com.anyrent.pos.ui.orders.v2.DateRangeChoice
@@ -58,11 +57,10 @@ class VietnamPhoneSameRequestsTest {
     private fun oldZoneParam() = URLEncoder.encode(ZoneId.systemDefault().id, "UTF-8")
 
     @Test
-    fun `cart, availability and extension instants are unchanged`() {
+    fun `cart and availability instants are unchanged`() {
         days.forEach { day ->
             assertEquals(oldPickup(day), OrderPlanDays.pickupInstant(day))
             assertEquals(oldReturn(day), OrderPlanDays.returnInstant(day))
-            assertEquals(oldReturn(day), RentalExtension.returnPlanAt(day))
             CartStore.setPickup(day)
             CartStore.setReturn(day.plusDays(2))
             assertEquals(oldPickup(day), CartStore.isoPickup())

@@ -602,7 +602,7 @@
       "title": "Buat pesanan",
       "editTitle": "Ubah pesanan #{number}",
       "backToOrder": "Kembali ke pesanan #{number}",
-      "notEditable": "Pesanan ini tidak bisa diubah lagi. Hanya pesanan sewa yang sudah dipesan atau pesanan penjualan yang sudah selesai yang bisa diubah.",
+      "notEditable": "Pesanan ini tidak bisa diubah lagi. Hanya pesanan sewa yang belum dikembalikan dan pesanan penjualan yang sudah selesai yang bisa diubah.",
       "outlet": "Cabang",
       "pickDays": "Pilih tanggal serah terima dan pengembalian",
       "daysButton": "Serah terima {from} → Kembali {to} · {days} hari",
@@ -633,7 +633,9 @@
         "prev": "Bulan sebelumnya",
         "next": "Bulan berikutnya",
         "pickPickup": "Ketuk tanggal serah terima, lalu tanggal pengembalian",
-        "pickReturn": "Ketuk tanggal pengembalian (ketuk tanggal serah terima lagi jika dikembalikan di hari yang sama)"
+        "pickReturn": "Ketuk tanggal pengembalian (ketuk tanggal serah terima lagi jika dikembalikan di hari yang sama)",
+        "pickReturnOnly": "Pilih tanggal pengembalian baru. Tanggal serah terima tidak berubah karena barang sudah keluar.",
+        "pastReturn": "Tanggal pengembalian baru tidak boleh sebelum hari ini."
       },
       "grid": {
         "search": "Cari nama atau pindai barcode",
@@ -802,7 +804,10 @@
         "labelExtra": "Blok {n} hari + {m} hari tambahan",
         "days": "{n} hari"
       },
-      "notListed": "Cabang ini belum menampilkan item ini"
+      "notListed": "Cabang ini belum menampilkan item ini",
+      "collectAtReturn": "Tagih tambahan saat kembali",
+      "refundAtReturn": "Kembalikan ke pelanggan saat kembali",
+      "atReturnNothing": "Saat kembali"
     },
     "tabs": {
       "label": "Daftar pesanan",
@@ -1096,7 +1101,8 @@
           "uploading": "Mengunggah foto…",
           "uploadFailed": "Belum berhasil mengunggah {count} foto",
           "retry": "Coba lagi"
-        }
+        },
+        "editLink": "Perlu diskon, ganti hari, atau kurangi barang? Ubah pesanan ›"
       }
     },
     "receipt": {

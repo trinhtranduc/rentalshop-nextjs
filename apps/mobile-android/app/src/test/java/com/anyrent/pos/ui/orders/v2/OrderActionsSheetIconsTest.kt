@@ -14,7 +14,6 @@ class OrderActionsSheetIconsTest {
             Action.NOTES to "AutoMirrored.Outlined.Notes",
             Action.HISTORY to "Outlined.History",
             Action.EDIT to "Outlined.Edit",
-            Action.EXTEND to "Outlined.Event",
             Action.SHARE to "Outlined.Share",
             Action.CANCEL to "Outlined.Cancel",
             Action.DELETE to "Outlined.Delete",

@@ -602,7 +602,7 @@
       "title": "新建订单",
       "editTitle": "编辑订单 #{number}",
       "backToOrder": "返回订单 #{number}",
-      "notEditable": "此订单无法再编辑。只能编辑已预订的租赁订单或已完成的销售订单。",
+      "notEditable": "此订单无法再编辑。只能编辑未归还的租赁订单或已完成的销售订单。",
       "outlet": "分店",
       "pickDays": "选择取货和归还日期",
       "daysButton": "取货 {from} → 归还 {to} · {days} 天",
@@ -633,7 +633,9 @@
         "prev": "上个月",
         "next": "下个月",
         "pickPickup": "点击取货日期，再点击归还日期",
-        "pickReturn": "点击归还日期（如当天归还，再点一次取货日期）"
+        "pickReturn": "点击归还日期（如当天归还，再点一次取货日期）",
+        "pickReturnOnly": "请选择新的归还日期。商品已取走，取货日期不能更改。",
+        "pastReturn": "新的归还日期不能早于今天。"
       },
       "grid": {
         "search": "搜索名称或扫描条形码",
@@ -802,7 +804,10 @@
         "labelExtra": "{n} 天档 + 额外 {m} 天",
         "days": "{n} 天"
       },
-      "notListed": "此门店未显示该商品"
+      "notListed": "此门店未显示该商品",
+      "collectAtReturn": "归还时补收",
+      "refundAtReturn": "归还时退还客户",
+      "atReturnNothing": "归还时"
     },
     "tabs": {
       "label": "订单列表",
@@ -1096,7 +1101,8 @@
           "uploading": "正在上传照片…",
           "uploadFailed": "{count} 张照片未能上传",
           "retry": "重试"
-        }
+        },
+        "editLink": "需要折扣、改日期或减少物品？编辑订单 ›"
       }
     },
     "receipt": {

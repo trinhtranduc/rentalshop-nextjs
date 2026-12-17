@@ -59,7 +59,6 @@ class Issue518519ResourcesTest {
         // #1297: every row of the ⋯ sheet has a description
         "order_sheet_notes_add" to "Thêm ghi chú hoặc ảnh cho đơn",
         "order_sheet_edit_hint" to "Đổi món, ngày thuê, khách",
-        "order_sheet_extend_hint" to "Thêm ngày thuê, tính thêm tiền",
         "order_sheet_history_hint" to "Ai sửa gì, lúc nào",
         "order_sheet_share_hint" to "Ảnh hoá đơn để lưu hoặc gửi",
         "order_sheet_delete_hint" to "Xoá hẳn đơn đã huỷ, không hoàn tác được",

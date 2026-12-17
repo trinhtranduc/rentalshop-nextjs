@@ -16,6 +16,7 @@ import com.anyrent.pos.domain.deposit.PaymentPlanRequest
 import com.anyrent.pos.domain.orders.EditOrderSheet
 import com.anyrent.pos.domain.orders.OrderPlanDays
 import com.anyrent.pos.domain.orders.PickupDayRule
+import com.anyrent.pos.domain.orders.RentedOrderEdit
 import com.anyrent.pos.domain.products.BlockPricing
 import com.anyrent.pos.domain.products.CartV2Logic
 import com.anyrent.pos.domain.products.PricingMode
@@ -216,6 +217,26 @@ object CartStore {
 
     val isEditing: Boolean get() = _editingOrderId.value != null
 
+    /** #1762: the cart edits a rental that is out: pickup day, deposit and order type are locked */
+    val isEditingRented: Boolean
+        get() = isEditing && _orderType.value == "RENT" && _editOriginal.value?.let { RentedOrderEdit.isRented("RENT", it.status) } == true
+
+    /** #1762 Q3: the customer row is grey (a rented order that used loyalty points) */
+    val customerLocked: Boolean
+        get() = RentedOrderEdit.customerLocked(isEditingRented, _editOriginal.value?.loyaltyPointsRedeemed ?: 0)
+
+    /** #1762: a return day the calendar of a rented order may take */
+    fun canPickReturn(day: LocalDate, today: LocalDate = ShopTime.today()): Boolean =
+        RentedOrderEdit.canPickReturn(day, today, _editOriginal.value?.pickup ?: _pickupDate.value)
+
+    /** #1762 Q4: the days an item added while out is checked for */
+    fun rentedAvailabilityWindow(today: LocalDate = ShopTime.today()): Pair<LocalDate, LocalDate> =
+        RentedOrderEdit.availabilityWindow(today, _editOriginal.value?.pickup ?: _pickupDate.value, _returnDate.value)
+
+    /** The days the cart's items are checked for: pickup → return, or (a rental that is out, Q4) today → return */
+    fun availabilityRange(today: LocalDate = ShopTime.today()): Pair<LocalDate, LocalDate> =
+        if (isEditingRented) rentedAvailabilityWindow(today) else _pickupDate.value to _returnDate.value
+
     val subtotal: Double
         get() = _lines.value.sumOf { it.lineTotal }
 
@@ -266,6 +287,7 @@ object CartStore {
         persist()
     }
     fun setPickup(date: LocalDate) {
+        if (isEditingRented) return // #1762: the pickup day of a rental that is out is locked
         _pickupDate.value = date
         if (_returnDate.value.isBefore(date)) _returnDate.value = date.plusDays(1)
         _datesChosen.value = true
@@ -329,6 +351,7 @@ object CartStore {
         persist()
     }
     fun setDeposit(value: Double) {
+        if (isEditingRented) return // #1762: the booking deposit of a rental that is out is locked
         _depositAmount.value = value
         depositManual = true
         persist()
@@ -726,6 +749,7 @@ object CartStore {
         }
 
         val sale = summary.orderType.equals("SALE", ignoreCase = true)
+        val rented = RentedOrderEdit.isRented(summary.orderType, summary.status)
         val pickup = parseOrderDate(summary.pickupPlanAt) ?: ShopTime.today()
         val ret = parseOrderDate(summary.returnPlanAt) ?: pickup.plusDays(1).let { candidate ->
             if (candidate.isBefore(pickup)) pickup else candidate
@@ -779,7 +803,15 @@ object CartStore {
                 // #1189: a block line keeps its saved table, so a changed date prices it again; a hand-typed price stays a plain price
                 savedBlockTable = item.pricingSnapshot?.takeIf { !it.overridden && item.pricingType.equals("BLOCK", true) }?.table,
                 blockCurrency = item.pricingSnapshot?.currency,
-            )
+            ).let { line ->
+                // #1762 Q2: a rental that is out takes the order's current days on day-priced and block lines, so an old
+                // Gia hạn (a longer order with the lines still on the old days) keeps its total when opened and saved
+                if (rented && (line.pricingType.equals("DAILY", ignoreCase = true) || line.blockTable != null)) {
+                    line.copy(rentalDays = inclusiveDays)
+                } else {
+                    line
+                }
+            }
         }
 
         // #1079: a draft in the cart in use stays; the edit gets its own cart (an empty cart, or an edit, is replaced)
@@ -801,6 +833,14 @@ object CartStore {
             paid = detail.payments.sumOf { it.amount },
             status = summary.status,
             payments = detail.payments.map { com.anyrent.pos.domain.orders.BalancePayment(it.amount, it.status, it.notes) },
+            totalAmount = summary.totalAmount,
+            pickupTotal = detail.pickupTotalAmount,
+            depositAmount = summary.depositAmount.takeUnless { it.isNaN() } ?: 0.0,
+            securityDeposit = detail.securityDeposit.takeUnless { it.isNaN() } ?: 0.0,
+            lateFee = detail.lateFee.takeUnless { it.isNaN() } ?: 0.0,
+            damageFee = detail.damageFee.takeUnless { it.isNaN() } ?: 0.0,
+            loyaltyPointsRedeemed = detail.loyaltyPointsRedeemed,
+            pickupPlanAt = summary.pickupPlanAt,
         )
         _orderType.value = if (sale) "SALE" else "RENT"
         _pickupDate.value = pickup
@@ -1130,6 +1170,14 @@ object CartStore {
             .put("paid", original.paid)
             .put("lines", lines)
             .put("status", original.status)
+            .put("totalAmount", original.totalAmount)
+            .put("pickupTotal", original.pickupTotal ?: JSONObject.NULL)
+            .put("depositAmount", original.depositAmount)
+            .put("securityDeposit", original.securityDeposit)
+            .put("lateFee", original.lateFee)
+            .put("damageFee", original.damageFee)
+            .put("loyaltyPointsRedeemed", original.loyaltyPointsRedeemed)
+            .put("pickupPlanAt", original.pickupPlanAt ?: JSONObject.NULL)
             .apply {
                 original.payments?.let { payments ->
                     put("payments", JSONArray().apply {
@@ -1156,6 +1204,14 @@ object CartStore {
             },
             paid = json.optDouble("paid", 0.0),
             status = json.optString("status"),
+            totalAmount = json.optDouble("totalAmount", 0.0),
+            pickupTotal = if (json.has("pickupTotal") && !json.isNull("pickupTotal")) json.optDouble("pickupTotal") else null,
+            depositAmount = json.optDouble("depositAmount", 0.0),
+            securityDeposit = json.optDouble("securityDeposit", 0.0),
+            lateFee = json.optDouble("lateFee", 0.0),
+            damageFee = json.optDouble("damageFee", 0.0),
+            loyaltyPointsRedeemed = json.optInt("loyaltyPointsRedeemed", 0),
+            pickupPlanAt = json.optString("pickupPlanAt").takeIf { !json.isNull("pickupPlanAt") && it.isNotBlank() },
             payments = json.optJSONArray("payments")?.let { payments ->
                 (0 until payments.length()).mapNotNull { index ->
                     val payment = payments.optJSONObject(index) ?: return@mapNotNull null
@@ -1172,7 +1228,10 @@ object CartStore {
     /** Shop day (#602), the same zone the cart sends with `isoPickup` / `isoReturn` (#413) */
     private fun parseOrderDate(raw: String?): LocalDate? = OrderPlanDays.dayOf(raw)
 
-    fun isoPickup(): String = OrderPlanDays.pickupInstant(_pickupDate.value)
+    /** #1762: a rental that is out sends its pickup instant as loaded (D8); any other cart, the start of the shop day */
+    fun isoPickup(): String =
+        (if (isEditingRented) _editOriginal.value?.pickupPlanAt?.takeIf { it.isNotBlank() } else null)
+            ?: OrderPlanDays.pickupInstant(_pickupDate.value)
     fun isoReturn(): String = OrderPlanDays.returnInstant(_returnDate.value)
 }
 
