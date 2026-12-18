@@ -412,13 +412,11 @@ const LandingPage = ({ publicLocale }: { publicLocale?: PublicLocale } = {}) => 
                   <p className="text-xl sm:text-2xl font-medium text-slate-700 mb-5">
                     {t('hero.subtitle')}
                   </p>
-                  {/* #1808: the opening answer is visible (it was sr-only); a language without `hero.lead` keeps the old text */}
+                  {/* #1808: the opening answer is visible (it was sr-only) and has no links, so the store buttons stay the one call to action; a language without `hero.lead` keeps the old text */}
                   {t.has('hero.lead') ? (
                     <p className="text-base sm:text-lg text-slate-700 mb-4 max-w-xl leading-relaxed">
                       {t.rich('hero.lead', {
                         b: (chunks) => <strong className="font-semibold text-slate-900">{chunks}</strong>,
-                        ai: (chunks) => <Link href="/tim-san-pham-bang-hinh-anh" className={guideLinkClass}>{chunks}</Link>,
-                        overlap: (chunks) => <Link href="/post/kiem-tra-lich-thue-san-pham" className={guideLinkClass}>{chunks}</Link>,
                       })}
                     </p>
                   ) : (

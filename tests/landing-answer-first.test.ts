@@ -19,11 +19,13 @@ const guideTexts = (): string[] => [
 ];
 
 describe('home page answer-first copy (#1808)', () => {
-  it('the lead says what AnyRent is, for whom, and names the two features', () => {
+  it('the lead says what AnyRent is, for whom, and names the two features, with no links', () => {
     const lead: string = landing.hero.lead;
     expect(lead).toMatch(/^<b>AnyRent<\/b> là phần mềm quản lý cửa hàng cho thuê trên iOS, Android và web/);
-    expect(lead).toContain('<ai>tìm sản phẩm bằng ảnh AI</ai>');
-    expect(lead).toContain('<overlap>tự động kiểm tra đơn trùng lịch</overlap>');
+    expect(lead).toContain('tìm sản phẩm bằng ảnh AI');
+    expect(lead).toContain('tự động kiểm tra đơn trùng lịch');
+    // the store buttons under it stay the one call to action
+    expect(tagsIn(lead)).toEqual(['b']);
   });
 
   it('every rich tag in the copy has a handler in the component', () => {
@@ -60,7 +62,7 @@ describe('home page answer-first copy (#1808)', () => {
   it('the guide comes right before the FAQ, and the links go to pages that exist', () => {
     expect(source.indexOf('<ChooseGuide />')).toBeGreaterThan(0);
     expect(source.indexOf('<ChooseGuide />')).toBeLessThan(source.indexOf('<FAQ />'));
-    for (const href of ['/tim-san-pham-bang-hinh-anh', '/post/kiem-tra-lich-thue-san-pham', '/post/chon-phan-mem-quan-ly-cho-thue-theo-nghiep-vu', '/features']) {
+    for (const href of ['/post/kiem-tra-lich-thue-san-pham', '/post/chon-phan-mem-quan-ly-cho-thue-theo-nghiep-vu', '/features']) {
       expect(source).toContain(`href="${href}"`);
     }
   });
