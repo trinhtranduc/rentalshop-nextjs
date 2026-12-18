@@ -203,6 +203,7 @@ model Merchant {
   outlets              Outlet[]
   payments             Payment[]
   products             Product[]
+  productGroups        ProductGroup[]
   subscription         Subscription?
   users                User[]
   auditLogs            AuditLog[]
@@ -337,10 +338,15 @@ model Product {
   pricingType          PricingType?
   durationConfig       String?
   deletedAt            DateTime? // Soft delete (#389); hidden from lists, kept for orders
+  groupId              Int? // #1305 a variant (loại) of a ProductGroup; null = a plain product
+  variantName          String? // #1305 "S", "M"; Product.name is "<group name> · <variantName>"
+  ownPrice             Boolean                @default(false) // #1305 true = keeps its own price, not the group's
+  variantSort          Int                    @default(0) // #1305 order inside the group
   orderItems           OrderItem[]
   outletStock          OutletStock[]
   embeddingJobs        EmbeddingJob[]
   pricingOptions       ProductPricingOption[]
+  group                ProductGroup?          @relation(fields: [groupId], references: [id], onDelete: SetNull)
   category             Category               @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   merchant             Merchant               @relation(fields: [merchantId], references: [id], onDelete: Cascade)
 
@@ -351,6 +357,22 @@ model Product {
   @@index([name])
   @@index([pricingType])
   @@index([embeddingGeneratedAt])
+  @@index([groupId])
+}
+
+/// #1305 A main product with several variants (sizes). A variant is a plain Product row with groupId,
+/// so stock, availability, orders and barcodes keep working per productId. Old apps never see this row.
+model ProductGroup {
+  id         Int       @id @default(autoincrement())
+  merchantId Int
+  name       String
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  deletedAt  DateTime?
+  merchant   Merchant  @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  variants   Product[]
+
+  @@index([merchantId])
 }
 
 model ProductPricingOption {
