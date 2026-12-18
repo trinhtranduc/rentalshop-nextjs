@@ -837,7 +837,13 @@
         "nameTooLong": "Tên loại tối đa 40 ký tự",
         "nameDuplicate": "Hai loại không được trùng tên",
         "priceNegative": "Giá không được âm"
-      }
+      },
+      "calendarTitle": "Còn trống 7 ngày tới",
+      "calendarChoose": "Chọn loại để xem",
+      "calendarBranch": "Chi nhánh",
+      "calendarFailed": "Không tải được lịch của một số loại. Số hiện ra có thể thấp hơn thực tế.",
+      "all": "Tất cả",
+      "today": "Hôm nay"
     }
   },
   "public": {

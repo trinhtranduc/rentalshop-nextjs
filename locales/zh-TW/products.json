@@ -837,7 +837,13 @@
         "nameTooLong": "種類名稱最多 40 個字元",
         "nameDuplicate": "兩個種類不能重名",
         "priceNegative": "價格不能為負"
-      }
+      },
+      "calendarTitle": "未來 7 天空閒",
+      "calendarChoose": "選擇要查看的種類",
+      "calendarBranch": "分店",
+      "calendarFailed": "部分種類的日曆載入失敗，顯示的數字可能低於實際。",
+      "all": "全部",
+      "today": "今天"
     }
   },
   "public": {

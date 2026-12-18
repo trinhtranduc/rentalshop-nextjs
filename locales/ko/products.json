@@ -837,7 +837,13 @@
         "nameTooLong": "종류 이름은 40자까지입니다",
         "nameDuplicate": "같은 이름의 종류는 만들 수 없습니다",
         "priceNegative": "가격은 0 이상이어야 합니다"
-      }
+      },
+      "calendarTitle": "앞으로 7일 여유",
+      "calendarChoose": "볼 종류 선택",
+      "calendarBranch": "지점",
+      "calendarFailed": "일부 종류의 달력을 불러오지 못했습니다. 표시된 숫자가 실제보다 적을 수 있습니다.",
+      "all": "전체",
+      "today": "오늘"
     }
   },
   "public": {

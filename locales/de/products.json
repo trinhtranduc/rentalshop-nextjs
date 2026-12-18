@@ -837,7 +837,13 @@
         "nameTooLong": "Der Name darf höchstens 40 Zeichen haben",
         "nameDuplicate": "Zwei Varianten dürfen nicht gleich heißen",
         "priceNegative": "Der Preis darf nicht negativ sein"
-      }
+      },
+      "calendarTitle": "Frei in den nächsten 7 Tagen",
+      "calendarChoose": "Variante wählen",
+      "calendarBranch": "Filiale",
+      "calendarFailed": "Der Kalender einiger Varianten ließ sich nicht laden. Die Zahlen können niedriger als die echten sein.",
+      "all": "Alle",
+      "today": "Heute"
     }
   },
   "public": {

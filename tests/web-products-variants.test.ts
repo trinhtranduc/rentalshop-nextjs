@@ -345,3 +345,65 @@ describe('form: edit diff (#1305)', () => {
 function cloneStock(list: VariantDraft[]): VariantDraft[] {
   return list.map((d) => ({ ...d, stock: d.stock.map((r) => ({ ...r })) }));
 }
+
+// ---------------------------------------------------------------------------
+// Detail of a main product
+// ---------------------------------------------------------------------------
+import {
+  addDaysKey,
+  calendarOutletId,
+  freeByDay,
+  mainOutletRows,
+  sumLines,
+  variantLines,
+  weekWindow,
+} from '../apps/client/app/products/variants/detail-model';
+
+describe('detail of a main product (#1305)', () => {
+  const variants = [
+    { id: 11, variantName: 'S', barcode: 'B1', outletStock: [{ outletId: 1, stock: 2, available: 1, renting: 1 }, { outletId: 2, stock: 1, available: 1, renting: 0 }] },
+    { id: 12, variantName: 'M', barcode: 'B2', outletStock: [{ outletId: 1, stock: 3, available: 3, renting: 0 }, { outletId: 2, stock: 0, available: 0, renting: 0 }] },
+  ];
+
+  it('one line per loại with quantity, on rent, code and free; the sum is "Tất cả"', () => {
+    const lines = variantLines(variants, null);
+    expect(lines).toEqual([
+      { id: 11, name: 'S', barcode: 'B1', total: 3, renting: 1, available: 2 },
+      { id: 12, name: 'M', barcode: 'B2', total: 3, renting: 0, available: 3 },
+    ]);
+    expect(sumLines(lines)).toEqual({ total: 6, renting: 1, available: 5 });
+  });
+
+  it('a branch role sees only its branch', () => {
+    expect(sumLines(variantLines(variants, [2]))).toEqual({ total: 1, renting: 0, available: 1 });
+  });
+
+  it('the branch table of the main product adds every loại up', () => {
+    const rows = mainOutletRows([{ outlet: { id: 1, name: 'A' }, stock: 2 }, { outlet: { id: 2, name: 'B' }, stock: 1 }], variants);
+    expect(rows.map((r) => [r.outlet?.id, r.stock, r.available, r.renting])).toEqual([[1, 5, 4, 1], [2, 1, 1, 0]]);
+  });
+
+  it('7 civil days from today, whatever the time zone of the machine', () => {
+    expect(weekWindow('2026-12-28')).toEqual({ from: '2026-12-28', to: '2027-01-03', days: ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03'] });
+    expect(addDaysKey('2028-02-28', 2)).toBe('2028-03-01');
+  });
+
+  it('"Tất cả" adds the loại per day, one loại shows itself; a loại that did not load counts 0', () => {
+    const days = ['2026-12-18', '2026-12-19'];
+    const by = new Map([
+      [11, [{ date: '2026-12-18', available: 1 }, { date: '2026-12-19', available: 0 }]],
+      [12, [{ date: '2026-12-18', available: 3 }, { date: '2026-12-19', available: 2 }]],
+    ]);
+    expect(freeByDay(days, by, null)).toEqual([{ date: '2026-12-18', free: 4 }, { date: '2026-12-19', free: 2 }]);
+    expect(freeByDay(days, by, 11)).toEqual([{ date: '2026-12-18', free: 1 }, { date: '2026-12-19', free: 0 }]);
+    expect(freeByDay(days, by, 99)).toEqual([{ date: '2026-12-18', free: 0 }, { date: '2026-12-19', free: 0 }]);
+  });
+
+  it('the calendar opens on the own branch, else the default open one', () => {
+    const outlets = [{ id: 1, isActive: false }, { id: 2, isDefault: true, isActive: true }, { id: 3, isActive: true }];
+    expect(calendarOutletId(outlets, 3)).toBe(3);
+    expect(calendarOutletId(outlets, null)).toBe(2);
+    expect(calendarOutletId([{ id: 5 }], null)).toBe(5);
+    expect(calendarOutletId([], null)).toBeNull();
+  });
+});

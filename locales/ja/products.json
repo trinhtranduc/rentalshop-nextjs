@@ -837,7 +837,13 @@
         "nameTooLong": "種類名は40文字までです",
         "nameDuplicate": "同じ名前の種類は作れません",
         "priceNegative": "価格は0以上にしてください"
-      }
+      },
+      "calendarTitle": "今後7日間の空き",
+      "calendarChoose": "表示する種類を選ぶ",
+      "calendarBranch": "支店",
+      "calendarFailed": "一部の種類のカレンダーを読み込めませんでした。表示の数は実際より少ない場合があります。",
+      "all": "すべて",
+      "today": "今日"
     }
   },
   "public": {

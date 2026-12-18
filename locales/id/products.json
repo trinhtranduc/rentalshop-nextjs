@@ -837,7 +837,13 @@
         "nameTooLong": "Nama jenis maksimal 40 karakter",
         "nameDuplicate": "Dua jenis tidak boleh bernama sama",
         "priceNegative": "Harga tidak boleh negatif"
-      }
+      },
+      "calendarTitle": "Tersedia 7 hari ke depan",
+      "calendarChoose": "Pilih jenis",
+      "calendarBranch": "Cabang",
+      "calendarFailed": "Kalender beberapa jenis gagal dimuat. Angka yang tampil bisa lebih rendah dari sebenarnya.",
+      "all": "Semua",
+      "today": "Hari ini"
     }
   },
   "public": {

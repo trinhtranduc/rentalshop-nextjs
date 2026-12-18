@@ -837,7 +837,13 @@
         "nameTooLong": "El nombre del tipo admite hasta 40 caracteres",
         "nameDuplicate": "Dos tipos no pueden llamarse igual",
         "priceNegative": "El precio no puede ser negativo"
-      }
+      },
+      "calendarTitle": "Libres en los próximos 7 días",
+      "calendarChoose": "Elige un tipo",
+      "calendarBranch": "Sucursal",
+      "calendarFailed": "No se pudo cargar el calendario de algunos tipos. Las cifras pueden ser menores que las reales.",
+      "all": "Todos",
+      "today": "Hoy"
     }
   },
   "public": {

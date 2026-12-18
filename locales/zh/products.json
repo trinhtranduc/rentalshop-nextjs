@@ -837,7 +837,13 @@
         "nameTooLong": "种类名称最多 40 个字符",
         "nameDuplicate": "两个种类不能重名",
         "priceNegative": "价格不能为负"
-      }
+      },
+      "calendarTitle": "未来 7 天空闲",
+      "calendarChoose": "选择要查看的种类",
+      "calendarBranch": "分店",
+      "calendarFailed": "部分种类的日历加载失败，显示的数字可能低于实际。",
+      "all": "全部",
+      "today": "今天"
     }
   },
   "public": {

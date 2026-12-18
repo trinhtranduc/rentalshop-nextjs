@@ -837,7 +837,13 @@
         "nameTooLong": "A type name has at most 40 characters",
         "nameDuplicate": "Two types cannot have the same name",
         "priceNegative": "The price cannot be negative"
-      }
+      },
+      "calendarTitle": "Free in the next 7 days",
+      "calendarChoose": "Choose a type",
+      "calendarBranch": "Branch",
+      "calendarFailed": "The calendar of some types did not load. The numbers may be lower than the real ones.",
+      "all": "All",
+      "today": "Today"
     }
   },
   "public": {
