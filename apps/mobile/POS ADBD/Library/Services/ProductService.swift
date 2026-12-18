@@ -854,3 +854,102 @@ extension ProductService {
         }
     }
 }
+
+// MARK: - Child products (#1305)
+
+/// `GET /api/product-groups/{id}`
+struct APIProductGroupResponse: Codable {
+    let success: Bool
+    let code: String?
+    let message: String?
+    let data: ProductGroupInfo?
+    let error: String?
+}
+
+extension ProductService {
+    /// GET /api/product-groups/{id}: the main product's name and every loại with its stock per branch
+    func loadGroup(groupId: Int, completion: @escaping (ProductGroupInfo?, NSError?) -> Void) {
+        performGET(path: "/api/product-groups/\(groupId)", responseType: APIProductGroupResponse.self,
+                   context: "ProductService.loadGroup") { response, error in
+            if let error { completion(nil, error); return }
+            guard let response, response.success, let group = response.data else {
+                completion(nil, self.createErrorFromResponse(success: false, code: response?.code, message: response?.message,
+                                                             error: response?.error, defaultMessage: "Failed to load product"))
+                return
+            }
+            completion(group, nil)
+        }
+    }
+
+    /// One loại read again with its main product (`group`), as the grouped list shows a main product: the product page and
+    /// the form use it after a save or a delete. A plain product comes back as `loadProduct` gives it.
+    func loadMainProduct(productId: Int, completion: @escaping (Product?, NSError?) -> Void) {
+        loadProduct(productId: productId) { [weak self] product, error in
+            guard let self, var product, let groupId = product.groupId, error == nil else {
+                completion(product, error)
+                return
+            }
+            self.loadGroup(groupId: groupId) { group, _ in
+                // The loại must be the first of its group: the list row of a main product is its first loại
+                if let group, let first = group.variants.first, ProductVariants.id(first) != ProductVariants.id(product) {
+                    self.loadProduct(productId: ProductVariants.id(first)) { firstProduct, _ in
+                        var main = firstProduct ?? product
+                        main.group = group
+                        completion(main, nil)
+                    }
+                    return
+                }
+                product.group = group
+                completion(product, nil)
+            }
+        }
+    }
+
+    /// DELETE /api/product-groups/{id}: the main product with all its loại; one loại on an open order blocks it all
+    /// (409 PRODUCT_HAS_OPEN_ORDERS)
+    func deleteGroup(groupId: Int, completion: @escaping (NSError?) -> Void) {
+        performDELETE(path: "/api/product-groups/\(groupId)", responseType: APIErrorResponse.self,
+                      context: "ProductService.deleteGroup") { response, error in
+            if let error { completion(error); return }
+            guard let response else {
+                completion(NSError.errorWithOwnMessage(message: "No response received", domain: "RC"))
+                return
+            }
+            completion(response.success ? nil : self.createErrorFromDecodedResponse(response))
+        }
+    }
+
+    /// POST /api/products/{id}/variants (`VariantFormLogic.addBody`); a plain product becomes the first loại
+    func addVariants(productId: Int, body: [String: Any], completion: @escaping (NSError?) -> Void) {
+        performPOST(path: "/api/products/\(productId)/variants", parameters: body, responseType: APIEmptyResponse.self,
+                    context: "ProductService.addVariants") { response, error in
+            if let error { completion(error); return }
+            if let response, response.success {
+                completion(nil)
+            } else {
+                completion(self.createErrorFromResponse(success: false, code: response?.code, message: response?.message,
+                                                        error: response?.error, defaultMessage: "Operation failed"))
+            }
+        }
+    }
+
+    /// PUT /api/product-groups/{id}: the main part (name, deposit, category, price) for every loại
+    func updateGroup(groupId: Int, body: [String: Any], completion: @escaping (NSError?) -> Void) {
+        performPUT(path: "/api/product-groups/\(groupId)", parameters: body, responseType: APIEmptyResponse.self,
+                   context: "ProductService.updateGroup") { response, error in
+            if let error { completion(error); return }
+            if let response, response.success {
+                completion(nil)
+            } else {
+                completion(self.createErrorFromResponse(success: false, code: response?.code, message: response?.message,
+                                                        error: response?.error, defaultMessage: "Operation failed"))
+            }
+        }
+    }
+
+    /// PUT /api/products/{id}: one loại's own data (stock per branch, barcode, "Giá riêng"). The route reads the same
+    /// multipart `data` field as the product form. `variantName` is ignored by the API: a loại keeps its name.
+    func updateVariant(productId: Int, body: [String: Any], completion: @escaping (NSError?) -> Void) {
+        updateProduct(productId: productId, withValues: body, productImages: []) { _, error in completion(error) }
+    }
+}

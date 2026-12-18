@@ -125,6 +125,29 @@ struct ProductOutletStock: Codable {
     }
 }
 
+/// #1305 the main product of `GET /api/products?grouped=1`: `{ id, name, variants[] }`. Each variant has the shape of a list row.
+struct ProductGroupInfo: Codable {
+    var id: Int
+    var name: String
+    var variants: [Product]
+
+    private enum CodingKeys: String, CodingKey { case id, name, variants }
+
+    init(id: Int, name: String, variants: [Product]) {
+        self.id = id
+        self.name = name
+        self.variants = variants
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(Int.self, forKey: .id)
+        name = (try? c.decode(String.self, forKey: .name)) ?? ""
+        // A bad row must not drop the group
+        variants = (try? c.decode([Product].self, forKey: .variants)) ?? []
+    }
+}
+
 struct Product: Codable, Comparable, Copying {
     var barcode: String?
     var product_id: Int = 0
@@ -173,6 +196,16 @@ struct Product: Codable, Comparable, Copying {
 
     /// Per-outlet stock rows (read only; used by the redesigned screens, #373)
     var outletStock: [ProductOutletStock]?
+
+    // #1305 child products (loại). All optional: a response from before #1305 decodes as a plain product.
+    /// The main product (`ProductGroup`) this loại belongs to; nil = a plain product
+    var groupId: Int?
+    /// The loại's own name ("S"); `name` holds the full "Áo dài cưới đỏ · S"
+    var variantName: String?
+    /// "Giá riêng": the loại keeps its own price instead of the shared one
+    var ownPrice: Bool?
+    /// Only in `GET /api/products?grouped=1`, on the first loại of a main product: the main product with all its loại
+    var group: ProductGroupInfo?
 
     /// Whether this product uses per-day pricing
     var isDailyPricing: Bool {
@@ -228,6 +261,10 @@ struct Product: Codable, Comparable, Copying {
         self.pricingOptions = original.pricingOptions
         self.embeddingGeneratedAt = original.embeddingGeneratedAt
         self.outletStock = original.outletStock
+        self.groupId = original.groupId
+        self.variantName = original.variantName
+        self.ownPrice = original.ownPrice
+        self.group = original.group
     }
     
     // MARK: - Codable Implementation
@@ -275,6 +312,12 @@ struct Product: Codable, Comparable, Copying {
         case pricingOptions
         case embeddingGeneratedAt
         case outletStock
+
+        // #1305 child products
+        case groupId
+        case variantName
+        case ownPrice
+        case group
     }
     
     init(from decoder: Decoder) throws {
@@ -373,6 +416,12 @@ struct Product: Codable, Comparable, Copying {
         }
         // A bad row must not drop the product
         self.outletStock = (try? container.decodeIfPresent([ProductOutletStock].self, forKey: .outletStock)) ?? nil
+
+        // #1305: a key of another type (or missing) never drops the product
+        self.groupId = (try? container.decodeIfPresent(Int.self, forKey: .groupId)) ?? nil
+        self.variantName = (try? container.decodeIfPresent(String.self, forKey: .variantName)) ?? nil
+        self.ownPrice = (try? container.decodeIfPresent(Bool.self, forKey: .ownPrice)) ?? nil
+        self.group = (try? container.decodeIfPresent(ProductGroupInfo.self, forKey: .group)) ?? nil
     }
     
     func encode(to encoder: Encoder) throws {
@@ -406,6 +455,10 @@ struct Product: Codable, Comparable, Copying {
         try container.encodeIfPresent(pricingType, forKey: .pricingType)
         try container.encodeIfPresent(pricingOptions, forKey: .pricingOptions)
         try container.encodeIfPresent(embeddingGeneratedAt, forKey: .embeddingGeneratedAt)
+        try container.encodeIfPresent(groupId, forKey: .groupId)
+        try container.encodeIfPresent(variantName, forKey: .variantName)
+        try container.encodeIfPresent(ownPrice, forKey: .ownPrice)
+        try container.encodeIfPresent(group, forKey: .group)
     }
     
     
