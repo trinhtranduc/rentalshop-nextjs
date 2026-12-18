@@ -409,9 +409,12 @@ const LandingPage = ({ publicLocale }: { publicLocale?: PublicLocale } = {}) => 
                   <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold text-slate-900 leading-[1.1] tracking-tight mb-4">
                     {t('hero.title')}
                   </h1>
-                  <p className="text-xl sm:text-2xl font-medium text-slate-700 mb-5">
-                    {t('hero.subtitle')}
-                  </p>
+                  {/* #1808: the Vietnamese lead below says what the product is, so the loose word "Chuyên nghiệp" is not shown there; other languages keep their subtitle */}
+                  {!t.has('hero.lead') && (
+                    <p className="text-xl sm:text-2xl font-medium text-slate-700 mb-5">
+                      {t('hero.subtitle')}
+                    </p>
+                  )}
                   {/* #1808: the opening answer is visible (it was sr-only) and has no links, so the store buttons stay the one call to action; a language without `hero.lead` keeps the old text */}
                   {t.has('hero.lead') ? (
                     <p className="text-base sm:text-lg text-slate-700 mb-4 max-w-xl leading-relaxed">
@@ -1822,7 +1825,6 @@ const Footer = React.memo(() => {
           <div className="md:col-span-2">
             <h3 className="text-lg font-semibold mb-4">{tf('company.title')}</h3>
             <ul className="space-y-2">
-              <li><Link href={href('features')} className="text-gray-400 hover:text-white transition-colors text-sm">{tf('company.aboutUs')}</Link></li>
               <li><Link href="/terms" className="text-gray-400 hover:text-white transition-colors text-sm">{tf('company.terms')}</Link></li>
               <li><Link href="/privacy" className="text-gray-400 hover:text-white transition-colors text-sm">{tf('company.privacy')}</Link></li>
             </ul>
