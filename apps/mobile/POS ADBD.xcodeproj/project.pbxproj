@@ -54,6 +54,8 @@
 		A828B0000000000000000003 /* OutletPickerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A828F0000000000000000003 /* OutletPickerSheet.swift */; };
 		A1079B000000000000000001 /* CartSwitchBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1079F000000000000000001 /* CartSwitchBar.swift */; };
 		A1079B000000000000000002 /* CartPickerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1079F000000000000000002 /* CartPickerSheet.swift */; };
+		A1305B000000000000000002 /* ProductVariantViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1305F000000000000000002 /* ProductVariantViewController.swift */; };
+		A1305B000000000000000001 /* VariantPickerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1305F000000000000000001 /* VariantPickerSheet.swift */; };
 		884E755F9E351B781B16CDB6 /* ChangeHistoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CEC7771A7BBA6686179EC8A /* ChangeHistoryTests.swift */; };
 		A640B0000000000000000003 /* OrderShareImageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A640F0000000000000000003 /* OrderShareImageTests.swift */; };
 		5C397AEAF9C258F71EC2C644 /* ScheduleConflictTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D997FCA6B1F55406FCF4A271 /* ScheduleConflictTests.swift */; };
@@ -353,6 +355,7 @@
 		9385935FF10F75C67D1265EA /* ProductsHomeViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1697F13243E7541ADEAAB50 /* ProductsHomeViewModel.swift */; };
 		941EE608778FB58F374DFA0F /* LoginV2ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C72A84D0601936AF3BB9D6D /* LoginV2ViewController.swift */; };
 		9893270E20A560EFFD72653E /* ProductDetailV2Logic.swift in Sources */ = {isa = PBXBuildFile; fileRef = F56660F5015C000CF1BF7182 /* ProductDetailV2Logic.swift */; };
+		A1305B000000000000000003 /* ProductVariants.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1305F000000000000000003 /* ProductVariants.swift */; };
 		EED9B2DE2A382145A9AC11F1 /* ProductCalendarLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51A005FCE2694ADE8CD58016 /* ProductCalendarLogic.swift */; };
 		9B1605DA8A6665412EED39EB /* OrderDetailViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49E0AF2F9405C2504BCCEFEE /* OrderDetailViewController.swift */; };
 		9D1B768177A1200AC6AE8A9D /* FeatureFlags.swift in Sources */ = {isa = PBXBuildFile; fileRef = 523D3F3572CE0AF99EEB4F12 /* FeatureFlags.swift */; };
@@ -521,6 +524,8 @@
 		A828F0000000000000000003 /* OutletPickerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutletPickerSheet.swift; sourceTree = "<group>"; };
 		A1079F000000000000000001 /* CartSwitchBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CartSwitchBar.swift; sourceTree = "<group>"; };
 		A1079F000000000000000002 /* CartPickerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CartPickerSheet.swift; sourceTree = "<group>"; };
+		A1305F000000000000000002 /* ProductVariantViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductVariantViewController.swift; sourceTree = "<group>"; };
+		A1305F000000000000000001 /* VariantPickerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VariantPickerSheet.swift; sourceTree = "<group>"; };
 		6CEC7771A7BBA6686179EC8A /* ChangeHistoryTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ChangeHistoryTests.swift; sourceTree = "<group>"; };
 		A640F0000000000000000003 /* OrderShareImageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrderShareImageTests.swift; sourceTree = "<group>"; };
 		D997FCA6B1F55406FCF4A271 /* ScheduleConflictTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScheduleConflictTests.swift; sourceTree = "<group>"; };
@@ -897,6 +902,7 @@
 		EEC2131EDA307319F8FEF01A /* OrdersHomeViewModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OrdersHomeViewModel.swift; sourceTree = "<group>"; };
 		EF8562CD68C7197E14A0D259 /* ForgotPasswordV2ViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ForgotPasswordV2ViewController.swift; sourceTree = "<group>"; };
 		F56660F5015C000CF1BF7182 /* ProductDetailV2Logic.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProductDetailV2Logic.swift; sourceTree = "<group>"; };
+		A1305F000000000000000003 /* ProductVariants.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductVariants.swift; sourceTree = "<group>"; };
 		51A005FCE2694ADE8CD58016 /* ProductCalendarLogic.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProductCalendarLogic.swift; sourceTree = "<group>"; };
 		F8174E6BA337B4B259DD6569 /* FormattersTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FormattersTests.swift; sourceTree = "<group>"; };
 		FDAA71945D1F2C820062603E /* DesignTokens.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DesignTokens.swift; sourceTree = "<group>"; };
@@ -1212,6 +1218,8 @@
 				A828F0000000000000000003 /* OutletPickerSheet.swift */,
 				A1079F000000000000000001 /* CartSwitchBar.swift */,
 				A1079F000000000000000002 /* CartPickerSheet.swift */,
+				A1305F000000000000000002 /* ProductVariantViewController.swift */,
+				A1305F000000000000000001 /* VariantPickerSheet.swift */,
 				652DA5D7BA71EFDFF72F4079 /* ProductsV2Views.swift */,
 				B571C0A7C503DDE475BF3D2D /* ProductsHomeViewController.swift */,
 				F1A5AA7016D98BFEB69F8F9F /* FirstRunGuideCardView.swift */,
@@ -1362,6 +1370,7 @@
 				B86ED4966C5BBE6B97650E67 /* CustomersV2.swift */,
 				09DFF664402F310DBDA0C7DD /* AuthForms.swift */,
 				F56660F5015C000CF1BF7182 /* ProductDetailV2Logic.swift */,
+				A1305F000000000000000003 /* ProductVariants.swift */,
 				51A005FCE2694ADE8CD58016 /* ProductCalendarLogic.swift */,
 				E9335F3A4EED87643BFC75F1 /* ChangeHistory.swift */,
 				EBC70BA528BA721EC0B65D45 /* ScheduleConflict.swift */,
@@ -2188,6 +2197,8 @@
 				A828B0000000000000000003 /* OutletPickerSheet.swift in Sources */,
 				A1079B000000000000000001 /* CartSwitchBar.swift in Sources */,
 				A1079B000000000000000002 /* CartPickerSheet.swift in Sources */,
+				A1305B000000000000000002 /* ProductVariantViewController.swift in Sources */,
+				A1305B000000000000000001 /* VariantPickerSheet.swift in Sources */,
 				886B188321AE39620029CFB1 /* CalendarViewController.swift in Sources */,
 				043F06452D854E670047DC11 /* HapticFeedback.swift in Sources */,
 				8864537421B0F29D002AE29C /* LargeValueFormatter.swift in Sources */,
@@ -2471,6 +2482,7 @@
 				3A8AC72E64C75AD2056EF604 /* EmailSentV2ViewController.swift in Sources */,
 				91B0133F9E391AD631E07179 /* AuthV2Style.swift in Sources */,
 				9893270E20A560EFFD72653E /* ProductDetailV2Logic.swift in Sources */,
+				A1305B000000000000000003 /* ProductVariants.swift in Sources */,
 				EED9B2DE2A382145A9AC11F1 /* ProductCalendarLogic.swift in Sources */,
 				71778FFE5E5E12F097C24D21 /* ChangeHistory.swift in Sources */,
 				9C6BC26D8481C7603F0EC26E /* ScheduleConflict.swift in Sources */,
