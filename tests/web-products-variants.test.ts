@@ -2,7 +2,15 @@
  * #1305 child products (loại) on the web: list rows grouped by main product, flag off = no change.
  * Pure modules; runs under TZ=UTC and TZ=Asia/Ho_Chi_Minh.
  */
-import { describe, expect, it } from '@jest/globals';
+import { describe, expect, it, jest } from '@jest/globals';
+
+// create-model imports the @rentalshop/utils barrel (React files); it only needs the pure pricing modules
+jest.mock('@rentalshop/utils', () => ({
+  ...(jest.requireActual('../packages/utils/src/core/order-line-pricing') as object),
+  ...(jest.requireActual('../packages/utils/src/core/rental-days') as object),
+  ...(jest.requireActual('../packages/utils/src/core/block-pricing') as object),
+  ...(jest.requireActual('../packages/utils/src/core/block-line-text') as object),
+}));
 import {
   buildRow,
   expandPickedIds,
@@ -405,5 +413,80 @@ describe('detail of a main product (#1305)', () => {
     expect(calendarOutletId(outlets, null)).toBe(2);
     expect(calendarOutletId([{ id: 5 }], null)).toBe(5);
     expect(calendarOutletId([], null)).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Tạo đơn: Chọn loại
+// ---------------------------------------------------------------------------
+import {
+  findLoaiByBarcode,
+  gridProductIds,
+  isMainProduct,
+  pickedCount,
+  pickedItems,
+  pickerRows,
+  stepQty,
+  sumFree,
+  type GridRow,
+} from '../apps/client/app/orders/create/variants-model';
+import { findByBarcode } from '../apps/client/app/orders/create/create-model';
+
+describe('create order: Chọn loại (#1305)', () => {
+  const s = { id: 11, name: 'Áo dài · S', barcode: 'AAA', variantName: 'S' };
+  const m = { id: 12, name: 'Áo dài · M', barcode: 'BBB', variantName: 'M' };
+  const main: GridRow = { ...s, group: { id: 7, name: 'Áo dài', variants: [s, m] } };
+  const plain: GridRow = { id: 5, name: 'Mũ', barcode: 'CCC' };
+
+  it('a main product is a grid row with loại; a plain product is not', () => {
+    expect(isMainProduct(main)).toBe(true);
+    expect(isMainProduct(plain)).toBe(false);
+    expect(gridProductIds([main, plain])).toEqual([11, 12, 5]);
+  });
+
+  it('a typed or scanned loại code adds that loại itself, not the main row', () => {
+    expect(findLoaiByBarcode([main, plain], 'bbb')?.id).toBe(12);
+    expect(findLoaiByBarcode([main, plain], ' AAA ')?.name).toBe('Áo dài · S');
+    expect(findLoaiByBarcode([main, plain], 'CCC')?.id).toBe(5);
+    expect(findLoaiByBarcode([main, plain], 'nope')).toBeNull();
+    expect(findLoaiByBarcode([main], '')).toBeNull();
+    // flag off: rows have no group and the old lookup still works
+    expect(findByBarcode([s, m], 'BBB')?.id).toBe(12);
+  });
+
+  it('the card of a main product adds the free units of its loại', () => {
+    const stock = (free: number, total: number) => ({ kind: 'stock' as const, stock: { free, total } });
+    expect(sumFree([stock(1, 2), stock(2, 3)])).toEqual(stock(3, 5));
+    expect(sumFree([stock(1, 2), { kind: 'loading' }])).toEqual({ kind: 'loading' });
+    expect(sumFree([stock(1, 2), { kind: 'noDays' }])).toEqual({ kind: 'noDays' });
+    expect(sumFree([{ kind: 'unknown' }])).toEqual({ kind: 'unknown' });
+  });
+
+  it('rows: free count, dimmed when nothing is free (unless overlap is allowed), + stops at the free units', () => {
+    const free = (id: number) => (id === 11 ? 0 : 2);
+    const rows = pickerRows([s, m], free, { 12: 2 }, false);
+    expect(rows).toEqual([
+      { id: 11, name: 'S', free: 0, qty: 0, dim: true, canAdd: false },
+      { id: 12, name: 'M', free: 2, qty: 2, dim: false, canAdd: false },
+    ]);
+    const overlap = pickerRows([s, m], free, { 12: 2 }, true);
+    expect(overlap.map((r) => [r.dim, r.canAdd])).toEqual([[false, true], [false, true]]);
+    // days not chosen yet: nothing known, nothing dimmed
+    expect(pickerRows([s], () => null, {}, false)[0]).toMatchObject({ free: null, dim: false, canAdd: true });
+  });
+
+  it('− and + keep the count between 0 and the free units; "Thêm vào giỏ · N món" counts the units', () => {
+    const row = { id: 12, free: 2 };
+    let q: Record<number, number> = {};
+    q = stepQty(q, row, 1, false);
+    q = stepQty(q, row, 1, false);
+    q = stepQty(q, row, 1, false);
+    expect(q).toEqual({ 12: 2 });
+    q = stepQty({ ...q, 11: 1 }, row, -1, false);
+    expect(q).toEqual({ 11: 1, 12: 1 });
+    expect(pickedCount(q)).toBe(2);
+    expect(stepQty({}, row, -1, false)).toEqual({});
+    expect(stepQty({ 12: 2 }, row, 1, true)).toEqual({ 12: 3 });
+    expect(pickedItems([s, m], q).map((i) => [i.product.id, i.quantity])).toEqual([[11, 1], [12, 1]]);
   });
 });
