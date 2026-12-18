@@ -93,3 +93,15 @@ Bảng rủi ro đầy đủ (16/12) nằm ở issue #1305. Chốt: cao nhất l
 
 Revert PR. Bảng và cột mới ở lại (code cũ không đọc). Sản phẩm chính đã tạo không hiện nữa.
 Các loại hiện như sản phẩm rời tên "Áo dài cưới đỏ · S", đơn và tồn vẫn đúng.
+
+## Decision log (implementation)
+
+- 2026-12-18 — Route names changed from the first plan, to reuse the product create path (images, outlet stock, plan limit, audit):
+  - a main product with its variants is created by `POST /api/products` with an optional `variants` array (no `product-groups` POST);
+  - `POST /api/products/{id}/variants` adds variants (a plain product becomes the first one);
+  - `GET / PUT / DELETE /api/product-groups/{id}` for the main part; one variant's own data stays on `PUT /api/products/{id}`.
+- 2026-12-18 — The variant rules live in one place, `packages/database/src/product-group.ts`, and are called from `db.products.update`
+  (the function `PUT /api/products/{id}` and `merchants/[id]/products/[productId]` use). `updateProduct` in the same file is not used by a route.
+- 2026-12-18 — Not in PR 1, next: `GET /api/products?grouped=1` (rule 16), the web (rules 17, 21–24, 27), the apps (iOS then Android).
+  Image search keeps one entry per main product, its first variant (rule 15): create and edit refresh that one.
+
