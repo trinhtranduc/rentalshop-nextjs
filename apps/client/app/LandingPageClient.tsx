@@ -412,7 +412,18 @@ const LandingPage = ({ publicLocale }: { publicLocale?: PublicLocale } = {}) => 
                   <p className="text-xl sm:text-2xl font-medium text-slate-700 mb-5">
                     {t('hero.subtitle')}
                   </p>
-                  <p className="sr-only">{t('hero.description')}</p>
+                  {/* #1808: the opening answer is visible (it was sr-only); a language without `hero.lead` keeps the old text */}
+                  {t.has('hero.lead') ? (
+                    <p className="text-base sm:text-lg text-slate-700 mb-4 max-w-xl leading-relaxed">
+                      {t.rich('hero.lead', {
+                        b: (chunks) => <strong className="font-semibold text-slate-900">{chunks}</strong>,
+                        ai: (chunks) => <Link href="/tim-san-pham-bang-hinh-anh" className={guideLinkClass}>{chunks}</Link>,
+                        overlap: (chunks) => <Link href="/post/kiem-tra-lich-thue-san-pham" className={guideLinkClass}>{chunks}</Link>,
+                      })}
+                    </p>
+                  ) : (
+                    <p className="sr-only">{t('hero.description')}</p>
+                  )}
                   <p className="text-base sm:text-lg text-slate-600 mb-10 max-w-xl leading-relaxed">
                     {t('hero.tagline')}
                   </p>
@@ -941,6 +952,9 @@ const LandingPage = ({ publicLocale }: { publicLocale?: PublicLocale } = {}) => 
       {/* CTA Section - Below the fold, lazy loaded */}
       <CTA />
 
+      {/* #1808: how to choose rental software (Vietnamese copy only for now) */}
+      <ChooseGuide />
+
       {/* FAQ Section - Below the fold, lazy loaded */}
       <FAQ />
 
@@ -1114,6 +1128,39 @@ const CTA = React.memo(() => {
     </SoftSkyStage>
   );
 });
+
+const guideLinkClass = 'font-medium text-sky-800 underline underline-offset-4 hover:text-sky-950'
+const GUIDE_ITEMS = ['overlap', 'lifecycle', 'stock', 'search', 'platform', 'fit', 'reports'] as const
+
+/** #1808: criteria for choosing rental software. Shown only in a language that has the copy (`landing.chooseGuide`). */
+const ChooseGuide = React.memo(() => {
+  const t = useTranslations('landing')
+  if (!t.has('chooseGuide.title')) return null
+  const links = {
+    b: (chunks: React.ReactNode) => <strong className="font-semibold text-slate-900">{chunks}</strong>,
+    overlap: (chunks: React.ReactNode) => <Link href="/post/kiem-tra-lich-thue-san-pham" className={guideLinkClass}>{chunks}</Link>,
+    guide: (chunks: React.ReactNode) => <Link href="/post/chon-phan-mem-quan-ly-cho-thue-theo-nghiep-vu" className={guideLinkClass}>{chunks}</Link>,
+    features: (chunks: React.ReactNode) => <Link href="/features" className={guideLinkClass}>{chunks}</Link>,
+  }
+  return (
+    <section id="choose-guide" className="relative py-20 md:py-24" aria-label={t('sections.chooseGuide')}>
+      <div className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-4 tracking-tight">{t('chooseGuide.title')}</h2>
+        <p className="text-lg text-slate-600 mb-6">{t('chooseGuide.intro')}</p>
+        <ul className="list-disc space-y-3 pl-6 text-slate-600">
+          {GUIDE_ITEMS.map((key) => (
+            <li key={key}>
+              <strong className="font-semibold text-slate-900">{t(`chooseGuide.items.${key}.label`)}</strong>{' '}
+              {t.rich(`chooseGuide.items.${key}.text`, links)}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-6 text-slate-600">{t.rich('chooseGuide.outro', links)}</p>
+      </div>
+    </section>
+  )
+})
+ChooseGuide.displayName = 'ChooseGuide'
 
 const FAQ = React.memo(() => {
   const t = useTranslations('landing.faq')
