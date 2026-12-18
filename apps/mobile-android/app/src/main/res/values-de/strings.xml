@@ -696,6 +696,10 @@
     </plurals>
     <string name="v2_edit_confirm_paid">Bezahlt</string>
     <string name="v2_edit_confirm_collect_at_hand_over">Bei Übergabe kassieren</string>
+    <string name="v2_edit_confirm_collect_at_return">Bei Rückgabe nachkassieren</string>
+    <string name="v2_edit_confirm_refund_at_return">Bei Rückgabe erstatten</string>
+    <string name="v2_edit_confirm_at_return">Bei Rückgabe</string>
+    <string name="v2_edit_confirm_nothing_to_settle">Nichts abzurechnen</string>
     <string name="v2_edit_confirm_changed">Geändert</string>
     <string name="v2_edit_confirm_keep_editing">Weiter bearbeiten</string>
     <string name="v2_edit_saved">Bestellung #%1$s gespeichert</string>
@@ -1055,20 +1059,9 @@
     <string name="orders_v2_sort_nearest_hint">Nächste Aufgabe: überfällige Rückgaben zuerst, danach die frühesten Übergaben oder Rückgaben.</string>
     <string name="calendar_v2_fee">Gebühr %1$s</string>
     <string name="v2_product_deleted">Produkt gelöscht</string>
-    <string name="extend_rental">Verlängern</string>
-    <string name="extend_rental_current">Rückgabe vereinbart für %1$s</string>
-    <plurals name="extend_rental_extra_days">
-        <item quantity="other">%1$d weitere Tage</item>
-    </plurals>
-    <string name="extend_rental_pick">Neues Rückgabedatum nach dem vereinbarten Datum wählen</string>
-    <string name="extend_rental_confirm">Bis %1$s verlängern</string>
-    <string name="extend_rental_unavailable">Nicht genug Ware an den zusätzlichen Tagen: %1$s</string>
-    <string name="extend_rental_done">Bis %1$s verlängert</string>
     <string name="detail_hand_over_papers">Hinterlegte Dokumente</string>
     <string name="detail_hand_over_papers_hint">Z. B.: Ausweis, Führerschein</string>
     <string name="detail_hand_over_deposit">Kaution</string>
-    <string name="extend_rental_extra_rent">Zusätzliche Miete</string>
-    <string name="extend_rental_new_total">Neue Gesamtsumme: %1$s</string>
     <string name="v2_cart_pick_dates">Mietzeitraum wählen</string>
     <string name="v2_cart_need_pickup">Bitte wählen Sie das Abholdatum für die Mietbestellung.</string>
     <string name="v2_cart_pickup_past">Der Übergabetag darf nicht vor heute liegen.</string>
@@ -1252,13 +1245,11 @@
     <string name="order_sheet_notes_add">Notiz oder Fotos zum Auftrag hinzufügen</string>
     <string name="order_sheet_history">Änderungsverlauf</string>
     <string name="order_sheet_edit">Auftrag bearbeiten</string>
-    <string name="order_sheet_extend">Verlängern</string>
     <string name="order_sheet_share">Auftrag teilen</string>
     <string name="order_sheet_cancel">Auftrag stornieren</string>
     <string name="order_sheet_cancel_hint">Auftrag stornieren, ggf. Anzahlung abwickeln</string>
     <string name="order_sheet_delete">Auftrag löschen</string>
     <string name="order_sheet_edit_hint">Artikel, Mietdaten, Kunde ändern</string>
-    <string name="order_sheet_extend_hint">Miettage hinzufügen, Aufpreis berechnen</string>
     <string name="order_sheet_history_hint">Wer hat was wann geändert</string>
     <string name="order_sheet_share_hint">Belegbild zum Speichern oder Senden</string>
     <string name="order_sheet_delete_hint">Stornierten Auftrag endgültig entfernen</string>
@@ -2317,7 +2308,6 @@
     <string name="order_sheet_title_actions">Auftragsaktionen</string>
     <string name="order_sheet_title_hand_over">An Kunden übergeben</string>
     <string name="order_sheet_title_return">Rücknahme der Artikel</string>
-    <string name="order_sheet_title_extend">Auftrag verlängern</string>
     <string name="order_sheet_title_collateral">Papiere &amp; Kaution</string>
     <string name="order_sheet_title_collect">Anzahlung kassieren</string>
     <string name="order_sheet_title_unpaid">Offene Anzahlungsstufen</string>
@@ -2659,4 +2649,6 @@
     <string name="orders_v2_state_received">Teile angenommen, noch nicht erstattet</string>
     <!-- #1750 the rent change since hand-over, settled at return -->
     <string name="detail_rent_change">Mietänderung</string>
+    <!-- #1762 Nhận trả: link to Sửa đơn -->
+    <string name="detail_return_edit_link">Rabatt, anderer Tag oder weniger Artikel? Bestellung bearbeiten ›</string>
 </resources>

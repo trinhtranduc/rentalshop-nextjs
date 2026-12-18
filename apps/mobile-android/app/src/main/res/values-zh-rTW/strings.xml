@@ -696,6 +696,10 @@
     </plurals>
     <string name="v2_edit_confirm_paid">已收</string>
     <string name="v2_edit_confirm_collect_at_hand_over">交付時收款</string>
+    <string name="v2_edit_confirm_collect_at_return">歸還時補收</string>
+    <string name="v2_edit_confirm_refund_at_return">歸還時退還客人</string>
+    <string name="v2_edit_confirm_at_return">歸還時</string>
+    <string name="v2_edit_confirm_nothing_to_settle">無額外費用</string>
     <string name="v2_edit_confirm_changed">已變更</string>
     <string name="v2_edit_confirm_keep_editing">繼續編輯</string>
     <string name="v2_edit_saved">已儲存訂單 #%1$s</string>
@@ -1055,20 +1059,9 @@
     <string name="orders_v2_sort_nearest_hint">最近待辦：先顯示逾期未還的訂單，再依最早的交付或歸還日排序。</string>
     <string name="calendar_v2_fee">費用 %1$s</string>
     <string name="v2_product_deleted">已刪除商品</string>
-    <string name="extend_rental">續租</string>
-    <string name="extend_rental_current">目前約定歸還 %1$s</string>
-    <plurals name="extend_rental_extra_days">
-        <item quantity="other">再加 %1$d 天</item>
-    </plurals>
-    <string name="extend_rental_pick">請選擇晚於約定歸還日的新歸還日</string>
-    <string name="extend_rental_confirm">續租至 %1$s</string>
-    <string name="extend_rental_unavailable">加租期間商品不足：%1$s</string>
-    <string name="extend_rental_done">已續租至 %1$s</string>
     <string name="detail_hand_over_papers">留存證件</string>
     <string name="detail_hand_over_papers_hint">例：身分證、駕照</string>
     <string name="detail_hand_over_deposit">押金</string>
-    <string name="extend_rental_extra_rent">加租費用</string>
-    <string name="extend_rental_new_total">新總額：%1$s</string>
     <string name="v2_cart_pick_dates">選擇租期</string>
     <string name="v2_cart_need_pickup">請選擇租賃訂單的取貨日期。</string>
     <string name="v2_cart_pickup_past">交付日不能早於今天。</string>
@@ -1252,13 +1245,11 @@
     <string name="order_sheet_notes_add">為訂單新增備註或照片</string>
     <string name="order_sheet_history">變更紀錄</string>
     <string name="order_sheet_edit">編輯訂單</string>
-    <string name="order_sheet_extend">續租</string>
     <string name="order_sheet_share">分享訂單</string>
     <string name="order_sheet_cancel">取消訂單</string>
     <string name="order_sheet_cancel_hint">取消訂單，並處理訂金（如有）</string>
     <string name="order_sheet_delete">刪除訂單</string>
     <string name="order_sheet_edit_hint">更換品項、租期或客人</string>
-    <string name="order_sheet_extend_hint">新增租期，並加收費用</string>
     <string name="order_sheet_history_hint">誰改了什麼，何時改</string>
     <string name="order_sheet_share_hint">帳單圖片，可儲存或傳送</string>
     <string name="order_sheet_delete_hint">永久刪除已取消的訂單，無法復原</string>
@@ -2317,7 +2308,6 @@
     <string name="order_sheet_title_actions">訂單操作</string>
     <string name="order_sheet_title_hand_over">交付物品給客人</string>
     <string name="order_sheet_title_return">收回物品</string>
-    <string name="order_sheet_title_extend">續租訂單</string>
     <string name="order_sheet_title_collateral">證件 &amp; 押金</string>
     <string name="order_sheet_title_collect">收取訂金</string>
     <string name="order_sheet_title_unpaid">尚未收取的訂金階段</string>
@@ -2655,4 +2645,6 @@
     <string name="orders_v2_state_received">已收貨，未退款</string>
     <!-- #1750 the rent change since hand-over, settled at return -->
     <string name="detail_rent_change">租金變動</string>
+    <!-- #1762 Nhận trả: link to Sửa đơn -->
+    <string name="detail_return_edit_link">需要折扣、改日期或減少商品？編輯訂單 ›</string>
 </resources>

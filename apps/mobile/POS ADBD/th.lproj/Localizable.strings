@@ -1910,19 +1910,9 @@
 "products.detail.deleteTitle" = "ลบสินค้าใช่ไหม?";
 "products.detail.deleteMessage" = "“%@” จะไม่อยู่ในรายการสินค้าอีก ออเดอร์เก่ายังคงชื่อสินค้าเดิม";
 "products.detail.deleted" = "ลบสินค้าแล้ว";
-"order.extend" = "ขยายเวลา";
-"order.extend.current" = "นัดคืนไว้ %@";
-"order.extend.extraDay" = "เพิ่ม 1 วัน";
-"order.extend.extraDays" = "เพิ่ม %d วัน";
-"order.extend.pick" = "เลือกวันคืนใหม่ หลังวันที่นัดคืน";
-"order.extend.confirm" = "ขยายถึง %@";
-"order.extend.unavailable" = "สินค้าไม่พอในวันที่เพิ่ม: %@";
-"order.extend.done" = "ขยายถึง %@ แล้ว";
 "order.handOver.papers" = "เอกสารที่ฝากไว้";
 "order.handOver.papersHint" = "เช่น บัตรประชาชน, ใบขับขี่";
 "order.handOver.deposit" = "เงินประกัน";
-"order.extend.extraRent" = "ค่าเช่าเพิ่มเติม";
-"order.extend.newTotal" = "ยอดรวมใหม่: %@";
 "notifications.v2.markAllRead" = "อ่านทั้งหมดแล้ว";
 "notifications.v2.all" = "ทั้งหมด";
 "notifications.v2.unread" = "ยังไม่อ่าน · %d";
@@ -2829,7 +2819,6 @@
 "order.detail.section.payment" = "การชำระเงิน";
 "order.detail.rentTotal" = "ยอดค่าเช่ารวม";
 "order.sheet.edit.subtitle" = "เปลี่ยนรายการ วันที่เช่า ลูกค้า";
-"order.sheet.extend.subtitle" = "เพิ่มวันเช่า คิดเงินเพิ่ม";
 "order.sheet.history.subtitle" = "ใครแก้อะไร เมื่อไหร่";
 "printer.outlet.branch" = "สาขา";
 "printer.outlet.readonly" = "เฉพาะเจ้าของร้านเท่านั้นที่แก้ไขหมายเหตุและ QR ได้ ใช้กับสาขาทั้งหมด";
@@ -2960,7 +2949,6 @@
 "order.sheetTitle.actions" = "การดำเนินการกับออเดอร์";
 "order.sheetTitle.handOver" = "ส่งมอบสินค้าให้ลูกค้า";
 "order.sheetTitle.return" = "รับคืนสินค้า";
-"order.sheetTitle.extend" = "ขยายออเดอร์";
 "order.sheetTitle.collateral" = "เอกสารและเงินประกัน";
 "order.sheetTitle.collect" = "เก็บเงินมัดจำ";
 "order.sheetTitle.unpaid" = "รอบมัดจำที่ยังไม่ได้เก็บ";
@@ -3226,3 +3214,9 @@
 "orders.v2.state.received" = "รับของแล้ว ยังไม่คืนเงิน";
 /* #1750 the rent change since hand-over, settled at return */
 "order.rentChange" = "ค่าเช่าที่เปลี่ยนแปลง";
+
+/* #1762 Sửa đơn of a rental that is out: what Nhận trả settles with the new total; the link in the Nhận trả sheet */
+"products.cart.edit.collectAtReturn" = "เก็บเพิ่มตอนรับคืน";
+"products.cart.edit.refundAtReturn" = "คืนเงินลูกค้าตอนรับคืน";
+"products.cart.edit.atReturnNothing" = "ตอนรับคืน";
+"order.return.editLink" = "ต้องการลดราคา เปลี่ยนวัน หรือลดรายการ? แก้ไขออเดอร์ ›";

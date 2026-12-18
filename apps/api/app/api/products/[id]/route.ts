@@ -212,6 +212,10 @@ export async function GET(
         pricingType: product.pricingType ?? null,
         durationConfig: product.durationConfig ?? null,
         pricingOptions: pricingOptionsForClient((product as any).pricingOptions ?? [], request),
+        // #1305 child products: null / false for a plain product; an app that does not know them ignores the keys
+        groupId: (product as any).groupId ?? null,
+        variantName: (product as any).variantName ?? null,
+        ownPrice: (product as any).ownPrice ?? false,
         category: product.category,
         merchant: product.merchant,
         outletStock: product.outletStock.map((os: any) => ({
@@ -602,6 +606,7 @@ export async function PUT(
           'pricingOptions',
           'pricingType',
           'durationConfig',
+          'ownPrice', // #1305 "Giá riêng" is a price switch (rule 25)
         ] as const;
         const attempted = protectedPricingFields.filter(
           (field) => (productUpdateData as any)[field] !== undefined
@@ -816,13 +821,24 @@ export async function PUT(
       });
       
       if (imageFiles.length > 0 || imagesChanged) {
-        console.log(`🔄 Triggering embedding regeneration for product ${productId}...`);
+        // #1305 rule 15: image search holds one entry per main product, its first variant. The photos reach every
+        // variant (rule 4), so a save on any variant refreshes the first one.
+        let embedProductId = productId;
+        if ((updatedProduct as any).groupId) {
+          const first = await prisma.product.findFirst({
+            where: { groupId: (updatedProduct as any).groupId, deletedAt: null },
+            orderBy: [{ variantSort: 'asc' }, { id: 'asc' }],
+            select: { id: true },
+          });
+          if (first) embedProductId = first.id;
+        }
+        console.log(`🔄 Triggering embedding regeneration for product ${embedProductId}...`);
         try {
           // Mark as not searchable until the job finishes with the new photo.
           // Do NOT delete vectors here: cooldown / in-flight jobs used to skip
           // regeneration and leave the product with no image-search vectors.
           try {
-            await db.products.update(productId, { embeddingGeneratedAt: null });
+            await db.products.update(embedProductId, { embeddingGeneratedAt: null });
             (updatedProduct as any).embeddingGeneratedAt = null;
           } catch (clearError) {
             console.warn(
@@ -834,12 +850,12 @@ export async function PUT(
           (async () => {
             try {
               await db.embeddingJobs.enqueue({
-                productId,
+                productId: embedProductId,
                 source: 'product-update',
                 priority: 20
               });
 
-              await db.embeddingJobs.processPending({ batchSize: 1, productId });
+              await db.embeddingJobs.processPending({ batchSize: 1, productId: embedProductId });
               console.log(`✅ Embedding regeneration queued/processed for product ${productId}`);
             } catch (error: any) {
               console.error(`❌ Error in embedding regeneration for product ${productId}:`, error);

@@ -48,6 +48,7 @@ export function RangeCalendar({
   min,
   max,
   keep,
+  lockedStart,
   hints,
 }: {
   from: string;
@@ -58,6 +59,8 @@ export function RangeCalendar({
   hints?: { start: string; end: string };
   /** #1767: a day before `min` that stays pickable (the pickup day of the order being edited) */
   keep?: string;
+  /** #1762 the start day is fixed (the pickup day of a rented order): grey, and every tap sets the end day only */
+  lockedStart?: string;
 } & DayLimits) {
   const t = useTranslations('common');
   const weekdays = t('dateRange.weekdays').split(',');
@@ -87,6 +90,7 @@ export function RangeCalendar({
           {monthCells(m).map((key, i) => {
             if (!key) return <span key={`e${i}`} />;
             const allowed = dayAllowed(key, { min, max, keep });
+            const locked = key === lockedStart;
             const mark = dayMark(range, key, hover);
             const ends = mark === 'start' || mark === 'end' || mark === 'single';
             return (
@@ -101,10 +105,12 @@ export function RangeCalendar({
                   disabled={!allowed}
                   aria-pressed={!!mark && mark !== 'inside'}
                   aria-label={key.split('-').reverse().join('/')}
-                  onClick={() => onPick(pickDay(range, key))}
-                  onMouseEnter={() => allowed && from && !to && setHover(key)}
+                  onClick={() => onPick(pickDay(range, key, lockedStart))}
+                  onMouseEnter={() => allowed && !lockedStart && from && !to && setHover(key)}
                   className={`flex h-9 w-9 items-center justify-center rounded-full text-sm tabular-nums ${
-                    ends
+                    locked && !allowed
+                      ? 'cursor-not-allowed bg-ar-subtle font-bold text-ar-muted'
+                      : ends
                       ? 'bg-ar-primary font-bold text-ar-on-primary'
                       : !allowed
                         ? 'cursor-not-allowed text-ar-faint'

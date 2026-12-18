@@ -696,6 +696,10 @@
     </plurals>
     <string name="v2_edit_confirm_paid">Оплачено</string>
     <string name="v2_edit_confirm_collect_at_hand_over">Принять при выдаче</string>
+    <string name="v2_edit_confirm_collect_at_return">Доплата при возврате</string>
+    <string name="v2_edit_confirm_refund_at_return">Вернуть клиенту при возврате</string>
+    <string name="v2_edit_confirm_at_return">При возврате</string>
+    <string name="v2_edit_confirm_nothing_to_settle">Без начислений</string>
     <string name="v2_edit_confirm_changed">Изменено</string>
     <string name="v2_edit_confirm_keep_editing">Продолжить редактирование</string>
     <string name="v2_edit_saved">Заказ #%1$s сохранён</string>
@@ -1055,20 +1059,9 @@
     <string name="orders_v2_sort_nearest_hint">Ближайшая задача: сначала просроченные возвраты, затем ближайшие выдачи и возвраты.</string>
     <string name="calendar_v2_fee">плата %1$s</string>
     <string name="v2_product_deleted">Товар удалён</string>
-    <string name="extend_rental">Продлить</string>
-    <string name="extend_rental_current">Срок возврата: %1$s</string>
-    <plurals name="extend_rental_extra_days">
-        <item quantity="other">+%1$d дн.</item>
-    </plurals>
-    <string name="extend_rental_pick">Выберите новую дату возврата, позже текущей</string>
-    <string name="extend_rental_confirm">Продлить до %1$s</string>
-    <string name="extend_rental_unavailable">Недостаточно товара в добавленные дни: %1$s</string>
-    <string name="extend_rental_done">Продлено до %1$s</string>
     <string name="detail_hand_over_papers">Оставленные документы</string>
     <string name="detail_hand_over_papers_hint">Напр.: удостоверение личности, водительские права</string>
     <string name="detail_hand_over_deposit">Залог</string>
-    <string name="extend_rental_extra_rent">Доплата за аренду</string>
-    <string name="extend_rental_new_total">Новый итог: %1$s</string>
     <string name="v2_cart_pick_dates">Выберите даты аренды</string>
     <string name="v2_cart_need_pickup">Укажите дату выдачи для заказа аренды.</string>
     <string name="v2_cart_pickup_past">Дата выдачи не может быть раньше сегодняшнего дня.</string>
@@ -1252,13 +1245,11 @@
     <string name="order_sheet_notes_add">Добавить примечание или фото к заказу</string>
     <string name="order_sheet_history">История изменений</string>
     <string name="order_sheet_edit">Изменить заказ</string>
-    <string name="order_sheet_extend">Продлить</string>
     <string name="order_sheet_share">Поделиться заказом</string>
     <string name="order_sheet_cancel">Отменить заказ</string>
     <string name="order_sheet_cancel_hint">Отмена заказа, обработка предоплаты при наличии</string>
     <string name="order_sheet_delete">Удалить заказ</string>
     <string name="order_sheet_edit_hint">Смена позиций, дат аренды, клиента</string>
-    <string name="order_sheet_extend_hint">Добавить дни аренды, доплата</string>
     <string name="order_sheet_history_hint">Кто что изменил и когда</string>
     <string name="order_sheet_share_hint">Изображение чека для сохранения или отправки</string>
     <string name="order_sheet_delete_hint">Полностью удалить отменённый заказ, отменить нельзя</string>
@@ -2317,7 +2308,6 @@
     <string name="order_sheet_title_actions">Действия с заказом</string>
     <string name="order_sheet_title_hand_over">Выдача товара клиенту</string>
     <string name="order_sheet_title_return">Приём возврата</string>
-    <string name="order_sheet_title_extend">Продление заказа</string>
     <string name="order_sheet_title_collateral">Документы &amp; залог</string>
     <string name="order_sheet_title_collect">Получение предоплаты</string>
     <string name="order_sheet_title_unpaid">Неоплаченные этапы предоплаты</string>
@@ -2667,4 +2657,6 @@
     <string name="orders_v2_state_received">Вещи приняты, деньги не возвращены</string>
     <!-- #1750 the rent change since hand-over, settled at return -->
     <string name="detail_rent_change">Изменение аренды</string>
+    <!-- #1762 Nhận trả: link to Sửa đơn -->
+    <string name="detail_return_edit_link">Нужна скидка, другая дата или меньше товаров? Изменить заказ ›</string>
 </resources>

@@ -97,10 +97,8 @@ class OrderDetailV2ViewModelTest {
         assertEquals(2, signals)
         vm.setReadyToDeliver(true) {}; advanceUntilIdle()
         assertEquals(3, signals)
-        vm.extended(); advanceUntilIdle()
-        assertEquals(4, signals)
         vm.deleted()
-        assertEquals(5, signals)
+        assertEquals(4, signals)
     }
 
     @Test

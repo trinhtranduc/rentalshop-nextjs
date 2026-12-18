@@ -10,7 +10,12 @@ export const PRODUCT_HAS_OPEN_ORDERS = 'PRODUCT_HAS_OPEN_ORDERS';
 
 interface ProductDeleteClient {
   orderItem: { findMany: (args: any) => Promise<any[]> };
-  product: { updateMany: (args: any) => Promise<{ count: number }> };
+  product: {
+    updateMany: (args: any) => Promise<{ count: number }>;
+    // #1305 optional, so a caller without variants (and its test) keeps working
+    findMany?: (args: any) => Promise<any[]>;
+  };
+  productGroup?: { updateMany: (args: any) => Promise<{ count: number }> };
 }
 
 /** Ids among `productIds` that are on a RESERVED or PICKUPED (not deleted) order. One query. */
@@ -82,6 +87,45 @@ export async function softDeleteProducts(
       where: { id: { in: deletable }, deletedAt: null },
       data: { deletedAt: now, isActive: false },
     });
+    await deleteEmptyGroups(client, deletable, now);
   }
   return { deletedIds: deletable, blockedIds: ids.filter((id) => blocked.has(id)) };
+}
+
+/** #1305 rule 9: a main product with no variant left is deleted with the last one. */
+async function deleteEmptyGroups(client: ProductDeleteClient, deletedProductIds: number[], now: Date) {
+  if (!client.product.findMany || !client.productGroup) return;
+  const deleted = await client.product.findMany({
+    where: { id: { in: deletedProductIds }, groupId: { not: null } },
+    select: { groupId: true },
+  });
+  const groupIds = [...new Set(deleted.map((p: { groupId: number | null }) => p.groupId).filter((g): g is number => g != null))];
+  if (groupIds.length === 0) return;
+  const alive = await client.product.findMany({
+    where: { groupId: { in: groupIds }, deletedAt: null },
+    select: { groupId: true },
+  });
+  const aliveGroups = new Set(alive.map((p: { groupId: number | null }) => p.groupId));
+  const empty = groupIds.filter((g) => !aliveGroups.has(g));
+  if (empty.length > 0) {
+    await client.productGroup.updateMany({ where: { id: { in: empty }, deletedAt: null }, data: { deletedAt: now } });
+  }
+}
+
+/**
+ * #1305 rule 9: delete a main product with all its variants. One variant on an open order blocks the whole delete
+ * (nothing is deleted), so a group is never left half deleted.
+ */
+export async function softDeleteGroup(
+  client: ProductDeleteClient,
+  groupId: number,
+  now: Date = new Date()
+): Promise<{ deletedIds: number[]; blockedIds: number[] }> {
+  const variants = (await client.product.findMany?.({ where: { groupId, deletedAt: null }, select: { id: true } })) || [];
+  const ids = variants.map((v: { id: number }) => v.id);
+  const blocked = await findProductIdsWithOpenOrders(client, ids);
+  if (blocked.size > 0) return { deletedIds: [], blockedIds: ids.filter((id: number) => blocked.has(id)) };
+  const result = await softDeleteProducts(client, ids, now);
+  await client.productGroup?.updateMany({ where: { id: groupId, deletedAt: null }, data: { deletedAt: now } });
+  return result;
 }

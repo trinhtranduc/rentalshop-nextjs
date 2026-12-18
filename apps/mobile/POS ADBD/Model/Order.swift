@@ -692,6 +692,8 @@ struct OrderDetail: Codable {
     var itemsReceivedByName: String? = nil
     /// "Đã nhận đủ đồ" ticked; false = something is missing (`returnNotes` says what)
     var itemsComplete: Bool? = nil
+    /// #1762 loyalty points the order used (nil = none or an older API): a rental that is out with points keeps its customer
+    var loyaltyPointsRedeemed: Int? = nil
 
     /// #1744: items back, money still to settle
     var itemsReceived: Bool { status == .pickuped && itemsReceivedAt != nil }
@@ -791,7 +793,8 @@ extension Order {
             orderItems: detail.orderItems,
             itemCount: detail.orderItems.count,
             paymentCount: detail.payments.count,
-            totalPaid: totalPaid
+            totalPaid: totalPaid,
+            loyaltyPointsRedeemed: detail.loyaltyPointsRedeemed ?? 0
         )
         order.outletPrintNote = detail.outlet.printNote
         order.outletPrintBankQr = detail.outlet.printBankQr ?? false

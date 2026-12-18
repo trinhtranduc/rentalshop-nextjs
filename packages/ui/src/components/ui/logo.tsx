@@ -97,9 +97,10 @@ export const Logo: React.FC<LogoProps> = ({
         )}
       </div>
       {showLabel && (
-        <h1 className={`font-semibold text-gray-900 ${textSizes[size]}`}>
+        // A brand name is not the page title: a page has one top heading, and it belongs to the page content (#1803)
+        <div className={`font-semibold text-gray-900 ${textSizes[size]}`}>
           {labelText}
-        </h1>
+        </div>
       )}
     </div>
   )

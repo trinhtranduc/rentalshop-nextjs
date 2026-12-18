@@ -48,9 +48,10 @@ describe('mobile app-config (#362)', () => {
   const allOn = (features: Record<string, boolean>) => Object.values(features).every((on) => on === true);
   const allOff = (features: Record<string, boolean>) => Object.values(features).every((on) => on === false);
 
-  it('#456: MOBILE_FEATURES unset → all 10 features on (#1124 adds onlineBooking, #1341 adds branchProducts)', () => {
+  it('#456: MOBILE_FEATURES unset → all 11 features on (#1124 adds onlineBooking, #1341 adds branchProducts, #1305 adds productVariants)', () => {
     const { features } = buildMobileAppConfig({ MOBILE_FEATURES: undefined });
-    expect(Object.keys(features)).toHaveLength(10);
+    expect(Object.keys(features)).toHaveLength(11);
+    expect(features.productVariants).toBe(true);
     expect(allOn(features)).toBe(true);
   });
 

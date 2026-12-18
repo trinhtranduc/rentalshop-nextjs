@@ -8,21 +8,19 @@ import org.junit.Test
 
 /** #519 ⋯ sheet of the order detail (board CT-thao-tac): never repeat a button that is already on the screen */
 class OrderActionSheetTest {
-    private fun rows(type: String, status: String, manage: Boolean = true, deleteCancelled: Boolean = true, canExtend: Boolean = false) =
+    private fun rows(type: String, status: String, manage: Boolean = true, deleteCancelled: Boolean = true) =
         OrderActionSheet.rows(
             OrderDetailLogic.actions(type, status, manage, deleteCancelled),
             isSale = type == "SALE",
-            canExtend = canExtend,
         )
 
-    private fun bar(type: String, status: String, manage: Boolean = true, canExtend: Boolean = false) =
-        OrderActionSheet.onScreen(OrderDetailLogic.actions(type, status, manage, true), isSale = type == "SALE", canExtend = canExtend)
+    private fun bar(type: String, status: String, manage: Boolean = true) =
+        OrderActionSheet.onScreen(OrderDetailLogic.actions(type, status, manage, true), isSale = type == "SALE")
 
     @Test fun secondaryBottomButtonIsAlwaysPrint() {
-        // #930: In + Giao đồ / In + Nhận trả; Sửa đơn and Gia hạn move into the sheet
+        // #930: In + Giao đồ / In + Nhận trả; Sửa đơn moves into the sheet; #1762: no Gia hạn
         assertEquals(setOf(Action.PRINT), bar("RENT", "RESERVED"))
         assertEquals(setOf(Action.PRINT), bar("RENT", "RESERVED", manage = false))
-        assertEquals(setOf(Action.PRINT), bar("RENT", "PICKUPED", canExtend = true))
         assertEquals(setOf(Action.PRINT), bar("RENT", "PICKUPED"))
         assertEquals(setOf(Action.PRINT), bar("RENT", "RETURNED"))
         assertEquals(setOf(Action.PRINT), bar("RENT", "CANCELLED"))
@@ -40,10 +38,10 @@ class OrderActionSheetTest {
     @Test fun staffSheetHasNoHistory() {
         // #670: OUTLET_STAFF cannot read change history
         for (type in listOf("RENT", "SALE")) for (status in listOf("RESERVED", "PICKUPED", "RETURNED", "COMPLETED", "CANCELLED")) {
-            val r = OrderActionSheet.rows(OrderDetailLogic.actions(type, status, false, false), isSale = type == "SALE", canExtend = false, canViewHistory = false)
+            val r = OrderActionSheet.rows(OrderDetailLogic.actions(type, status, false, false), isSale = type == "SALE", canViewHistory = false)
             assertTrue("$type $status", Action.HISTORY !in r.main)
         }
-        val r = OrderActionSheet.rows(OrderDetailLogic.actions("RENT", "RESERVED", false, false), isSale = false, canExtend = false, canViewHistory = false)
+        val r = OrderActionSheet.rows(OrderDetailLogic.actions("RENT", "RESERVED", false, false), isSale = false, canViewHistory = false)
         assertTrue(r.main.isEmpty())
         assertTrue(r.isEmpty)
     }
@@ -54,15 +52,14 @@ class OrderActionSheetTest {
         assertTrue(r.danger.isEmpty())
     }
 
-    @Test fun pickedUpRentalWithExtendInTheSheet() {
-        val r = rows("RENT", "PICKUPED", canExtend = true)
-        assertEquals(listOf(Action.EXTEND, Action.HISTORY), r.main)
+    @Test fun pickedUpRentalHasEditAndNoExtendInTheSheet() {
+        // #1762: Sửa đơn on a rental that is out (orders.manage only); Gia hạn is gone
+        val r = rows("RENT", "PICKUPED")
+        assertEquals(listOf(Action.EDIT, Action.HISTORY), r.main)
         assertEquals(listOf(Action.CANCEL), r.danger)
-    }
-
-    @Test fun pickedUpRentalWithoutExtendButtonStaysWithoutExtend() {
-        val r = rows("RENT", "PICKED_UP", canExtend = false)
-        assertTrue(Action.EXTEND !in r.main)
+        assertEquals(listOf(Action.EDIT, Action.HISTORY), rows("RENT", "PICKED_UP").main)
+        assertEquals(listOf(Action.HISTORY), rows("RENT", "PICKUPED", manage = false).main)
+        assertTrue(Action.entries.none { it.name == "EXTEND" })
     }
 
     @Test fun finishedOrdersPrintAtTheBottom() {
@@ -93,17 +90,17 @@ class OrderActionSheetTest {
 
     @Test fun `the sheet never offers Share, Notes or Print any more`() {
         for (type in listOf("RENT", "SALE")) for (status in listOf("RESERVED", "PICKUPED", "RETURNED", "COMPLETED", "CANCELLED")) {
-            val r = rows(type, status, canExtend = status == "PICKUPED")
+            val r = rows(type, status)
             assertTrue("$type $status", r.main.none { it == Action.SHARE || it == Action.NOTES || it == Action.PRINT })
         }
     }
 
     @Test fun `a staff member on a returned order has an empty sheet, so the dots button is hidden`() {
-        val r = OrderActionSheet.rows(OrderDetailLogic.actions("RENT", "RETURNED", false, false), isSale = false, canExtend = false, canViewHistory = false)
+        val r = OrderActionSheet.rows(OrderDetailLogic.actions("RENT", "RETURNED", false, false), isSale = false, canViewHistory = false)
         assertTrue(r.isEmpty)
         assertTrue(!rows("RENT", "RETURNED").isEmpty) // the owner still has History and Huỷ đơn
         // #1688: an outlet admin without history right still sees Huỷ đơn, so ⋯ stays; staff (no manage) have none
-        val admin = OrderActionSheet.rows(OrderDetailLogic.actions("RENT", "RETURNED", true, true), isSale = false, canExtend = false, canViewHistory = false)
+        val admin = OrderActionSheet.rows(OrderDetailLogic.actions("RENT", "RETURNED", true, true), isSale = false, canViewHistory = false)
         assertEquals(listOf(Action.CANCEL), admin.danger)
         assertTrue(!admin.isEmpty)
     }

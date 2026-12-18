@@ -34,6 +34,9 @@ final class OrderHandOverSheetViewController: UIViewController, UITextFieldDeleg
     var onHandOver: ((String, Double, [Data]) -> Void)?
     /// #1740: the sheet closed without a confirm (Huỷ or a swipe down)
     var onCancel: (() -> Void)?
+    /// #1762 return sheet: "Cần giảm giá, đổi ngày hay bớt món? Sửa đơn ›" under the money, only for whoever may edit the order;
+    /// the sheet closes, then Sửa đơn of this order opens
+    var onEdit: (() -> Void)?
     private var confirmed = false
 
     private let mode: Mode
@@ -166,6 +169,18 @@ final class OrderHandOverSheetViewController: UIViewController, UITextFieldDeleg
         moneyStack.snp.makeConstraints { make in make.edges.equalToSuperview() }
         content.addArrangedSubview(moneyBox)
         content.setCustomSpacing(DS.Spacing.md, after: content.arrangedSubviews[content.arrangedSubviews.count - 2])
+        if mode == .takeReturn, onEdit != nil {
+            let link = UIButton(type: .system)
+            link.setTitle("order.return.editLink".localized(), for: .normal)
+            link.titleLabel?.font = Utils.boldFont(size: DS.TextSize.body)
+            link.titleLabel?.numberOfLines = 0
+            link.titleLabel?.textAlignment = .left
+            link.tintColor = DS.Color.primary
+            link.contentHorizontalAlignment = .leading
+            link.accessibilityIdentifier = "order.return.editLink"
+            link.addTarget(self, action: #selector(editLinkTapped), for: .touchUpInside)
+            content.addArrangedSubview(link)
+        }
 
         let cancelButton = UIButton(type: .system)
         cancelButton.setTitle("Cancel".localized(), for: .normal)
@@ -542,6 +557,15 @@ final class OrderHandOverSheetViewController: UIViewController, UITextFieldDeleg
 
     @objc private func cancelTapped() {
         dismiss(animated: true)
+    }
+
+    /// #1762: not a cancel (the detail stays), so `onCancel` is not called
+    @objc private func editLinkTapped() {
+        view.endEditing(true)
+        confirmed = true
+        dismiss(animated: true) { [onEdit] in
+            onEdit?()
+        }
     }
 
     func textFieldShouldReturn(_ textField: UITextField) -> Bool {

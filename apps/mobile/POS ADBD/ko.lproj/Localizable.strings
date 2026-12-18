@@ -1910,19 +1910,9 @@
 "products.detail.deleteTitle" = "상품을 삭제하시겠습니까?";
 "products.detail.deleteMessage" = "“%@”이(가) 상품 목록에서 사라집니다. 기존 주문에는 상품 이름이 그대로 남습니다.";
 "products.detail.deleted" = "상품이 삭제되었습니다";
-"order.extend" = "기간 연장";
-"order.extend.current" = "현재 반납 예정 %@";
-"order.extend.extraDay" = "1일 추가";
-"order.extend.extraDays" = "%d일 추가";
-"order.extend.pick" = "반납 예정일 이후의 새 반납일을 선택하세요";
-"order.extend.confirm" = "%@까지 연장";
-"order.extend.unavailable" = "추가 기간에 재고가 부족합니다: %@";
-"order.extend.done" = "%@까지 연장되었습니다";
 "order.handOver.papers" = "맡긴 서류";
 "order.handOver.papersHint" = "예: 신분증, 운전면허증";
 "order.handOver.deposit" = "보증금";
-"order.extend.extraRent" = "추가 대여료";
-"order.extend.newTotal" = "새 합계: %@";
 "notifications.v2.markAllRead" = "모두 읽음";
 "notifications.v2.all" = "전체";
 "notifications.v2.unread" = "안 읽음 · %d";
@@ -2829,7 +2819,6 @@
 "order.detail.section.payment" = "결제";
 "order.detail.rentTotal" = "대여 총액";
 "order.sheet.edit.subtitle" = "물품, 대여 기간, 고객 변경";
-"order.sheet.extend.subtitle" = "대여 기간 추가, 추가 요금 계산";
 "order.sheet.history.subtitle" = "누가 무엇을, 언제 수정했는지";
 "printer.outlet.branch" = "지점";
 "printer.outlet.readonly" = "메모와 QR은 매장 대표만 수정할 수 있습니다. 모든 지점에 적용됩니다.";
@@ -2960,7 +2949,6 @@
 "order.sheetTitle.actions" = "주문 작업";
 "order.sheetTitle.handOver" = "고객에게 물품 인도";
 "order.sheetTitle.return" = "물품 반납 받기";
-"order.sheetTitle.extend" = "주문 기간 연장";
 "order.sheetTitle.collateral" = "서류 및 보증금";
 "order.sheetTitle.collect" = "예약금 받기";
 "order.sheetTitle.unpaid" = "미수 예약금 단계";
@@ -3226,3 +3214,9 @@
 "orders.v2.state.received" = "물건 받음, 환불 전";
 /* #1750 the rent change since hand-over, settled at return */
 "order.rentChange" = "대여료 변경";
+
+/* #1762 Sửa đơn of a rental that is out: what Nhận trả settles with the new total; the link in the Nhận trả sheet */
+"products.cart.edit.collectAtReturn" = "반납 시 추가 수금";
+"products.cart.edit.refundAtReturn" = "반납 시 고객에게 환불";
+"products.cart.edit.atReturnNothing" = "반납 시";
+"order.return.editLink" = "할인, 날짜 변경, 물품 줄이기가 필요하신가요? 주문 수정 ›";

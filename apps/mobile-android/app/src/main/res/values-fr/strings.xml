@@ -696,6 +696,10 @@
     </plurals>
     <string name="v2_edit_confirm_paid">Encaissé</string>
     <string name="v2_edit_confirm_collect_at_hand_over">À encaisser à la remise</string>
+    <string name="v2_edit_confirm_collect_at_return">Encaisser en plus au retour</string>
+    <string name="v2_edit_confirm_refund_at_return">Rembourser le client au retour</string>
+    <string name="v2_edit_confirm_at_return">Au retour</string>
+    <string name="v2_edit_confirm_nothing_to_settle">Rien à régler</string>
     <string name="v2_edit_confirm_changed">Modifié</string>
     <string name="v2_edit_confirm_keep_editing">Continuer la modification</string>
     <string name="v2_edit_saved">Commande #%1$s enregistrée</string>
@@ -1055,20 +1059,9 @@
     <string name="orders_v2_sort_nearest_hint">Tâche la plus proche : d’abord les retours en retard, puis les prochaines remises et retours.</string>
     <string name="calendar_v2_fee">frais %1$s</string>
     <string name="v2_product_deleted">Produit supprimé</string>
-    <string name="extend_rental">Prolonger</string>
-    <string name="extend_rental_current">Retour prévu le %1$s</string>
-    <plurals name="extend_rental_extra_days">
-        <item quantity="other">%1$d jours de plus</item>
-    </plurals>
-    <string name="extend_rental_pick">Choisissez une date de retour ultérieure</string>
-    <string name="extend_rental_confirm">Prolonger jusqu’au %1$s</string>
-    <string name="extend_rental_unavailable">Stock insuffisant pour les jours ajoutés : %1$s</string>
-    <string name="extend_rental_done">Prolongée jusqu’au %1$s</string>
     <string name="detail_hand_over_papers">Papiers laissés</string>
     <string name="detail_hand_over_papers_hint">Ex. : carte d’identité, permis de conduire</string>
     <string name="detail_hand_over_deposit">Dépôt de garantie</string>
-    <string name="extend_rental_extra_rent">Location supplémentaire</string>
-    <string name="extend_rental_new_total">Nouveau total : %1$s</string>
     <string name="v2_cart_pick_dates">Choisir les dates de location</string>
     <string name="v2_cart_need_pickup">Veuillez définir la date de retrait pour la commande de location.</string>
     <string name="v2_cart_pickup_past">La date de remise ne peut pas être antérieure à aujourd\'hui.</string>
@@ -1252,13 +1245,11 @@
     <string name="order_sheet_notes_add">Ajouter une note ou des photos à la commande</string>
     <string name="order_sheet_history">Historique des modifications</string>
     <string name="order_sheet_edit">Modifier</string>
-    <string name="order_sheet_extend">Prolonger</string>
     <string name="order_sheet_share">Partager la commande</string>
     <string name="order_sheet_cancel">Annuler la commande</string>
     <string name="order_sheet_cancel_hint">Annuler la commande et gérer l\'acompte s\'il y en a un</string>
     <string name="order_sheet_delete">Supprimer la commande</string>
     <string name="order_sheet_edit_hint">Modifier articles, dates de location, client</string>
-    <string name="order_sheet_extend_hint">Ajouter des jours de location, facturer le supplément</string>
     <string name="order_sheet_history_hint">Qui a modifié quoi, et quand</string>
     <string name="order_sheet_share_hint">Image du reçu à enregistrer ou à envoyer</string>
     <string name="order_sheet_delete_hint">Supprime définitivement la commande annulée, action irréversible</string>
@@ -2317,7 +2308,6 @@
     <string name="order_sheet_title_actions">Actions sur la commande</string>
     <string name="order_sheet_title_hand_over">Remettre les articles au client</string>
     <string name="order_sheet_title_return">Reprise des articles</string>
-    <string name="order_sheet_title_extend">Prolonger la commande</string>
     <string name="order_sheet_title_collateral">Papiers &amp; dépôt de garantie</string>
     <string name="order_sheet_title_collect">Encaisser l\'acompte</string>
     <string name="order_sheet_title_unpaid">Étapes d\'acompte non encaissées</string>
@@ -2659,4 +2649,6 @@
     <string name="orders_v2_state_received">Articles repris, non remboursé</string>
     <!-- #1750 the rent change since hand-over, settled at return -->
     <string name="detail_rent_change">Variation du loyer</string>
+    <!-- #1762 Nhận trả: link to Sửa đơn -->
+    <string name="detail_return_edit_link">Besoin d\'une remise, d\'un autre jour ou de moins d\'articles ? Modifier la commande ›</string>
 </resources>

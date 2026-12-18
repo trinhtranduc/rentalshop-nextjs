@@ -142,7 +142,7 @@ final class ProductDetailViewController: BaseViewControler {
         }
         var trailingAnchorView: UIView?
         if ProductAccess.canEdit(role: ProductAccess.currentRole, permissions: ProductAccess.currentPermissions) {
-            let edit = roundButton(symbol: nil, title: "products.detail.edit".localized(), label: "products.form.editTitle".localized(), action: #selector(editProduct))
+            let edit = roundButton(symbol: "pencil", title: "products.detail.edit".localized(), label: "products.form.editTitle".localized(), action: #selector(editProduct))
             photoBox.addSubview(edit)
             edit.snp.makeConstraints { make in
                 make.trailing.equalToSuperview().offset(-12)
@@ -153,8 +153,9 @@ final class ProductDetailViewController: BaseViewControler {
         }
         // #390: delete needs products.manage (never OUTLET_STAFF); the API refuses it too
         if ProductAccess.canDelete(role: ProductAccess.currentRole, permissions: ProductAccess.currentPermissions) {
-            let delete = roundButton(symbol: nil, title: "Delete".localized(), label: "Delete product".localized(), action: #selector(deleteTapped))
+            let delete = roundButton(symbol: "trash", title: "Delete".localized(), label: "Delete product".localized(), action: #selector(deleteTapped))
             delete.setTitleColor(DS.Status.late.text, for: .normal)
+            delete.tintColor = DS.Status.late.text // #1792: the trash icon is red like the text
             photoBox.addSubview(delete)
             delete.snp.makeConstraints { make in
                 if let trailingAnchorView {
@@ -266,7 +267,15 @@ final class ProductDetailViewController: BaseViewControler {
         if let title {
             button.setTitle(title, for: .normal)
             button.titleLabel?.font = Utils.boldFont(size: DS.TextSize.body)
-            button.contentEdgeInsets = UIEdgeInsets(top: 0, left: 16, bottom: 0, right: 16)
+            if symbol != nil {
+                // #1792: icon + text. 6pt between them; the insets keep the button's 16pt sides
+                let gap: CGFloat = 6
+                button.contentEdgeInsets = UIEdgeInsets(top: 0, left: 14 + gap, bottom: 0, right: 16)
+                button.imageEdgeInsets = UIEdgeInsets(top: 0, left: -gap, bottom: 0, right: gap)
+                button.titleEdgeInsets = UIEdgeInsets(top: 0, left: gap, bottom: 0, right: -gap)
+            } else {
+                button.contentEdgeInsets = UIEdgeInsets(top: 0, left: 16, bottom: 0, right: 16)
+            }
         }
         button.tintColor = DS.Color.text
         button.setTitleColor(DS.Color.text, for: .normal)

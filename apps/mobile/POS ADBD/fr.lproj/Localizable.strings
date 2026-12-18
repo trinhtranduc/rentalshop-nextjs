@@ -1910,19 +1910,9 @@
 "products.detail.deleteTitle" = "Supprimer le produit ?";
 "products.detail.deleteMessage" = "« %@ » ne figurera plus dans la liste des produits. Les anciennes commandes conserveront le nom du produit.";
 "products.detail.deleted" = "Produit supprimé";
-"order.extend" = "Prolonger";
-"order.extend.current" = "Retour prévu %@";
-"order.extend.extraDay" = "Ajouter 1 jour";
-"order.extend.extraDays" = "Ajouter %d jours";
-"order.extend.pick" = "Choisissez la nouvelle date de retour, après la date prévue";
-"order.extend.confirm" = "Prolonger jusqu'au %@";
-"order.extend.unavailable" = "Stock insuffisant pendant les jours ajoutés : %@";
-"order.extend.done" = "Prolongation jusqu'au %@ effectuée";
 "order.handOver.papers" = "Pièces laissées en garantie";
 "order.handOver.papersHint" = "Ex. : CNI, permis de conduire";
 "order.handOver.deposit" = "Dépôt de garantie";
-"order.extend.extraRent" = "Location supplémentaire";
-"order.extend.newTotal" = "Nouveau total : %@";
 "notifications.v2.markAllRead" = "Tout marquer comme lu";
 "notifications.v2.all" = "Tous";
 "notifications.v2.unread" = "Non lus · %d";
@@ -2829,7 +2819,6 @@
 "order.detail.section.payment" = "PAIEMENT";
 "order.detail.rentTotal" = "Total de la location";
 "order.sheet.edit.subtitle" = "Modifier les articles, dates et client";
-"order.sheet.extend.subtitle" = "Ajouter des jours de location, facturés en plus";
 "order.sheet.history.subtitle" = "Qui a modifié quoi, et quand";
 "printer.outlet.branch" = "Succursale";
 "printer.outlet.readonly" = "Seul le propriétaire peut modifier la note et le QR. Ils s'appliquent à toute la succursale.";
@@ -2960,7 +2949,6 @@
 "order.sheetTitle.actions" = "Actions sur la commande";
 "order.sheetTitle.handOver" = "Remettre les articles au client";
 "order.sheetTitle.return" = "Reprendre les articles";
-"order.sheetTitle.extend" = "Prolonger la commande";
 "order.sheetTitle.collateral" = "Pièces et dépôt de garantie";
 "order.sheetTitle.collect" = "Encaisser l'acompte";
 "order.sheetTitle.unpaid" = "Étape d'acompte non encaissée";
@@ -3226,3 +3214,9 @@
 "orders.v2.state.received" = "Articles repris, non remboursé";
 /* #1750 the rent change since hand-over, settled at return */
 "order.rentChange" = "Variation du loyer";
+
+/* #1762 Sửa đơn of a rental that is out: what Nhận trả settles with the new total; the link in the Nhận trả sheet */
+"products.cart.edit.collectAtReturn" = "Encaisser en plus au retour";
+"products.cart.edit.refundAtReturn" = "Rembourser le client au retour";
+"products.cart.edit.atReturnNothing" = "Au retour";
+"order.return.editLink" = "Besoin d'une remise, d'un autre jour ou de moins d'articles ? Modifier la commande ›";

@@ -153,6 +153,16 @@ const outletStockItemSchema = z.object({
   isListed: z.boolean().optional(),
 });
 
+// #1305 one variant (loại) of a new main product, or of "add variants". Stock is per branch like a product.
+export const productVariantInputSchema = z.object({
+  variantName: z.string(), // checked by checkVariantNames (not blank, <= 40, no duplicate): its own error codes
+  barcode: z.string().optional(),
+  ownPrice: z.boolean().optional(),
+  rentPrice: z.number().nonnegative().optional(),
+  salePrice: z.number().nonnegative().optional(),
+  outletStock: z.array(outletStockItemSchema).optional(),
+});
+
 // Base product schema (without refine) - used for both create and update
 const productBaseSchema = z.object({
   name: z.string().min(1, 'Product name is required'),
@@ -197,6 +207,10 @@ const productBaseSchema = z.object({
   }).optional(),
   isActive: z.boolean().default(true),
   merchantId: z.coerce.number().int().positive().optional(), // Optional - required for ADMIN users, auto-assigned for others
+  // #1305 present on create = a main product with these variants (the name is the main name). Old apps never send it.
+  variants: z.array(productVariantInputSchema).max(50).optional(),
+  // #1305 "Giá riêng" of one variant (PUT on a variant); ignored on a plain product
+  ownPrice: z.boolean().optional(),
 });
 
 // Product create schema with refine validation

@@ -25,7 +25,6 @@ class Issue1395ResourcesTest {
         "actions" to ("Thao tác với đơn" to "Order actions"),
         "hand_over" to ("Giao đồ cho khách" to "Hand over to customer"),
         "return" to ("Nhận trả đồ" to "Take back items"),
-        "extend" to ("Gia hạn đơn" to "Extend order"),
         "collateral" to ("Giấy tờ & thế chân" to "Papers & security deposit"),
         "collect" to ("Thu tiền cọc" to "Collect booking deposit"),
         "unpaid" to ("Đợt cọc chưa thu" to "Uncollected booking deposit stages"),
