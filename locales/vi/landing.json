@@ -14,6 +14,7 @@
     "downloadApp": "Tải ứng dụng",
     "tryWebPortal": "Dùng thử Web Portal",
     "tagline": "Quản lý đơn thuê, lịch & sản phẩm trên một app — dùng thử miễn phí.",
+    "lead": "<b>AnyRent</b> là phần mềm quản lý cửa hàng cho thuê trên iOS, Android và web, dành cho chủ cửa hàng cho thuê áo dài, áo cưới, trang thiết bị, xe, trang phục biểu diễn và máy in. Hai tính năng chính là <ai>tìm sản phẩm bằng ảnh AI</ai> và <overlap>tự động kiểm tra đơn trùng lịch</overlap>, giúp bạn quản lý đơn thuê, lịch và sản phẩm từ lúc đặt đến lúc trả trên một ứng dụng.",
     "trustStores": "500+ cửa hàng đang dùng",
     "trustRating": "Đánh giá 4.9/5",
     "trustSecure": "An toàn & ổn định",
@@ -190,6 +191,41 @@
     "subtitle": "Khám phá những kiến thức và mẹo hữu ích cho doanh nghiệp cho thuê của bạn",
     "badge": "Bài viết"
   },
+  "chooseGuide": {
+    "title": "Cách chọn phần mềm quản lý cho thuê",
+    "intro": "Trước khi chọn phần mềm, hãy đối chiếu với các tiêu chí sau:",
+    "items": {
+      "overlap": {
+        "label": "Kiểm tra trùng lịch:",
+        "text": "phần mềm có tự kiểm tra lịch trước khi tạo đơn, để một sản phẩm không bị đặt trùng ngày không? Xem thêm cách <overlap>kiểm tra lịch thuê sản phẩm</overlap>."
+      },
+      "lifecycle": {
+        "label": "Vòng đời đơn thuê:",
+        "text": "có theo dõi rõ từng bước đặt trước, lấy hàng, trả hàng, kèm lịch sử thanh toán và ghi chú trên từng đơn không?"
+      },
+      "stock": {
+        "label": "Quản lý kho:",
+        "text": "có theo dõi được size, màu và tình trạng từng sản phẩm không?"
+      },
+      "search": {
+        "label": "Tìm sản phẩm nhanh:",
+        "text": "khách có thể tìm bằng hình ảnh thay vì phải nhớ tên mẫu không?"
+      },
+      "platform": {
+        "label": "Đa nền tảng:",
+        "text": "có dùng được trên iOS, Android và web để bạn quản lý cửa hàng ở bất cứ đâu không?"
+      },
+      "fit": {
+        "label": "Phù hợp ngành nghề:",
+        "text": "có đáp ứng đúng nghiệp vụ của bạn, như áo dài, áo cưới, thiết bị, xe hay trang phục biểu diễn không?"
+      },
+      "reports": {
+        "label": "Báo cáo và hỗ trợ:",
+        "text": "có báo cáo doanh thu và đội ngũ hỗ trợ khi cần không?"
+      }
+    },
+    "outro": "Muốn đi sâu hơn, đọc <guide>chọn phần mềm quản lý cho thuê theo nghiệp vụ thực tế</guide> hoặc xem <features>tính năng AnyRent</features>."
+  },
   "faq": {
     "title": "Câu hỏi thường gặp về Phần mềm Quản lý Cửa hàng Cho thuê",
     "description": "Mọi thứ bạn cần biết về hệ thống quản lý cho thuê AnyRent - phần mềm quản lý cửa hàng cho thuê hàng đầu",
@@ -360,6 +396,7 @@
     "stats": "Số liệu",
     "testimonials": "Khách hàng nói gì",
     "cta": "Bắt đầu",
+    "chooseGuide": "Cách chọn phần mềm quản lý cho thuê",
     "faq": "Câu hỏi thường gặp",
     "pricing": "Bảng giá",
     "blog": "Bài viết"
