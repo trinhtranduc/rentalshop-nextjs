@@ -5,6 +5,7 @@
  * follow the iOS hand-over / return sheets (see ./actions-model). The page does the API calls.
  */
 import React, { useEffect, useId, useRef, useState } from 'react';
+import Link from 'next/link';
 import { ICONS, ShellIcon } from '../../components/shell/Icon';
 import type { Money, T } from '../list/parts';
 import { dialogFocusSelector, handOverView, parseFee, returnView, rowAmountText, type MoneyRow } from './actions-model';
@@ -123,13 +124,19 @@ function MoneyBox({
   total,
   t,
   money,
+  editHref,
+  onEdit,
 }: {
   rows: MoneyRow<string>[];
   total: { label: string; amount: number; tone: string };
   t: T;
   money: Money;
+  /** #1762 "Cần giảm giá, đổi ngày hay bớt món? Sửa đơn ›" under the rows (Nhận trả of an order the user may edit) */
+  editHref?: string | null;
+  onEdit?: () => void;
 }) {
   return (
+    <>
     <dl className="m-0 flex flex-col gap-2 rounded-2xl bg-ar-surface-muted px-4 py-3 text-[15px]">
       {rows.map((r) => (
         <div key={r.key} className="flex items-baseline justify-between gap-3">
@@ -142,6 +149,12 @@ function MoneyBox({
         <dd className={`m-0 text-xl font-bold tabular-nums ${total.tone}`}>{money(total.amount)}</dd>
       </div>
     </dl>
+    {editHref && (
+      <Link href={editHref} onClick={onEdit} data-edit-link className={`self-start text-[15px] font-semibold text-ar-primary-ink hover:underline ${ring}`}>
+        {t('detail.dialog.editLink')}
+      </Link>
+    )}
+    </>
   );
 }
 
@@ -276,6 +289,7 @@ export function ReturnDialog({
   onReceive,
   received,
   pickupPhotos,
+  editHref,
   ...p
 }: ActionProps & {
   /** Days late (the subtitle already says it) */
@@ -288,6 +302,8 @@ export function ReturnDialog({
   onReceive?: (input: { complete: boolean; note: string; fees: { lateFee: number; damageFee: number } }) => Promise<boolean | void>;
   /** #1744 the items came back already: the green line instead of the tick and the note; the primary button settles */
   received?: ReceivedView | null;
+  /** #1762 the edit page of this order, for a user who may edit it: a link under the money box */
+  editHref?: string | null;
 }) {
   const { submitting, run } = useSubmit(p.onClose);
   // #1494 one "Phụ thu": prefilled with the saved late fee + extra fee, sent as the extra fee (lateFee 0)
@@ -407,7 +423,7 @@ export function ReturnDialog({
         </label>
         <input id={surchargeId} inputMode="decimal" autoComplete="off" value={surcharge.text} placeholder="0" onChange={(e) => setSurcharge(parseFee(e.target.value))} className={feeInput} />
       </div>
-      <MoneyBox rows={m.rows} total={total} t={p.t} money={p.money} />
+      <MoneyBox rows={m.rows} total={total} t={p.t} money={p.money} editHref={editHref} onEdit={p.onClose} />
       <Papers label={p.t('detail.dialog.papersReturn')} text={p.papers} />
     </ActionDialog>
   );

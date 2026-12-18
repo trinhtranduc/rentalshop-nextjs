@@ -602,7 +602,7 @@
       "title": "Auftrag erstellen",
       "editTitle": "Auftrag #{number} bearbeiten",
       "backToOrder": "Zurück zu Auftrag #{number}",
-      "notEditable": "Dieser Auftrag kann nicht mehr bearbeitet werden. Nur reservierte Vermietungen und abgeschlossene Verkäufe können bearbeitet werden.",
+      "notEditable": "Dieser Auftrag kann nicht mehr bearbeitet werden. Nur noch nicht zurückgegebene Vermietungen und abgeschlossene Verkäufe können bearbeitet werden.",
       "outlet": "Filiale",
       "pickDays": "Übergabe- und Rückgabetag wählen",
       "daysButton": "Übergabe {from} → Rückgabe {to} · {days} Tage",
@@ -633,7 +633,9 @@
         "prev": "Vorheriger Monat",
         "next": "Nächster Monat",
         "pickPickup": "Übergabetag, dann Rückgabetag anklicken",
-        "pickReturn": "Rückgabetag anklicken (für gleichtägige Rückgabe erneut den Übergabetag)"
+        "pickReturn": "Rückgabetag anklicken (für gleichtägige Rückgabe erneut den Übergabetag)",
+        "pickReturnOnly": "Neuen Rückgabetag wählen. Der Übergabetag bleibt, die Artikel sind schon draußen.",
+        "pastReturn": "Der neue Rückgabetag darf nicht vor heute liegen."
       },
       "grid": {
         "search": "Name suchen oder Barcode scannen",
@@ -802,7 +804,10 @@
         "labelExtra": "{n}-Tage-Block + {m} zusätzliche Tage",
         "days": "{n} Tage"
       },
-      "notListed": "Diese Filiale zeigt diesen Artikel nicht an"
+      "notListed": "Diese Filiale zeigt diesen Artikel nicht an",
+      "collectAtReturn": "Bei Rückgabe nachkassieren",
+      "refundAtReturn": "Bei Rückgabe erstatten",
+      "atReturnNothing": "Bei Rückgabe"
     },
     "tabs": {
       "label": "Auftragsliste",
@@ -1096,7 +1101,8 @@
           "uploading": "Fotos werden hochgeladen…",
           "uploadFailed": "{count} Fotos nicht hochgeladen",
           "retry": "Erneut versuchen"
-        }
+        },
+        "editLink": "Rabatt, anderer Tag oder weniger Artikel? Bestellung bearbeiten ›"
       }
     },
     "receipt": {

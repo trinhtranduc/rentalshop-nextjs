@@ -41,7 +41,29 @@ object EditOrderSheet {
         val status: String = "",
         /** #677: the order's payments when loaded ("Đã thu", "Thu khi giao"); null = unknown (older draft) */
         val payments: List<BalancePayment>? = null,
+        // #1762: what the "Khi nhận trả" row of a rented order needs (iOS `CartEditOriginal`); 0 / null = older draft
+        /** The order's `totalAmount` as loaded */
+        val totalAmount: Double = 0.0,
+        /** `pickupTotalAmount` (#505): the total at hand-over; null = not recorded (handed over before 10/10/2026) */
+        val pickupTotal: Double? = null,
+        /** The booking deposit (locked while out) */
+        val depositAmount: Double = 0.0,
+        val securityDeposit: Double = 0.0,
+        val lateFee: Double = 0.0,
+        val damageFee: Double = 0.0,
+        /** Points used on the order: the customer cannot change then */
+        val loyaltyPointsRedeemed: Int = 0,
+        /** `pickupPlanAt` as loaded: a rented order sends it back unchanged */
+        val pickupPlanAt: String? = null,
     )
+
+    /** #1762 "Khi nhận trả": what Nhận trả will settle with the new total, before any surcharge typed there */
+    data class AtReturn(val net: Double) {
+        enum class Kind { COLLECT, REFUND, NOTHING }
+
+        val kind: Kind get() = if (net > 0) Kind.COLLECT else if (net < 0) Kind.REFUND else Kind.NOTHING
+        val amount: Double get() = kotlin.math.abs(net)
+    }
 
     data class Confirm(
         /** Short order number; null for a draft saved before #676 */
@@ -61,6 +83,8 @@ object EditOrderSheet {
          * still booked only, else null
          */
         val collectAtHandOver: Double? = null,
+        /** #1762: the same row for a rented order (replaces "Thu khi giao"); null for any other order */
+        val atReturn: AtReturn? = null,
         val datesChanged: Boolean,
         val itemsChanged: Boolean,
     )
@@ -111,6 +135,7 @@ object EditOrderSheet {
             total = total,
             paid = paid.takeIf { it > 0 },
             collectAtHandOver = collectAtHandOver(isSale, total, deposit, securityDeposit, original),
+            atReturn = atReturn(isSale, total, securityDeposit, original),
             datesChanged = !isSale && datesChanged(pickup, returnDate, original),
             itemsChanged = itemsChanged(lines(lines, isSale), original),
         )
@@ -136,6 +161,23 @@ object EditOrderSheet {
     fun collectAtHandOver(isSale: Boolean, total: Double, deposit: Double, securityDeposit: Double, original: Original?): Double? {
         if (isSale || original == null || !original.status.equals("RESERVED", ignoreCase = true)) return null
         return OrderDetailLogic.handOver(total, deposit, securityDeposit, original.payments.orEmpty()).collectNow
+    }
+
+    /**
+     * #1762 "Thu thêm / Trả khách khi nhận trả" of a rented order: [OrderDetailLogic.returnMoney] with the cart's new
+     * total against the hand-over total (`P' = pickupTotal ?: the total as loaded`), the stored late and damage fees and
+     * the booking deposit; no surcharge. Equals the detail's "Khi nhận trả" and the API's `amountDue` / `refundDue` after
+     * saving. Null unless the loaded order is a rental that is out. iOS `EditOrderSheetLogic.atReturn`.
+     */
+    fun atReturn(isSale: Boolean, total: Double, securityDeposit: Double, original: Original?): AtReturn? {
+        if (isSale || original == null || !RentedOrderEdit.isRented("RENT", original.status)) return null
+        val handOverTotal = original.pickupTotal ?: original.totalAmount
+        return AtReturn(
+            OrderDetailLogic.returnMoney(
+                original.lateFee, original.damageFee, securityDeposit, original.payments.orEmpty(),
+                original.depositAmount, total, handOverTotal,
+            ).net,
+        )
     }
 
     /** "Đã đổi" on Ngày thuê: the pickup or return shop day differs from the loaded order. Unknown original = no tag. */

@@ -174,6 +174,8 @@ internal fun ReturnSheet(
     onConfirm: (lateFee: Double, damageFee: Double, note: String, onError: (String) -> Unit) -> Unit,
     /** #1744 "Nhận đồ, trả sau": everything came back (tick), the note, the surcharge typed */
     onReceive: (complete: Boolean, note: String, surcharge: Double) -> Unit = { _, _, _ -> },
+    /** #1762 "Cần giảm giá, đổi ngày hay bớt món? Sửa đơn ›" under the money box: closes the sheet and opens Sửa đơn; null = no link */
+    onEdit: (() -> Unit)? = null,
 ) {
     val s = detail.summary
     // #1494 one "Phụ thu" instead of "Phí trễ" + "Phụ phí": it starts at the saved total and is sent as damageFee with lateFee 0
@@ -239,6 +241,14 @@ internal fun ReturnSheet(
             } else {
                 MoneyRow(stringResource(R.string.detail_collect_more), formatMoneyVnd(money.collect), total = true)
             }
+        }
+        if (onEdit != null) {
+            Text(
+                stringResource(R.string.detail_return_edit_link),
+                fontSize = DS.TextSize.Body, fontWeight = FontWeight.SemiBold, color = DS.Colors.Primary,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable(enabled = !working, onClick = onEdit)
+                    .testTag("order.return.editLink").padding(vertical = 10.dp),
+            )
         }
         detail.collateralDetails?.takeIf { it.isNotBlank() }?.let {
             Text("${stringResource(R.string.collateral)}: $it", fontSize = DS.TextSize.Body, color = DS.Colors.Text)

@@ -696,6 +696,10 @@
     </plurals>
     <string name="v2_edit_confirm_paid">Cobrado</string>
     <string name="v2_edit_confirm_collect_at_hand_over">Cobrar al entregar</string>
+    <string name="v2_edit_confirm_collect_at_return">Cobrar adicional en la devolución</string>
+    <string name="v2_edit_confirm_refund_at_return">Devolver al cliente en la devolución</string>
+    <string name="v2_edit_confirm_at_return">En la devolución</string>
+    <string name="v2_edit_confirm_nothing_to_settle">Sin cargos pendientes</string>
     <string name="v2_edit_confirm_changed">Modificado</string>
     <string name="v2_edit_confirm_keep_editing">Seguir editando</string>
     <string name="v2_edit_saved">Pedido #%1$s guardado</string>
@@ -1055,20 +1059,9 @@
     <string name="orders_v2_sort_nearest_hint">Tarea más cercana: primero las devoluciones atrasadas, luego las próximas entregas y devoluciones.</string>
     <string name="calendar_v2_fee">cargo %1$s</string>
     <string name="v2_product_deleted">Producto eliminado</string>
-    <string name="extend_rental">Extender</string>
-    <string name="extend_rental_current">Devolución prevista %1$s</string>
-    <plurals name="extend_rental_extra_days">
-        <item quantity="other">%1$d días más</item>
-    </plurals>
-    <string name="extend_rental_pick">Elija una fecha de devolución posterior</string>
-    <string name="extend_rental_confirm">Extender hasta %1$s</string>
-    <string name="extend_rental_unavailable">No hay suficiente stock en los días adicionales: %1$s</string>
-    <string name="extend_rental_done">Extendido hasta %1$s</string>
     <string name="detail_hand_over_papers">Documentos entregados</string>
     <string name="detail_hand_over_papers_hint">Ej.: documento de identidad, licencia de conducir</string>
     <string name="detail_hand_over_deposit">Depósito de garantía</string>
-    <string name="extend_rental_extra_rent">Alquiler adicional</string>
-    <string name="extend_rental_new_total">Nuevo total: %1$s</string>
     <string name="v2_cart_pick_dates">Elegir fechas de alquiler</string>
     <string name="v2_cart_need_pickup">Indique la fecha de retiro del pedido de alquiler.</string>
     <string name="v2_cart_pickup_past">El día de entrega no puede ser anterior a hoy.</string>
@@ -1252,13 +1245,11 @@
     <string name="order_sheet_notes_add">Añadir nota o fotos al pedido</string>
     <string name="order_sheet_history">Historial de cambios</string>
     <string name="order_sheet_edit">Editar pedido</string>
-    <string name="order_sheet_extend">Ampliar</string>
     <string name="order_sheet_share">Compartir pedido</string>
     <string name="order_sheet_cancel">Anular pedido</string>
     <string name="order_sheet_cancel_hint">Anular el pedido y gestionar el anticipo, si lo hay</string>
     <string name="order_sheet_delete">Eliminar pedido</string>
     <string name="order_sheet_edit_hint">Cambiar artículos, fechas de alquiler o cliente</string>
-    <string name="order_sheet_extend_hint">Añadir días de alquiler y cobrar la diferencia</string>
     <string name="order_sheet_history_hint">Quién cambió qué y cuándo</string>
     <string name="order_sheet_share_hint">Imagen de la factura para guardar o enviar</string>
     <string name="order_sheet_delete_hint">Elimina definitivamente el pedido anulado; no se puede deshacer</string>
@@ -2317,7 +2308,6 @@
     <string name="order_sheet_title_actions">Acciones del pedido</string>
     <string name="order_sheet_title_hand_over">Entregar artículos al cliente</string>
     <string name="order_sheet_title_return">Recibir artículos devueltos</string>
-    <string name="order_sheet_title_extend">Ampliar pedido</string>
     <string name="order_sheet_title_collateral">Documentos &amp; depósito de garantía</string>
     <string name="order_sheet_title_collect">Cobrar anticipo</string>
     <string name="order_sheet_title_unpaid">Etapas de anticipo sin cobrar</string>
@@ -2659,4 +2649,6 @@
     <string name="orders_v2_state_received">Prendas recibidas, sin reembolsar</string>
     <!-- #1750 the rent change since hand-over, settled at return -->
     <string name="detail_rent_change">Cambio del alquiler</string>
+    <!-- #1762 Nhận trả: link to Sửa đơn -->
+    <string name="detail_return_edit_link">¿Necesita un descuento, otro día o menos artículos? Editar pedido ›</string>
 </resources>

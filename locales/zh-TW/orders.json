@@ -602,7 +602,7 @@
       "title": "建立訂單",
       "editTitle": "編輯訂單 #{number}",
       "backToOrder": "返回訂單 #{number}",
-      "notEditable": "此訂單已無法編輯。只能編輯已預訂的租借訂單或已完成的銷售訂單。",
+      "notEditable": "此訂單已無法編輯。只能編輯尚未歸還的租借訂單或已完成的銷售訂單。",
       "outlet": "分店",
       "pickDays": "選擇交付與歸還日期",
       "daysButton": "交付 {from} → 歸還 {to} · {days} 天",
@@ -633,7 +633,9 @@
         "prev": "上個月",
         "next": "下個月",
         "pickPickup": "點選交付日，再點選歸還日",
-        "pickReturn": "點選歸還日（若當天交付當天歸還，請再點一次交付日）"
+        "pickReturn": "點選歸還日（若當天交付當天歸還，請再點一次交付日）",
+        "pickReturnOnly": "請選擇新的歸還日。商品已交付，交付日無法更改。",
+        "pastReturn": "新的歸還日不能早於今天。"
       },
       "grid": {
         "search": "搜尋名稱或掃描條碼",
@@ -802,7 +804,10 @@
         "labelExtra": "{n} 天區間 + 加 {m} 天",
         "days": "{n} 天"
       },
-      "notListed": "此分店尚未上架這件商品"
+      "notListed": "此分店尚未上架這件商品",
+      "collectAtReturn": "歸還時補收",
+      "refundAtReturn": "歸還時退還客人",
+      "atReturnNothing": "歸還時"
     },
     "tabs": {
       "label": "訂單列表",
@@ -1096,7 +1101,8 @@
           "uploading": "照片上傳中…",
           "uploadFailed": "有 {count} 張照片未能上傳",
           "retry": "重試"
-        }
+        },
+        "editLink": "需要折扣、改日期或減少商品？編輯訂單 ›"
       }
     },
     "receipt": {

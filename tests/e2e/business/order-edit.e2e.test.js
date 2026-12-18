@@ -3,6 +3,7 @@
  * Edits go through PUT /api/orders/{id} with the body iOS Cart.toUpdateOrderRequest() sends: the whole order,
  * items with `rentalDays` (create uses `rentDays`), totals computed by the app. The API stores what it gets.
  */
+const { execFileSync } = require('child_process');
 const {
   Session,
   describeE2E,
@@ -559,3 +560,115 @@ describeE2E('BF-EDIT order edits', () => {
     expect(await statusOf(sale.id, { status: 'RESERVED' })).toBe(400);
   });
 });
+
+/**
+ * #1762 Sửa đơn on a rental that is out (PICKUPED): the apps send the whole order through PUT /api/orders/{id}, no
+ * status. The pickup day keeps its money (`pickupTotalAmount`), the change is settled at Nhận trả (spec.md M1-M12).
+ */
+describeE2E('BF-EDIT rented order edited with Sửa đơn (#1762)', () => {
+  let s;
+  const PRICE = 100000;
+
+  beforeAll(async () => {
+    s = await Session.login('merchant');
+  });
+
+  /** A 3-day DAILY rental handed over on its pickup day (T = P = 300.000). */
+  async function rentedOrder({ stock = 3, securityDeposit = 0 } = {}) {
+    const product = await s.createProduct({ kind: 'DAILY', price: PRICE, stock });
+    const customer = await s.createCustomer();
+    const w = futureWindow(3);
+    const args = { customer, from: w.from, to: w.to };
+    const order = await s.createOrder(rentBody({ ...args, lines: [{ product }] }).body);
+    await s.setStatus(order.id, 'PICKUPED', { pickedUpAt: vnAt(w.from, '09:00').toISOString(), securityDeposit });
+    return { product, customer, w, order };
+  }
+
+  test('BF-EDIT-16 M1/M3: return day later or earlier: total moves, pickup total stays, Nhận trả settles the change', async () => {
+    const { product, customer, w, order } = await rentedOrder();
+    const later = updateBody({ customer, from: w.from, to: addDays(w.to, 2), lines: [{ product }] });
+    expect(later.subtotal).toBe(5 * PRICE);
+    const r1 = await s.updateOrder(order.id, later.body);
+    expect(r1.status).toBe(200);
+    expect(r1.body.data.status).toBe('PICKUPED');
+    expect(r1.body.data.totalAmount).toBe(5 * PRICE);
+    expect(r1.body.data.pickupTotalAmount).toBe(3 * PRICE);
+    let row = await s.orderRow(order.id);
+    expect([row.amountDue, row.refundDue]).toEqual([2 * PRICE, 0]);
+
+    const earlier = updateBody({ customer, from: w.from, to: addDays(w.from, 1), lines: [{ product }] });
+    const r2 = await s.updateOrder(order.id, earlier.body);
+    expect(r2.status).toBe(200);
+    expect(r2.body.data.totalAmount).toBe(2 * PRICE);
+    expect(r2.body.data.pickupTotalAmount).toBe(3 * PRICE);
+    row = await s.orderRow(order.id);
+    expect([row.amountDue, row.refundDue]).toEqual([0, PRICE]);
+  });
+
+  test('BF-EDIT-17 M4/M5/M6: add, remove and swap a line move the stock on rent and the amount at return', async () => {
+    const { product, customer, w, order } = await rentedOrder();
+    const towel = await s.createProduct({ kind: 'DAILY', price: 30000, stock: 2 });
+    const dress = await s.createProduct({ kind: 'DAILY', price: 120000, stock: 2 });
+    const base = { customer, from: w.from, to: w.to };
+
+    // M4: add Khăn C 30.000/ngày x 3 days -> +90.000, renting +1
+    const added = updateBody({ ...base, lines: [{ product }, { product: towel }] });
+    expect((await s.updateOrder(order.id, added.body)).status).toBe(200);
+    expect((await s.outletStock(towel.id, towel.outletId)).renting).toBe(1);
+    let row = await s.orderRow(order.id);
+    expect([row.amountDue, row.refundDue]).toEqual([90000, 0]);
+
+    // M5: remove it again -> back to 0, renting -1
+    const removed = updateBody({ ...base, lines: [{ product }] });
+    expect((await s.updateOrder(order.id, removed.body)).status).toBe(200);
+    expect((await s.outletStock(towel.id, towel.outletId)).renting).toBe(0);
+    row = await s.orderRow(order.id);
+    expect([row.amountDue, row.refundDue]).toEqual([0, 0]);
+
+    // M6: swap the dress for a 120.000/ngày one -> +60.000, old -1, new +1
+    const swapped = updateBody({ ...base, lines: [{ product: dress }] });
+    expect((await s.updateOrder(order.id, swapped.body)).status).toBe(200);
+    expect((await s.outletStock(product.id, product.outletId)).renting).toBe(0);
+    expect((await s.outletStock(dress.id, dress.outletId)).renting).toBe(1);
+    row = await s.orderRow(order.id);
+    expect([row.amountDue, row.refundDue]).toEqual([60000, 0]);
+  });
+
+  test('BF-EDIT-18 M10/M11: handed over before #505 (no pickup total): the first edit stores it, later edits keep it', async () => {
+    const { product, customer, w, order } = await rentedOrder();
+    // an order handed over before #505: no pickup total on the row
+    execFileSync('psql', [process.env.E2E_DATABASE_URL, '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-c',
+      `UPDATE "Order" SET "pickupTotalAmount" = NULL WHERE id = ${Number(order.id)}`], { stdio: 'pipe' });
+    expect((await s.getOrder(order.id)).pickupTotalAmount ?? null).toBeNull();
+
+    const to5 = updateBody({ customer, from: w.from, to: addDays(w.to, 2), lines: [{ product }] });
+    expect((await s.updateOrder(order.id, to5.body)).status).toBe(200);
+    const after1 = await s.getOrder(order.id);
+    expect(after1.totalAmount).toBe(5 * PRICE);
+    expect(after1.pickupTotalAmount).toBe(3 * PRICE);
+    let row = await s.orderRow(order.id);
+    expect([row.amountDue, row.refundDue]).toEqual([2 * PRICE, 0]);
+
+    const to4 = updateBody({ customer, from: w.from, to: addDays(w.to, 1), lines: [{ product }] });
+    expect((await s.updateOrder(order.id, to4.body)).status).toBe(200);
+    const after2 = await s.getOrder(order.id);
+    expect(after2.totalAmount).toBe(4 * PRICE);
+    expect(after2.pickupTotalAmount).toBe(3 * PRICE);
+    row = await s.orderRow(order.id);
+    expect([row.amountDue, row.refundDue]).toEqual([PRICE, 0]);
+  });
+
+  test('BF-EDIT-19 M2/M12: thế chân held: the change comes out of it, the rest is handed back', async () => {
+    const { product, customer, w, order } = await rentedOrder({ securityDeposit: 1000000 });
+    const later = updateBody({ customer, from: w.from, to: addDays(w.to, 2), lines: [{ product }] });
+    expect((await s.updateOrder(order.id, later.body)).status).toBe(200);
+    let row = await s.orderRow(order.id);
+    expect([row.amountDue, row.refundDue]).toEqual([0, 800000]);
+
+    const shorter = updateBody({ customer, from: w.from, to: addDays(w.from, 1), lines: [{ product }] });
+    expect((await s.updateOrder(order.id, shorter.body)).status).toBe(200);
+    row = await s.orderRow(order.id);
+    expect([row.amountDue, row.refundDue]).toEqual([0, 1000000 + PRICE]);
+  });
+});
+

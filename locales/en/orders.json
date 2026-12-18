@@ -602,7 +602,7 @@
       "title": "New order",
       "editTitle": "Edit order #{number}",
       "backToOrder": "Back to order #{number}",
-      "notEditable": "This order can no longer be edited. Only reserved rentals and completed sales can be edited.",
+      "notEditable": "This order can no longer be edited. Only rentals not yet returned and completed sales can be edited.",
       "outlet": "Outlet",
       "pickDays": "Choose pickup and return days",
       "daysButton": "Pickup {from} → Return {to} · {days} days",
@@ -633,7 +633,9 @@
         "prev": "Previous month",
         "next": "Next month",
         "pickPickup": "Click the pickup day, then the return day",
-        "pickReturn": "Click the return day (the pickup day again for same-day)"
+        "pickReturn": "Click the return day (the pickup day again for same-day)",
+        "pickReturnOnly": "Pick the new return day. The pickup day stays because the items are out.",
+        "pastReturn": "A new return day cannot be before today."
       },
       "grid": {
         "search": "Search name or scan barcode",
@@ -802,7 +804,10 @@
         "labelExtra": "{n}-day block + {m} extra days",
         "days": "{n} days"
       },
-      "notListed": "This branch does not show this product"
+      "notListed": "This branch does not show this product",
+      "collectAtReturn": "Collect more at return",
+      "refundAtReturn": "Give back to customer at return",
+      "atReturnNothing": "At return"
     },
     "tabs": {
       "label": "Order lists",
@@ -1096,7 +1101,8 @@
           "uploading": "Uploading photos…",
           "uploadFailed": "{count} photos not uploaded",
           "retry": "Retry"
-        }
+        },
+        "editLink": "Need a discount, a new day or fewer items? Edit order ›"
       }
     },
     "receipt": {

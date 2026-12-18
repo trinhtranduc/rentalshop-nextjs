@@ -280,6 +280,7 @@
 		7455223A117E7116154E6A46 /* AuthFormsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40D5AF2D041EA822598543B5 /* AuthFormsTests.swift */; };
 		75C21D317F5521D9A9958865 /* CustomersV2ViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E5F4F6D0749410668401E8C /* CustomersV2ViewModel.swift */; };
 		763EAE27EC11863A93AF72CA /* ProductsV2.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85867A1E3DF9C5AFA1F237F2 /* ProductsV2.swift */; };
+		1D09AC8496C984C58A80CA71 /* RentedOrderEdit.swift in Sources */ = {isa = PBXBuildFile; fileRef = E27F7EB6CF57A08E9D56447B /* RentedOrderEdit.swift */; };
 		F1A67DBECD4E994AB47B82B5 /* FirstRunGuide.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A57DBECD4E994AB47B82B5 /* FirstRunGuide.swift */; };
 		F1A6141300000000000000A1 /* PromptTiming.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A5141300000000000000A1 /* PromptTiming.swift */; };
 		F1A6145500000000000000A1 /* AppStartRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A5145500000000000000A1 /* AppStartRoute.swift */; };
@@ -292,8 +293,8 @@
 		B484B0000000000000000001 /* RentedOutOrdersViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B484F0000000000000000001 /* RentedOutOrdersViewController.swift */; };
 		81725EFBC11C4491BE1358CC /* OrderStatusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32451210261D4A00E83FEBAA /* OrderStatusTests.swift */; };
 		818ADE5C1D452A24842B4EB1 /* ProductsV2Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D519264475F354D9CEEAC99 /* ProductsV2Tests.swift */; };
+		3A280DA9120E636DF3495F70 /* EditRentedOrderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B6F7812E9D68018089FC19B /* EditRentedOrderTests.swift */; };
 		5E74715D050E5F0CEB1FAA81 /* BlockPricingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0BFD44494C2A147ACDF44AF /* BlockPricingTests.swift */; };
-		83BD6AF23E08F2BB98957B98 /* OrderExtendSheetViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86280F425E9CFE10BADD903B /* OrderExtendSheetViewController.swift */; };
 		85ABA05A8130F520F4EEDAC2 /* CustomersV2Views.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81CCD2C1B543D4537FE68B48 /* CustomersV2Views.swift */; };
 		881802B021BE5AEF00D1E366 /* UnixTime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 881802AF21BE5AEF00D1E366 /* UnixTime.swift */; };
 		8841914221CA5C9E00C442C3 /* NavigationTabbarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8841914121CA5C9E00C442C3 /* NavigationTabbarController.swift */; };
@@ -370,7 +371,6 @@
 		AA9021E44147211AC95B9428 /* OrderHandOverSheetViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6969A376C493FC010DEDC4C /* OrderHandOverSheetViewController.swift */; };
 		ABA08DE04E0DEDEFA62B9FC1 /* OrderDetailLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97A239865E25E4A1881D5490 /* OrderDetailLogic.swift */; };
 		A4770477B0000000000000A1 /* NotificationsLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4770477F0000000000000A1 /* NotificationsLogic.swift */; };
-		B298B580A0C9BA1614A0649B /* RentalExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 730E16169321964B8996F08C /* RentalExtension.swift */; };
 		B7ACFF92BC9ACEBFB9C98032 /* RegisterStoreV2ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FBA7908C3A8B8A2291BB80A /* RegisterStoreV2ViewController.swift */; };
 		C15390000000000000000B01 /* CountryPickerV2ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C15390000000000000000F01 /* CountryPickerV2ViewController.swift */; };
 		C18CA40B2858C40D991A0EFF /* OrderDetailRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6C570B5BFF257469D22043D /* OrderDetailRouter.swift */; };
@@ -746,18 +746,17 @@
 		665353C0AB5689AA0B083DAA /* ProductDetailViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProductDetailViewController.swift; sourceTree = "<group>"; };
 		2E6F520BE7861AF08B3F62AF /* ProductCalendarViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProductCalendarViewController.swift; sourceTree = "<group>"; };
 		68A53CF843F66EAD432A4034 /* CalendarV2ViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CalendarV2ViewController.swift; sourceTree = "<group>"; };
-		730E16169321964B8996F08C /* RentalExtension.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RentalExtension.swift; sourceTree = "<group>"; };
 		7AC45E729C448084B4969B27 /* OnboardingV2ViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OnboardingV2ViewController.swift; sourceTree = "<group>"; };
 		7F677EA40098CED48493B0C8 /* CustomersV2Tests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CustomersV2Tests.swift; sourceTree = "<group>"; };
 		81CCD2C1B543D4537FE68B48 /* CustomersV2Views.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CustomersV2Views.swift; sourceTree = "<group>"; };
 		8210E114D956D8BD0882BAFA /* OrdersFilterSheet.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OrdersFilterSheet.swift; sourceTree = "<group>"; };
 		85867A1E3DF9C5AFA1F237F2 /* ProductsV2.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProductsV2.swift; sourceTree = "<group>"; };
+		E27F7EB6CF57A08E9D56447B /* RentedOrderEdit.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RentedOrderEdit.swift; sourceTree = "<group>"; };
 		F1A57DBECD4E994AB47B82B5 /* FirstRunGuide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirstRunGuide.swift; sourceTree = "<group>"; };
 		F1A5141300000000000000A1 /* PromptTiming.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptTiming.swift; sourceTree = "<group>"; };
 		F1A5145500000000000000A1 /* AppStartRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStartRoute.swift; sourceTree = "<group>"; };
 		F1A5E1114F02A9DBB08660EB /* FirstRunCoach.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirstRunCoach.swift; sourceTree = "<group>"; };
 		670B7FA34C073AFBF963CEA7 /* BlockPricing.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BlockPricing.swift; sourceTree = "<group>"; };
-		86280F425E9CFE10BADD903B /* OrderExtendSheetViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OrderExtendSheetViewController.swift; sourceTree = "<group>"; };
 		881802AF21BE5AEF00D1E366 /* UnixTime.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UnixTime.swift; sourceTree = "<group>"; };
 		8841914121CA5C9E00C442C3 /* NavigationTabbarController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationTabbarController.swift; sourceTree = "<group>"; };
 		88420B0921C500CC0078CD7C /* OrderCheckViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrderCheckViewController.swift; sourceTree = "<group>"; };
@@ -814,6 +813,7 @@
 		A4770477F0000000000000A1 /* NotificationsLogic.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NotificationsLogic.swift; sourceTree = "<group>"; };
 		9C7E52D8C56398199335E3DA /* EditCustomerViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = EditCustomerViewController.swift; sourceTree = "<group>"; };
 		9D519264475F354D9CEEAC99 /* ProductsV2Tests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProductsV2Tests.swift; sourceTree = "<group>"; };
+		5B6F7812E9D68018089FC19B /* EditRentedOrderTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = EditRentedOrderTests.swift; sourceTree = "<group>"; };
 		A0BFD44494C2A147ACDF44AF /* BlockPricingTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BlockPricingTests.swift; sourceTree = "<group>"; };
 		A4B110012F1E0101000011 /* DraftOrderAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DraftOrderAttributes.swift; sourceTree = "<group>"; };
 		A4B110012F1E0101000012 /* DraftOrderLiveActivityView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DraftOrderLiveActivityView.swift; sourceTree = "<group>"; };
@@ -1237,6 +1237,7 @@
 				F8174E6BA337B4B259DD6569 /* FormattersTests.swift */,
 				32451210261D4A00E83FEBAA /* OrderStatusTests.swift */,
 				9D519264475F354D9CEEAC99 /* ProductsV2Tests.swift */,
+				5B6F7812E9D68018089FC19B /* EditRentedOrderTests.swift */,
 				A0BFD44494C2A147ACDF44AF /* BlockPricingTests.swift */,
 				380F46BEEBA5D54F9ADE7AD5 /* OnboardingV2Tests.swift */,
 				6CEC7771A7BBA6686179EC8A /* ChangeHistoryTests.swift */,
@@ -1343,6 +1344,7 @@
 				8D5CE3E5F53EE1B4C04041E4 /* AppConfig.swift */,
 				F6706E2463CE1CB252AE6E19 /* DepositPlan.swift */,
 				85867A1E3DF9C5AFA1F237F2 /* ProductsV2.swift */,
+				E27F7EB6CF57A08E9D56447B /* RentedOrderEdit.swift */,
 				F1A57DBECD4E994AB47B82B5 /* FirstRunGuide.swift */,
 				F1A5141300000000000000A1 /* PromptTiming.swift */,
 				F1A5145500000000000000A1 /* AppStartRoute.swift */,
@@ -1361,7 +1363,6 @@
 				09DFF664402F310DBDA0C7DD /* AuthForms.swift */,
 				F56660F5015C000CF1BF7182 /* ProductDetailV2Logic.swift */,
 				51A005FCE2694ADE8CD58016 /* ProductCalendarLogic.swift */,
-				730E16169321964B8996F08C /* RentalExtension.swift */,
 				E9335F3A4EED87643BFC75F1 /* ChangeHistory.swift */,
 				EBC70BA528BA721EC0B65D45 /* ScheduleConflict.swift */,
 			);
@@ -1795,7 +1796,6 @@
 				D6969A376C493FC010DEDC4C /* OrderHandOverSheetViewController.swift */,
 				AE10C4D4802321992F01C9BC /* OrderPhotoBlockView.swift */,
 				D714A13623A8B00A6B44C89A /* OrderNotesEditorViewController.swift */,
-				86280F425E9CFE10BADD903B /* OrderExtendSheetViewController.swift */,
 			);
 			name = OrderDetail;
 			path = OrderDetail;
@@ -2129,6 +2129,7 @@
 				D471767BB75A2DAE01AA6CEC /* FormattersTests.swift in Sources */,
 				81725EFBC11C4491BE1358CC /* OrderStatusTests.swift in Sources */,
 				818ADE5C1D452A24842B4EB1 /* ProductsV2Tests.swift in Sources */,
+				3A280DA9120E636DF3495F70 /* EditRentedOrderTests.swift in Sources */,
 				5E74715D050E5F0CEB1FAA81 /* BlockPricingTests.swift in Sources */,
 				419D80D878DE73F1E2127347 /* OnboardingV2Tests.swift in Sources */,
 				884E755F9E351B781B16CDB6 /* ChangeHistoryTests.swift in Sources */,
@@ -2397,6 +2398,7 @@
 				16E80097E5286FE56886EC3E /* DesignTokens.swift in Sources */,
 				D40FB2637C62BD90BAE52C00 /* UpdateRequiredViewController.swift in Sources */,
 				763EAE27EC11863A93AF72CA /* ProductsV2.swift in Sources */,
+				1D09AC8496C984C58A80CA71 /* RentedOrderEdit.swift in Sources */,
 				F1A67DBECD4E994AB47B82B5 /* FirstRunGuide.swift in Sources */,
 				F1A6141300000000000000A1 /* PromptTiming.swift in Sources */,
 				F1A6145500000000000000A1 /* AppStartRoute.swift in Sources */,
@@ -2470,10 +2472,8 @@
 				91B0133F9E391AD631E07179 /* AuthV2Style.swift in Sources */,
 				9893270E20A560EFFD72653E /* ProductDetailV2Logic.swift in Sources */,
 				EED9B2DE2A382145A9AC11F1 /* ProductCalendarLogic.swift in Sources */,
-				B298B580A0C9BA1614A0649B /* RentalExtension.swift in Sources */,
 				71778FFE5E5E12F097C24D21 /* ChangeHistory.swift in Sources */,
 				9C6BC26D8481C7603F0EC26E /* ScheduleConflict.swift in Sources */,
-				83BD6AF23E08F2BB98957B98 /* OrderExtendSheetViewController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2722,7 +2722,7 @@
 				CODE_SIGN_ENTITLEMENTS = "POS ADBD/POS ADBD.entitlements";
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 0212202601;
+				CURRENT_PROJECT_VERSION = 1512202601;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = 2K6L2KZC9A;
 				ENABLE_APP_INTENTS_METADATA_GENERATION = NO;
@@ -2774,7 +2774,7 @@
 					"$(PROJECT_DIR)/POS\\ ADBD/PrintSDK",
 					"\"$(PROJECT_DIR)/POS\\\\ ADBD/Library/Printer\"",
 				);
-				MARKETING_VERSION = 1.2.9;
+				MARKETING_VERSION = 1.2.11;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.anyrent.debug;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -2804,7 +2804,7 @@
 				CODE_SIGN_ENTITLEMENTS = "POS ADBD/POS ADBD.entitlements";
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 0212202601;
+				CURRENT_PROJECT_VERSION = 1512202601;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = 2K6L2KZC9A;
 				ENABLE_APP_INTENTS_METADATA_GENERATION = NO;
@@ -2856,7 +2856,7 @@
 					"$(PROJECT_DIR)/POS\\ ADBD/PrintSDK",
 					"$(PROJECT_DIR)/POS\\ ADBD/Library/Printer",
 				);
-				MARKETING_VERSION = 1.2.9;
+				MARKETING_VERSION = 1.2.11;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.anyrent;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -2901,12 +2901,12 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 0212202601;
+				CURRENT_PROJECT_VERSION = 1512202601;
 				DEFINES_MODULE = YES;
 				DEVELOPMENT_TEAM = 2K6L2KZC9A;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MACH_O_TYPE = staticlib;
-				MARKETING_VERSION = 1.2.9;
+				MARKETING_VERSION = 1.2.11;
 				OTHER_LDFLAGS = "-ObjC";
 				PRODUCT_MODULE_NAME = DraftOrderActivity;
 				PRODUCT_NAME = DraftOrderActivity;
@@ -2923,12 +2923,12 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 0212202601;
+				CURRENT_PROJECT_VERSION = 1512202601;
 				DEFINES_MODULE = YES;
 				DEVELOPMENT_TEAM = 2K6L2KZC9A;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MACH_O_TYPE = staticlib;
-				MARKETING_VERSION = 1.2.9;
+				MARKETING_VERSION = 1.2.11;
 				OTHER_LDFLAGS = "-ObjC";
 				PRODUCT_MODULE_NAME = DraftOrderActivity;
 				PRODUCT_NAME = DraftOrderActivity;
@@ -2946,7 +2946,7 @@
 				CODE_SIGN_ENTITLEMENTS = AnyRentLiveActivity/AnyRentLiveActivity.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 0212202601;
+				CURRENT_PROJECT_VERSION = 1512202601;
 				DEVELOPMENT_TEAM = 2K6L2KZC9A;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AnyRentLiveActivity/Info.plist;
@@ -2956,7 +2956,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.2.9;
+				MARKETING_VERSION = 1.2.11;
 				PRODUCT_BUNDLE_IDENTIFIER = com.anyrent.debug.liveactivity;
 				PRODUCT_BUNDLE_PACKAGE_TYPE = "XPC!";
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -2974,7 +2974,7 @@
 				CODE_SIGN_ENTITLEMENTS = AnyRentLiveActivity/AnyRentLiveActivity.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 0212202601;
+				CURRENT_PROJECT_VERSION = 1512202601;
 				DEVELOPMENT_TEAM = 2K6L2KZC9A;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AnyRentLiveActivity/Info.plist;
@@ -2984,7 +2984,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.2.9;
+				MARKETING_VERSION = 1.2.11;
 				PRODUCT_BUNDLE_IDENTIFIER = com.anyrent.liveactivity;
 				PRODUCT_BUNDLE_PACKAGE_TYPE = "XPC!";
 				PRODUCT_NAME = "$(TARGET_NAME)";

@@ -236,12 +236,6 @@ final class OrderDetailViewController: BaseViewControler {
         )
     }
 
-    /// #390: "Gia hạn" for open rentals with `orders.update` (OUTLET_STAFF included; the API checks the outlet)
-    private func canExtend(_ detail: OrderDetail) -> Bool {
-        detail.returnPlanAt != nil && RentalExtension.canExtend(orderType: detail.orderType, status: detail.status,
-                                                                canUpdateOrders: PermissionManager.shared.hasPermission("orders.update"))
-    }
-
     private func lateDays(for detail: OrderDetail) -> Int {
         OrdersHomeLogic.lateDays(orderType: detail.orderType, status: detail.status,
                                  pickupPlanAt: detail.pickupPlanAt, returnPlanAt: detail.returnPlanAt,
@@ -1061,7 +1055,7 @@ final class OrderDetailViewController: BaseViewControler {
         bottomStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         // #1515: no row in the sheet (a staff member on a returned order) = no ⋯
         moreButton.isHidden = !OrderDetailLogic.showsMore(OrderDetailLogic.sheetActions(
-            actions, orderType: detail.orderType, canExtend: canExtend(detail), canViewHistory: ChangeHistoryLogic.currentUserCanView))
+            actions, orderType: detail.orderType, canViewHistory: ChangeHistoryLogic.currentUserCanView))
 
         var buttons: [UIView] = []
         switch actions.primary {
@@ -1124,7 +1118,7 @@ final class OrderDetailViewController: BaseViewControler {
         }
     }
 
-    /// #930: "In" (with the printer icon, #1515) next to Giao đồ / Nhận trả; Edit and Extend are in the ⋯ sheet
+    /// #930: "In" (with the printer icon, #1515) next to Giao đồ / Nhận trả; Edit is in the ⋯ sheet
     private func shortPrintButton() -> UIButton {
         let print = makeButton(title: "Print".localized(), style: .outline, symbol: "printer")
         print.accessibilityIdentifier = "orderDetail.print"
@@ -1137,7 +1131,6 @@ final class OrderDetailViewController: BaseViewControler {
     @objc private func moreTapped() {
         guard let detail, presentedViewController == nil else { return }
         let sheetActions = OrderDetailLogic.sheetActions(actions(for: detail), orderType: detail.orderType,
-                                                         canExtend: canExtend(detail),
                                                          canViewHistory: ChangeHistoryLogic.currentUserCanView)
         let rows: (OrderSheetAction) -> OrderActionSheet.Row = { [weak self] action in
             OrderActionSheet.Row(action: action, title: OrderActionSheet.title(of: action),
@@ -1165,8 +1158,6 @@ final class OrderDetailViewController: BaseViewControler {
             return "order.sheet.share.subtitle".localized()
         case .edit:
             return "order.sheet.edit.subtitle".localized()
-        case .extend:
-            return "order.sheet.extend.subtitle".localized()
         case .reorder:
             return nil
         }
@@ -1179,7 +1170,6 @@ final class OrderDetailViewController: BaseViewControler {
         case .share: shareTapped()
         case .notes: editNotesTapped()
         case .edit: editOrderTapped()
-        case .extend: extendTapped()
         case .history: openHistory()
         case .cancel: cancelTapped()
         case .delete: deleteTapped()
@@ -1261,19 +1251,6 @@ final class OrderDetailViewController: BaseViewControler {
         OrderEditLauncher.startEditing(order, payments: payments)
     }
 
-    @objc private func extendTapped() {
-        guard let detail, let currentReturn = detail.returnPlanAt else { return }
-        let sheet = OrderExtendSheetViewController(detail: detail, currentReturn: currentReturn)
-        sheet.onExtended = { [weak self] day in
-            guard let self else { return }
-            self.showToast(message: String(format: "order.extend.done".localized(), DayFormatter.short(day)))
-            OrderListViewModel.shared.setNeedsRefresh()
-            OrdersChangeSignal.post()
-            self.load()
-        }
-        present(sheet, animated: true)
-    }
-
     @objc private func handOverTapped() {
         // #1199: stages nobody collected block the hand-over: collect them first, then hand over
         if presentUnpaidIfNeeded(then: { [weak self] in self?.presentSheet(.handOver) }) { return }
@@ -1304,6 +1281,11 @@ final class OrderDetailViewController: BaseViewControler {
             self?.confirmHandOver(papers: papers, securityDeposit: securityDeposit, photos: photos)
         }
         sheet.onCancel = { [weak self] in self?.returnToListIfStartedFromRow() }
+        // #1762: a discount, a new return day or fewer items go through Sửa đơn; the link is for whoever may edit this order
+        if mode == .takeReturn,
+           RentedOrderEdit.showsReturnEditLink(canEdit: actions(for: detail).canEdit, orderType: detail.orderType, status: detail.status) {
+            sheet.onEdit = { [weak self] in self?.editOrderTapped() }
+        }
         if let presentation = sheet.sheetPresentationController {
             // #1418: the hand-over sheet opens tall, so the photo buttons and the money show together (layout A2).
             // #1419: the return sheet too when it has photos; without them it stays as it was
@@ -1816,7 +1798,6 @@ final class OrderActionSheet: V2FittingSheet {
         case .share: return "order.sheet.share".localized()
         case .notes: return "order.sheet.notes".localized()
         case .edit: return "Edit order".localized()
-        case .extend: return "order.extend".localized()
         case .history: return "order.sheet.history".localized()
         case .cancel: return "order.sheet.cancel".localized()
         case .delete: return "order.sheet.delete".localized()
@@ -1831,7 +1812,6 @@ final class OrderActionSheet: V2FittingSheet {
         case .share: return "square.and.arrow.up"
         case .notes: return "note.text"
         case .edit: return "pencil"
-        case .extend: return "calendar.badge.plus"
         case .history: return "clock.arrow.circlepath"
         case .cancel: return "xmark.circle"
         case .delete: return "trash"

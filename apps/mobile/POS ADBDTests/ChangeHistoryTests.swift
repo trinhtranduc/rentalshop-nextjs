@@ -396,23 +396,21 @@ final class ChangeHistoryTests: XCTestCase {
 
     // MARK: Order ⋯ sheet (board CT-thao-tac)
 
-    private func sheet(_ type: OrderType, _ status: OrderStatus, manage: Bool = true,
-                       canExtend: Bool = false) -> OrderSheetActions {
+    private func sheet(_ type: OrderType, _ status: OrderStatus, manage: Bool = true) -> OrderSheetActions {
         let actions = OrderDetailLogic.actions(orderType: type, status: status, canManageOrders: manage, canDeleteCancelled: true)
-        return OrderDetailLogic.sheetActions(actions, orderType: type, canExtend: canExtend)
+        return OrderDetailLogic.sheetActions(actions, orderType: type)
     }
 
-    private func bar(_ type: OrderType, _ status: OrderStatus, manage: Bool = true, canExtend: Bool = false) -> [OrderSheetAction] {
+    private func bar(_ type: OrderType, _ status: OrderStatus, manage: Bool = true) -> [OrderSheetAction] {
         let actions = OrderDetailLogic.actions(orderType: type, status: status, canManageOrders: manage, canDeleteCancelled: true)
-        return OrderDetailLogic.bottomButtons(actions, orderType: type, canExtend: canExtend)
+        return OrderDetailLogic.bottomButtons(actions, orderType: type)
     }
 
-    /// #930: the secondary bottom button is always Print; Edit / Extend live in the sheet
+    /// #930: the secondary bottom button is always Print; Edit lives in the sheet (#1762: Gia hạn is gone)
     func testBottomBarSecondaryButtonIsAlwaysPrint() {
         XCTAssertEqual(bar(.rent, .reserved), [.print])
         XCTAssertEqual(bar(.rent, .reserved, manage: false), [.print])
-        XCTAssertEqual(bar(.rent, .pickuped, canExtend: true), [.print])
-        XCTAssertEqual(bar(.rent, .pickuped, canExtend: false), [.print])
+        XCTAssertEqual(bar(.rent, .pickuped), [.print])
         XCTAssertEqual(bar(.rent, .returned), [.print])
         XCTAssertEqual(bar(.rent, .cancelled), [.print])
         XCTAssertEqual(bar(.sale, .completed), [.cancel, .print])
@@ -423,7 +421,7 @@ final class ChangeHistoryTests: XCTestCase {
     func testShareAndNotesAreNotInTheSheet() {
         for type in OrderType.allCases {
             for status in [OrderStatus.reserved, .pickuped, .returned, .completed, .cancelled] {
-                let listed = sheet(type, status, canExtend: true)
+                let listed = sheet(type, status)
                 XCTAssertFalse((listed.main + listed.destructive).contains(.share), "\(type) \(status)")
                 XCTAssertFalse((listed.main + listed.destructive).contains(.notes), "\(type) \(status)")
                 XCTAssertFalse((listed.main + listed.destructive).contains(.reorder), "\(type) \(status)")
@@ -445,9 +443,9 @@ final class ChangeHistoryTests: XCTestCase {
     }
 
     func testMoreButtonHidesWhenTheSheetIsEmpty() {
-        // a staff member on a returned order: nothing to edit, extend, see in history or cancel
+        // a staff member on a returned order: nothing to edit, see in history or cancel
         let actions = OrderDetailLogic.actions(orderType: .rent, status: .returned, canManageOrders: false, canDeleteCancelled: false)
-        let none = OrderDetailLogic.sheetActions(actions, orderType: .rent, canExtend: false, canViewHistory: false)
+        let none = OrderDetailLogic.sheetActions(actions, orderType: .rent, canViewHistory: false)
         XCTAssertFalse(OrderDetailLogic.showsMore(none))
         XCTAssertTrue(OrderDetailLogic.showsMore(sheet(.rent, .returned)))
         XCTAssertTrue(OrderDetailLogic.showsMore(sheet(.rent, .cancelled)))
@@ -457,9 +455,10 @@ final class ChangeHistoryTests: XCTestCase {
         XCTAssertEqual(sheet(.rent, .reserved), OrderSheetActions(main: [.edit, .history], destructive: [.cancel]))
     }
 
-    func testRentingSheetHasExtendNotPrint() {
-        XCTAssertEqual(sheet(.rent, .pickuped, canExtend: true), OrderSheetActions(main: [.extend, .history], destructive: [.cancel]))
-        XCTAssertEqual(sheet(.rent, .pickuped, canExtend: false), OrderSheetActions(main: [.history], destructive: [.cancel]))
+    /// #1762: Sửa đơn replaces Gia hạn on a rental that is out; staff without orders.manage get neither
+    func testRentingSheetHasEditAndNoExtend() {
+        XCTAssertEqual(sheet(.rent, .pickuped), OrderSheetActions(main: [.edit, .history], destructive: [.cancel]))
+        XCTAssertEqual(sheet(.rent, .pickuped, manage: false), OrderSheetActions(main: [.history], destructive: []))
     }
 
     func testCompletedSaleKeepsPrintAndCancelOnScreen() {
@@ -482,7 +481,7 @@ final class ChangeHistoryTests: XCTestCase {
     func testEverySheetRowHasItsIcon() {
         let expected: [(OrderSheetAction, String)] = [
             (.print, "printer"), (.notes, "note.text"), (.history, "clock.arrow.circlepath"), (.edit, "pencil"),
-            (.extend, "calendar.badge.plus"), (.share, "square.and.arrow.up"), (.cancel, "xmark.circle"), (.delete, "trash"),
+            (.share, "square.and.arrow.up"), (.cancel, "xmark.circle"), (.delete, "trash"),
             (.reorder, "square.on.square"),
         ]
         for (action, symbol) in expected {
@@ -506,29 +505,27 @@ final class ChangeHistoryTests: XCTestCase {
             for status in [OrderStatus.reserved, .pickuped, .returned, .completed, .cancelled] {
                 let actions = OrderDetailLogic.actions(orderType: type, status: status, canManageOrders: false,
                                                        canDeleteCancelled: false)
-                let listed = OrderDetailLogic.sheetActions(actions, orderType: type, canExtend: false, canViewHistory: false)
+                let listed = OrderDetailLogic.sheetActions(actions, orderType: type, canViewHistory: false)
                 XCTAssertFalse(listed.main.contains(.history), "\(type) \(status)")
             }
         }
         XCTAssertEqual(OrderDetailLogic.sheetActions(
             OrderDetailLogic.actions(orderType: .rent, status: .reserved, canManageOrders: false, canDeleteCancelled: false),
-            orderType: .rent, canExtend: false, canViewHistory: false), OrderSheetActions(main: [], destructive: []))
+            orderType: .rent, canViewHistory: false), OrderSheetActions(main: [], destructive: []))
     }
 
     func testSheetNeverRepeatsABottomButton() {
         for type in OrderType.allCases {
             for status in [OrderStatus.reserved, .pickuped, .returned, .completed, .cancelled] {
-                for canExtend in [false, true] {
-                    let actions = OrderDetailLogic.actions(orderType: type, status: status, canManageOrders: true,
-                                                           canDeleteCancelled: true)
-                    let onScreen = OrderDetailLogic.bottomButtons(actions, orderType: type, canExtend: canExtend)
-                    let listed = OrderDetailLogic.sheetActions(actions, orderType: type, canExtend: canExtend)
-                    XCTAssertTrue(Set(onScreen.map { "\($0)" }).isDisjoint(with: (listed.main + listed.destructive).map { "\($0)" }),
-                                  "\(type) \(status) \(canExtend)")
-                    XCTAssertTrue(listed.main.contains(.history))
-                    XCTAssertTrue(listed.destructive.allSatisfy(\.isDestructive))
-                    XCTAssertFalse(listed.main.contains(where: \.isDestructive))
-                }
+                let actions = OrderDetailLogic.actions(orderType: type, status: status, canManageOrders: true,
+                                                       canDeleteCancelled: true)
+                let onScreen = OrderDetailLogic.bottomButtons(actions, orderType: type)
+                let listed = OrderDetailLogic.sheetActions(actions, orderType: type)
+                XCTAssertTrue(Set(onScreen.map { "\($0)" }).isDisjoint(with: (listed.main + listed.destructive).map { "\($0)" }),
+                              "\(type) \(status)")
+                XCTAssertTrue(listed.main.contains(.history))
+                XCTAssertTrue(listed.destructive.allSatisfy(\.isDestructive))
+                XCTAssertFalse(listed.main.contains(where: \.isDestructive))
             }
         }
     }
@@ -536,7 +533,7 @@ final class ChangeHistoryTests: XCTestCase {
     /// #1297: every row of the ⋯ sheet has a description line, and no key is left untranslated
     func testSheetDescriptionKeysAreTranslated() {
         for key in ["order.sheet.share.subtitle", "order.sheet.notes.add", "order.sheet.edit.subtitle",
-                    "order.sheet.extend.subtitle", "order.sheet.history.subtitle", "order.sheet.cancel.subtitle",
+                    "order.sheet.history.subtitle", "order.sheet.cancel.subtitle",
                     "order.sheet.delete.subtitle"] {
             XCTAssertNotEqual(key.localized(), key, key)
             XCTAssertFalse(key.localized().isEmpty, key)

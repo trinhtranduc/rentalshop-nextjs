@@ -26,8 +26,8 @@ object CartOrderSubmit {
             lines = CartStore.lines.value.groupBy { it.product.id }.map { (productId, group) ->
                 RentalCartLine(productId = productId, productName = group.first().product.name, quantity = group.sumOf { it.quantity })
             },
-            pickupDate = CartStore.pickupDate.value,
-            returnDate = CartStore.returnDate.value,
+            pickupDate = CartStore.availabilityRange().first, // #1762 Q4: a rental that is out is checked from today
+            returnDate = CartStore.availabilityRange().second,
             excludeOrderId = excludeOrderId,
         )
 
@@ -116,10 +116,7 @@ object CartOrderSubmit {
             lines = lines.map { Triple(it.product.id, it.quantity, it.unitPrice) },
             totalAmount = CartStore.totalAmount,
             depositAmount = CartStore.depositAmount.value,
-            notes = listOfNotNull(
-                notes.takeIf { it.isNotBlank() },
-                collateral.takeIf { it.isNotBlank() }?.let { "Collateral: $it" },
-            ).joinToString("\n").ifBlank { null },
+            notes = updateNotes(notes),
             rentalDays = CartStore.rentalDaysInclusive(),
             pickupPlanAt = if (orderType == "RENT") CartStore.isoPickup() else null,
             returnPlanAt = if (orderType == "RENT") CartStore.isoReturn() else null,
@@ -135,6 +132,9 @@ object CartOrderSubmit {
             lineExtras = lineExtras(lines),
         )
     }
+
+    /** #1762 behaviour 13: the notes an edit sends: the order's own notes, never "Collateral: …" again (it has its own field) */
+    fun updateNotes(notes: String): String? = notes.takeIf { it.isNotBlank() }
 
     /** #951: each line's own mode, days, deposit and note, in line order (a product may be on several lines) */
     fun lineExtras(lines: List<com.anyrent.pos.data.model.CartLine>): List<OrderLineExtra> =

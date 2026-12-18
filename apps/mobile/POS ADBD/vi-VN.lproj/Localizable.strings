@@ -2024,21 +2024,11 @@
 "products.detail.deleteTitle" = "Xóa sản phẩm?";
 "products.detail.deleteMessage" = "“%@” sẽ không còn trong danh sách sản phẩm. Đơn cũ vẫn giữ tên sản phẩm.";
 "products.detail.deleted" = "Đã xóa sản phẩm";
-"order.extend" = "Gia hạn";
-"order.extend.current" = "Đang hẹn trả %@";
-"order.extend.extraDay" = "Thêm 1 ngày";
-"order.extend.extraDays" = "Thêm %d ngày";
-"order.extend.pick" = "Chọn ngày trả mới, sau ngày hẹn trả";
-"order.extend.confirm" = "Gia hạn đến %@";
-"order.extend.unavailable" = "Không đủ hàng trong những ngày thêm: %@";
-"order.extend.done" = "Đã gia hạn đến %@";
 
 /* #427 hand-over: optional papers and security deposit */
 "order.handOver.papers" = "Giấy tờ để lại";
 "order.handOver.papersHint" = "VD: CCCD, GPLX";
 "order.handOver.deposit" = "Cọc thế chân";
-"order.extend.extraRent" = "Tiền thuê thêm";
-"order.extend.newTotal" = "Tổng mới: %@";
 
 /* #477 Notifications and note editor (new UI) */
 "notifications.v2.markAllRead" = "Đã đọc hết";
@@ -3019,7 +3009,6 @@
 "order.detail.section.payment" = "THANH TOÁN";
 "order.detail.rentTotal" = "Tổng tiền thuê";
 "order.sheet.edit.subtitle" = "Đổi món, ngày thuê, khách";
-"order.sheet.extend.subtitle" = "Thêm ngày thuê, tính thêm tiền";
 "order.sheet.history.subtitle" = "Ai sửa gì, lúc nào";
 "printer.outlet.branch" = "Chi nhánh";
 "printer.outlet.readonly" = "Chỉ chủ shop sửa được ghi chú và QR. Áp dụng cho cả chi nhánh.";
@@ -3162,7 +3151,6 @@
 "order.sheetTitle.actions" = "Thao tác với đơn";
 "order.sheetTitle.handOver" = "Giao đồ cho khách";
 "order.sheetTitle.return" = "Nhận trả đồ";
-"order.sheetTitle.extend" = "Gia hạn đơn";
 "order.sheetTitle.collateral" = "Giấy tờ & thế chân";
 "order.sheetTitle.collect" = "Thu tiền cọc";
 "order.sheetTitle.unpaid" = "Đợt cọc chưa thu";
@@ -3442,3 +3430,9 @@
 "orders.v2.state.received" = "Đã nhận đồ, chưa hoàn tiền";
 /* #1750 the rent change since hand-over, settled at return */
 "order.rentChange" = "Tiền thuê thay đổi";
+
+/* #1762 Sửa đơn of a rental that is out: what Nhận trả settles with the new total; the link in the Nhận trả sheet */
+"products.cart.edit.collectAtReturn" = "Thu thêm khi nhận trả";
+"products.cart.edit.refundAtReturn" = "Trả khách khi nhận trả";
+"products.cart.edit.atReturnNothing" = "Khi nhận trả";
+"order.return.editLink" = "Cần giảm giá, đổi ngày hay bớt món? Sửa đơn ›";

@@ -204,6 +204,10 @@ Mobile (đã viết, chưa chạy): xem `tests/e2e/mobile/SETTINGS_SYNC.md`.
 | BF-EDIT-15 | Gia hạn lớn hơn tiền thế chân; đơn không gia hạn | S 100.000, +250.000 | amountDue 150.000, refundDue 0; đơn không gia hạn refundDue 100.000; RESERVED `pickupTotalAmount` null |
 | BF-EDIT-12 | Trả trễ, phí trễ | DAILY 50.000, return 2 days late, L 100.000 | amountDue 100.000; return day Δ collected = fees +100.000 |
 | BF-EDIT-13 | Sửa sau khi giao / đơn đã đóng | PUT on PICKUPED, RETURNED, CANCELLED, COMPLETED | all edits 200 (Q3); status back-moves 400 |
+| BF-EDIT-16 | Sửa đơn đang thuê: đổi ngày trả (#1762, M1/M3) | DAILY 100.000 x 3 ngày, trả muộn 2 ngày rồi sớm còn 2 ngày | `pickupTotalAmount` 300.000 giữ nguyên; amountDue 200.000; sau đó refundDue 100.000 |
+| BF-EDIT-17 | Sửa đơn đang thuê: thêm, bớt, đổi món (#1762, M4/M5/M6) | thêm Khăn 30.000/ngày, bớt lại, đổi sang Váy 120.000/ngày | renting +1 / −1 / đổi chỗ; amountDue 90.000, 0, 60.000 |
+| BF-EDIT-18 | Đơn giao trước #505 (không có `pickupTotalAmount`) được sửa (#1762, M10/M11) | P = null (SQL), sửa 5 ngày rồi 4 ngày | lần sửa đầu lưu P = 300.000, lần sau giữ nguyên; amountDue 200.000 rồi 100.000 |
+| BF-EDIT-19 | Sửa đơn đang thuê có tiền thế chân (#1762, M2/M12) | thế chân 1.000.000, +2 ngày rồi còn 2 ngày | refundDue 800.000 rồi 1.100.000 |
 
 ## BF-OVR — Tổng quan khớp nhau (`overview.e2e.test.js`)
 
@@ -408,6 +412,9 @@ Each case runs for every client flavour: `web`, `app`, `appStoreIosOrderCheck`, 
 | BF-AV-05 | batch `date=k` | reads VN day k |
 | BF-AV-06 | Ranh giới 17:00Z | 17:00:00.000Z is the next VN day, 16:59:59.999Z is not |
 | BF-AV-07 | Hình dạng response | unchanged (fields old apps decode) |
+| BF-AV-08 | `batch-availability`, đơn 2 dòng cùng sản phẩm (1 + 1), kho 4 | giữ 2, còn 2, `conflicts` 2 dòng (#1795) |
+| BF-AV-09 | Đơn 3 dòng cùng sản phẩm (1 + 1 + 1), kho 4 | giữ 3, còn 1; số lượng 2 không đủ (#1795) |
+| BF-AV-10 | `batch-availability` và `GET /api/products/{id}/availability` | cùng số còn (#1795) |
 
 ## BF-CASH — Tiền trong tay gồm thế chân (`cash-on-hand.e2e.test.js`, #710 #711)
 
@@ -953,6 +960,7 @@ scripts/e2e/web-e2e.sh --ui          # hoặc --ui orders,customers (một khu v
 | WEB-UI-ORD-16 | Sửa đơn | đổi số lượng và giảm giá | PUT 200, API = nhập vào, ngày không đổi |
 | WEB-UI-ORD-17 | In phiếu | mở phiếu | khách, dòng, cọc, tổng, ngày, Đóng |
 | WEB-UI-ORD-18 | Xoá đơn (đã huỷ) | Giữ lại, rồi Xoá | mất theo số, theo id (404) và trong danh sách (#739, đã sửa) |
+| WEB-UI-ORD-19 | Sửa đơn đang thuê (#1762) | đơn đang thuê 3 ngày, mở Sửa đơn, trả muộn 2 ngày, lưu, mở Nhận trả | ngày giao và Cọc khoá, không có nút chọn nhanh; "Thu thêm khi nhận trả" 200.000; API: tổng 500.000, `pickupTotalAmount` 300.000, amountDue 200.000; Nhận trả có liên kết "Sửa đơn ›" |
 | WEB-UI-CUS-01..10 | Khách hàng | danh sách / số lượng, tìm, thêm có kiểm tra, trùng điện thoại, sửa, bảng chi tiết, hồ sơ + đơn, nhập Excel (CSV), xoá (có đơn mở bị từ chối / không đơn thì xoá), hộp xuất | danh sách = API; API = dữ liệu nhập; thông báo bằng chữ |
 | WEB-UI-PRD-01..12 | Sản phẩm | danh sách / số lượng, tìm / danh mục / sắp xếp, thêm có kiểm tra, kiểm tra tồn và giá, sửa, trang chi tiết, đơn của sản phẩm, nhãn, nhập Excel, xoá (có và không có đơn), quy tắc giá của OUTLET_STAFF, hai lần sửa không mã vạch | API = nhập vào; giá của staff không đổi (known #741, #742) |
 | WEB-UI-SET-01..11 | Cài đặt | 8 tab (kèm Trang shop công khai); lưu thông tin cửa hàng; tiền tệ so với ngôn ngữ; vi↔en; Tối/Sáng; hồ sơ; kiểm tra mật khẩu + hộp xác nhận xoá tài khoản; cài đặt in; tab gói = API; tắt trùng lịch rồi vào Tạo đơn; tắt/bật Hiện giá rồi xem trang shop công khai (Liên hệ / số tiền) | mọi thứ khôi phục cuối cùng (known #744) |

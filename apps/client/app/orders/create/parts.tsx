@@ -10,7 +10,21 @@ import { ICONS, ShellIcon } from '../../components/shell/Icon';
 import { formatDayLabel } from '../orders-model';
 import { outlineBtn, primaryBtn, type Money, type T } from '../list/parts';
 import { RangeCalendar } from '../../components/date-range/RangeCalendar';
-import { blockLineSnapshot, checkDays, lineModes, needsPrice, quickDays, rentalDays, type CartLine, type CustomerPick, type OrderType, type Stock } from './create-model';
+import {
+  blockLineSnapshot,
+  checkDays,
+  lineModes,
+  needsPrice,
+  quickDays,
+  rentalDays,
+  rentedReturnFloor,
+  rentedReturnProblem,
+  type CartLine,
+  type CustomerPick,
+  type DaysProblem,
+  type OrderType,
+  type Stock,
+} from './create-model';
 
 export const fieldClass =
   'h-11 w-full rounded-xl border border-ar-line-strong bg-ar-surface px-3 text-base text-ar-ink placeholder:text-ar-faint focus:border-ar-primary focus:outline-none';
@@ -97,6 +111,8 @@ export function DaysDialog({
   maxDays,
   minDay,
   keepDay,
+  lockedStart,
+  keepRet,
   onApply,
   onClose,
   t,
@@ -111,6 +127,10 @@ export function DaysDialog({
   minDay?: string;
   /** #1767: the pickup day of the order being edited, still pickable when it is before `minDay` */
   keepDay?: string;
+  /** #1762 rented order: the pickup day is the fixed start, only the return day can be picked (from today or the pickup day) */
+  lockedStart?: string;
+  /** #1762 the return day the order already has; it stays valid when it is late */
+  keepRet?: string;
   onApply: (pickup: string, ret: string) => void;
   onClose: () => void;
   t: T;
@@ -123,7 +143,12 @@ export function DaysDialog({
       setTo(ret);
     }
   }, [open, pickup, ret]);
-  const problem = checkDays(from, to, maxDays, minDay, keepDay);
+  const floor = lockedStart ? rentedReturnFloor(todayKey, lockedStart) : undefined;
+  const problem: DaysProblem = lockedStart
+    ? !from || !to
+      ? 'missing'
+      : rentedReturnProblem(to, { pickup: from, todayKey, keepRet }) || checkDays(from, to, maxDays)
+    : checkDays(from, to, maxDays, minDay, keepDay);
   const quick = quickDays(todayKey);
   const days = problem ? 0 : rentalDays(from, to);
   return (
@@ -145,6 +170,7 @@ export function DaysDialog({
       }
     >
       <div className="flex flex-col gap-4">
+        {!lockedStart && (
         <div className="flex flex-wrap gap-2">
           {(['today', 'tomorrow', 'weekend', 'threeDays'] as const).map((k) => {
             const on = quick[k].from === from && quick[k].to === to;
@@ -164,13 +190,15 @@ export function DaysDialog({
             );
           })}
         </div>
+        )}
         <RangeCalendar
           from={from}
           to={to}
           todayKey={todayKey}
-          min={minDay}
-          keep={keepDay}
-          hints={{ start: t('editor.days.pickPickup'), end: t('editor.days.pickReturn') }}
+          min={lockedStart ? floor : minDay}
+          keep={lockedStart ? keepRet : keepDay}
+          lockedStart={lockedStart}
+          hints={lockedStart ? { start: t('editor.days.pickReturnOnly'), end: t('editor.days.pickReturnOnly') } : { start: t('editor.days.pickPickup'), end: t('editor.days.pickReturn') }}
           onPick={(r) => {
             setFrom(r.from);
             setTo(r.to);
@@ -180,7 +208,7 @@ export function DaysDialog({
           {problem === 'reversed'
             ? t('editor.days.reversed')
             : problem === 'past'
-              ? t('editor.days.past')
+              ? t(lockedStart ? 'editor.days.pastReturn' : 'editor.days.past')
               : problem === 'tooLong'
               ? t('editor.days.tooLong', { days: maxDays })
               : problem === 'missing'
@@ -717,12 +745,15 @@ export function MoneyInput({
   label,
   className = '',
   suffix,
+  locked = false,
 }: {
   value: number;
   onChange: (n: number) => void;
   label: string;
   className?: string;
   suffix?: string;
+  /** #1762 shown as paid, grey and not editable (Cọc trả trước of a rented order) */
+  locked?: boolean;
 }) {
   return (
     <span className={`relative block ${className}`}>
@@ -731,8 +762,11 @@ export function MoneyInput({
         aria-label={label}
         value={value ? group(value) : ''}
         placeholder="0"
+        readOnly={locked}
+        aria-disabled={locked || undefined}
+        tabIndex={locked ? -1 : undefined}
         onChange={(e) => onChange(Number(e.target.value.replace(/\D/g, '')) || 0)}
-        className={`${fieldClass} tabular-nums ${suffix ? (suffix.length > 2 ? 'pr-20' : 'pr-9') : ''}`}
+        className={`${fieldClass} tabular-nums ${suffix ? (suffix.length > 2 ? 'pr-20' : 'pr-9') : ''} ${locked ? 'cursor-not-allowed bg-ar-subtle text-ar-muted' : ''}`}
       />
       {suffix && <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-ar-muted">{suffix}</span>}
     </span>

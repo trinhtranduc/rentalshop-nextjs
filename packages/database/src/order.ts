@@ -451,6 +451,30 @@ export async function createOrder(data: {
   return transformOrder(order)
 }
 
+/**
+ * #1762: when an edit of a handed-over RENT order must store the total it was handed over with.
+ * Only a PICKUPED order that has none (handed over before #505), whose edit sends a different total and does not
+ * move the status (nothing, or PICKUPED again as an old Gia hạn body does).
+ */
+export function shouldStorePickupTotalOnEdit(input: {
+  orderType?: string | null;
+  oldStatus?: string | null;
+  newStatus?: string | null;
+  oldPickupTotal?: number | null;
+  oldTotal?: number | null;
+  newTotal?: number | null;
+}): boolean {
+  return (
+    input.orderType === ORDER_TYPE.RENT &&
+    input.oldStatus === ORDER_STATUS.PICKUPED &&
+    (input.newStatus == null || input.newStatus === ORDER_STATUS.PICKUPED) &&
+    input.oldPickupTotal == null &&
+    input.oldTotal != null &&
+    input.newTotal != null &&
+    input.newTotal !== input.oldTotal
+  );
+}
+
 export async function updateOrder(
   id: number,
   data: Partial<{
@@ -560,6 +584,7 @@ export async function updateOrder(
       orderType: true,
       status: true,
       totalAmount: true,
+      pickupTotalAmount: true, // #1762: an order handed over before #505 has none
       outletId: true,
       pickedUpAt: true, // Include để kiểm tra khi auto-set
       returnedAt: true, // Include để kiểm tra khi auto-set
@@ -688,6 +713,21 @@ export async function updateOrder(
   // #505: remember the total collected at hand-over; a later change of totalAmount is extra rent (or a refund)
   if (newStatus === ORDER_STATUS.PICKUPED && newStatus !== oldStatus) {
     updateData.pickupTotalAmount = updateData.totalAmount ?? oldOrder?.totalAmount ?? null;
+  }
+
+  // #1762: a handed-over order with no hand-over total (before #505) that is edited to a new total: keep the total it was
+  // handed over with, so the extra rent or refund stays `totalAmount - pickupTotalAmount` (Nhận trả, bills, the apps)
+  if (
+    shouldStorePickupTotalOnEdit({
+      orderType: oldOrder?.orderType,
+      oldStatus,
+      newStatus,
+      oldPickupTotal: oldOrder?.pickupTotalAmount,
+      oldTotal: oldOrder?.totalAmount,
+      newTotal: updateData.totalAmount,
+    })
+  ) {
+    updateData.pickupTotalAmount = oldOrder!.totalAmount;
   }
 
   // #1199: the moment of cancellation (revenue shows the refund on that day); an old client sends none

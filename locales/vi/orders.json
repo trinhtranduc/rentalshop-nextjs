@@ -602,7 +602,7 @@
       "title": "Tạo đơn",
       "editTitle": "Sửa đơn #{number}",
       "backToOrder": "Về đơn #{number}",
-      "notEditable": "Đơn này không sửa được nữa. Chỉ sửa được đơn thuê đã đặt hoặc đơn bán đã hoàn thành.",
+      "notEditable": "Đơn này không sửa được nữa. Chỉ sửa được đơn thuê chưa trả hoặc đơn bán đã hoàn thành.",
       "outlet": "Cửa hàng",
       "pickDays": "Chọn ngày giao, trả",
       "daysButton": "Giao {from} → Trả {to} · {days} ngày",
@@ -633,7 +633,9 @@
         "prev": "Tháng trước",
         "next": "Tháng sau",
         "pickPickup": "Bấm ngày giao, rồi ngày trả",
-        "pickReturn": "Bấm ngày trả (bấm lại ngày giao nếu trả trong ngày)"
+        "pickReturn": "Bấm ngày trả (bấm lại ngày giao nếu trả trong ngày)",
+        "pickReturnOnly": "Chọn ngày trả mới. Ngày giao không đổi vì đồ đã giao.",
+        "pastReturn": "Ngày trả mới không được trước hôm nay."
       },
       "grid": {
         "search": "Tìm tên hoặc quét mã vạch",
@@ -802,7 +804,10 @@
         "labelExtra": "Khối {n} ngày + {m} ngày thêm",
         "days": "{n} ngày"
       },
-      "notListed": "Chi nhánh này chưa hiện món này"
+      "notListed": "Chi nhánh này chưa hiện món này",
+      "collectAtReturn": "Thu thêm khi nhận trả",
+      "refundAtReturn": "Trả khách khi nhận trả",
+      "atReturnNothing": "Khi nhận trả"
     },
     "tabs": {
       "label": "Danh sách đơn",
@@ -1096,7 +1101,8 @@
           "uploading": "Đang tải ảnh…",
           "uploadFailed": "Chưa tải được {count} ảnh",
           "retry": "Thử lại"
-        }
+        },
+        "editLink": "Cần giảm giá, đổi ngày hay bớt món? Sửa đơn ›"
       }
     },
     "receipt": {
