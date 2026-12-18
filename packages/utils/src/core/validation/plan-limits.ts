@@ -253,7 +253,9 @@ export async function getPlanLimitsInfo(merchantId: number): Promise<PlanLimitsI
  */
 export async function validatePlanLimits(
   merchantId: number,
-  entityType: 'outlets' | 'users' | 'products' | 'customers' | 'orders'
+  entityType: 'outlets' | 'users' | 'products' | 'customers' | 'orders',
+  /** #1305 how many rows this create adds (a main product with 3 variants adds 3). Default 1 = the old check. */
+  adding: number = 1
 ): Promise<PlanLimitsValidationResult> {
   try {
     logger.debug({ merchantId, entityType }, 'validatePlanLimits called');
@@ -295,7 +297,7 @@ export async function validatePlanLimits(
     // Logic: currentCount >= limit means limit is exceeded
     // Example: limit = 10000, currentCount = 10000 -> cannot create (limit reached)
     // Example: limit = 10000, currentCount = 9999 -> can create (1 more allowed)
-    if (currentCount >= limit) {
+    if (currentCount + Math.max(1, adding) > limit) {
       logger.debug({
         merchantId,
         entityType,
@@ -355,10 +357,11 @@ export async function validatePlanLimits(
  */
 export async function assertPlanLimit(
   merchantId: number,
-  entityType: 'outlets' | 'users' | 'products' | 'customers' | 'orders'
+  entityType: 'outlets' | 'users' | 'products' | 'customers' | 'orders',
+  adding: number = 1
 ): Promise<void> {
   try {
-    const validation = await validatePlanLimits(merchantId, entityType);
+    const validation = await validatePlanLimits(merchantId, entityType, adding);
     
     if (!validation.isValid) {
       throw new ApiError(ErrorCode.PLAN_LIMIT_EXCEEDED);

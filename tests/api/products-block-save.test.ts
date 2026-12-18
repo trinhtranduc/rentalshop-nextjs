@@ -12,6 +12,7 @@ const mockPrisma: any = {
   product: {
     ...mockTx.product,
     create: jest.fn(async ({ data }: any) => ({ id: 8, ...data })),
+    findUnique: jest.fn(async () => null), // #1305 update reads the row to know whether it is a variant: a plain product
   },
   category: { findUnique: jest.fn(), findFirst: jest.fn(async () => ({ id: 1, merchantId: 1, isActive: true, name: 'c' })) },
 };

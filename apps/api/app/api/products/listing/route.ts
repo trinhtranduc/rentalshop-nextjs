@@ -48,7 +48,7 @@ export const PUT = withPermissions(['products.view'])(async (request, { user, us
       return NextResponse.json(ResponseBuilder.validationError(parsed.error.flatten()), { status: 400 });
     }
     const { outletId, isListed } = parsed.data;
-    const productIds = Array.from(new Set(parsed.data.productIds));
+    let productIds = Array.from(new Set(parsed.data.productIds));
 
     // The branch must be an open branch of the caller's shop (ADMIN: any shop)
     const outlet = await prisma.outlet.findFirst({
@@ -64,12 +64,23 @@ export const PUT = withPermissions(['products.view'])(async (request, { user, us
     }
 
     // Every product must belong to the same shop and not be deleted
-    const products = await prisma.product.findMany({
+    let products = await prisma.product.findMany({
       where: { id: { in: productIds }, merchantId: outlet.merchantId, deletedAt: null },
-      select: { id: true, name: true },
+      select: { id: true, name: true, groupId: true },
     });
     if (products.length !== productIds.length) {
       return NextResponse.json(ResponseBuilder.error('PRODUCT_NOT_FOUND'), { status: API.STATUS.NOT_FOUND });
+    }
+
+    // #1305 rule 29: "Hiện ở chi nhánh" is the same on every variant of a main product, so a tick or untick on one
+    // variant applies to all of them
+    const groupIds = [...new Set(products.map((p: { groupId?: number | null }) => p.groupId).filter((g: unknown): g is number => typeof g === 'number'))];
+    if (groupIds.length > 0) {
+      products = await prisma.product.findMany({
+        where: { merchantId: outlet.merchantId, deletedAt: null, OR: [{ id: { in: productIds } }, { groupId: { in: groupIds } }] },
+        select: { id: true, name: true, groupId: true },
+      });
+      productIds = products.map((p: { id: number }) => p.id);
     }
 
     const rows = await prisma.outletStock.findMany({

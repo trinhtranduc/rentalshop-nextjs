@@ -607,5 +607,8 @@
   "POLAR_REQUEST_FAILED": "Could not open the payment page. Please try again.",
   "PICKUP_DATE_IN_PAST": "Pick up a day from today onward. Orders for past days cannot be created.",
   "RETURN_NOTE_REQUIRED": "Write what is missing to take the items back before settling.",
-  "MANAGED_OUTLETS_INVALID": "The managed outlets are not valid. Choose this shop's outlets again."
+  "MANAGED_OUTLETS_INVALID": "The managed outlets are not valid. Choose this shop's outlets again.",
+  "PRODUCT_VARIANT_NAME_REQUIRED": "Enter a name for the variant (40 characters at most).",
+  "PRODUCT_VARIANT_NAME_DUPLICATE": "This variant name is already used in the product.",
+  "PRODUCT_VARIANT_LIMIT": "A product has 50 variants at most."
 }

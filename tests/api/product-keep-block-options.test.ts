@@ -8,7 +8,7 @@ const productUpdate = jest.fn().mockResolvedValue({ id: 7 });
 const count = jest.fn().mockResolvedValue(0);
 const tx = { productPricingOption: { deleteMany, createMany }, product: { update: productUpdate } };
 jest.mock('../../packages/database/src/client', () => ({
-  prisma: { $transaction: (fn: any) => fn(tx), product: { update: productUpdate }, productPricingOption: { count, updateMany: jest.fn() } },
+  prisma: { $transaction: (fn: any) => fn(tx), product: { update: productUpdate, findUnique: jest.fn(async () => null) }, productPricingOption: { count, updateMany: jest.fn() } },
 }));
 jest.mock('@rentalshop/utils', () => ({ removeVietnameseDiacritics: (s: string) => s }));
 

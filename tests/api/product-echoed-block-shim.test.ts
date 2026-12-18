@@ -12,7 +12,7 @@ const tx = { productPricingOption: { deleteMany, createMany }, product: { update
 jest.mock('../../packages/database/src/client', () => ({
   prisma: {
     $transaction: (fn: any) => fn(tx),
-    product: { update: productUpdate },
+    product: { update: productUpdate, findUnique: jest.fn(async () => null) }, // #1305: a plain product
     productPricingOption: { count, findMany, updateMany: jest.fn() },
   },
 }));

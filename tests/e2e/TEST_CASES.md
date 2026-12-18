@@ -416,6 +416,20 @@ Each case runs for every client flavour: `web`, `app`, `appStoreIosOrderCheck`, 
 | BF-AV-09 | Đơn 3 dòng cùng sản phẩm (1 + 1 + 1), kho 4 | giữ 3, còn 1; số lượng 2 không đủ (#1795) |
 | BF-AV-10 | `batch-availability` và `GET /api/products/{id}/availability` | cùng số còn (#1795) |
 
+## BF-VAR — Sản phẩm con (`product-variants.e2e.test.js`, #1305)
+
+| ID | Tình huống | Kết quả đúng |
+|---|---|---|
+| BF-VAR-01 | Tạo sản phẩm chính 3 loại (S, M, L) | 3 sản phẩm tên "<chính> · <loại>", tồn và mã vạch riêng; danh sách app cũ thấy từng loại như sản phẩm, có `groupId` / `variantName` / `ownPrice` |
+| BF-VAR-02 | App cũ PUT một loại: đổi tên, đổi cọc | tên giữ nguyên; cọc sang mọi loại |
+| BF-VAR-03 | PUT giá khác trên một loại, rồi tắt "Giá riêng" | loại đó `ownPrice` true, các loại khác giữ giá chung; tắt thì lấy lại giá chung |
+| BF-VAR-04 | Một đơn giữ loại L | L hết, M vẫn còn đủ |
+| BF-VAR-05 | Thêm loại cho sản phẩm thường | sản phẩm giữ id, tồn, mã vạch, thành loại đầu; loại mới chép cọc và giá |
+| BF-VAR-06 | Tên loại trùng hoặc trống | 400 `PRODUCT_VARIANT_NAME_DUPLICATE` / `_REQUIRED`, không tạo gì |
+| BF-VAR-07 | Xoá loại đang có đơn mở; xoá sản phẩm chính khi một loại có đơn | 409 `PRODUCT_HAS_OPEN_ORDERS`, không xoá gì |
+| BF-VAR-08 | Xoá sản phẩm chính | mọi loại bị xoá |
+| BF-VAR-09 | Đổi tên sản phẩm chính | mọi loại đổi tên; sản phẩm thường không có `groupId` |
+
 ## BF-CASH — Tiền trong tay gồm thế chân (`cash-on-hand.e2e.test.js`, #710 #711)
 
 | ID | Case | Expected |

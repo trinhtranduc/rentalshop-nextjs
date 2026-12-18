@@ -25,7 +25,9 @@ import { logger } from '../logger';
 export async function checkPlanLimitIfNeeded(
   user: { role: string },
   merchantId: number,
-  entityType: 'outlets' | 'users' | 'products' | 'customers' | 'orders'
+  entityType: 'outlets' | 'users' | 'products' | 'customers' | 'orders',
+  /** #1305 rows this create adds; the whole create is refused when `current + adding` passes the limit */
+  adding: number = 1
 ): Promise<Awaited<ReturnType<typeof import('next/server').NextResponse.json>> | null> {
   logger.debug({
     userRole: user.role,
@@ -40,7 +42,7 @@ export async function checkPlanLimitIfNeeded(
   }
 
   try {
-    await assertPlanLimit(merchantId, entityType);
+    await assertPlanLimit(merchantId, entityType, adding);
     logger.debug({ merchantId, entityType }, 'Plan limit check passed');
     return null;
   } catch (error: unknown) {
