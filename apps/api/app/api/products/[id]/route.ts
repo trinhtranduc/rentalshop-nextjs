@@ -212,6 +212,10 @@ export async function GET(
         pricingType: product.pricingType ?? null,
         durationConfig: product.durationConfig ?? null,
         pricingOptions: pricingOptionsForClient((product as any).pricingOptions ?? [], request),
+        // #1305 child products: null / false for a plain product; an app that does not know them ignores the keys
+        groupId: (product as any).groupId ?? null,
+        variantName: (product as any).variantName ?? null,
+        ownPrice: (product as any).ownPrice ?? false,
         category: product.category,
         merchant: product.merchant,
         outletStock: product.outletStock.map((os: any) => ({
@@ -602,6 +606,7 @@ export async function PUT(
           'pricingOptions',
           'pricingType',
           'durationConfig',
+          'ownPrice', // #1305 "Giá riêng" is a price switch (rule 25)
         ] as const;
         const attempted = protectedPricingFields.filter(
           (field) => (productUpdateData as any)[field] !== undefined

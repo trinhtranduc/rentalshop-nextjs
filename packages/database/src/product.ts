@@ -547,6 +547,26 @@ async function getOrCreateDefaultCategory(merchantId: number): Promise<any> {
  */
 // normalizePricingOptions: ./product-pricing-normalize (#951: a 0đ option is kept)
 
+/**
+ * #1305 The category a new product gets, as `db.products.create` decides it: the one sent (it must exist, be active
+ * and belong to the shop), else the shop's default category.
+ */
+export async function resolveProductCategoryId(merchantId: number, categoryId?: number | null): Promise<number> {
+  if (categoryId) {
+    const category = await prisma.category.findUnique({
+      where: { id: categoryId },
+      select: { id: true, merchantId: true, isActive: true, name: true },
+    });
+    if (!category) throw new Error(`Category with id ${categoryId} not found`);
+    if (!category.isActive) throw new Error(`Category "${category.name}" (id: ${categoryId}) is not active`);
+    if (category.merchantId !== merchantId) {
+      throw new Error(`Category "${category.name}" (id: ${categoryId}) does not belong to merchant ${merchantId}`);
+    }
+    return category.id;
+  }
+  return (await getOrCreateDefaultCategory(merchantId)).id;
+}
+
 export async function createProduct(input: any): Promise<any> {
   // Find merchant by id
   const merchant = await prisma.merchant.findUnique({
@@ -634,7 +654,7 @@ export async function createProduct(input: any): Promise<any> {
  */
 export async function updateProduct(
   id: number,
-  rawInput: any
+  input: any
 ): Promise<any> {
   // Find product by id
   const existingProduct = await prisma.product.findUnique({
@@ -644,9 +664,6 @@ export async function updateProduct(
   if (!existingProduct) {
     throw new Error(`Product with id ${id} not found`);
   }
-
-  // #1305 a variant: the name stays "<group> · <variant>", a different price makes it "own price" (rule 13)
-  const input = applyVariantUpdateRules(existingProduct as any, rawInput);
 
   // Handle category update if categoryId is provided
   let categoryId: number | undefined = undefined;
@@ -686,28 +703,6 @@ export async function updateProduct(
   if (input.images !== undefined) updateData.images = input.images;
   if (input.isActive !== undefined) updateData.isActive = input.isActive;
   if (categoryId !== undefined) updateData.categoryId = categoryId;
-  // #1305 "Giá riêng" is a variant's own switch; a plain product ignores it
-  if (existingProduct.groupId && input.ownPrice !== undefined) updateData.ownPrice = !!input.ownPrice;
-
-  // #1305 switching "Giá riêng" off: the variant takes the group price again (a sibling without own price)
-  let groupPriceOptions: any[] | null = null;
-  if (existingProduct.groupId && input.ownPrice === false && existingProduct.ownPrice) {
-    const sibling = await prisma.product.findFirst({
-      where: { groupId: existingProduct.groupId, ownPrice: false, deletedAt: null, id: { not: id } },
-      include: { pricingOptions: true },
-    });
-    if (sibling) {
-      Object.assign(updateData, {
-        rentPrice: sibling.rentPrice,
-        salePrice: sibling.salePrice,
-        costPrice: sibling.costPrice,
-        pricingType: sibling.pricingType,
-        durationConfig: sibling.durationConfig,
-      });
-      groupPriceOptions = (sibling as any).pricingOptions || [];
-    }
-  }
-
   // Multiple pricing options: replace set and sync default -> rentPrice/pricingType
   const hasOptions = input.pricingOptions !== undefined;
   const normalizedOptions = hasOptions ? normalizePricingOptions(input.pricingOptions) : [];
@@ -731,17 +726,7 @@ export async function updateProduct(
         });
       }
     }
-    if (groupPriceOptions && !hasOptions) {
-      await tx.productPricingOption.deleteMany({ where: { productId: id } });
-      const rows = groupPriceOptions.map((o: any) => ({
-        productId: id, type: o.type, price: o.price, unit: o.unit ?? null, blockSize: o.blockSize ?? null,
-        blockTiers: o.blockTiers ?? undefined, blockStartDay: o.blockStartDay ?? null,
-        blockExtraMode: o.blockExtraMode ?? null, blockExtraPrice: o.blockExtraPrice ?? null,
-        isDefault: !!o.isDefault, isActive: o.isActive !== false, sortOrder: o.sortOrder ?? 0,
-      }));
-      if (rows.length > 0) await tx.productPricingOption.createMany({ data: rows as any });
-    }
-    const saved = await tx.product.update({
+    return tx.product.update({
       where: { id },
       data: updateData,
       include: {
@@ -750,9 +735,6 @@ export async function updateProduct(
         pricingOptions: true,
       },
     });
-    // #1305 deposit, images, category, description are the same on every variant of a group (rule 4)
-    if (existingProduct.groupId) await propagateGroupShared(tx, id);
-    return saved;
   });
 
   return updatedProduct;
@@ -1514,6 +1496,39 @@ export const simplifiedProducts = {
       }
     }
 
+    // #1305 a variant (loại): the name stays "<group> · <variant>", a different price makes it "own price"
+    // (rule 13), "Giá riêng" switched off takes the group price back, and deposit / images / category / description
+    // go to every variant of the group (rule 4). A plain product is saved exactly as before.
+    delete data.variants;
+    const stored = await prisma.product.findUnique({
+      where: { id },
+      select: { groupId: true, ownPrice: true, rentPrice: true, salePrice: true, costPrice: true, pricingType: true, durationConfig: true },
+    });
+    const groupId = stored?.groupId ?? null;
+    let takeGroupPrice: any[] | null = null;
+    if (!stored || !groupId) {
+      delete data.ownPrice;
+    } else {
+      data = applyVariantUpdateRules(stored, data);
+      if (data.ownPrice === false && stored.ownPrice) {
+        const sibling = await prisma.product.findFirst({
+          where: { groupId, ownPrice: false, deletedAt: null, id: { not: id } },
+          include: { pricingOptions: true },
+        });
+        if (sibling) {
+          Object.assign(data, {
+            rentPrice: sibling.rentPrice,
+            salePrice: sibling.salePrice,
+            costPrice: sibling.costPrice,
+            pricingType: sibling.pricingType,
+            durationConfig: sibling.durationConfig,
+          });
+          delete data.pricingOptions;
+          takeGroupPrice = (sibling as any).pricingOptions || [];
+        }
+      }
+    }
+
     const include = {
       merchant: { select: { id: true, name: true } },
       category: { select: { id: true, name: true } },
@@ -1537,7 +1552,22 @@ export const simplifiedProducts = {
           }
         };
       }
-      return await prisma.product.update({ where: { id }, data, include });
+      if (!groupId) return await prisma.product.update({ where: { id }, data, include });
+      return await prisma.$transaction(async (tx) => {
+        if (takeGroupPrice) {
+          await tx.productPricingOption.deleteMany({ where: { productId: id } });
+          const rows = takeGroupPrice.map((o: any) => ({
+            productId: id, type: o.type, price: o.price, unit: o.unit ?? null, blockSize: o.blockSize ?? null,
+            blockTiers: o.blockTiers ?? undefined, blockStartDay: o.blockStartDay ?? null,
+            blockExtraMode: o.blockExtraMode ?? null, blockExtraPrice: o.blockExtraPrice ?? null,
+            isDefault: !!o.isDefault, isActive: o.isActive !== false, sortOrder: o.sortOrder ?? 0,
+          }));
+          if (rows.length > 0) await tx.productPricingOption.createMany({ data: rows as any });
+        }
+        const saved = await tx.product.update({ where: { id }, data, include });
+        await propagateGroupShared(tx, id);
+        return saved;
+      });
     }
 
     // Replace option set atomically (FK onDelete: SetNull keeps OrderItem snapshots intact)
@@ -1551,7 +1581,9 @@ export const simplifiedProducts = {
           data: normalized.map((o) => ({ ...o, productId: id }))
         });
       }
-      return tx.product.update({ where: { id }, data, include });
+      const saved = await tx.product.update({ where: { id }, data, include });
+      if (groupId) await propagateGroupShared(tx, id);
+      return saved;
     });
   },
 

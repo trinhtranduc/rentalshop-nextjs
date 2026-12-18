@@ -127,6 +127,8 @@ export interface GroupTemplate {
   pricingType?: string | null;
   durationConfig?: string | null;
   pricingOptions?: any[];
+  /** a client that sent `pricingSchemaVersion: 2` may create a BLOCK option (#1189) */
+  allowBlock?: boolean;
 }
 
 async function createVariant(
@@ -168,7 +170,7 @@ async function createVariant(
   // the option list show its price, not the group's.
   const options = own
     ? [{ type: template.pricingType === 'DAILY' ? 'DAILY' : 'FIXED', price: rentPrice, isDefault: true, isActive: true, sortOrder: 0 }]
-    : normalizePricingOptions(template.pricingOptions);
+    : normalizePricingOptions(template.pricingOptions, { allowBlock: template.allowBlock });
   if (options.length > 0) await tx.productPricingOption.createMany({ data: optionRows(options, product.id) as any });
   const rows = (v.outletStock || []).map((s) => ({
     productId: product.id,
@@ -187,11 +189,16 @@ export async function createGroupWithVariants(
   input: GroupTemplate & { name: string; variants: VariantInput[] }
 ) {
   assertNames(input.variants.map((v) => v.variantName));
+  // like createProduct: the default option sets the product price and type
+  const options = normalizePricingOptions(input.pricingOptions, { allowBlock: input.allowBlock });
+  const def = options.find((o: any) => o.isDefault) || options[0];
+  // a BLOCK default keeps pricingType FIXED and rentPrice = day-1 price, as db.products.create does (#1189)
+  const template: GroupTemplate = def ? { ...input, rentPrice: def.price, pricingType: def.type === 'BLOCK' ? 'FIXED' : def.type } : input;
   return prisma.$transaction(async (tx: any) => {
     const group = await tx.productGroup.create({ data: { merchantId: input.merchantId, name: input.name.trim() } });
-    const variants = [];
+    const variants: any[] = [];
     for (let i = 0; i < input.variants.length; i++) {
-      variants.push(await createVariant(tx, group.id, group.name, input, input.variants[i], i));
+      variants.push(await createVariant(tx, group.id, group.name, template, input.variants[i], i));
     }
     return { group, variants };
   });
@@ -234,7 +241,7 @@ export async function convertProductToGroup(
       durationConfig: product.durationConfig,
       pricingOptions: product.pricingOptions,
     };
-    const added = [];
+    const added: any[] = [];
     for (let i = 0; i < input.newVariants.length; i++) {
       added.push(await createVariant(tx, group.id, group.name, template, input.newVariants[i], i + 1));
     }
@@ -265,7 +272,7 @@ export async function addVariants(groupId: number, variants: VariantInput[]) {
       pricingOptions: source.pricingOptions,
     };
     let sort = Math.max(...current.map((p: any) => p.variantSort || 0)) + 1;
-    const added = [];
+    const added: any[] = [];
     for (const v of variants) added.push(await createVariant(tx, groupId, group.name, template, v, sort++));
     return { group, variants: added };
   });

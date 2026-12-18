@@ -4,7 +4,7 @@
  * - deposit, images, category, description go to every variant of the group;
  * - a different price makes the variant "own price"; the same price changes nothing;
  * - "Giá riêng" switched off takes the group price back.
- * Runs the real updateProduct on an in-memory store.
+ * Runs the real db.products.update (the one PUT /api/products/{id} calls) on an in-memory store.
  */
 type Opt = { type: string; price: number; isDefault: boolean; isActive: boolean; sortOrder: number; productId?: number };
 type P = {
@@ -36,11 +36,16 @@ const tx: any = {
     findMany: jest.fn(async ({ where }: any) => products.filter((x) => matches(x, where)).map(view)),
     update: jest.fn(async ({ where, data }: any) => {
       const p = products.find((x) => x.id === where.id)!;
-      Object.assign(p, data);
+      const { pricingOptions, ...rest } = data;
+      Object.assign(p, rest);
+      // nested legacy price sync: updateMany on the default option
+      if (pricingOptions?.updateMany) for (const o of p.options) if (o.isDefault) o.price = pricingOptions.updateMany.data.price;
       return view(p);
     }),
   },
   productPricingOption: {
+    count: jest.fn(async () => 0),
+    findMany: jest.fn(async () => []),
     deleteMany: jest.fn(async ({ where }: any) => {
       products.find((x) => x.id === where.productId)!.options = [];
       return { count: 0 };
@@ -62,7 +67,9 @@ jest.mock('@rentalshop/utils', () => ({
   REVENUE_PLAN_SELECT: {},
 }));
 
-import { updateProduct } from '../../../packages/database/src/product';
+import { simplifiedProducts } from '../../../packages/database/src/product';
+
+const updateProduct = (id: number, data: any) => simplifiedProducts.update(id, { ...data });
 
 const variant = (id: number, name: string, over: Partial<P> = {}): P => ({
   id, merchantId: 1, name: `Áo dài · ${name}`, barcode: `b${id}`, description: 'Lụa', deposit: 500000, images: ['a.jpg'],
@@ -76,7 +83,7 @@ beforeEach(() => {
   products = [variant(1, 'S'), variant(2, 'M'), variant(3, 'XL', { ownPrice: true, rentPrice: 350000, options: [{ type: 'FIXED', price: 350000, isDefault: true, isActive: true, sortOrder: 0 }] })];
 });
 
-describe('updateProduct on a variant (#1305)', () => {
+describe('db.products.update on a variant (#1305)', () => {
   it('ignores a new name', async () => {
     await updateProduct(1, { name: 'Tên khác hẳn' });
     expect(products[0].name).toBe('Áo dài · S');

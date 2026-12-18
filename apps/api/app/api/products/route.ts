@@ -1,7 +1,7 @@
 import { blockOptionsIssue } from '../../../lib/block-options-issue';
 import { NextRequest, NextResponse } from 'next/server';
 import { withPermissions, hasPermission } from '@rentalshop/auth/server';
-import { db, prisma } from '@rentalshop/database';
+import { db, prisma, createGroupWithVariants, checkVariantNames, resolveProductCategoryId } from '@rentalshop/database';
 import { productsQuerySchema, productCreateSchema, handleApiError, ResponseBuilder, generateStagingKey, generateProductImageKey, generateFileName, splitKeyIntoParts, extractStagingKeysFromUrls, mapStagingUrlsToProductionUrls, combineProductImages, normalizeImagesInput, parseProductImages } from '@rentalshop/utils';
 import { checkPlanLimitIfNeeded, createAuditHelper } from '@rentalshop/utils/server';
 import { deleteFromS3, commitStagingFiles, generateAccessUrl, uploadToS3, getBucketName } from '@rentalshop/utils/server';
@@ -18,6 +18,7 @@ import {
   resolveProductListAvailabilityOutletId,
 } from '../../../lib/product-list-effective-availability';
 import { parseIdList } from '../../../lib/id-list';
+import { validateOutletStock } from '../../../lib/product-outlet-stock';
 
 const IMAGE_UPLOAD_ERROR_PREFIX = 'IMAGE_UPLOAD_FAILED::';
 
@@ -491,47 +492,122 @@ async function commitProductImages(
 }
 
 /**
- * Validate and verify outlet stock entries
+ * #1305 POST /api/products with `variants`: a main product with its variants (loại), in one create.
+ * The main fields (name, price, deposit, images, category) are shared; each variant has its own name, barcode and
+ * stock per branch. Old apps never send `variants`, so they never get here.
  */
-async function validateOutletStock(
-  outletStock: any[],
-  merchantId: number
-): Promise<Array<{ outletId: number; stock: number; isListed?: boolean }>> {
-  if (!outletStock || !Array.isArray(outletStock) || outletStock.length === 0) {
-    throw new Error('OUTLET_STOCK_REQUIRED');
+async function createGroupFromRequest(args: {
+  request: NextRequest;
+  user: { id: number; email: string; role: string };
+  userScope: { merchantId?: number; outletId?: number };
+  merchantId: number;
+  data: any;
+  imageSource: any;
+  uploadedStagingKeys: string[];
+  uploadedUrls: string[];
+}) {
+  const { request, user, userScope, merchantId, data, imageSource, uploadedStagingKeys, uploadedUrls } = args;
+  const variants: any[] = data.variants;
+
+  const nameError = checkVariantNames(variants.map((v) => v.variantName));
+  if (nameError) {
+    return NextResponse.json(ResponseBuilder.error(nameError), { status: 400 });
   }
 
-  const merchant = await db.merchants.findById(merchantId);
-  if (!merchant) {
-    throw new Error('MERCHANT_NOT_FOUND');
+  // Rule 30: every variant counts as one product; the whole create is refused when they do not fit
+  const planLimitError = await checkPlanLimitIfNeeded(user, merchantId, 'products', variants.length);
+  if (planLimitError) return planLimitError;
+
+  const activeOutlets = await prisma.outlet.findMany({ where: { merchantId, isActive: true }, select: { id: true } });
+  const activeOutletIds = activeOutlets.map((o: { id: number }) => o.id);
+
+  const variantInputs = [];
+  for (const v of variants) {
+    const stockData = v.outletStock || [];
+    if (isOutletRole(user.role) && userScope.outletId) {
+      if (stockData.length === 0) {
+        return NextResponse.json(ResponseBuilder.error('OUTLET_STOCK_REQUIRED'), { status: 400 });
+      }
+      if (stockData.some((os: any) => os.outletId !== userScope.outletId)) {
+        return NextResponse.json(ResponseBuilder.error('CANNOT_CREATE_PRODUCT_AT_OTHER_OUTLET'), { status: API.STATUS.FORBIDDEN });
+      }
+    }
+    const validStock = await validateOutletStock(stockData, merchantId);
+    const rows = listedRowsForCreate(validStock, activeOutletIds, user.role);
+    if (!createShowsAtABranch(rows, activeOutletIds)) {
+      return NextResponse.json(ResponseBuilder.error('PRODUCT_NEEDS_ONE_BRANCH'), { status: 400 });
+    }
+    variantInputs.push({ ...v, outletStock: rows });
   }
 
-  const validOutletStock: Array<{ outletId: number; stock: number; isListed?: boolean }> = [];
+  const imageUrls = Array.isArray(imageSource.images)
+    ? imageSource.images
+    : typeof imageSource.images === 'string'
+      ? imageSource.images.split(',').filter(Boolean)
+      : uploadedUrls;
+  const committedImageUrls = await commitProductImages(imageUrls, uploadedStagingKeys, merchantId);
+  const categoryId = await resolveProductCategoryId(merchantId, data.categoryId);
 
-  for (const stock of outletStock) {
-    if (!stock.outletId || typeof stock.stock !== 'number') {
-      throw new Error('INVALID_OUTLET_STOCK');
-    }
+  const created = await createGroupWithVariants({
+    merchantId,
+    name: data.name,
+    categoryId,
+    description: data.description,
+    deposit: data.deposit ?? 0,
+    images: committedImageUrls,
+    rentPrice: data.rentPrice ?? 0,
+    salePrice: data.salePrice ?? 0,
+    costPrice: data.costPrice ?? 0,
+    pricingType: data.pricingType || 'FIXED',
+    durationConfig: data.durationConfig || null,
+    pricingOptions: data.pricingOptions,
+    allowBlock: data.pricingSchemaVersion === 2,
+    variants: variantInputs,
+  });
 
-    const outlet = await db.outlets.findById(stock.outletId);
-    if (!outlet) {
-      throw new Error('OUTLET_NOT_FOUND');
-    }
-
-    const outletMerchantId = outlet.merchant?.id || (outlet as any).merchantId;
-    if (outletMerchantId !== merchant.id) {
-      throw new Error('FORBIDDEN');
-    }
-
-    validOutletStock.push({
-      outletId: outlet.id,
-      stock: stock.stock || 0,
-      // #1341 "Hiện ở chi nhánh" (only an explicit boolean; absent = listed)
-      ...(typeof stock.isListed === 'boolean' ? { isListed: stock.isListed } : {}),
-    });
+  for (const variant of created.variants) {
+    await safeAudit('create', () => createAuditHelper(prisma).logCreate({
+      entityType: 'Product',
+      entityId: String(variant.id),
+      entityName: variant.name,
+      newValues: buildProductAuditSnapshot(variant),
+      description: `Product created: ${variant.name}`,
+      context: buildAuditContext(request, user, userScope),
+    }));
   }
 
-  return validOutletStock;
+  // Rule 15: image search holds one entry per main product, the first variant
+  const first = created.variants[0];
+  if (committedImageUrls.length > 0 && first) {
+    try {
+      db.embeddingJobs.kickOff({ productId: first.id, source: 'product-create', priority: 20 });
+    } catch (error: any) {
+      console.error('[Qdrant] Failed to queue embedding job:', error?.message);
+    }
+  }
+
+  return NextResponse.json({
+    success: true,
+    data: {
+      ...productForClient(first, request),
+      images: parseProductImages(first.images),
+      group: {
+        id: created.group.id,
+        name: created.group.name,
+        variants: created.variants.map((v: any) => ({
+          id: v.id,
+          variantName: v.variantName,
+          name: v.name,
+          barcode: v.barcode,
+          ownPrice: v.ownPrice,
+          rentPrice: v.rentPrice,
+          totalStock: v.totalStock,
+        })),
+      },
+    },
+    code: 'PRODUCT_CREATED_SUCCESS',
+    message: 'Product created successfully',
+  });
 }
 
 /**
@@ -624,6 +700,17 @@ export const POST = withPermissions(['products.manage', 'products.create'])(asyn
         ResponseBuilder.error('MERCHANT_ASSOCIATION_REQUIRED'),
         { status: 400 }
       );
+    }
+
+    // #1305 a main product with variants: its own create path (stock per variant, plan limit counts every variant)
+    if (parsed.data.variants && parsed.data.variants.length > 0) {
+      return await createGroupFromRequest({
+        request, user, userScope, merchantId,
+        data: parsed.data,
+        imageSource: productData,
+        uploadedStagingKeys,
+        uploadedUrls,
+      });
     }
 
     // Check plan limits
@@ -826,6 +913,12 @@ export const POST = withPermissions(['products.manage', 'products.create'])(asyn
 
     if (error.message === 'IMAGE_UPLOAD_FAILED') {
       return buildImageUploadErrorResponse();
+    }
+
+    if (error.message === 'PRODUCT_VARIANT_NAME_REQUIRED' ||
+        error.message === 'PRODUCT_VARIANT_NAME_DUPLICATE' ||
+        error.message === 'PRODUCT_VARIANT_LIMIT') {
+      return NextResponse.json(ResponseBuilder.error(error.message), { status: 400 });
     }
 
     if (error.message === 'OUTLET_STOCK_REQUIRED' || 
