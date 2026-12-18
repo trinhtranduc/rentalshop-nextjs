@@ -67,6 +67,18 @@ describe('home page answer-first copy (#1808)', () => {
     }
   });
 
+  it('the loose subtitle "Chuyên nghiệp" is hidden where the lead is shown, and still rendered elsewhere', () => {
+    expect(source).toMatch(/\{!t\.has\('hero\.lead'\) && \(\s*<p className="text-xl[^>]*>\s*\{t\('hero\.subtitle'\)\}/);
+    // the schema headline still reads it
+    expect(source).toContain("headline: t('hero.title') + ' ' + t('hero.subtitle')");
+  });
+
+  it('no footer has a "Về chúng tôi" link: there is no About page and it pointed at /features', () => {
+    const footer = fs.readFileSync(path.join(root, 'apps/client/app/components/PublicSiteFooter.tsx'), 'utf8');
+    expect(source).not.toContain('company.aboutUs');
+    expect(footer).not.toContain('company.aboutUs');
+  });
+
   it('other languages are not touched', () => {
     for (const lang of fs.readdirSync(path.join(root, 'locales')).filter((d) => fs.existsSync(path.join(root, 'locales', d, 'landing.json')) && d !== 'vi')) {
       const json = JSON.parse(fs.readFileSync(path.join(root, 'locales', lang, 'landing.json'), 'utf8'));
