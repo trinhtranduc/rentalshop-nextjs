@@ -121,11 +121,6 @@ export default function PublicSiteFooter() {
             <h3 className="mb-4 text-lg font-semibold">{t('company.title')}</h3>
             <ul className="space-y-2">
               <li>
-                <Link href={href('features')} className="text-sm text-gray-400 transition-colors hover:text-white">
-                  {t('company.aboutUs')}
-                </Link>
-              </li>
-              <li>
                 <Link href="/terms" className="text-sm text-gray-400 transition-colors hover:text-white">
                   {t('company.terms')}
                 </Link>
