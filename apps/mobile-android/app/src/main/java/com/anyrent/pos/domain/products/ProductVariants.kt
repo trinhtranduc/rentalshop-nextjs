@@ -15,6 +15,9 @@ object ProductVariants {
     const val NAME_MAX = 40
     const val MAX_PER_GROUP = 50
 
+    /** Stock of a draft made before the form knew its branch; [resolveOutlet] puts it on the branch once known */
+    const val UNSET_OUTLET = -1
+
     // ---- List and cart rows (rules 17, 18) ----
 
     /** A grouped list row that stands for a main product */
@@ -119,6 +122,12 @@ object ProductVariants {
         price = if (variant.ownPrice) ProductPricing.perRental(variant) ?: ProductPricing.perDay(variant) else null,
         renting = variant.outletStock.sumOf { it.renting }.takeIf { it > 0 } ?: variant.renting,
     )
+
+    fun resolveOutlet(draft: VariantDraft, outletId: Int?): VariantDraft {
+        if (outletId == null || UNSET_OUTLET !in draft.stock) return draft
+        val units = draft.stock.getValue(UNSET_OUTLET)
+        return draft.copy(stock = (draft.stock - UNSET_OUTLET) + (outletId to ((draft.stock[outletId] ?: 0) + units)))
+    }
 
     /** The main "Số lượng" while loại exist: locked, the sum of every loại (spec rule 7) */
     fun mainQuantity(drafts: List<VariantDraft>, outletId: Int? = null): Int =
@@ -235,4 +244,11 @@ object ProductVariants {
     /** The price a main product shows: the first loại without "Giá riêng", else the first loại (spec rule 5) */
     fun sharedPriceSource(group: ProductGroup): Product =
         group.variants.firstOrNull { !it.ownPrice } ?: group.variants.first()
+
+    /**
+     * Orders of several loại in one list (the detail's "Tất cả"): each order once, in the chip's order (newest first by the
+     * key the chip sorts by), at most [limit]
+     */
+    fun mergeOrders(lists: List<List<com.anyrent.pos.data.model.OrderSummary>>, key: (com.anyrent.pos.data.model.OrderSummary) -> String?, limit: Int = 20): List<com.anyrent.pos.data.model.OrderSummary> =
+        lists.flatten().distinctBy { it.id }.sortedByDescending { key(it).orEmpty() }.take(limit)
 }
