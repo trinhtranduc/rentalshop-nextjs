@@ -373,12 +373,14 @@
       "left": "Còn {available}/{total}",
       "out": "Hết",
       "renting": "{count} đang thuê",
-      "otherOutlets": "Chi nhánh khác còn {count}"
+      "otherOutlets": "Chi nhánh khác còn {count}",
+      "leftToday": "Còn {available}/{total} hôm nay"
     },
     "price": {
       "perHour": "{price}/giờ",
       "blockFrom": "từ {price}/ngày · theo khối",
-      "blockTag": "theo khối"
+      "blockTag": "theo khối",
+      "from": "từ {price}"
     },
     "row": {
       "edit": "Sửa",
@@ -799,6 +801,11 @@
       "earned": "Đã cho thuê được",
       "earnedNote": "Không tính cọc, thế chân, phụ thu",
       "noCostTitle": "Chưa có sản phẩm nào có giá vốn"
+    },
+    "variants": {
+      "count": "{count} loại",
+      "expand": "Xem các loại của {name}",
+      "collapse": "Thu gọn các loại của {name}"
     }
   },
   "public": {

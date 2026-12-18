@@ -373,12 +373,14 @@
       "left": "{available}/{total} free",
       "out": "None free",
       "renting": "{count} rented out",
-      "otherOutlets": "Other outlets: {count} free"
+      "otherOutlets": "Other outlets: {count} free",
+      "leftToday": "{available}/{total} free today"
     },
     "price": {
       "perHour": "{price}/hour",
       "blockFrom": "from {price}/day · by block",
-      "blockTag": "by block"
+      "blockTag": "by block",
+      "from": "from {price}"
     },
     "row": {
       "edit": "Edit",
@@ -799,6 +801,11 @@
       "earned": "Earned from rentals",
       "earnedNote": "Booking deposits, security deposits and extra fees not included",
       "noCostTitle": "No product has a cost price yet"
+    },
+    "variants": {
+      "count": "{count, plural, one {# type} other {# types}}",
+      "expand": "Show the types of {name}",
+      "collapse": "Hide the types of {name}"
     }
   },
   "public": {

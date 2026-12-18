@@ -373,12 +373,14 @@
       "left": "{available}/{total} 예약 가능",
       "out": "품절",
       "renting": "대여 중 {count}개",
-      "otherOutlets": "다른 지점 예약 가능 {count}개"
+      "otherOutlets": "다른 지점 예약 가능 {count}개",
+      "leftToday": "오늘 {available}/{total} 남음"
     },
     "price": {
       "perHour": "{price}/시간",
       "blockFrom": "1일 {price}부터 · 블록 요금",
-      "blockTag": "블록 요금"
+      "blockTag": "블록 요금",
+      "from": "{price}부터"
     },
     "row": {
       "edit": "수정",
@@ -799,6 +801,11 @@
       "earned": "대여 수익",
       "earnedNote": "선금, 보증금, 추가 요금 제외",
       "noCostTitle": "원가가 입력된 상품이 아직 없습니다"
+    },
+    "variants": {
+      "count": "{count}종류",
+      "expand": "{name}의 종류 보기",
+      "collapse": "{name}의 종류 접기"
     }
   },
   "public": {

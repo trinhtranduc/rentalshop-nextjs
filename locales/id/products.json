@@ -373,12 +373,14 @@
       "left": "Sisa {available}/{total}",
       "out": "Habis",
       "renting": "{count} sedang disewa",
-      "otherOutlets": "Cabang lain masih punya {count}"
+      "otherOutlets": "Cabang lain masih punya {count}",
+      "leftToday": "Hari ini sisa {available}/{total}"
     },
     "price": {
       "perHour": "{price}/jam",
       "blockFrom": "mulai {price}/hari · per blok",
-      "blockTag": "per blok"
+      "blockTag": "per blok",
+      "from": "mulai {price}"
     },
     "row": {
       "edit": "Ubah",
@@ -799,6 +801,11 @@
       "earned": "Pendapatan sewa",
       "earnedNote": "Tanpa uang muka, jaminan, dan biaya",
       "noCostTitle": "Belum ada produk dengan harga modal"
+    },
+    "variants": {
+      "count": "{count} jenis",
+      "expand": "Lihat jenis {name}",
+      "collapse": "Sembunyikan jenis {name}"
     }
   },
   "public": {

@@ -373,12 +373,14 @@
       "left": "空き {available}/{total}",
       "out": "在庫切れ",
       "renting": "{count}件貸出中",
-      "otherOutlets": "他の店舗の空き {count}"
+      "otherOutlets": "他の店舗の空き {count}",
+      "leftToday": "本日 {available}/{total} 空き"
     },
     "price": {
       "perHour": "{price}/時間",
       "blockFrom": "1日 {price}から · ブロック料金",
-      "blockTag": "ブロック料金"
+      "blockTag": "ブロック料金",
+      "from": "{price}から"
     },
     "row": {
       "edit": "編集",
@@ -799,6 +801,11 @@
       "earned": "レンタル収入",
       "earnedNote": "前金・保証金・追加料金は含みません",
       "noCostTitle": "原価が入力された商品はまだありません"
+    },
+    "variants": {
+      "count": "{count}種類",
+      "expand": "{name}の種類を表示",
+      "collapse": "{name}の種類を閉じる"
     }
   },
   "public": {

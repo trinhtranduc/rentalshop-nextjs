@@ -373,12 +373,14 @@
       "left": "Доступно {available} из {total}",
       "out": "Нет свободных",
       "renting": "В аренде: {count}",
-      "otherOutlets": "Другие филиалы: свободно {count}"
+      "otherOutlets": "Другие филиалы: свободно {count}",
+      "leftToday": "Сегодня свободно {available}/{total}"
     },
     "price": {
       "perHour": "{price}/час",
       "blockFrom": "от {price}/день · по блокам",
-      "blockTag": "по блокам"
+      "blockTag": "по блокам",
+      "from": "от {price}"
     },
     "row": {
       "edit": "Изменить",
@@ -799,6 +801,11 @@
       "earned": "Заработано на аренде",
       "earnedNote": "Без предоплаты, залога и доплат",
       "noCostTitle": "Ни у одного товара ещё нет себестоимости"
+    },
+    "variants": {
+      "count": "{count, plural, one {# вид} few {# вида} many {# видов} other {# вида}}",
+      "expand": "Показать виды {name}",
+      "collapse": "Скрыть виды {name}"
     }
   },
   "public": {

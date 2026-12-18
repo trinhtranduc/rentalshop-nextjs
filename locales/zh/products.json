@@ -373,12 +373,14 @@
       "left": "可用 {available}/{total}",
       "out": "无库存",
       "renting": "{count} 件出租中",
-      "otherOutlets": "其他分店可用 {count}"
+      "otherOutlets": "其他分店可用 {count}",
+      "leftToday": "今日剩余 {available}/{total}"
     },
     "price": {
       "perHour": "{price}/小时",
       "blockFrom": "每天 {price} 起 · 按档计价",
-      "blockTag": "按档计价"
+      "blockTag": "按档计价",
+      "from": "{price}起"
     },
     "row": {
       "edit": "编辑",
@@ -799,6 +801,11 @@
       "earned": "租赁收入",
       "earnedNote": "不含订金、押金和附加费",
       "noCostTitle": "还没有商品填写成本价"
+    },
+    "variants": {
+      "count": "{count} 种",
+      "expand": "查看 {name} 的种类",
+      "collapse": "收起 {name} 的种类"
     }
   },
   "public": {

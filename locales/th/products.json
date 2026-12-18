@@ -373,12 +373,14 @@
       "left": "ว่าง {available}/{total}",
       "out": "หมด",
       "renting": "ให้เช่าแล้ว {count}",
-      "otherOutlets": "สาขาอื่นว่าง {count}"
+      "otherOutlets": "สาขาอื่นว่าง {count}",
+      "leftToday": "วันนี้ว่าง {available}/{total}"
     },
     "price": {
       "perHour": "{price}/ชั่วโมง",
       "blockFrom": "เริ่มต้น {price}/วัน · แบบเป็นช่วงวัน",
-      "blockTag": "แบบเป็นช่วงวัน"
+      "blockTag": "แบบเป็นช่วงวัน",
+      "from": "เริ่ม {price}"
     },
     "row": {
       "edit": "แก้ไข",
@@ -799,6 +801,11 @@
       "earned": "รายได้จากการเช่า",
       "earnedNote": "ไม่รวมมัดจำ ของค้ำประกัน และค่าธรรมเนียม",
       "noCostTitle": "ยังไม่มีสินค้าที่ใส่ราคาทุน"
+    },
+    "variants": {
+      "count": "{count} ประเภท",
+      "expand": "ดูประเภทของ {name}",
+      "collapse": "ซ่อนประเภทของ {name}"
     }
   },
   "public": {

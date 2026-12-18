@@ -373,12 +373,14 @@
       "left": "剩餘 {available}/{total}",
       "out": "缺貨",
       "renting": "{count} 件租借中",
-      "otherOutlets": "其他分店剩 {count} 件"
+      "otherOutlets": "其他分店剩 {count} 件",
+      "leftToday": "今日剩餘 {available}/{total}"
     },
     "price": {
       "perHour": "{price}/小時",
       "blockFrom": "起 {price}/天 · 依天數區間",
-      "blockTag": "依天數區間"
+      "blockTag": "依天數區間",
+      "from": "{price}起"
     },
     "row": {
       "edit": "編輯",
@@ -799,6 +801,11 @@
       "earned": "租借收入",
       "earnedNote": "不含訂金、押金和附加費",
       "noCostTitle": "還沒有商品填寫成本價"
+    },
+    "variants": {
+      "count": "{count} 種",
+      "expand": "查看 {name} 的種類",
+      "collapse": "收起 {name} 的種類"
     }
   },
   "public": {

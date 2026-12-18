@@ -373,12 +373,14 @@
       "left": "{available}/{total} frei",
       "out": "Ausverkauft",
       "renting": "{count} vermietet",
-      "otherOutlets": "Andere Filialen: {count} frei"
+      "otherOutlets": "Andere Filialen: {count} frei",
+      "leftToday": "Heute {available}/{total} frei"
     },
     "price": {
       "perHour": "{price}/Stunde",
       "blockFrom": "ab {price}/Tag · nach Tagesblock",
-      "blockTag": "nach Tagesblock"
+      "blockTag": "nach Tagesblock",
+      "from": "ab {price}"
     },
     "row": {
       "edit": "Bearbeiten",
@@ -799,6 +801,11 @@
       "earned": "Mit Vermietung eingenommen",
       "earnedNote": "Ohne Anzahlung, Kaution und Gebühren",
       "noCostTitle": "Noch kein Produkt hat einen Einkaufspreis"
+    },
+    "variants": {
+      "count": "{count, plural, one {# Variante} other {# Varianten}}",
+      "expand": "Varianten von {name} anzeigen",
+      "collapse": "Varianten von {name} ausblenden"
     }
   },
   "public": {

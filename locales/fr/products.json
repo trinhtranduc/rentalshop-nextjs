@@ -373,12 +373,14 @@
       "left": "Disponible {available}/{total}",
       "out": "Épuisé",
       "renting": "{count} en location",
-      "otherOutlets": "Autres points de location : {count} disponibles"
+      "otherOutlets": "Autres points de location : {count} disponibles",
+      "leftToday": "Aujourd'hui {available}/{total} libres"
     },
     "price": {
       "perHour": "{price}/heure",
       "blockFrom": "à partir de {price}/jour · par tranche",
-      "blockTag": "par tranche"
+      "blockTag": "par tranche",
+      "from": "dès {price}"
     },
     "row": {
       "edit": "Modifier",
@@ -799,6 +801,11 @@
       "earned": "Gagné en location",
       "earnedNote": "Sans acompte, caution ni frais",
       "noCostTitle": "Aucun produit n’a encore de prix de revient"
+    },
+    "variants": {
+      "count": "{count, plural, one {# type} other {# types}}",
+      "expand": "Afficher les types de {name}",
+      "collapse": "Masquer les types de {name}"
     }
   },
   "public": {
