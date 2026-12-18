@@ -821,13 +821,24 @@ export async function PUT(
       });
       
       if (imageFiles.length > 0 || imagesChanged) {
-        console.log(`🔄 Triggering embedding regeneration for product ${productId}...`);
+        // #1305 rule 15: image search holds one entry per main product, its first variant. The photos reach every
+        // variant (rule 4), so a save on any variant refreshes the first one.
+        let embedProductId = productId;
+        if ((updatedProduct as any).groupId) {
+          const first = await prisma.product.findFirst({
+            where: { groupId: (updatedProduct as any).groupId, deletedAt: null },
+            orderBy: [{ variantSort: 'asc' }, { id: 'asc' }],
+            select: { id: true },
+          });
+          if (first) embedProductId = first.id;
+        }
+        console.log(`🔄 Triggering embedding regeneration for product ${embedProductId}...`);
         try {
           // Mark as not searchable until the job finishes with the new photo.
           // Do NOT delete vectors here: cooldown / in-flight jobs used to skip
           // regeneration and leave the product with no image-search vectors.
           try {
-            await db.products.update(productId, { embeddingGeneratedAt: null });
+            await db.products.update(embedProductId, { embeddingGeneratedAt: null });
             (updatedProduct as any).embeddingGeneratedAt = null;
           } catch (clearError) {
             console.warn(
@@ -839,12 +850,12 @@ export async function PUT(
           (async () => {
             try {
               await db.embeddingJobs.enqueue({
-                productId,
+                productId: embedProductId,
                 source: 'product-update',
                 priority: 20
               });
 
-              await db.embeddingJobs.processPending({ batchSize: 1, productId });
+              await db.embeddingJobs.processPending({ batchSize: 1, productId: embedProductId });
               console.log(`✅ Embedding regeneration queued/processed for product ${productId}`);
             } catch (error: any) {
               console.error(`❌ Error in embedding regeneration for product ${productId}:`, error);
