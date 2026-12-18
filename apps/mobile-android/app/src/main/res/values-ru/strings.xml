@@ -2659,4 +2659,37 @@
     <string name="detail_rent_change">Изменение аренды</string>
     <!-- #1762 Nhận trả: link to Sửa đơn -->
     <string name="detail_return_edit_link">Нужна скидка, другая дата или меньше товаров? Изменить заказ ›</string>
+
+    <!-- #1305 child products (variants) -->
+    <string name="variants_title">Варианты</string>
+    <string name="variants_title_count">Варианты (%1$d)</string>
+    <string name="variants_add">+ Добавить вариант</string>
+    <string name="variants_count">Вариантов: %1$d</string>
+    <string name="variants_free_today">Сегодня свободно %1$d/%2$d</string>
+    <string name="variants_own_price">Своя цена для этого варианта</string>
+    <string name="variants_delete">Удалить вариант</string>
+    <string name="variants_choose">Выберите вариант</string>
+    <string name="variants_add_to_cart">В корзину · %1$d шт.</string>
+    <string name="variants_first_note">Первый вариант = существующий товар</string>
+    <string name="variants_name_label">Название варианта</string>
+    <string name="variants_name_placeholder">например: S, M, L</string>
+    <string name="variants_free">Свободно %1$d</string>
+    <string name="variants_out">Нет</string>
+    <string name="variants_main_locked">Общее количество всех вариантов</string>
+    <string name="variants_all">Все</string>
+    <string name="variants_row_meta">Остаток %1$d · В аренде %2$d</string>
+    <string name="variants_remove_row">Убрать этот вариант</string>
+    <string name="variants_open_row">Открыть вариант %1$s</string>
+    <string name="variants_delete_confirm_title">Удалить вариант %1$s?</string>
+    <string name="variants_delete_confirm_message">Этот вариант будет удалён из товара. Удалить нельзя, пока есть незавершённые заказы.</string>
+    <string name="variants_error_name_required">Введите название варианта</string>
+    <string name="variants_error_name_too_long">Название варианта — не более 40 символов</string>
+    <string name="variants_error_name_duplicate">Такое название варианта уже есть</string>
+    <string name="variants_new">Новый вариант</string>
+    <string name="variants_done">Готово</string>
+    <string name="variants_price_hint">Цена аренды этого варианта</string>
+    <string name="variants_added_to_cart">%1$s добавлен в корзину</string>
+    <string name="api_error_product_variant_name_required">Введите название варианта (не более 40 символов).</string>
+    <string name="api_error_product_variant_name_duplicate">Такое название варианта уже есть в товаре.</string>
+    <string name="api_error_product_variant_limit">В одном товаре не более 50 вариантов.</string>
 </resources>

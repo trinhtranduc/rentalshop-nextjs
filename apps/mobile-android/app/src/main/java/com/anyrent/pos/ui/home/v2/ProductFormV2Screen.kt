@@ -709,7 +709,7 @@ private fun BranchStockRowView(
 }
 
 @Composable
-private fun FormField(
+internal fun FormField(
     title: String,
     value: String,
     onChange: (String) -> Unit,

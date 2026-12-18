@@ -2651,4 +2651,37 @@
     <string name="detail_rent_change">Variation du loyer</string>
     <!-- #1762 Nhận trả: link to Sửa đơn -->
     <string name="detail_return_edit_link">Besoin d\'une remise, d\'un autre jour ou de moins d\'articles ? Modifier la commande ›</string>
+
+    <!-- #1305 child products (variants) -->
+    <string name="variants_title">Variantes</string>
+    <string name="variants_title_count">Variantes (%1$d)</string>
+    <string name="variants_add">+ Ajouter une variante</string>
+    <string name="variants_count">%1$d variantes</string>
+    <string name="variants_free_today">%1$d/%2$d disponibles aujourd\'hui</string>
+    <string name="variants_own_price">Prix propre à cette variante</string>
+    <string name="variants_delete">Supprimer la variante</string>
+    <string name="variants_choose">Choisir la variante</string>
+    <string name="variants_add_to_cart">Ajouter au panier · %1$d articles</string>
+    <string name="variants_first_note">La première variante = le produit existant</string>
+    <string name="variants_name_label">Nom de la variante</string>
+    <string name="variants_name_placeholder">ex. S, M, L</string>
+    <string name="variants_free">%1$d disponibles</string>
+    <string name="variants_out">Épuisé</string>
+    <string name="variants_main_locked">Total de toutes les variantes</string>
+    <string name="variants_all">Toutes</string>
+    <string name="variants_row_meta">Stock %1$d · Loués %2$d</string>
+    <string name="variants_remove_row">Retirer cette variante</string>
+    <string name="variants_open_row">Ouvrir la variante %1$s</string>
+    <string name="variants_delete_confirm_title">Supprimer la variante %1$s ?</string>
+    <string name="variants_delete_confirm_message">Cette variante sera retirée du produit. Impossible de la supprimer tant qu\'elle a des commandes en cours.</string>
+    <string name="variants_error_name_required">Saisissez le nom de la variante</string>
+    <string name="variants_error_name_too_long">Le nom de la variante fait 40 caractères au plus</string>
+    <string name="variants_error_name_duplicate">Ce nom de variante existe déjà</string>
+    <string name="variants_new">Nouvelle variante</string>
+    <string name="variants_done">Terminé</string>
+    <string name="variants_price_hint">Prix de location de cette variante</string>
+    <string name="variants_added_to_cart">%1$s ajouté au panier</string>
+    <string name="api_error_product_variant_name_required">Saisissez un nom pour la variante (40 caractères au plus).</string>
+    <string name="api_error_product_variant_name_duplicate">Ce nom de variante existe déjà dans le produit.</string>
+    <string name="api_error_product_variant_limit">Un produit a au plus 50 variantes.</string>
 </resources>

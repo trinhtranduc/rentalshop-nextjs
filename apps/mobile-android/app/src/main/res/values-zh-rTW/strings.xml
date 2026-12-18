@@ -2647,4 +2647,37 @@
     <string name="detail_rent_change">租金變動</string>
     <!-- #1762 Nhận trả: link to Sửa đơn -->
     <string name="detail_return_edit_link">需要折扣、改日期或減少商品？編輯訂單 ›</string>
+
+    <!-- #1305 child products (variants) -->
+    <string name="variants_title">規格</string>
+    <string name="variants_title_count">規格（%1$d）</string>
+    <string name="variants_add">+ 新增規格</string>
+    <string name="variants_count">%1$d 個規格</string>
+    <string name="variants_free_today">今日剩餘 %1$d/%2$d</string>
+    <string name="variants_own_price">此規格專屬價格</string>
+    <string name="variants_delete">刪除規格</string>
+    <string name="variants_choose">選擇規格</string>
+    <string name="variants_add_to_cart">加入購物車 · %1$d 件</string>
+    <string name="variants_first_note">第一個規格 = 現有商品</string>
+    <string name="variants_name_label">規格名稱</string>
+    <string name="variants_name_placeholder">例如：S、M、L</string>
+    <string name="variants_free">剩餘 %1$d</string>
+    <string name="variants_out">無</string>
+    <string name="variants_main_locked">所有規格的總數量</string>
+    <string name="variants_all">全部</string>
+    <string name="variants_row_meta">庫存 %1$d · 租出 %2$d</string>
+    <string name="variants_remove_row">移除此規格</string>
+    <string name="variants_open_row">開啟規格 %1$s</string>
+    <string name="variants_delete_confirm_title">刪除規格 %1$s？</string>
+    <string name="variants_delete_confirm_message">此規格將從商品中刪除。仍有未完成訂單時無法刪除。</string>
+    <string name="variants_error_name_required">請輸入規格名稱</string>
+    <string name="variants_error_name_too_long">規格名稱最多40個字元</string>
+    <string name="variants_error_name_duplicate">此規格名稱已存在</string>
+    <string name="variants_new">新規格</string>
+    <string name="variants_done">完成</string>
+    <string name="variants_price_hint">此規格的租金</string>
+    <string name="variants_added_to_cart">已將 %1$s 加入購物車</string>
+    <string name="api_error_product_variant_name_required">請輸入規格名稱（最多40個字元）。</string>
+    <string name="api_error_product_variant_name_duplicate">此規格名稱在商品中已存在。</string>
+    <string name="api_error_product_variant_limit">一個商品最多有50個規格。</string>
 </resources>

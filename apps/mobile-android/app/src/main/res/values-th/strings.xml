@@ -2647,4 +2647,37 @@
     <string name="detail_rent_change">ค่าเช่าที่เปลี่ยนแปลง</string>
     <!-- #1762 Nhận trả: link to Sửa đơn -->
     <string name="detail_return_edit_link">ต้องการลดราคา เปลี่ยนวัน หรือลดรายการ? แก้ไขออเดอร์ ›</string>
+
+    <!-- #1305 child products (variants) -->
+    <string name="variants_title">รุ่นย่อย</string>
+    <string name="variants_title_count">รุ่นย่อย (%1$d)</string>
+    <string name="variants_add">+ เพิ่มรุ่นย่อย</string>
+    <string name="variants_count">%1$d รุ่นย่อย</string>
+    <string name="variants_free_today">วันนี้ว่าง %1$d/%2$d</string>
+    <string name="variants_own_price">ราคาเฉพาะของรุ่นย่อยนี้</string>
+    <string name="variants_delete">ลบรุ่นย่อย</string>
+    <string name="variants_choose">เลือกรุ่นย่อย</string>
+    <string name="variants_add_to_cart">เพิ่มลงตะกร้า · %1$d ชิ้น</string>
+    <string name="variants_first_note">รุ่นย่อยแรก = สินค้าที่มีอยู่</string>
+    <string name="variants_name_label">ชื่อรุ่นย่อย</string>
+    <string name="variants_name_placeholder">เช่น S, M, L</string>
+    <string name="variants_free">ว่าง %1$d</string>
+    <string name="variants_out">หมด</string>
+    <string name="variants_main_locked">จำนวนรวมของทุกรุ่นย่อย</string>
+    <string name="variants_all">ทั้งหมด</string>
+    <string name="variants_row_meta">สต็อก %1$d · กำลังเช่า %2$d</string>
+    <string name="variants_remove_row">เอารุ่นย่อยนี้ออก</string>
+    <string name="variants_open_row">เปิดรุ่นย่อย %1$s</string>
+    <string name="variants_delete_confirm_title">ลบรุ่นย่อย %1$s หรือไม่?</string>
+    <string name="variants_delete_confirm_message">รุ่นย่อยนี้จะถูกลบออกจากสินค้า ลบไม่ได้หากยังมีออเดอร์ที่ไม่เสร็จ</string>
+    <string name="variants_error_name_required">ใส่ชื่อรุ่นย่อย</string>
+    <string name="variants_error_name_too_long">ชื่อรุ่นย่อยยาวได้ไม่เกิน 40 ตัวอักษร</string>
+    <string name="variants_error_name_duplicate">ชื่อรุ่นย่อยนี้มีอยู่แล้ว</string>
+    <string name="variants_new">รุ่นย่อยใหม่</string>
+    <string name="variants_done">เสร็จ</string>
+    <string name="variants_price_hint">ราคาเช่าของรุ่นย่อยนี้</string>
+    <string name="variants_added_to_cart">เพิ่ม %1$s ลงตะกร้าแล้ว</string>
+    <string name="api_error_product_variant_name_required">ใส่ชื่อรุ่นย่อย (ไม่เกิน 40 ตัวอักษร)</string>
+    <string name="api_error_product_variant_name_duplicate">ชื่อรุ่นย่อยนี้มีอยู่ในสินค้าแล้ว</string>
+    <string name="api_error_product_variant_limit">สินค้าหนึ่งมีรุ่นย่อยได้สูงสุด 50 รุ่น</string>
 </resources>

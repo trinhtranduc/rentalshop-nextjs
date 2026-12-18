@@ -2647,4 +2647,37 @@
     <string name="detail_rent_change">租金变动</string>
     <!-- #1762 Nhận trả: link to Sửa đơn -->
     <string name="detail_return_edit_link">需要折扣、改日期或减少物品？编辑订单 ›</string>
+
+    <!-- #1305 child products (variants) -->
+    <string name="variants_title">规格</string>
+    <string name="variants_title_count">规格（%1$d）</string>
+    <string name="variants_add">+ 添加规格</string>
+    <string name="variants_count">%1$d 个规格</string>
+    <string name="variants_free_today">今日剩余 %1$d/%2$d</string>
+    <string name="variants_own_price">此规格专属价格</string>
+    <string name="variants_delete">删除规格</string>
+    <string name="variants_choose">选择规格</string>
+    <string name="variants_add_to_cart">加入购物车 · %1$d 件</string>
+    <string name="variants_first_note">第一个规格 = 现有商品</string>
+    <string name="variants_name_label">规格名称</string>
+    <string name="variants_name_placeholder">例如：S、M、L</string>
+    <string name="variants_free">剩余 %1$d</string>
+    <string name="variants_out">无</string>
+    <string name="variants_main_locked">所有规格的总数量</string>
+    <string name="variants_all">全部</string>
+    <string name="variants_row_meta">库存 %1$d · 租出 %2$d</string>
+    <string name="variants_remove_row">移除此规格</string>
+    <string name="variants_open_row">打开规格 %1$s</string>
+    <string name="variants_delete_confirm_title">删除规格 %1$s？</string>
+    <string name="variants_delete_confirm_message">此规格将从商品中删除。仍有未完成订单时无法删除。</string>
+    <string name="variants_error_name_required">请输入规格名称</string>
+    <string name="variants_error_name_too_long">规格名称最多40个字符</string>
+    <string name="variants_error_name_duplicate">该规格名称已存在</string>
+    <string name="variants_new">新规格</string>
+    <string name="variants_done">完成</string>
+    <string name="variants_price_hint">此规格的租金</string>
+    <string name="variants_added_to_cart">已将 %1$s 加入购物车</string>
+    <string name="api_error_product_variant_name_required">请输入规格名称（最多40个字符）。</string>
+    <string name="api_error_product_variant_name_duplicate">该规格名称在此商品中已存在。</string>
+    <string name="api_error_product_variant_limit">一个商品最多有50个规格。</string>
 </resources>

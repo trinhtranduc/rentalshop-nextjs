@@ -2647,4 +2647,37 @@
     <string name="detail_rent_change">대여료 변경</string>
     <!-- #1762 Nhận trả: link to Sửa đơn -->
     <string name="detail_return_edit_link">할인, 날짜 변경, 물품 줄이기가 필요하신가요? 주문 수정 ›</string>
+
+    <!-- #1305 child products (variants) -->
+    <string name="variants_title">옵션</string>
+    <string name="variants_title_count">옵션 (%1$d)</string>
+    <string name="variants_add">+ 옵션 추가</string>
+    <string name="variants_count">옵션 %1$d개</string>
+    <string name="variants_free_today">오늘 %1$d/%2$d개 남음</string>
+    <string name="variants_own_price">이 옵션 전용 가격</string>
+    <string name="variants_delete">옵션 삭제</string>
+    <string name="variants_choose">옵션 선택</string>
+    <string name="variants_add_to_cart">장바구니에 추가 · %1$d개</string>
+    <string name="variants_first_note">첫 번째 옵션 = 현재 상품</string>
+    <string name="variants_name_label">옵션 이름</string>
+    <string name="variants_name_placeholder">예: S, M, L</string>
+    <string name="variants_free">%1$d개 남음</string>
+    <string name="variants_out">품절</string>
+    <string name="variants_main_locked">모든 옵션의 총 수량</string>
+    <string name="variants_all">전체</string>
+    <string name="variants_row_meta">재고 %1$d · 대여 중 %2$d</string>
+    <string name="variants_remove_row">이 옵션 제거</string>
+    <string name="variants_open_row">옵션 %1$s 열기</string>
+    <string name="variants_delete_confirm_title">옵션 %1$s을(를) 삭제할까요?</string>
+    <string name="variants_delete_confirm_message">이 옵션은 상품에서 삭제됩니다. 끝나지 않은 주문이 있으면 삭제할 수 없습니다.</string>
+    <string name="variants_error_name_required">옵션 이름을 입력하세요</string>
+    <string name="variants_error_name_too_long">옵션 이름은 최대 40자입니다</string>
+    <string name="variants_error_name_duplicate">이미 있는 옵션 이름입니다</string>
+    <string name="variants_new">새 옵션</string>
+    <string name="variants_done">완료</string>
+    <string name="variants_price_hint">이 옵션의 대여 가격</string>
+    <string name="variants_added_to_cart">%1$s을(를) 장바구니에 담았습니다</string>
+    <string name="api_error_product_variant_name_required">옵션 이름을 입력하세요(최대 40자).</string>
+    <string name="api_error_product_variant_name_duplicate">이 옵션 이름은 이미 상품에 있습니다.</string>
+    <string name="api_error_product_variant_limit">상품 하나에 옵션은 최대 50개입니다.</string>
 </resources>

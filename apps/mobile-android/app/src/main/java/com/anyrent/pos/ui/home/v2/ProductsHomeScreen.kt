@@ -92,6 +92,9 @@ import com.anyrent.pos.domain.guide.FirstRunGuideStep
 import com.anyrent.pos.ui.navigation.OrdersChanged
 import com.anyrent.pos.R
 import com.anyrent.pos.data.CartStore
+import com.anyrent.pos.data.FeatureFlags
+import com.anyrent.pos.domain.appconfig.MobileFeature
+import com.anyrent.pos.domain.products.ProductVariants
 import com.anyrent.pos.data.PermissionManager
 import com.anyrent.pos.data.PlanRenewalStore
 import com.anyrent.pos.domain.settings.PlanRenewal
@@ -138,6 +141,18 @@ fun ProductsHomeScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val lines by CartStore.lines.collectAsState()
+    // #1305: sản phẩm con on = one row per main product; the list asks again when the flag arrives after the first load
+    val features by FeatureFlags.enabled.collectAsState()
+    val variantsOn = MobileFeature.PRODUCT_VARIANTS in features
+    var variantsSeen by remember { mutableStateOf(variantsOn) }
+    LaunchedEffect(variantsOn) {
+        if (variantsOn != variantsSeen) {
+            variantsSeen = variantsOn
+            viewModel.reload()
+        }
+    }
+    var pickerFor by remember { mutableStateOf<Product?>(null) }
+    val cartQuantities = remember(lines) { lines.groupBy { it.product.id }.mapValues { (_, l) -> l.sumOf { it.quantity } } }
     // #1079: the cart bar floats above the bottom navigation; the list leaves room under it
     CartStore.revision.collectAsState().value
     val cartEditing by CartStore.editingOrderId.collectAsState()
@@ -156,6 +171,7 @@ fun ProductsHomeScreen(
     val notFound = stringResource(R.string.v2_scan_not_found)
     val notListed = stringResource(R.string.v2_scan_not_listed)
     val added = stringResource(R.string.v2_added_to_cart)
+    val addedNamed = stringResource(R.string.variants_added_to_cart)
     // #1393 "Bắt đầu: 3 việc": the list ticks the product row, the two reads the rest
     val guide = FirstRunGuideApp.tracker
     val guideVersion by guide.version.collectAsState()
@@ -249,7 +265,12 @@ fun ProductsHomeScreen(
     val saved by SavedProducts.items.collectAsState()
     LaunchedEffect(saved) {
         if (saved.isNotEmpty()) {
-            saved.values.forEach { if (listedHere(it)) viewModel.replaceIfPresent(it) else viewModel.remove(it.id) }
+            // #1305: a loại saved on its own screen has no `group`; the grouped list is read again instead of swapping the row
+            if (variantsOn && saved.values.any { it.groupId != null }) {
+                viewModel.reload(fromPull = true)
+            } else {
+                saved.values.forEach { if (listedHere(it)) viewModel.replaceIfPresent(it) else viewModel.remove(it.id) }
+            }
             SavedProducts.clear()
         }
     }
@@ -272,9 +293,14 @@ fun ProductsHomeScreen(
 
     fun findByBarcode(code: String) {
         scope.launch {
-            val page = withContext(Dispatchers.IO) { ProductsV2Api.listProducts(1, 20, code) }
+            val page = withContext(Dispatchers.IO) { ProductsV2Api.listProducts(1, 20, code, grouped = variantsOn) }
+            // #1305 rule 19: the barcode of a loại adds that loại to the cart at once, no sheet
+            val variant = if (variantsOn) page.getOrNull()?.let { ProductVariants.scanned(it.items, code) } else null
             val match = page.getOrNull()?.let { BarcodeMatch.exact(code, it.items) }
-            if (match != null) {
+            if (variant != null) {
+                CartStore.addProduct(variant)
+                Toast.makeText(context, addedNamed.format(variant.name), Toast.LENGTH_SHORT).show()
+            } else if (match != null) {
                 onOpenProduct(match.id)
             } else if (BranchListing.sendsListed(PermissionManager.role, CurrentOutlet.outlets.size)) {
                 // #1346: a branch role's list holds only the products ticked at its branch; a code that exists but is not
@@ -386,18 +412,25 @@ fun ProductsHomeScreen(
                             }
                         }
                         items(state.products, key = { it.id }) { product ->
+                            val isMain = variantsOn && ProductVariants.isMain(product)
                             ProductRow(
                                 product = product,
-                                inCart = ProductRowLogic.cartCount(product.id, lines),
+                                inCart = if (isMain) ProductVariants.cartCount(product, cartQuantities) else ProductRowLogic.cartCount(product.id, lines),
                                 onOpen = { onOpenProduct(product.id) },
                                 // #472: the thumbnail opens the photo full screen; without a photo, detail like the row
                                 onImage = { viewer = ProductImages.thumbnailTap(product) ?: run { onOpenProduct(product.id); null } },
                                 onAdd = {
-                                    CartStore.addProduct(product)
-                                    // #893 (owner): no "added to cart" toast; the + count already says it
-                                    if (HomeCart.showsAddedToast) Toast.makeText(context, added, Toast.LENGTH_SHORT).show()
+                                    if (isMain) {
+                                        // #1305 rule 18: "+" on a main product asks which loại
+                                        pickerFor = product
+                                    } else {
+                                        CartStore.addProduct(product)
+                                        // #893 (owner): no "added to cart" toast; the + count already says it
+                                        if (HomeCart.showsAddedToast) Toast.makeText(context, added, Toast.LENGTH_SHORT).show()
+                                    }
                                 },
-                                onRemove = { CartStore.removeOne(product.id) },
+                                // a main product has no − n +: the count opens the sheet again
+                                onRemove = if (isMain) null else ({ CartStore.removeOne(product.id) }),
                                 listed = BranchListing.listedForRow(product, PermissionManager.role, CurrentOutlet.outlets.size, CurrentOutlet.id),
                             )
                         }
@@ -417,6 +450,7 @@ fun ProductsHomeScreen(
         CartSwitchBar(onOpenCart = onOpenCart, modifier = Modifier.align(Alignment.BottomCenter))
     }
 
+    pickerFor?.let { VariantPickerSheet(product = it, onDismiss = { pickerFor = null }) }
     if (showForm) {
         AppFormSheet(onDismiss = {
             showForm = false
@@ -431,7 +465,9 @@ fun ProductsHomeScreen(
                 onSaved = {
                     showForm = false
                     FirstRunCoach.stop()
-                    if (listedHere(it)) viewModel.replace(it) else viewModel.remove(it.id)
+                    // #1305: a main product saved with loại is read again (its row carries `group`)
+                    if (variantsOn && it.groupId != null) viewModel.reload(fromPull = true)
+                    else if (listedHere(it)) viewModel.replace(it) else viewModel.remove(it.id)
                 },
             )
             FirstRunCoachOverlay(CoachScreen.PRODUCT_FORM) // #1394
@@ -517,19 +553,22 @@ internal fun ProductRow(
     /** #1346: false only for the owner of a shop with several branches, on a product the branch in use does not list */
     listed: Boolean = true,
 ) {
-    val free = ProductRowLogic.subtitle(product).free
+    // #1305: a main product row sums its loại ("N loại", "Còn x/y hôm nay"); a plain product as before
+    val summary = ProductVariants.rowSummary(product, CurrentOutlet.id)
+    val free = summary?.free ?: ProductRowLogic.subtitle(product).free
+    val displayName = ProductVariants.displayName(product)
     val addState = ProductRowLogic.addState(free, inCart, listed)
     val price = ProductRowLogic.price(product)
     val unitRental = stringResource(R.string.v2_unit_per_rental)
     val unitDay = stringResource(R.string.v2_unit_per_day)
     val unitBlock = stringResource(R.string.v2_unit_per_block)
     val saleShort = stringResource(R.string.v2_price_sale_short)
-    val viewLabel = stringResource(R.string.v2_view_image_named, product.name)
+    val viewLabel = stringResource(R.string.v2_view_image_named, displayName)
     val viewHint = stringResource(R.string.v2_view_image_hint)
     val addLabel = if (addState is AddButtonState.InCart) {
-        stringResource(R.string.v2_add_in_cart_named, product.name, addState.count)
+        stringResource(R.string.v2_add_in_cart_named, displayName, addState.count)
     } else {
-        stringResource(R.string.v2_add_to_cart_named, product.name)
+        stringResource(R.string.v2_add_to_cart_named, displayName)
     }
     Column(Modifier.fillMaxWidth().clickable(onClick = onOpen)) {
         Row(
@@ -548,7 +587,7 @@ internal fun ProductRow(
             // #681: name, price, stock — one fact per line, 8 dp apart
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(DS.Spacing.sm)) {
                 // #937: up to two lines, then "…" (Home only)
-                Text(product.name, fontSize = DS.TextSize.Name, fontWeight = FontWeight.Medium, color = DS.Colors.Text, maxLines = ProductRowLogic.NAME_MAX_LINES, overflow = TextOverflow.Ellipsis)
+                Text(displayName, fontSize = DS.TextSize.Name, fontWeight = FontWeight.Medium, color = DS.Colors.Text, maxLines = ProductRowLogic.NAME_MAX_LINES, overflow = TextOverflow.Ellipsis)
                 val unit = { mode: PricingMode -> when (mode) { PricingMode.PER_DAY -> unitDay; PricingMode.BLOCK -> unitBlock; PricingMode.PER_RENTAL -> unitRental } }
                 val text = buildAnnotatedString {
                     val muted = SpanStyle(fontSize = DS.TextSize.Secondary, color = DS.Colors.TextMuted)
@@ -569,11 +608,18 @@ internal fun ProductRow(
                 }
                 Text(text, maxLines = 2)
                 Text(
-                    "● " + when {
-                        // #1346: the owner sees it; the branch in use does not list it (only the owner ticks it back, in the form)
-                        !listed -> stringResource(R.string.products_listing_not_shown)
-                        free > 0 -> stringResource(R.string.v2_stock_free, free)
-                        else -> stringResource(R.string.v2_stock_none_today)
+                    buildAnnotatedString {
+                        append("● " + when {
+                            // #1346: the owner sees it; the branch in use does not list it (only the owner ticks it back, in the form)
+                            !listed -> stringResource(R.string.products_listing_not_shown)
+                            summary != null -> if (free > 0) stringResource(R.string.variants_free_today, free, summary.total) else stringResource(R.string.v2_stock_none_today)
+                            free > 0 -> stringResource(R.string.v2_stock_free, free)
+                            else -> stringResource(R.string.v2_stock_none_today)
+                        })
+                        // #1305: "N loại" after the stock, muted
+                        if (summary != null) {
+                            withStyle(SpanStyle(color = DS.Colors.TextMuted)) { append(" · " + stringResource(R.string.variants_count, summary.count)) }
+                        }
                     },
                     fontSize = 13.sp,
                     // #468: the colour carries the state; #1080 (owner): regular weight
