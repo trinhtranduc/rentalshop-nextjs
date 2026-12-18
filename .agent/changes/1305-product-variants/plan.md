@@ -105,3 +105,5 @@ Các loại hiện như sản phẩm rời tên "Áo dài cưới đỏ · S", �
 - 2026-12-18 — Not in PR 1, next: `GET /api/products?grouped=1` (rule 16), the web (rules 17, 21–24, 27), the apps (iOS then Android).
   Image search keeps one entry per main product, its first variant (rule 15): create and edit refresh that one.
 
+
+- 2026-12-18 — UI PR (this branch): `GET /api/products?grouped=1` (rule 16) done in `db.products.search` (`grouped: true` → the matching rows with every loại replaced by the group's first loại, count by rows) and the route (`group { id, name, variants[] }`, every loại shaped as a list row, today's free units counted for all of them). e2e BF-VAR-10, BF-VAR-11. The web, iOS and Android UI follow on the same branch family (`feat/1305-variants-ui`, `-ios`, `-android`).

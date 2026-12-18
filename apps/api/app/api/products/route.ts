@@ -82,6 +82,7 @@ export const GET = withPermissions(['products.view'])(async (request, { user, us
       outletId: queryOutletId,
       available,
       listed,
+      grouped: groupedRaw,
       minPrice,
       maxPrice,
       sortBy,
@@ -162,6 +163,7 @@ export const GET = withPermissions(['products.view'])(async (request, { user, us
     }
 
     const categoryIds = parseIdList(categoryIdsParam);
+    const grouped = ['1', 'true'].includes(String(groupedRaw ?? '').toLowerCase());
     const searchFilters = {
       merchantId: filterMerchantId,
       outletId: filterOutletId,
@@ -178,6 +180,8 @@ export const GET = withPermissions(['products.view'])(async (request, { user, us
       ...(listedOutletId ? { listedOutletId } : {}),
       // #1536 several categories; absent = the same filters as before
       ...(categoryIds.length > 0 ? { categoryIds } : {}),
+      // #1305 one row per main product (its first loại) with `group.variants`; absent = as before
+      ...(grouped ? { grouped: true } : {}),
     };
 
     console.log('🔍 Using simplified db.products.search with filters:', searchFilters);
@@ -195,10 +199,13 @@ export const GET = withPermissions(['products.view'])(async (request, { user, us
       filterOutletId,
     });
 
+    // #1305 grouped: the loại of every group on this page are shown too, so count today's free units for them as well
+    const groupVariantRows: any[] = grouped ? (result.groups ?? []).flatMap((group: any) => group.variants) : [];
+    const availabilityRows = [...(result.data ?? []), ...groupVariantRows];
     const todayEffectiveByProduct =
-      availabilityOutletId && result.data?.length
+      availabilityOutletId && availabilityRows.length
         ? await batchTodayEffectiveAvailability(
-            result.data.map((product: { id: number }) => ({ id: product.id })),
+            Array.from(new Map(availabilityRows.map((product: { id: number }) => [product.id, { id: product.id }])).values()),
             availabilityOutletId
           )
         : new Map<number, number>();
@@ -209,7 +216,7 @@ export const GET = withPermissions(['products.view'])(async (request, { user, us
 
     // Process product images and filter outletStock based on queryOutletId
     // For MERCHANT role: queryOutletId is only for viewing stock at specific outlet, NOT filtering products
-    const processedProducts = result.data?.map((product: any) => {
+    const processProduct = (product: any) => {
       // Parse images using shared helper function for consistency
       const imageUrls = parseProductImages(product.images);
       
@@ -289,7 +296,19 @@ export const GET = withPermissions(['products.view'])(async (request, { user, us
       }
       
       return productData;
-    }) || [];
+    };
+    const processedProducts = result.data?.map(processProduct) || [];
+
+    // #1305 grouped: the first loại of a group carries `group { id, name, variants }`, every loại shaped like a list row
+    if (grouped) {
+      const groupsById = new Map<number, any>((result.groups ?? []).map((group: any) => [group.id, group]));
+      for (const row of processedProducts) {
+        const group = row.groupId != null ? groupsById.get(row.groupId) : undefined;
+        if (group) {
+          row.group = { id: group.id, name: group.name, variants: group.variants.map(processProduct) };
+        }
+      }
+    }
 
     return NextResponse.json({
       success: true,

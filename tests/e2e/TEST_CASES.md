@@ -429,6 +429,8 @@ Each case runs for every client flavour: `web`, `app`, `appStoreIosOrderCheck`, 
 | BF-VAR-07 | Xoá loại đang có đơn mở; xoá sản phẩm chính khi một loại có đơn | 409 `PRODUCT_HAS_OPEN_ORDERS`, không xoá gì |
 | BF-VAR-08 | Xoá sản phẩm chính | mọi loại bị xoá |
 | BF-VAR-09 | Đổi tên sản phẩm chính | mọi loại đổi tên; sản phẩm thường không có `groupId` |
+| BF-VAR-10 | `GET /api/products?grouped=1` | mỗi sản phẩm chính một dòng (loại đầu) kèm `group.variants` đủ loại; sản phẩm thường một dòng không có `group`; không có `grouped` thì như cũ |
+| BF-VAR-11 | `grouped=1` tìm theo mã vạch của loại cuối; phân trang | ra dòng của sản phẩm chính; `total` và trang đếm theo dòng |
 
 ## BF-CASH — Tiền trong tay gồm thế chân (`cash-on-hand.e2e.test.js`, #710 #711)
 
