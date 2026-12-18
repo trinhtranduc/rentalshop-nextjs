@@ -20,6 +20,9 @@ export const MOBILE_FEATURE_KEYS = [
   'onlineBooking',
   // #1341 "Hiện ở chi nhánh" tick and the screens that follow it (apps built after the mobile PR read it)
   'branchProducts',
+  // #1305 child products (loại): the apps show the variant screens only when this is on. Turn it on in production
+  // (MOBILE_FEATURES) only after the API with #1305 is live there.
+  'productVariants',
 ] as const;
 
 export type MobileFeatureKey = (typeof MOBILE_FEATURE_KEYS)[number];

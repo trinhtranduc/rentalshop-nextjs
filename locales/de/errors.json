@@ -584,5 +584,8 @@
   "POLAR_REQUEST_FAILED": "Die Zahlungsseite konnte nicht geöffnet werden. Bitte versuchen Sie es erneut.",
   "PICKUP_DATE_IN_PAST": "Wählen Sie ein Abholdatum ab heute. Bestellungen für vergangene Tage können nicht angelegt werden.",
   "RETURN_NOTE_REQUIRED": "Notieren Sie, was fehlt, um die Artikel vor der Abrechnung zurückzunehmen.",
-  "MANAGED_OUTLETS_INVALID": "Die verwalteten Filialen sind ungültig. Wählen Sie die Filialen dieses Händlers erneut."
+  "MANAGED_OUTLETS_INVALID": "Die verwalteten Filialen sind ungültig. Wählen Sie die Filialen dieses Händlers erneut.",
+  "PRODUCT_VARIANT_NAME_REQUIRED": "Gib einen Namen für die Variante ein (höchstens 40 Zeichen).",
+  "PRODUCT_VARIANT_NAME_DUPLICATE": "Dieser Variantenname wird im Produkt schon verwendet.",
+  "PRODUCT_VARIANT_LIMIT": "Ein Produkt hat höchstens 50 Varianten."
 }

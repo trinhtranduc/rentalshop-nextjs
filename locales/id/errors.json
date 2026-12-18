@@ -584,5 +584,8 @@
   "POLAR_REQUEST_FAILED": "Halaman pembayaran tidak dapat dibuka. Silakan coba lagi.",
   "PICKUP_DATE_IN_PAST": "Pilih tanggal pengambilan mulai hari ini. Pesanan untuk hari yang sudah lewat tidak dapat dibuat.",
   "RETURN_NOTE_REQUIRED": "Tulis apa yang kurang untuk menerima barang sebelum pelunasan.",
-  "MANAGED_OUTLETS_INVALID": "Cabang yang dikelola tidak valid. Pilih lagi cabang bisnis ini."
+  "MANAGED_OUTLETS_INVALID": "Cabang yang dikelola tidak valid. Pilih lagi cabang bisnis ini.",
+  "PRODUCT_VARIANT_NAME_REQUIRED": "Masukkan nama varian (maksimal 40 karakter).",
+  "PRODUCT_VARIANT_NAME_DUPLICATE": "Nama varian ini sudah dipakai di produk.",
+  "PRODUCT_VARIANT_LIMIT": "Satu produk memiliki maksimal 50 varian."
 }
