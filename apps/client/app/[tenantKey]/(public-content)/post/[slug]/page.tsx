@@ -5,6 +5,7 @@ import { isPublicLocale, publicPostPath } from '@rentalshop/constants';
 import { publicMessages } from '../../../../../lib/public-content/messages';
 import { publishedPost, publishedEditions, postLanguageAlternates } from '../../../../../lib/public-content/posts';
 import { RichPostBody } from '../../../../../lib/public-content/RichPostBody';
+import { postJsonLd, jsonLdString } from '../../../../../lib/public-content/post-schema';
 import { PublicShell, LanguageLinks } from '../../../../components/public-content/PublicShell';
 import styles from '../../../../components/public-content/public-content.module.css';
 
@@ -24,7 +25,10 @@ export default async function LocalizedPost({ params }: Props) {
   const post = await publishedPost(locale, params.slug);
   if (!post) notFound();
   const editions = publishedEditions(post);
+  const origin = (process.env.NEXT_PUBLIC_CLIENT_URL || 'https://anyrent.shop').replace(/\/$/, '');
+  const jsonLd = postJsonLd(post, `${origin}${publicPostPath(locale, post.slug)}`, origin);
   return <PublicShell locale={locale} kind="post" translations={editions}>
+    {jsonLd.map((item, i) => <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(item) }} />)}
     <article className={styles.article}>
       <Link href={publicPostPath(locale)} className={styles.back}>← {t.back}</Link>
       <h1>{post.title}</h1>
