@@ -125,3 +125,223 @@ describe('list query and the flag (#1305)', () => {
     expect(toApiFilters(query, { grouped: true })).toMatchObject({ grouped: true });
   });
 });
+
+// ---------------------------------------------------------------------------
+// The form: loại drafts and what Save sends
+// ---------------------------------------------------------------------------
+import {
+  addVariant,
+  createVariants,
+  diffVariants,
+  draftsFromGroup,
+  draftTotal,
+  newDraft,
+  outletSums,
+  priceKey,
+  removeUnsaved,
+  sharedPriceTargets,
+  showsFirstNote,
+  syncMainStock,
+  validateVariants,
+  variantsPriceBody,
+  variantsTotal,
+  type VariantDraft,
+} from '../apps/client/app/products/form/variants-form';
+import { emptyForm, formFromProduct } from '../apps/client/app/products/form/form-model';
+
+const outlets = [
+  { id: 1, name: 'Chính', isDefault: true, isActive: true },
+  { id: 2, name: 'Phụ', isDefault: false, isActive: true },
+];
+const one = [outlets[0]];
+const categories = [{ id: 9 }];
+
+describe('form: "+ Thêm loại" (#1305)', () => {
+  it('the first click makes the product itself the first loại (keeps quantity and code) and adds an empty one', () => {
+    const form = { ...emptyForm(one, categories, 'CODE1'), totalStock: 5, outletStock: [{ outletId: 1, stock: 5 }] };
+    const drafts = addVariant([], form);
+    expect(drafts).toHaveLength(2);
+    expect(drafts[0]).toMatchObject({ existing: true, id: null, barcode: 'CODE1', stock: [{ outletId: 1, stock: 5 }] });
+    expect(drafts[1]).toMatchObject({ id: null, name: '', barcode: '' });
+    expect(drafts[1].existing).toBeUndefined();
+    expect(showsFirstNote(drafts)).toBe(true);
+    expect(addVariant(drafts, form)).toHaveLength(3);
+  });
+
+  it('at most 50 loại', () => {
+    const form = emptyForm(one, categories, 'C');
+    let drafts: VariantDraft[] = [];
+    for (let i = 0; i < 60; i++) drafts = addVariant(drafts, form);
+    expect(drafts).toHaveLength(50);
+  });
+
+  it('the main quantity is the sum of the loại, per branch too', () => {
+    const form = emptyForm(outlets, categories, 'C');
+    const a = newDraft([1, 2], { stock: [{ outletId: 1, stock: 2 }, { outletId: 2, stock: 1 }] });
+    const b = newDraft([1, 2], { stock: [{ outletId: 1, stock: 3 }, { outletId: 2, stock: 0 }] });
+    expect(draftTotal(a)).toBe(3);
+    expect(variantsTotal([a, b])).toBe(6);
+    expect(outletSums([a, b], [1, 2])).toEqual([{ outletId: 1, stock: 5 }, { outletId: 2, stock: 1 }]);
+    const synced = syncMainStock(form, [a, b]);
+    expect(synced.totalStock).toBe(6);
+    expect(synced.outletStock).toEqual([{ outletId: 1, stock: 5 }, { outletId: 2, stock: 1 }]);
+    // no loại: the form is untouched
+    expect(syncMainStock(form, [])).toBe(form);
+  });
+
+  it('removing the new loại leaves the product plain again, with its quantity and code', () => {
+    const form = { ...emptyForm(one, categories, 'CODE1'), totalStock: 5, outletStock: [{ outletId: 1, stock: 5 }] };
+    const drafts = addVariant([], form);
+    const r = removeUnsaved(drafts, drafts[1].key, { ...form, totalStock: 5 });
+    expect(r.drafts).toEqual([]);
+    expect(r.form.totalStock).toBe(5);
+    expect(r.form.barcode).toBe('CODE1');
+    // with three loại, removing one keeps the others
+    const three = addVariant(drafts, form);
+    expect(removeUnsaved(three, three[2].key, form).drafts).toHaveLength(2);
+  });
+
+  it('names: required, at most 40 characters, no two the same (any case)', () => {
+    const a = newDraft([1], { name: 'S' });
+    const b = newDraft([1], { name: ' s ' });
+    const c = newDraft([1], { name: 'x'.repeat(41) });
+    const d = newDraft([1], { name: '' });
+    const e = newDraft([1], { name: 'M', ownPrice: true, price: -1 });
+    const errors = validateVariants([a, b, c, d, e]);
+    expect(errors[a.key]).toBeUndefined();
+    expect(errors[b.key]).toBe('nameDuplicate');
+    expect(errors[c.key]).toBe('nameTooLong');
+    expect(errors[d.key]).toBe('nameRequired');
+    expect(errors[e.key]).toBe('priceNegative');
+  });
+});
+
+describe('form: create body (#1305)', () => {
+  const a = newDraft([1], { name: 'S', stock: [{ outletId: 1, stock: 2 }] });
+  const b = newDraft([1], { name: ' M ', barcode: ' 8930 ', stock: [{ outletId: 1, stock: 3 }], ownPrice: true, price: 350000 });
+  it('variants carry name, code, stock per branch and own price', () => {
+    expect(createVariants([a, b], { canEditPricing: true })).toEqual([
+      { variantName: 'S', outletStock: [{ outletId: 1, stock: 2 }] },
+      { variantName: 'M', barcode: '8930', ownPrice: true, rentPrice: 350000, outletStock: [{ outletId: 1, stock: 3 }] },
+    ]);
+  });
+  it('OUTLET_STAFF sends no price, a branch role only its own branch', () => {
+    const two = newDraft([1, 2], { name: 'S', ownPrice: true, price: 5, stock: [{ outletId: 1, stock: 2 }, { outletId: 2, stock: 4 }] });
+    expect(createVariants([two], { canEditPricing: false, branchOutletId: 2 })).toEqual([{ variantName: 'S', outletStock: [{ outletId: 2, stock: 4 }] }]);
+  });
+  it('a new main product with several branches carries the ticks', () => {
+    const two = newDraft([1, 2], { name: 'S', stock: [{ outletId: 1, stock: 2 }, { outletId: 2, stock: 4 }] });
+    expect(createVariants([two], { canEditPricing: true, ticks: { 1: true, 2: false } })[0].outletStock).toEqual([
+      { outletId: 1, stock: 2, isListed: true },
+      { outletId: 2, stock: 4, isListed: false },
+    ]);
+  });
+});
+
+describe('form: edit diff (#1305)', () => {
+  const group = {
+    variants: [
+      { id: 11, variantName: 'S', barcode: 'B1', ownPrice: false, rentPrice: 300000, outletStock: [{ outletId: 1, stock: 2, renting: 1 }] },
+      { id: 12, variantName: 'M', barcode: 'B2', ownPrice: true, rentPrice: 350000, outletStock: [{ outletId: 1, stock: 3, renting: 0 }] },
+      { id: 13, variantName: 'L', barcode: 'B3', ownPrice: false, rentPrice: 300000, outletStock: [{ outletId: 1, stock: 1, renting: 0 }] },
+    ],
+  };
+  const load = () => draftsFromGroup(group.variants, [1]);
+  const opts = { canEditPricing: true, ownPriceMode: 'FIXED' as const };
+
+  it('loads the loại: units on rent, own price only on a loại that has one', () => {
+    const d = load();
+    expect(d.map((x) => [x.id, x.name, x.barcode, draftTotal(x), x.renting, x.ownPrice, x.price])).toEqual([
+      [11, 'S', 'B1', 2, 1, false, null],
+      [12, 'M', 'B2', 3, 0, true, 350000],
+      [13, 'L', 'B3', 1, 0, false, null],
+    ]);
+  });
+
+  it('nothing changed: nothing is sent', () => {
+    expect(diffVariants(load(), load(), opts)).toEqual({ updates: [], adds: [], removes: [] });
+  });
+
+  it('a changed quantity, code or own price is one PUT of that loại only', () => {
+    const cur = load();
+    cur[0].stock[0].stock = 5;
+    cur[1].barcode = 'NEW';
+    cur[2].ownPrice = true;
+    cur[2].price = 280000;
+    const diff = diffVariants(load(), cur, opts);
+    expect(diff.updates).toEqual([
+      { id: 11, body: { id: 11, outletStock: [{ outletId: 1, stock: 5 }], totalStock: 5 } },
+      { id: 12, body: { id: 12, barcode: 'NEW' } },
+      { id: 13, body: { id: 13, ownPrice: true, rentPrice: 280000, pricingOptions: [{ type: 'FIXED', price: 280000, isDefault: true }], pricingSchemaVersion: 2 } },
+    ]);
+    expect(diff.adds).toEqual([]);
+    expect(diff.removes).toEqual([]);
+  });
+
+  it('own price off: ownPrice false (the API gives the group price back); a day-priced product uses a DAILY own price', () => {
+    const cur = load();
+    cur[1].ownPrice = false;
+    cur[1].price = null;
+    expect(diffVariants(load(), cur, opts).updates).toEqual([{ id: 12, body: { id: 12, ownPrice: false } }]);
+    const own = load();
+    own[0].ownPrice = true;
+    own[0].price = 90000;
+    expect(diffVariants(load(), own, { ...opts, ownPriceMode: 'DAILY' }).updates[0].body.pricingOptions).toEqual([{ type: 'DAILY', price: 90000, isDefault: true }]);
+  });
+
+  it('new loại are added, deleted ones removed', () => {
+    const cur = load().filter((d) => d.id !== 13);
+    cur.push(newDraft([1], { name: 'XL', stock: [{ outletId: 1, stock: 4 }] }));
+    const diff = diffVariants(load(), cur, opts);
+    expect(diff.adds).toEqual([{ variantName: 'XL', outletStock: [{ outletId: 1, stock: 4 }] }]);
+    expect(diff.removes).toEqual([13]);
+  });
+
+  it('a plain product with its first loại: the product is not an "add", only the others are', () => {
+    const form = { ...emptyForm(one, categories, 'C'), totalStock: 5, outletStock: [{ outletId: 1, stock: 5 }] };
+    const drafts = addVariant([], form);
+    drafts[0].name = 'S';
+    drafts[1].name = 'M';
+    drafts[1].stock[0].stock = 2;
+    const diff = diffVariants([], drafts, opts);
+    expect(diff.adds).toEqual([{ variantName: 'M', outletStock: [{ outletId: 1, stock: 2 }] }]);
+    expect(diff.updates).toEqual([]);
+  });
+
+  it('stock only (OUTLET_STAFF): only quantities, never a name, code, price, add or delete', () => {
+    const cur = load().filter((d) => d.id !== 13);
+    cur[0].stock[0].stock = 9;
+    cur[0].barcode = 'X';
+    cur[1].ownPrice = false;
+    cur.push(newDraft([1], { name: 'XL' }));
+    const diff = diffVariants(load(), cur, { ...opts, stockOnly: true, canEditPricing: false });
+    expect(diff).toEqual({ updates: [{ id: 11, body: { id: 11, outletStock: [{ outletId: 1, stock: 9 }], totalStock: 9 } }], adds: [], removes: [] });
+  });
+
+  it('a branch role writes its own branch row only', () => {
+    const d = draftsFromGroup([{ id: 1, variantName: 'S', barcode: 'B', outletStock: [{ outletId: 1, stock: 1 }, { outletId: 2, stock: 1 }] }], [1, 2]);
+    const cur = cloneStock(d);
+    cur[0].stock[1].stock = 7;
+    expect(diffVariants(d, cur, { canEditPricing: false, branchOutletId: 2 }).updates[0].body.outletStock).toEqual([{ outletId: 2, stock: 7 }]);
+  });
+
+  it('the shared price follows only the loại without "Giá riêng"', () => {
+    expect(sharedPriceTargets(load())).toEqual([11, 13]);
+  });
+
+  it('the shared price is written when it changed (day table included), not otherwise', () => {
+    const form = formFromProduct({ id: 11, name: 'x', rentPrice: 300000, pricingType: 'FIXED', pricingOptions: [{ type: 'FIXED', price: 300000, isDefault: true }], outletStock: [] }, one, categories);
+    const same = { ...form };
+    expect(priceKey(same)).toBe(priceKey(form));
+    expect(priceKey({ ...form, perRental: 310000 })).not.toBe(priceKey(form));
+    expect(priceKey({ ...form, salePrice: 1 })).not.toBe(priceKey(form));
+    const body = variantsPriceBody({ ...form, block: { tiers: [100, 90], startDay: 1, extraMode: 'HOLD_LAST', extraPrice: null } });
+    expect(body.pricingSchemaVersion).toBe(2);
+    expect((body.pricingOptions as Array<{ type: string }>).map((o) => o.type)).toEqual(['FIXED', 'BLOCK']);
+    expect(body).not.toHaveProperty('name');
+  });
+});
+
+function cloneStock(list: VariantDraft[]): VariantDraft[] {
+  return list.map((d) => ({ ...d, stock: d.stock.map((r) => ({ ...r })) }));
+}

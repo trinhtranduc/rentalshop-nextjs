@@ -805,7 +805,39 @@
     "variants": {
       "count": "{count, plural, one {# Variante} other {# Varianten}}",
       "expand": "Varianten von {name} anzeigen",
-      "collapse": "Varianten von {name} ausblenden"
+      "collapse": "Varianten von {name} ausblenden",
+      "section": "Unterartikel",
+      "sectionCount": "Unterartikel ({count})",
+      "hint": "Ein Artikel mit mehreren Varianten (Größe, Farbe …). Jede Variante hat eigene Menge und eigenen Barcode.",
+      "add": "+ Variante hinzufügen",
+      "firstNote": "Erste Variante = der vorhandene Artikel",
+      "name": "Name der Variante",
+      "namePlaceholder": "z. B. S, M, L",
+      "nameOf": "Name der Variante {n}",
+      "quantity": "Menge",
+      "quantityOf": "Menge der Variante {name}",
+      "quantityAt": "Menge der Variante {name} bei {outlet}",
+      "renting": "Vermietet",
+      "barcode": "Barcode",
+      "barcodeAuto": "Automatisch",
+      "barcodeOf": "Barcode der Variante {n}",
+      "ownPriceShort": "Eigener Preis",
+      "ownPrice": "Eigener Preis für diese Variante",
+      "priceOf": "Eigener Preis der Variante {n}",
+      "remove": "Variante löschen",
+      "removeUnsaved": "Diese Variante entfernen",
+      "removeTitle": "Variante löschen",
+      "removeText": "Variante „{name}“ löschen? Sie wird beim Speichern gelöscht. Eine Variante mit offener Bestellung kann nicht gelöscht werden.",
+      "removeCancel": "Behalten",
+      "removeConfirm": "Variante löschen",
+      "mainLocked": "Hauptmenge = Summe der Varianten",
+      "sumNote": "Preis, Kaution, Fotos und Kategorie gelten für alle. Für einen abweichenden Preis „Eigener Preis“ einschalten.",
+      "errors": {
+        "nameRequired": "Namen der Variante eingeben",
+        "nameTooLong": "Der Name darf höchstens 40 Zeichen haben",
+        "nameDuplicate": "Zwei Varianten dürfen nicht gleich heißen",
+        "priceNegative": "Der Preis darf nicht negativ sein"
+      }
     }
   },
   "public": {

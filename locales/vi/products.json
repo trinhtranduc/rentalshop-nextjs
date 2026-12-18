@@ -805,7 +805,39 @@
     "variants": {
       "count": "{count} loại",
       "expand": "Xem các loại của {name}",
-      "collapse": "Thu gọn các loại của {name}"
+      "collapse": "Thu gọn các loại của {name}",
+      "section": "Sản phẩm con",
+      "sectionCount": "Sản phẩm con ({count})",
+      "hint": "Một sản phẩm có nhiều loại (size, màu…). Mỗi loại có số lượng và mã vạch riêng.",
+      "add": "+ Thêm loại",
+      "firstNote": "Loại đầu tiên = sản phẩm đang có",
+      "name": "Tên loại",
+      "namePlaceholder": "Ví dụ: S, M, L",
+      "nameOf": "Tên loại {n}",
+      "quantity": "Số lượng",
+      "quantityOf": "Số lượng loại {name}",
+      "quantityAt": "Số lượng loại {name} tại {outlet}",
+      "renting": "Đang thuê",
+      "barcode": "Mã vạch",
+      "barcodeAuto": "Tự tạo",
+      "barcodeOf": "Mã vạch loại {n}",
+      "ownPriceShort": "Giá riêng",
+      "ownPrice": "Giá riêng cho loại này",
+      "priceOf": "Giá riêng loại {n}",
+      "remove": "Xoá loại",
+      "removeUnsaved": "Bỏ loại này",
+      "removeTitle": "Xoá loại",
+      "removeText": "Xoá loại “{name}”? Loại sẽ bị xoá khi bạn bấm Lưu. Loại còn đơn chưa xong thì không xoá được.",
+      "removeCancel": "Không xoá",
+      "removeConfirm": "Xoá loại",
+      "mainLocked": "Số lượng sản phẩm chính = tổng các loại",
+      "sumNote": "Giá, cọc, ảnh, danh mục dùng chung. Muốn một loại giá khác thì bật “Giá riêng”.",
+      "errors": {
+        "nameRequired": "Nhập tên loại",
+        "nameTooLong": "Tên loại tối đa 40 ký tự",
+        "nameDuplicate": "Hai loại không được trùng tên",
+        "priceNegative": "Giá không được âm"
+      }
     }
   },
   "public": {

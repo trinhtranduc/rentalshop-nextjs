@@ -805,7 +805,39 @@
     "variants": {
       "count": "{count, plural, one {# type} other {# types}}",
       "expand": "Show the types of {name}",
-      "collapse": "Hide the types of {name}"
+      "collapse": "Hide the types of {name}",
+      "section": "Child products",
+      "sectionCount": "Child products ({count})",
+      "hint": "One product with several types (size, colour…). Each type has its own quantity and barcode.",
+      "add": "+ Add type",
+      "firstNote": "The first type = the product you already have",
+      "name": "Type name",
+      "namePlaceholder": "e.g. S, M, L",
+      "nameOf": "Name of type {n}",
+      "quantity": "Quantity",
+      "quantityOf": "Quantity of type {name}",
+      "quantityAt": "Quantity of type {name} at {outlet}",
+      "renting": "On rent",
+      "barcode": "Barcode",
+      "barcodeAuto": "Auto",
+      "barcodeOf": "Barcode of type {n}",
+      "ownPriceShort": "Own price",
+      "ownPrice": "Own price for this type",
+      "priceOf": "Own price of type {n}",
+      "remove": "Delete type",
+      "removeUnsaved": "Remove this type",
+      "removeTitle": "Delete type",
+      "removeText": "Delete the type “{name}”? It is deleted when you press Save. A type on an open order cannot be deleted.",
+      "removeCancel": "Keep",
+      "removeConfirm": "Delete type",
+      "mainLocked": "Main quantity = the sum of the types",
+      "sumNote": "Price, deposit, photos and category are shared. Turn on “Own price” for a type with a different price.",
+      "errors": {
+        "nameRequired": "Enter a type name",
+        "nameTooLong": "A type name has at most 40 characters",
+        "nameDuplicate": "Two types cannot have the same name",
+        "priceNegative": "The price cannot be negative"
+      }
     }
   },
   "public": {

@@ -805,7 +805,39 @@
     "variants": {
       "count": "{count} 种",
       "expand": "查看 {name} 的种类",
-      "collapse": "收起 {name} 的种类"
+      "collapse": "收起 {name} 的种类",
+      "section": "子商品",
+      "sectionCount": "子商品（{count}）",
+      "hint": "一个商品有多个种类（尺码、颜色等），每个种类有自己的数量和条码。",
+      "add": "+ 添加种类",
+      "firstNote": "第一个种类 = 现有的商品",
+      "name": "种类名称",
+      "namePlaceholder": "例如：S、M、L",
+      "nameOf": "种类 {n} 的名称",
+      "quantity": "数量",
+      "quantityOf": "种类 {name} 的数量",
+      "quantityAt": "{outlet} 中种类 {name} 的数量",
+      "renting": "租用中",
+      "barcode": "条码",
+      "barcodeAuto": "自动生成",
+      "barcodeOf": "种类 {n} 的条码",
+      "ownPriceShort": "单独定价",
+      "ownPrice": "此种类单独定价",
+      "priceOf": "种类 {n} 的单独价格",
+      "remove": "删除种类",
+      "removeUnsaved": "移除此种类",
+      "removeTitle": "删除种类",
+      "removeText": "删除种类“{name}”？点击保存后才会删除。仍有未完成订单的种类无法删除。",
+      "removeCancel": "不删除",
+      "removeConfirm": "删除种类",
+      "mainLocked": "主商品数量 = 各种类之和",
+      "sumNote": "价格、押金、照片、分类共用。某个种类价格不同时，请开启“单独定价”。",
+      "errors": {
+        "nameRequired": "请输入种类名称",
+        "nameTooLong": "种类名称最多 40 个字符",
+        "nameDuplicate": "两个种类不能重名",
+        "priceNegative": "价格不能为负"
+      }
     }
   },
   "public": {

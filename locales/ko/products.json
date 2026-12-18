@@ -805,7 +805,39 @@
     "variants": {
       "count": "{count}종류",
       "expand": "{name}의 종류 보기",
-      "collapse": "{name}의 종류 접기"
+      "collapse": "{name}의 종류 접기",
+      "section": "하위 상품",
+      "sectionCount": "하위 상품 ({count})",
+      "hint": "한 상품에 여러 종류(사이즈, 색상 등). 종류마다 수량과 바코드가 따로 있습니다.",
+      "add": "+ 종류 추가",
+      "firstNote": "첫 번째 종류 = 지금 있는 상품",
+      "name": "종류 이름",
+      "namePlaceholder": "예: S, M, L",
+      "nameOf": "종류 {n} 이름",
+      "quantity": "수량",
+      "quantityOf": "종류 {name} 수량",
+      "quantityAt": "{outlet}의 종류 {name} 수량",
+      "renting": "대여 중",
+      "barcode": "바코드",
+      "barcodeAuto": "자동 생성",
+      "barcodeOf": "종류 {n} 바코드",
+      "ownPriceShort": "개별 가격",
+      "ownPrice": "이 종류만의 가격",
+      "priceOf": "종류 {n} 개별 가격",
+      "remove": "종류 삭제",
+      "removeUnsaved": "이 종류 빼기",
+      "removeTitle": "종류 삭제",
+      "removeText": "종류 “{name}”을(를) 삭제할까요? 저장을 누르면 삭제됩니다. 진행 중인 주문이 있는 종류는 삭제할 수 없습니다.",
+      "removeCancel": "삭제 안 함",
+      "removeConfirm": "종류 삭제",
+      "mainLocked": "메인 수량 = 종류별 합계",
+      "sumNote": "가격, 보증금, 사진, 카테고리는 공통입니다. 종류별로 가격이 다르면 “개별 가격”을 켜세요.",
+      "errors": {
+        "nameRequired": "종류 이름을 입력하세요",
+        "nameTooLong": "종류 이름은 40자까지입니다",
+        "nameDuplicate": "같은 이름의 종류는 만들 수 없습니다",
+        "priceNegative": "가격은 0 이상이어야 합니다"
+      }
     }
   },
   "public": {

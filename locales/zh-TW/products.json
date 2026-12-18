@@ -805,7 +805,39 @@
     "variants": {
       "count": "{count} 種",
       "expand": "查看 {name} 的種類",
-      "collapse": "收起 {name} 的種類"
+      "collapse": "收起 {name} 的種類",
+      "section": "子商品",
+      "sectionCount": "子商品（{count}）",
+      "hint": "一個商品有多個種類（尺碼、顏色等），每個種類有自己的數量和條碼。",
+      "add": "+ 新增種類",
+      "firstNote": "第一個種類 = 現有的商品",
+      "name": "種類名稱",
+      "namePlaceholder": "例如：S、M、L",
+      "nameOf": "種類 {n} 的名稱",
+      "quantity": "數量",
+      "quantityOf": "種類 {name} 的數量",
+      "quantityAt": "{outlet} 中種類 {name} 的數量",
+      "renting": "租用中",
+      "barcode": "條碼",
+      "barcodeAuto": "自動產生",
+      "barcodeOf": "種類 {n} 的條碼",
+      "ownPriceShort": "單獨定價",
+      "ownPrice": "此種類單獨定價",
+      "priceOf": "種類 {n} 的單獨價格",
+      "remove": "刪除種類",
+      "removeUnsaved": "移除此種類",
+      "removeTitle": "刪除種類",
+      "removeText": "刪除種類「{name}」？按下儲存後才會刪除。仍有未完成訂單的種類無法刪除。",
+      "removeCancel": "不刪除",
+      "removeConfirm": "刪除種類",
+      "mainLocked": "主商品數量 = 各種類之和",
+      "sumNote": "價格、押金、照片、分類共用。某個種類價格不同時，請開啟「單獨定價」。",
+      "errors": {
+        "nameRequired": "請輸入種類名稱",
+        "nameTooLong": "種類名稱最多 40 個字元",
+        "nameDuplicate": "兩個種類不能重名",
+        "priceNegative": "價格不能為負"
+      }
     }
   },
   "public": {
