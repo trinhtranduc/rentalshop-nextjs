@@ -17,6 +17,12 @@ import { validateOutletStock } from '../../../../../lib/product-outlet-stock';
  * Body (JSON): { variantName?: string, variants: [{ variantName, barcode?, ownPrice?, rentPrice?, outletStock }] }
  * Old apps never call this route.
  */
+const KNOWN_CODES = [
+  'PRODUCT_VARIANT_NAME_REQUIRED', 'PRODUCT_VARIANT_NAME_DUPLICATE', 'PRODUCT_VARIANT_LIMIT', 'PRODUCT_ALREADY_VARIANT',
+  'OUTLET_STOCK_REQUIRED', 'INVALID_OUTLET_STOCK', 'OUTLET_NOT_FOUND', 'MERCHANT_NOT_FOUND', 'FORBIDDEN',
+  'PRODUCT_NOT_FOUND', 'PRODUCT_GROUP_NOT_FOUND',
+] as const;
+
 const bodySchema = z.object({
   variantName: z.string().optional(),
   variants: z.array(productVariantInputSchema).min(1).max(50),
@@ -122,16 +128,15 @@ export async function POST(
         message: 'Product updated successfully',
       });
     } catch (error: any) {
-      const code = typeof error?.message === 'string' ? error.message : '';
-      if (['PRODUCT_VARIANT_NAME_REQUIRED', 'PRODUCT_VARIANT_NAME_DUPLICATE', 'PRODUCT_VARIANT_LIMIT', 'PRODUCT_ALREADY_VARIANT',
-        'OUTLET_STOCK_REQUIRED', 'INVALID_OUTLET_STOCK', 'OUTLET_NOT_FOUND', 'MERCHANT_NOT_FOUND'].includes(code)) {
-        return NextResponse.json(ResponseBuilder.error(code), { status: code === 'MERCHANT_NOT_FOUND' ? 404 : 400 });
-      }
-      if (code === 'FORBIDDEN') {
-        return NextResponse.json(ResponseBuilder.error('FORBIDDEN'), { status: 403 });
-      }
-      if (code === 'PRODUCT_NOT_FOUND' || code === 'PRODUCT_GROUP_NOT_FOUND') {
-        return NextResponse.json(ResponseBuilder.error('PRODUCT_NOT_FOUND'), { status: 404 });
+      // The text of the exception never goes to the client (#1408): only a code we raised ourselves, found by comparison
+      const known = KNOWN_CODES.find((code) => code === error?.message);
+      if (known) {
+        const status = known === 'MERCHANT_NOT_FOUND' || known === 'PRODUCT_NOT_FOUND' || known === 'PRODUCT_GROUP_NOT_FOUND'
+          ? 404
+          : known === 'FORBIDDEN'
+            ? 403
+            : 400;
+        return NextResponse.json(ResponseBuilder.error(known === 'PRODUCT_GROUP_NOT_FOUND' ? 'PRODUCT_NOT_FOUND' : known), { status });
       }
       console.error('Error in POST /api/products/[id]/variants:', error);
       const { response, statusCode } = handleApiError(error);
