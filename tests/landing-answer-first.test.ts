@@ -1,0 +1,75 @@
+/**
+ * #1808: the Vietnamese home page answers "what is AnyRent" in a visible paragraph under the H1 and has a
+ * "how to choose rental software" section before the FAQ. Both exist only where the locale has the copy, so
+ * a language without it keeps its old page.
+ */
+import * as fs from 'fs';
+import * as path from 'path';
+
+const root = path.resolve(__dirname, '..');
+const landing = JSON.parse(fs.readFileSync(path.join(root, 'locales/vi/landing.json'), 'utf8'));
+const source = fs.readFileSync(path.join(root, 'apps/client/app/LandingPageClient.tsx'), 'utf8');
+
+const tagsIn = (text: string) => Array.from(new Set(Array.from(text.matchAll(/<\/?([a-z]+)>/g), (m) => m[1])));
+const guideTexts = (): string[] => [
+  landing.chooseGuide.title,
+  landing.chooseGuide.intro,
+  landing.chooseGuide.outro,
+  ...Object.values<any>(landing.chooseGuide.items).flatMap((i) => [i.label, i.text]),
+];
+
+describe('home page answer-first copy (#1808)', () => {
+  it('the lead says what AnyRent is, for whom, and names the two features', () => {
+    const lead: string = landing.hero.lead;
+    expect(lead).toMatch(/^<b>AnyRent<\/b> là phần mềm quản lý cửa hàng cho thuê trên iOS, Android và web/);
+    expect(lead).toContain('<ai>tìm sản phẩm bằng ảnh AI</ai>');
+    expect(lead).toContain('<overlap>tự động kiểm tra đơn trùng lịch</overlap>');
+  });
+
+  it('every rich tag in the copy has a handler in the component', () => {
+    const heroTags = tagsIn(landing.hero.lead);
+    for (const tag of heroTags) expect(source).toMatch(new RegExp(`\\b${tag}: \\(chunks\\)`));
+    const guideTags = tagsIn(guideTexts().join(' '));
+    for (const tag of guideTags) expect(source).toMatch(new RegExp(`\\b${tag}: \\(chunks: React.ReactNode\\)`));
+  });
+
+  it('the guide has the seven criteria and every item has a label and text', () => {
+    const items = landing.chooseGuide.items;
+    expect(Object.keys(items)).toEqual(['overlap', 'lifecycle', 'stock', 'search', 'platform', 'fit', 'reports']);
+    for (const item of Object.values<any>(items)) {
+      expect(item.label.trim().length).toBeGreaterThan(0);
+      expect(item.text.trim().length).toBeGreaterThan(0);
+    }
+    expect(landing.sections.chooseGuide).toBe(landing.chooseGuide.title);
+  });
+
+  it('claims only what the app does: no "chặn", no price, no plan, no variants', () => {
+    const all = [landing.hero.lead, ...guideTexts()].join(' ');
+    expect(all).not.toMatch(/chặn/i);
+    expect(all).not.toMatch(/\d[\d.,]*\s?(đ|₫|vnđ|vnd|%|\$)/i);
+    expect(all).not.toMatch(/gói|giá|miễn phí|loại sản phẩm|sản phẩm con/i);
+  });
+
+  it('a language without the copy keeps its page: both blocks are guarded by t.has', () => {
+    expect(source).toMatch(/t\.has\('hero\.lead'\)/);
+    expect(source).toMatch(/t\.has\('chooseGuide\.title'\)/);
+    // the old text stays as the fallback, and the schema still reads hero.description
+    expect(source).toMatch(/<p className="sr-only">\{t\('hero\.description'\)\}<\/p>/);
+  });
+
+  it('the guide comes right before the FAQ, and the links go to pages that exist', () => {
+    expect(source.indexOf('<ChooseGuide />')).toBeGreaterThan(0);
+    expect(source.indexOf('<ChooseGuide />')).toBeLessThan(source.indexOf('<FAQ />'));
+    for (const href of ['/tim-san-pham-bang-hinh-anh', '/post/kiem-tra-lich-thue-san-pham', '/post/chon-phan-mem-quan-ly-cho-thue-theo-nghiep-vu', '/features']) {
+      expect(source).toContain(`href="${href}"`);
+    }
+  });
+
+  it('other languages are not touched', () => {
+    for (const lang of fs.readdirSync(path.join(root, 'locales')).filter((d) => fs.existsSync(path.join(root, 'locales', d, 'landing.json')) && d !== 'vi')) {
+      const json = JSON.parse(fs.readFileSync(path.join(root, 'locales', lang, 'landing.json'), 'utf8'));
+      expect(json.hero?.lead).toBeUndefined();
+      expect(json.chooseGuide).toBeUndefined();
+    }
+  });
+});
