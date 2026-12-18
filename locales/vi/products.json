@@ -1002,6 +1002,8 @@
       "askBooking": "Xem mẫu, chọn ngày thuê và gửi yêu cầu cho shop.",
       "askContact": "Xem mẫu và liên hệ shop.",
       "cta": "Xem mẫu và đặt thuê"
-    }
+    },
+    "fromLabel": "Từ",
+    "chooseSize": "Chọn loại"
   }
 }

@@ -1002,6 +1002,8 @@
       "askBooking": "Artikel ansehen, Mietdaten wählen und eine Buchungsanfrage senden.",
       "askContact": "Artikel ansehen und den Shop kontaktieren.",
       "cta": "Ansehen und mieten"
-    }
+    },
+    "fromLabel": "Ab",
+    "chooseSize": "Variante wählen"
   }
 }

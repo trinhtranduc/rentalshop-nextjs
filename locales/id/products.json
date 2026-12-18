@@ -1002,6 +1002,8 @@
       "askBooking": "Lihat contoh, pilih tanggal sewa, dan kirim permintaan pemesanan.",
       "askContact": "Lihat contoh dan hubungi toko.",
       "cta": "Lihat dan pesan"
-    }
+    },
+    "fromLabel": "Mulai",
+    "chooseSize": "Pilih jenis"
   }
 }

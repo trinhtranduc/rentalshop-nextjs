@@ -1002,6 +1002,8 @@
       "askBooking": "Browse, pick your dates and send a booking request.",
       "askContact": "Browse and contact the shop.",
       "cta": "Browse and book"
-    }
+    },
+    "fromLabel": "From",
+    "chooseSize": "Choose a type"
   }
 }

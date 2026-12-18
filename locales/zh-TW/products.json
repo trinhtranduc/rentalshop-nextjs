@@ -1002,6 +1002,8 @@
       "askBooking": "瀏覽商品，選擇租期並送出預約請求。",
       "askContact": "瀏覽商品並聯絡店家。",
       "cta": "瀏覽並預約"
-    }
+    },
+    "fromLabel": "起",
+    "chooseSize": "選擇種類"
   }
 }

@@ -490,3 +490,58 @@ describe('create order: Chọn loại (#1305)', () => {
     expect(pickedItems([s, m], q).map((i) => [i.product.id, i.quantity])).toEqual([[11, 1], [12, 1]]);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Public shop
+// ---------------------------------------------------------------------------
+import { groupNameOf, groupTiles, lowestLoai, tileOf, variantLabelOf } from '../apps/client/app/[tenantKey]/products/lib/variants';
+
+describe('public shop tiles (#1305)', () => {
+  const s = { id: 11, name: 'Áo dài · S', groupId: 7, variantName: 'S', price: 300 };
+  const m = { id: 12, name: 'Áo dài · M', groupId: 7, variantName: 'M', price: 350 };
+  const hat = { id: 5, name: 'Mũ', groupId: null, variantName: null, price: 50 };
+  const other = { id: 21, name: 'Vest · L', groupId: 8, variantName: 'L', price: 500 };
+
+  it('flag on: one tile per main product, in list order, plain products stay', () => {
+    const tiles = groupTiles([s, hat, m, other], true);
+    expect(tiles.map((t) => [t.product.id, t.name, t.variants?.map((v) => v.label) ?? null])).toEqual([
+      [11, 'Áo dài', ['S', 'M']],
+      [5, 'Mũ', null],
+      [21, 'Vest', ['L']],
+    ]);
+  });
+
+  it('flag off, or an old API with no groupId: every product is a tile as before', () => {
+    expect(groupTiles([s, hat, m], false).map((t) => [t.product.id, t.name, t.variants])).toEqual([
+      [11, 'Áo dài · S', null],
+      [5, 'Mũ', null],
+      [12, 'Áo dài · M', null],
+    ]);
+    const old = [{ id: 1, name: 'A' }, { id: 2, name: 'B' }];
+    expect(groupTiles(old, true).map((t) => t.variants)).toEqual([null, null]);
+  });
+
+  it('names: the main name drops the loại tail; an odd name stays whole', () => {
+    expect(groupNameOf(s)).toBe('Áo dài');
+    expect(groupNameOf({ id: 1, name: 'Áo dài', groupId: 7, variantName: 'S' })).toBe('Áo dài');
+    expect(variantLabelOf(m)).toBe('M');
+    expect(variantLabelOf({ id: 1, name: 'Mũ' })).toBe('Mũ');
+  });
+
+  it('"từ": the lowest-priced loại stands for the tile, and it says so only when prices differ', () => {
+    const tile = groupTiles([m, s], true)[0];
+    expect(lowestLoai(tile, (p: typeof s) => p.price)).toMatchObject({ product: { id: 11 }, differs: true });
+    const same = groupTiles([s, { ...m, price: 300 }], true)[0];
+    expect(lowestLoai(same, (p: typeof s) => p.price)).toMatchObject({ product: { id: 11 }, differs: false });
+    const noPrice = groupTiles([{ ...s, price: null as unknown as number }, m], true)[0];
+    expect(lowestLoai(noPrice, (p: typeof s) => p.price).product.id).toBe(12);
+    expect(lowestLoai(groupTiles([hat], true)[0], (p: typeof s) => p.price)).toMatchObject({ product: { id: 5 }, differs: false });
+  });
+
+  it('an opened loại (or image-search hit) finds its tile; a product off the page does not', () => {
+    const tiles = groupTiles([s, hat, m], true);
+    expect(tileOf(tiles, 12)?.name).toBe('Áo dài');
+    expect(tileOf(tiles, 5)?.variants).toBeNull();
+    expect(tileOf(tiles, 99)).toBeNull();
+  });
+});

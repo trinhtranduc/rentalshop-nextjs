@@ -1002,6 +1002,8 @@
       "askBooking": "Mira los modelos, elige tus fechas y envía una solicitud de reserva.",
       "askContact": "Mira los modelos y contacta con la tienda.",
       "cta": "Ver y reservar"
-    }
+    },
+    "fromLabel": "Desde",
+    "chooseSize": "Elige un tipo"
   }
 }
