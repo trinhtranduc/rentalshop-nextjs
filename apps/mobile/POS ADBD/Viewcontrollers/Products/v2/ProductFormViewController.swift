@@ -358,7 +358,7 @@ final class ProductFormViewController: BaseViewControler {
         stockTotal.accessibilityIdentifier = "product.form.stock.total"
         stockSection.addArrangedSubview(V2.sectionHeader("products.listing.boxTitle".localized(), trailing: stockTotal))
         if isOwner {
-            let tip = V2.label("products.listing.tip".localized(), size: DS.TextSize.secondary, color: DS.Color.textMuted, lines: 0)
+            let tip = V2.label((hasVariants ? "products.variants.sumNote" : "products.listing.tip").localized(), size: DS.TextSize.secondary, color: DS.Color.textMuted, lines: 0)
             stockSection.addArrangedSubview(padded(tip, top: 8, bottom: 2))
         }
         if showsBranchError {
@@ -1269,7 +1269,7 @@ extension ProductFormViewController {
             // The first tap: the product being edited becomes the first loại, one new loại follows (rule 10)
             let counts = stockCounts
             let quantity = tickRows.isEmpty ? (isEdit ? (counts?.total ?? 0) : quantityStepper.value) : BranchListing.total(tickRows)
-            variantDrafts = VariantFormLogic.startDrafts(existing: product, quantity: quantity, renting: counts?.rented ?? 0)
+            variantDrafts = VariantFormLogic.startDrafts(existing: product, quantity: quantity, renting: tickRows.isEmpty ? (counts?.rented ?? 0) : tickRows.reduce(0) { $0 + $1.renting })
             variantsDidChange(focus: 0)
         } else {
             variantDrafts.append(VariantDraft())
