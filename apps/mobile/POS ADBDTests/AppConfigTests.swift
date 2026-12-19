@@ -22,7 +22,7 @@ final class AppConfigTests: XCTestCase {
         XCTAssertEqual(config.ios.minVersion, "1.2.0")
         XCTAssertNil(config.ios.storeUrl)
         // #456: only an explicit false turns a screen off; keys the server does not send stay on
-        XCTAssertEqual(config.features, Set(MobileFeature.allCases).subtracting([.newOrderDetail]))
+        XCTAssertEqual(config.features, MobileFeature.defaultOn.subtracting([.newOrderDetail]))
         XCTAssertTrue(config.updateRequired(currentVersion: "1.1.3"))
         XCTAssertFalse(config.updateRequired(currentVersion: "1.2.0"))
     }
@@ -31,16 +31,18 @@ final class AppConfigTests: XCTestCase {
         let config = try JSONDecoder.shared.decode(AppConfig.self, from: "{}".data(using: .utf8)!)
         XCTAssertEqual(config.ios.minVersion, "0.0.0")
         // #456: a config without `features` (an API that does not send them) keeps every new screen on
-        XCTAssertEqual(config.features, Set(MobileFeature.allCases))
+        XCTAssertEqual(config.features, MobileFeature.defaultOn)
         XCTAssertFalse(config.updateRequired(currentVersion: "1.1.3"))
     }
 
     /// #456 — first launch (no cached config) shows every new screen, including LoginV2
     func testFeatureFlagsDefaultOnWithoutCache() {
         let flags = FeatureFlags(cached: nil)
-        for feature in MobileFeature.allCases {
+        for feature in MobileFeature.defaultOn {
             XCTAssertTrue(flags.isOn(feature), "\(feature) should be on without a cached config")
         }
+        // #1305: child products are the one flag that is OFF when nothing says otherwise
+        XCTAssertFalse(flags.isOn(.productVariants))
         XCTAssertTrue(flags.isOn(.newAuth))
     }
 

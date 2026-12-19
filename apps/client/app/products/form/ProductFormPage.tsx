@@ -13,7 +13,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useFormatCurrency, useToast } from '@rentalshop/ui';
 import { useAuth, usePermissions } from '@rentalshop/hooks';
-import { categoriesApi, outletsApi, productsApi } from '@rentalshop/utils';
+import { categoriesApi, outletsApi, productsApi, type ProductGroupDetail } from '@rentalshop/utils';
 import type { ProductCreateInput, ProductUpdateInput } from '@rentalshop/types';
 import { ICONS, ShellIcon } from '../../components/shell/Icon';
 import { cardClass, outlineBtn, primaryBtn, Skeleton, type T } from '../../orders/list/parts';
@@ -23,6 +23,7 @@ import {
   MAX_PHOTOS,
   PHOTO_ACCEPT,
   buildPayload,
+  defaultModeOf,
   branchShopHasSeveralBranches,
   canTickBranches,
   defaultListedOutletId,
@@ -53,6 +54,24 @@ import {
   type ProductSource,
 } from './form-model';
 import { useProductsListHref } from '../list/useProductsListHref';
+import { useProductVariantsEnabled } from '../variants/useProductVariantsEnabled';
+import { VariantsCard } from './VariantsCard';
+import {
+  addVariant,
+  cloneDrafts,
+  createVariants,
+  diffVariants,
+  draftsFromGroup,
+  removeUnsaved,
+  sharedPriceTargets,
+  syncMainStock,
+  validateVariants,
+  priceKey,
+  variantsPriceBody,
+  type VariantDraft,
+  type VariantErrorCode,
+} from './variants-form';
+import { Modal } from '../../orders/create/parts';
 
 const UPLOAD_ICON = 'M12 20V9M7 14l5-5 5 5M5 4h14';
 const REFRESH_ICON = 'M20 11a8 8 0 0 0-14.9-3.5M4 4v4h4M4 13a8 8 0 0 0 14.9 3.5M20 20v-4h-4';
@@ -66,15 +85,18 @@ type Category = { id: number; name: string };
 interface Loaded {
   categories: Category[];
   outlets: OutletLite[];
-  product: (ProductSource & { id: number; name: string }) | null;
+  product: (ProductSource & { id: number; name: string; groupId?: number | null; ownPrice?: boolean | null }) | null;
+  /** #1305 the main product of the edited loại (flag on); null for a plain product */
+  group: ProductGroupDetail | null;
 }
 
 type LoadState = { kind: 'loading' } | { kind: 'failed' } | { kind: 'notFound' } | { kind: 'ready'; data: Loaded };
 
-function useFormData(productId: number | null, merchantId: number | null, nonce: number): LoadState {
+function useFormData(productId: number | null, merchantId: number | null, nonce: number, variantsOn: boolean | null): LoadState {
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
   useEffect(() => {
-    if (!merchantId) return;
+    // #1305 the form waits for the answer of the `productVariants` flag (a loại opens as a main product only when it is on)
+    if (!merchantId || variantsOn === null) return;
     let cancelled = false;
     setState({ kind: 'loading' });
     Promise.all([
@@ -82,10 +104,14 @@ function useFormData(productId: number | null, merchantId: number | null, nonce:
       outletsApi.getOutletsByMerchant(merchantId),
       productId ? productsApi.getProductById(productId) : Promise.resolve(null),
     ])
-      .then(([cats, outs, prod]) => {
+      .then(async ([cats, outs, prod]) => {
         if (cancelled) return;
         if (productId && (!prod || !prod.success || !prod.data)) return setState({ kind: 'notFound' });
         if (!cats.success || !outs.success) return setState({ kind: 'failed' });
+        const groupId = variantsOn ? (prod?.data as unknown as { groupId?: number | null } | undefined)?.groupId ?? null : null;
+        const groupRes = groupId ? await productsApi.getProductGroup(groupId) : null;
+        if (cancelled) return;
+        if (groupId && (!groupRes || !groupRes.success || !groupRes.data)) return setState({ kind: 'failed' });
         const outletList = ((outs.data as { outlets?: OutletLite[] } | undefined)?.outlets || []).map((o) => ({
           id: o.id,
           name: o.name,
@@ -99,6 +125,7 @@ function useFormData(productId: number | null, merchantId: number | null, nonce:
             categories: ((cats.data as Category[] | undefined) || []).map((c) => ({ id: c.id, name: c.name })),
             outlets: outletList,
             product: prod?.data ? (prod.data as unknown as Loaded['product']) : null,
+            group: groupRes?.data ?? null,
           },
         });
       })
@@ -108,7 +135,7 @@ function useFormData(productId: number | null, merchantId: number | null, nonce:
     return () => {
       cancelled = true;
     };
-  }, [productId, merchantId, nonce]);
+  }, [productId, merchantId, nonce, variantsOn]);
   return state;
 }
 
@@ -417,7 +444,9 @@ export function ProductFormPage({ productId }: { productId: number | null }) {
   const canTick = canTickBranches(typedUser?.role);
 
   const [nonce, setNonce] = useState(0);
-  const load = useFormData(allowed ? productId : null, allowed ? merchantId : null, nonce);
+  // #1305 flag on: the form has the "Sản phẩm con" block; off: the form is exactly as before
+  const variantsOn = useProductVariantsEnabled();
+  const load = useFormData(allowed ? productId : null, allowed ? merchantId : null, nonce, variantsOn);
   const data = load.kind === 'ready' ? load.data : null;
 
   const [form, setForm] = useState<FormState | null>(null);
@@ -428,13 +457,49 @@ export function ProductFormPage({ productId }: { productId: number | null }) {
   const [failed, setFailed] = useState(false);
   const [setupOpen, setSetupOpen] = useState(false);
   const money = useFormatCurrency();
+  // #1305 loại: the drafts being edited, the loại as loaded (what Save compares with), and the shared price as loaded
+  const [drafts, setDrafts] = useState<VariantDraft[]>([]);
+  const savedDrafts = useRef<VariantDraft[]>([]);
+  const savedPrice = useRef('');
+  const [variantErrors, setVariantErrors] = useState<Record<string, VariantErrorCode>>({});
+  const [removing, setRemoving] = useState<VariantDraft | null>(null);
 
   useEffect(() => {
     if (!data) return;
-    setForm(data.product ? formFromProduct(data.product, data.outlets, data.categories) : emptyForm(data.outlets, data.categories, generateBarcode(), preferredOutletId));
+    const group = data.group && data.product ? data.group : null;
+    let next: FormState;
+    let loaded: VariantDraft[] = [];
+    if (group && data.product) {
+      // #1305 a loại: the form is its main product: the group name, the shared part from this loại, the shared price from a
+      // loại that follows it (one without "Giá riêng"), the quantity from the sum of the loại
+      const priceFrom: ProductSource = data.product.ownPrice ? ((group.variants.find((v) => !v.ownPrice) as unknown as ProductSource | undefined) ?? data.product) : data.product;
+      const base = formFromProduct(
+        { ...data.product, rentPrice: priceFrom.rentPrice, salePrice: priceFrom.salePrice, pricingType: priceFrom.pricingType, pricingOptions: priceFrom.pricingOptions },
+        data.outlets,
+        data.categories,
+      );
+      loaded = draftsFromGroup(group.variants, data.outlets.map((o) => o.id));
+      next = syncMainStock({ ...base, name: group.name }, loaded);
+    } else {
+      next = data.product ? formFromProduct(data.product, data.outlets, data.categories) : emptyForm(data.outlets, data.categories, generateBarcode(), preferredOutletId);
+    }
+    savedDrafts.current = cloneDrafts(loaded);
+    savedPrice.current = priceKey(next);
+    setDrafts(loaded);
+    setVariantErrors({});
+    setForm(next);
     setFiles([]);
     setErrors({});
   }, [data, preferredOutletId]);
+
+  /** #1305 the loại changed: the form's quantity follows (main quantity = the sum) */
+  const changeDrafts = useCallback((next: VariantDraft[], nextForm?: FormState) => {
+    setDrafts(next);
+    setForm((f) => (f ? syncMainStock(nextForm ?? f, next) : f));
+    setVariantErrors({});
+    setFailed(false);
+    setErrors((e) => (e.totalStock || e.outletStock ? { ...e, totalStock: undefined, outletStock: undefined } : e));
+  }, []);
 
   const patch = useCallback((next: Partial<FormState> | ((f: FormState) => FormState), clear?: FieldKey[]) => {
     setForm((f) => (f ? (typeof next === 'function' ? next(f) : { ...f, ...next }) : f));
@@ -486,6 +551,8 @@ export function ProductFormPage({ productId }: { productId: number | null }) {
 
   // #1249: a saved day table; leaving "Theo ngày" for "Theo lần" must tell the API to drop it
   const err = (k: FieldKey) => (errors[k] ? t(`form.errors.${errors[k]}`) : undefined);
+  // #1305 the product has loại (flag on): the main quantity is their sum and the code lives on each loại
+  const hasLoai = variantsOn === true && drafts.length > 0;
   const savedPhotos = data.product ? formFromProduct(data.product, [], []).keptImages.length : 0;
   // #1341: a branch role is only given its own branch by the outlet list, so the product tells whether the shop has several
   const branchSeesSeveral = branchOutletId != null && isEdit && branchShopHasSeveralBranches(data.product);
@@ -512,6 +579,83 @@ export function ProductFormPage({ productId }: { productId: number | null }) {
     setFailed(false);
   };
 
+  /**
+   * The calls of one save. A plain product is saved as it always was (create / PUT). #1305 with loại: create sends
+   * `variants`; a plain product with its first loại is saved, then POST /variants; a main product writes the loại that
+   * changed (see ./variants-form). `partial` = something was written before a call failed.
+   */
+  const save = async (): Promise<{ ok: boolean; partial?: boolean; id?: number }> => {
+    const basePayload = (f: FormState) =>
+      buildPayload(f, { canEditPricing, productId: productId ?? undefined, merchantId: merchantId ?? undefined, branchOutletId, stockOnly: locked });
+    const withLoai = variantsOn === true && drafts.length > 0;
+
+    if (!withLoai) {
+      const payload = basePayload(form);
+      const res = isEdit
+        ? await productsApi.updateProduct(productId, payload as unknown as ProductUpdateInput, files)
+        : await productsApi.createProduct(payload as unknown as ProductCreateInput, files);
+      return { ok: !!res.success, id: (res.data as { id?: number } | undefined)?.id };
+    }
+
+    const stockOnly = locked;
+    const ticks = !isEdit && branchOutletId == null && form.outletStock.length > 1 ? form.listed : undefined;
+    if (!isEdit) {
+      const payload = { ...basePayload(form), variants: createVariants(drafts, { canEditPricing, branchOutletId, ticks }) };
+      const res = await productsApi.createProduct(payload as unknown as ProductCreateInput, files);
+      return { ok: !!res.success, id: (res.data as { id?: number } | undefined)?.id };
+    }
+
+    const diff = diffVariants(savedDrafts.current, drafts, { canEditPricing, branchOutletId, stockOnly, ownPriceMode: data.product ? defaultModeOf(data.product) : 'FIXED' });
+    let wrote = false;
+    const put = async (id: number, body: Record<string, unknown>, photos?: File[]) => {
+      const res = await productsApi.updateProduct(id, body as unknown as ProductUpdateInput, photos);
+      if (res.success) wrote = true;
+      return !!res.success;
+    };
+
+    if (data.group) {
+      // a main product: this loại carries the shared part (and the photos), the others only what changed
+      const anchor = drafts.find((d) => d.id === productId);
+      const priceChanged = canEditPricing && !stockOnly && priceKey(form) !== savedPrice.current;
+      const priceBody = priceChanged ? variantsPriceBody(form) : {};
+      const followers = new Set(sharedPriceTargets(drafts));
+      const updates = new Map(diff.updates.map((u) => [u.id, u.body]));
+      for (const id of followers) if (priceChanged) updates.set(id, { id, ...(updates.get(id) ?? {}), ...priceBody });
+      const shared = stockOnly ? {} : { description: form.description, categoryId: form.categoryId, deposit: form.deposit, images: form.keptImages };
+      const anchorBody = { id: productId, ...shared, ...(updates.get(productId) ?? {}) };
+      updates.delete(productId);
+      if (anchor && (!stockOnly || Object.keys(anchorBody).length > 1 || files.length > 0)) {
+        if (!(await put(productId, anchorBody, files))) return { ok: false, partial: wrote };
+      }
+      for (const [id, body] of updates) if (!(await put(id, body))) return { ok: false, partial: wrote };
+      if (!stockOnly && form.name.trim() !== data.group.name) {
+        const renamed = await productsApi.updateProductGroup(data.group.id, { name: form.name.trim() });
+        if (!renamed.success) return { ok: false, partial: wrote };
+        wrote = true;
+      }
+      if (diff.adds.length > 0) {
+        const added = await productsApi.addVariants(productId, { variants: diff.adds as never });
+        if (!added.success) return { ok: false, partial: wrote };
+        wrote = true;
+      }
+      for (const id of diff.removes) {
+        const gone = await productsApi.deleteProduct(id);
+        if (!gone.success) return { ok: false, partial: wrote };
+        wrote = true;
+      }
+      return { ok: true, id: productId };
+    }
+
+    // a plain product gets its first loại: it keeps its quantity and code (the first loại), then the others are added
+    const first = drafts[0];
+    const asProduct: FormState = { ...form, barcode: first.barcode, outletStock: first.stock.map((r) => ({ ...r })), totalStock: first.stock.reduce((n, r) => n + r.stock, 0) };
+    const res = await productsApi.updateProduct(productId, basePayload(asProduct) as unknown as ProductUpdateInput, files);
+    if (!res.success) return { ok: false };
+    const added = await productsApi.addVariants(productId, { variantName: first.name.trim(), variants: diff.adds as never });
+    if (!added.success) return { ok: false, partial: true };
+    return { ok: true, id: productId };
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     // #1603 the owner keeps one open branch ticked at least
@@ -525,16 +669,22 @@ export function ProductFormPage({ productId }: { productId: number | null }) {
       (document.getElementById(target) || document.getElementById('pf-totalStock'))?.focus();
       return;
     }
+    // #1305 each loại has a name, no two the same
+    const loaiErrors = variantsOn === true && drafts.length > 0 ? validateVariants(drafts) : {};
+    setVariantErrors(loaiErrors);
+    if (Object.keys(loaiErrors).length > 0) {
+      document.querySelector<HTMLElement>('[data-testid="variants-card"] [aria-invalid="true"]')?.focus();
+      return;
+    }
     setSaving(true);
     setFailed(false);
     try {
-      const payload = buildPayload(form, { canEditPricing, productId: productId ?? undefined, merchantId: merchantId ?? undefined, branchOutletId, stockOnly: locked });
-      const res = isEdit
-        ? await productsApi.updateProduct(productId, payload as unknown as ProductUpdateInput, files)
-        : await productsApi.createProduct(payload as unknown as ProductCreateInput, files);
+      const res = await save();
       // A refused save comes back as success=false; the global error handler shows the API message.
-      if (!res.success) {
+      if (!res.ok) {
         setFailed(true);
+        // part of the loại may be saved already: show what the server has
+        if (res.partial) setNonce((n) => n + 1);
         return;
       }
       // #1341: the ticks have their own route (PUT /api/products/listing), only the owner calls it, one call per branch.
@@ -549,7 +699,7 @@ export function ProductFormPage({ productId }: { productId: number | null }) {
           }
         }
       }
-      const id = isEdit ? productId : (res.data as { id?: number } | undefined)?.id;
+      const id = isEdit ? productId : res.id;
       toastSuccess(isEdit ? t('form.saved') : t('form.created'));
       router.push(id ? `/products/${id}` : listHref);
     } catch (error) {
@@ -700,7 +850,7 @@ export function ProductFormPage({ productId }: { productId: number | null }) {
                             label={t('form.quantityOf', { outlet: o.name })}
                             value={row?.stock ?? 0}
                             invalid={!!errors.totalStock}
-                            disabled={branchOutletId != null && o.id !== branchOutletId}
+                            disabled={(branchOutletId != null && o.id !== branchOutletId) || hasLoai}
                             onChange={(n) => patch((f) => setOutletStock(f, o.id, n), ['totalStock', 'outletStock'])}
                           />
                           {showTicks && (
@@ -736,14 +886,40 @@ export function ProductFormPage({ productId }: { productId: number | null }) {
                     );
                   })}
                 </ul>
-                {(errors.totalStock || errors.outletStock) && <span className="text-sm text-ar-danger">{err('totalStock') || err('outletStock')}</span>}              </div>
+                {(errors.totalStock || errors.outletStock) && <span className="text-sm text-ar-danger">{err('totalStock') || err('outletStock')}</span>}
+                {hasLoai && <span className="text-xs text-ar-muted">{t('variants.mainLocked')}</span>}
+              </div>
             ) : (
               // #1610: one branch: no branch name under the quantity
-              <Field id="pf-totalStock" label={t('form.quantity')} required={t('form.required')} error={err('totalStock') || err('outletStock')}>
-                <CountInput id="pf-totalStock" value={form.totalStock} invalid={!!errors.totalStock} onChange={(n) => patch((f) => setTotalStock(f, n), ['totalStock', 'outletStock'])} />
+              <Field id="pf-totalStock" label={t('form.quantity')} required={t('form.required')} error={err('totalStock') || err('outletStock')} hint={hasLoai ? t('variants.mainLocked') : undefined}>
+                <CountInput id="pf-totalStock" value={form.totalStock} invalid={!!errors.totalStock} disabled={hasLoai} onChange={(n) => patch((f) => setTotalStock(f, n), ['totalStock', 'outletStock'])} />
               </Field>
             )}
           </Card>
+
+          {/* #1305 "Sản phẩm con": below the quantity (flag on) */}
+          {variantsOn === true && (hasLoai || !locked) && (
+            <VariantsCard
+              drafts={drafts}
+              outlets={shownOutlets.map((o) => ({ id: o.id, name: o.name }))}
+              branchOutletId={branchOutletId}
+              canEditPricing={canEditPricing}
+              stockOnly={locked}
+              editingPlain={isEdit && !data.group}
+              errors={variantErrors}
+              onAdd={() => changeDrafts(addVariant(drafts, form))}
+              onPatch={(key, change) => changeDrafts(drafts.map((d) => (d.key === key ? { ...d, ...change } : d)))}
+              onSetStock={(key, outletId, stock) =>
+                changeDrafts(drafts.map((d) => (d.key === key ? { ...d, stock: d.stock.map((r) => (r.outletId === outletId ? { ...r, stock: Math.max(0, stock) } : r)) } : d)))
+              }
+              onRemoveUnsaved={(key) => {
+                const r = removeUnsaved(drafts, key, form);
+                changeDrafts(r.drafts, r.form);
+              }}
+              onRemoveSaved={(d) => setRemoving(d)}
+              t={t}
+            />
+          )}
         </div>
 
         <div className="flex min-w-0 flex-col gap-4">
@@ -764,6 +940,7 @@ export function ProductFormPage({ productId }: { productId: number | null }) {
                 ))}
               </select>
             </Field>
+            {!hasLoai && (
             <Field id="pf-barcode" label={t('form.barcode')} hint={t('form.barcodeHint')}>
               <div className="flex gap-2">
                 <input
@@ -786,6 +963,7 @@ export function ProductFormPage({ productId }: { productId: number | null }) {
                 </button>
               </div>
             </Field>
+            )}
           </Card>
           </fieldset>
           {isEdit && canManageProducts && data.product && (
@@ -808,6 +986,33 @@ export function ProductFormPage({ productId }: { productId: number | null }) {
           {saving ? (isEdit ? t('form.saving') : t('form.creating')) : isEdit ? t('form.save') : t('form.create')}
         </button>
       </div>
+      {/* #1305 delete a saved loại: sent with Save (refused while it has an open order) */}
+      <Modal
+        open={removing != null}
+        title={t('variants.removeTitle')}
+        onClose={() => setRemoving(null)}
+        closeLabel={t('close')}
+        footer={
+          <>
+            <button type="button" onClick={() => setRemoving(null)} className={outlineBtn}>
+              {t('variants.removeCancel')}
+            </button>
+            <button
+              type="button"
+              data-testid="variant-remove-confirm"
+              onClick={() => {
+                if (removing) changeDrafts(drafts.filter((d) => d.key !== removing.key));
+                setRemoving(null);
+              }}
+              className="inline-flex h-10 items-center rounded-[10px] bg-ar-danger px-4 text-[15px] font-semibold text-white hover:opacity-95"
+            >
+              {t('variants.removeConfirm')}
+            </button>
+          </>
+        }
+      >
+        <p className="m-0 text-[15px] text-ar-ink">{t('variants.removeText', { name: removing?.name ?? '' })}</p>
+      </Modal>
       {setupOpen && (
         <BlockSetupDialog
           initial={form.block}

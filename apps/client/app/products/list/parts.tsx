@@ -36,14 +36,15 @@ export function Thumb({ row, t, size = 44 }: { row: ProductRow; t: T; size?: num
   );
 }
 
-function PriceCell({ value, money, muted }: { value: number | null; money: Money; muted?: boolean }) {
+function PriceCell({ value, money, muted, from, t }: { value: number | null; money: Money; muted?: boolean; from?: boolean; t?: T }) {
   if (value == null) return <span className="text-ar-faint">—</span>;
-  return <span className={`whitespace-nowrap tabular-nums ${muted ? 'text-ar-muted' : 'text-ar-ink'}`}>{money(value)}</span>;
+  // #1305 a main product whose loại have different prices: the lowest, "từ …"
+  return <span className={`whitespace-nowrap tabular-nums ${muted ? 'text-ar-muted' : 'text-ar-ink'}`}>{from && t ? t('price.from', { price: money(value) }) : money(value)}</span>;
 }
 
 /** "Thuê theo lần": fixed price, or the hourly price of older products ("x/giờ"). */
 function OnceCell({ row, money, t }: { row: ProductRow; money: Money; t: T }) {
-  if (row.prices.once != null) return <PriceCell value={row.prices.once} money={money} />;
+  if (row.prices.once != null) return <PriceCell value={row.prices.once} money={money} from={row.priceFrom?.once} t={t} />;
   if (row.prices.hour != null) return <span className="whitespace-nowrap tabular-nums">{t('price.perHour', { price: money(row.prices.hour) })}</span>;
   return <PriceCell value={null} money={money} />;
 }
@@ -53,12 +54,32 @@ export function StockCell({ row, t }: { row: ProductRow; t: T }) {
   return (
     <span className="flex flex-col">
       <span className={`whitespace-nowrap text-[15px] font-semibold tabular-nums ${s.out ? 'text-ar-danger' : 'text-ar-done'}`}>
-        {s.out ? t('stock.out') : t('stock.left', { available: s.available, total: s.total })}
+        {s.out ? t('stock.out') : t(row.group ? 'stock.leftToday' : 'stock.left', { available: s.available, total: s.total })}
       </span>
       {s.renting > 0 && <span className="whitespace-nowrap text-sm text-ar-muted">{t('stock.renting', { count: s.renting })}</span>}
       {/* #830: OUTLET_ADMIN / kho only (the API sends otherOutlets to those two roles), read only */}
       {row.otherAvailable != null && <span className="whitespace-nowrap text-sm text-ar-muted">{t('stock.otherOutlets', { count: row.otherAvailable })}</span>}
     </span>
+  );
+}
+
+/**
+ * #1305 "N loại" on a main product's row; a button that opens / closes its loại (web: the row expands).
+ */
+export function VariantsToggle({ row, open, onToggle, t }: { row: ProductRow; open: boolean; onToggle: () => void; t: T }) {
+  if (!row.group) return null;
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={open}
+      aria-label={t(open ? 'variants.collapse' : 'variants.expand', { name: row.name })}
+      data-testid={`variants-toggle-${row.id}`}
+      className="inline-flex h-7 w-fit items-center gap-1 rounded-full bg-ar-primary-soft px-2.5 text-xs font-semibold text-ar-primary-ink hover:opacity-90"
+    >
+      {t('variants.count', { count: row.group.count })}
+      <ShellIcon d={open ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'} size={14} />
+    </button>
   );
 }
 
@@ -167,6 +188,8 @@ export function ProductsTable({
   canDelete,
   onDelete,
   branchColumns,
+  expanded,
+  onToggleExpand,
   t,
   money,
   skeletonRows = 6,
@@ -186,6 +209,9 @@ export function ProductsTable({
   onDelete: (row: ProductRow) => void;
   /** #1341 "Tất cả chi nhánh" columns (owner, two or more branches); null = the usual single stock column */
   branchColumns?: BranchColumn[] | null;
+  /** #1305 main products whose loại are shown under them */
+  expanded?: ReadonlySet<number>;
+  onToggleExpand?: (id: number) => void;
   t: T;
   money: Money;
   skeletonRows?: number;
@@ -217,15 +243,70 @@ export function ProductsTable({
   if (rows.length === 0) return <p className="m-0 px-5 py-8 text-center text-[15px] text-ar-muted">{emptyText}</p>;
 
   const isSelected = (id: number) => selection.all || selection.ids.includes(id);
-  const actions = (r: ProductRow) => (
+  const actions = (r: ProductRow, child = false) => (
     <span className="flex items-center justify-end gap-1">
-      {canEdit && (
+      {canEdit && !child && (
         <Link href={`/products/${r.id}/edit`} className={smallOutline}>
           {t('row.edit')}
         </Link>
       )}
       <RowMenu row={r} canDelete={canDelete} onDelete={onDelete} t={t} />
     </span>
+  );
+
+  /** One table row: a plain product, a main product (name + "N loại"), or one of its loại (indented, no checkbox). */
+  const dataRow = (r: ProductRow, child: boolean) => (
+    <tr key={r.id} className={`border-t border-ar-subtle ${child ? 'bg-ar-surface-muted/60' : isSelected(r.id) ? 'bg-ar-primary-soft/40' : 'hover:bg-ar-surface-muted'}`} data-variant-row={child || undefined}>
+      {selectable && (
+        <td className="w-7 py-2.5 pl-4">
+          {!child && <input type="checkbox" aria-label={t('selectRow', { name: r.name })} checked={isSelected(r.id)} onChange={() => onToggleRow(r.id)} className={checkbox} />}
+        </td>
+      )}
+      <td className={`px-2 py-2.5 ${selectable ? '' : 'pl-4'} ${child ? 'pl-8' : ''}`}>
+        <span className="flex items-center gap-3">
+          <Link href={`/products/${r.id}`} className="flex min-w-0 items-center gap-3 text-inherit no-underline">
+            {!child && <Thumb row={r} t={t} />}
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className={`${child ? 'font-medium' : 'font-semibold'} text-ar-ink hover:text-ar-primary-ink`}>{child ? r.variantName || r.name : r.name}</span>
+              {r.code && <span className="text-xs tabular-nums text-ar-muted">{r.code}</span>}
+            </span>
+          </Link>
+          {!child && r.group && <VariantsToggle row={r} open={!!expanded?.has(r.id)} onToggle={() => onToggleExpand?.(r.id)} t={t} />}
+        </span>
+      </td>
+      <td className="px-2 py-2.5 text-ar-ink-2">{child ? '' : r.category || '—'}</td>
+      <td className="px-2 py-2.5 text-right">
+        <OnceCell row={r} money={money} t={t} />
+      </td>
+      <td className="px-2 py-2.5 text-right">
+        {r.prices.block != null && r.prices.day == null ? (
+          <span className="flex flex-col items-end">
+            <PriceCell value={r.prices.block} money={money} from={r.priceFrom?.block} t={t} />
+            <span className="whitespace-nowrap text-xs text-ar-muted">{t('price.blockTag')}</span>
+          </span>
+        ) : (
+          <PriceCell value={r.prices.day} money={money} from={r.priceFrom?.day} t={t} />
+        )}
+      </td>
+      <td className="px-2 py-2.5 text-right">
+        <PriceCell value={r.prices.sale} money={money} muted from={r.priceFrom?.sale} t={t} />
+      </td>
+      {branchColumns && r.branches ? (
+        <>
+          {r.branches.map((cell) => (
+            <td key={cell.outletId} className="px-2 py-2.5">
+              <BranchStockCell cell={cell} t={t} />
+            </td>
+          ))}
+          <td className="px-2 py-2.5 text-right font-semibold tabular-nums text-ar-ink">{r.branches.reduce((sum, cell) => sum + cell.total, 0)}</td>
+        </>
+      ) : (
+        <td className="px-2 py-2.5">
+          <StockCell row={r} t={t} />
+        </td>
+      )}
+      <td className="py-2.5 pl-2 pr-4 text-right">{actions(r, child)}</td>
+    </tr>
   );
 
   return (
@@ -261,56 +342,15 @@ export function ProductsTable({
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
-              <tr key={r.id} className={`border-t border-ar-subtle ${isSelected(r.id) ? 'bg-ar-primary-soft/40' : 'hover:bg-ar-surface-muted'}`}>
-                {selectable && (
-                  <td className="w-7 py-2.5 pl-4">
-                    <input type="checkbox" aria-label={t('selectRow', { name: r.name })} checked={isSelected(r.id)} onChange={() => onToggleRow(r.id)} className={checkbox} />
-                  </td>
-                )}
-                <td className={`px-2 py-2.5 ${selectable ? '' : 'pl-4'}`}>
-                  <Link href={`/products/${r.id}`} className="flex items-center gap-3 text-inherit no-underline">
-                    <Thumb row={r} t={t} />
-                    <span className="flex min-w-0 flex-col gap-0.5">
-                      <span className="font-semibold text-ar-ink hover:text-ar-primary-ink">{r.name}</span>
-                      {r.code && <span className="text-xs tabular-nums text-ar-muted">{r.code}</span>}
-                    </span>
-                  </Link>
-                </td>
-                <td className="px-2 py-2.5 text-ar-ink-2">{r.category || '—'}</td>
-                <td className="px-2 py-2.5 text-right">
-                  <OnceCell row={r} money={money} t={t} />
-                </td>
-                <td className="px-2 py-2.5 text-right">
-                  {r.prices.block != null && r.prices.day == null ? (
-                    <span className="flex flex-col items-end">
-                      <PriceCell value={r.prices.block} money={money} />
-                      <span className="whitespace-nowrap text-xs text-ar-muted">{t('price.blockTag')}</span>
-                    </span>
-                  ) : (
-                    <PriceCell value={r.prices.day} money={money} />
-                  )}
-                </td>
-                <td className="px-2 py-2.5 text-right">
-                  <PriceCell value={r.prices.sale} money={money} muted />
-                </td>
-                {branchColumns && r.branches ? (
-                  <>
-                    {r.branches.map((cell) => (
-                      <td key={cell.outletId} className="px-2 py-2.5">
-                        <BranchStockCell cell={cell} t={t} />
-                      </td>
-                    ))}
-                    <td className="px-2 py-2.5 text-right font-semibold tabular-nums text-ar-ink">{r.branches.reduce((sum, cell) => sum + cell.total, 0)}</td>
-                  </>
-                ) : (
-                  <td className="px-2 py-2.5">
-                    <StockCell row={r} t={t} />
-                  </td>
-                )}
-                <td className="py-2.5 pl-2 pr-4 text-right">{actions(r)}</td>
-              </tr>
-            ))}
+            {rows.map((r) => {
+              const open = !!r.group && !!expanded?.has(r.id);
+              return (
+                <React.Fragment key={r.id}>
+                  {dataRow(r, false)}
+                  {open && r.group!.variants.map((v) => dataRow(v, true))}
+                </React.Fragment>
+              );
+            })}
           </tbody>
         </table>
       </div>
@@ -319,13 +359,14 @@ export function ProductsTable({
       <ul className="m-0 list-none p-0 md:hidden">
         {rows.map((r) => {
           const prices = [
-            r.prices.once != null ? `${money(r.prices.once)} · ${t('cols.once').toLowerCase()}` : '',
+            r.prices.once != null ? `${r.priceFrom?.once ? t('price.from', { price: money(r.prices.once) }) : money(r.prices.once)} · ${t('cols.once').toLowerCase()}` : '',
             r.prices.hour != null ? t('price.perHour', { price: money(r.prices.hour) }) : '',
-            r.prices.day != null ? `${money(r.prices.day)} · ${t('cols.day').toLowerCase()}` : '',
+            r.prices.day != null ? `${r.priceFrom?.day ? t('price.from', { price: money(r.prices.day) }) : money(r.prices.day)} · ${t('cols.day').toLowerCase()}` : '',
             r.prices.block != null && r.prices.day == null ? t('price.blockFrom', { price: money(r.prices.block) }) : '',
           ].filter(Boolean);
+          const open = !!r.group && !!expanded?.has(r.id);
           return (
-            <li key={r.id} className={`flex items-start gap-3 border-t border-ar-subtle px-4 py-3 first:border-t-0 ${isSelected(r.id) ? 'bg-ar-primary-soft/40' : ''}`}>
+            <li key={r.id} className={`flex flex-wrap items-start gap-3 border-t border-ar-subtle px-4 py-3 first:border-t-0 ${isSelected(r.id) ? 'bg-ar-primary-soft/40' : ''}`}>
               {selectable && (
                 <input
                   type="checkbox"
@@ -340,6 +381,11 @@ export function ProductsTable({
                 <span className="flex min-w-0 flex-col gap-0.5">
                   <span className="font-semibold text-ar-ink">{r.name}</span>
                   <span className="truncate text-xs tabular-nums text-ar-muted">{[r.code, r.category].filter(Boolean).join(' · ')}</span>
+                  {r.group && (
+                    <span className="mt-0.5">
+                      <VariantsToggle row={r} open={open} onToggle={() => onToggleExpand?.(r.id)} t={t} />
+                    </span>
+                  )}
                   {prices.length > 0 && <span className="text-sm tabular-nums text-ar-ink">{prices.join(' · ')}</span>}
                   {r.prices.sale != null && (
                     <span className="text-sm tabular-nums text-ar-muted">
@@ -363,6 +409,19 @@ export function ProductsTable({
                 </span>
               </Link>
               <span className="flex-none">{actions(r)}</span>
+              {open && (
+                <ul className="m-0 flex basis-full list-none flex-col gap-2 border-l-2 border-ar-line p-0 pl-3" data-variants-of={r.id}>
+                  {r.group!.variants.map((v) => (
+                    <li key={v.id} className="flex items-center justify-between gap-3">
+                      <Link href={`/products/${v.id}`} className="flex min-w-0 flex-col text-inherit no-underline">
+                        <span className="text-[15px] font-medium text-ar-ink">{v.variantName || v.name}</span>
+                        <span className="truncate text-xs tabular-nums text-ar-muted">{v.code}</span>
+                      </Link>
+                      <StockCell row={v} t={t} />
+                    </li>
+                  ))}
+                </ul>
+              )}
             </li>
           );
         })}
