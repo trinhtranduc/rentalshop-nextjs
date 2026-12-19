@@ -75,6 +75,8 @@ export interface ApiUrls {
     batchDelete: string;
     /** #1341 PUT: tick / untick "Hiện ở chi nhánh" */
     listing: string;
+    /** #1823 POST: move stock of many products from one branch to another */
+    stockTransfer: string;
     availability: (id: number) => string;
     availabilityCalendar: (id: number) => string;
     batchAvailability: string;
@@ -669,6 +671,7 @@ function createApiUrls(): ApiUrls {
       bulkImport: `${base}/api/products/bulk-import`,
       batchDelete: `${base}/api/products/batch-delete`,
       listing: `${base}/api/products/listing`,
+      stockTransfer: `${base}/api/products/stock-transfer`,
       availability: (id: number) => `${base}/api/products/${id}/availability`,
       availabilityCalendar: (id: number) => `${base}/api/products/${id}/availability-calendar`,
       batchAvailability: `${base}/api/products/batch-availability`,
