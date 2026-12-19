@@ -80,7 +80,7 @@ export function VariantsCard(p: VariantsCardProps) {
               const saved = d.id != null;
               const removable = !p.stockOnly && (saved ? drafts.length > 1 : !(d.existing && p.editingPlain));
               return (
-                <li key={d.key} data-testid={`variant-row-${i}`} className="grid gap-x-3 gap-y-2 border-t border-ar-subtle py-3 first:border-t-0 md:items-start md:grid-cols-[minmax(0,1.2fr)_minmax(0,1.3fr)_4.5rem_minmax(0,1.2fr)_minmax(0,1.5fr)_2.5rem]">
+                <li key={d.key} data-testid={`variant-row-${i}`} className={`grid gap-x-3 gap-y-2 border-t border-ar-subtle py-3 first:border-t-0 md:items-start ${multi ? 'md:grid-cols-[minmax(0,1.2fr)_4.5rem_minmax(0,1.2fr)_minmax(0,1.5fr)_2.5rem]' : 'md:grid-cols-[minmax(0,1.2fr)_minmax(0,1.3fr)_4.5rem_minmax(0,1.2fr)_minmax(0,1.5fr)_2.5rem]'}`}>
                   <div className="flex min-w-0 flex-col gap-1">
                     <Label>{t('variants.name')}</Label>
                     <input
@@ -95,13 +95,13 @@ export function VariantsCard(p: VariantsCardProps) {
                     />
                     {error && <span className="text-sm text-ar-danger">{t(`variants.errors.${error}`)}</span>}
                   </div>
-                  <div className="flex min-w-0 flex-col gap-1">
+                  <div className={`flex min-w-0 flex-col gap-1 ${multi ? 'md:order-last md:col-span-full' : ''}`}>
                     <Label>{t('variants.quantity')}</Label>
                     {multi ? (
-                      <div className="flex flex-col gap-1.5">
+                      <div className="flex flex-wrap gap-x-5 gap-y-2">
                         {p.outlets.map((o) => (
-                          <label key={o.id} className="flex items-center gap-2 text-sm text-ar-ink-2">
-                            <span className="min-w-0 flex-1 truncate">{o.name}</span>
+                          <label key={o.id} className="flex min-w-0 items-center gap-2 text-sm text-ar-ink-2">
+                            <span className="min-w-0 max-w-[12rem] truncate">{o.name}</span>
                             <QuantityInput
                               value={d.stock.find((r) => r.outletId === o.id)?.stock ?? 0}
                               label={t('variants.quantityAt', { name: d.name || String(i + 1), outlet: o.name })}
