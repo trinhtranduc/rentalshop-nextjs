@@ -183,3 +183,27 @@ extension BookingRequestTests {
         XCTAssertNil(row.orderIdValue)
     }
 }
+
+/// #1815 — the app-wide bar tints the back arrow white on a white bar (AppDelegate), so the online-order screens bring their own
+/// dark arrow; without it the back button cannot be seen
+extension BookingRequestTests {
+    private func assertDarkBackArrow(_ vc: UIViewController, file: StaticString = #filePath, line: UInt = #line) {
+        vc.loadViewIfNeeded()
+        let appearance = vc.navigationItem.standardAppearance
+        XCTAssertNotNil(appearance, "the screen has its own bar appearance", file: file, line: line)
+        // the default arrow is a template image drawn in the bar tint (white); the screen's arrow keeps its own dark colour
+        XCTAssertEqual(appearance?.backIndicatorImage.renderingMode, .alwaysOriginal, "the arrow keeps its dark colour, not the white bar tint", file: file, line: line)
+        XCTAssertEqual(vc.navigationItem.scrollEdgeAppearance?.backIndicatorImage.renderingMode, .alwaysOriginal, "same arrow when the content is scrolled to the top", file: file, line: line)
+        let backTitleColor = appearance?.backButtonAppearance.normal.titleTextAttributes[.foregroundColor] as? UIColor
+        XCTAssertNotNil(backTitleColor, file: file, line: line)
+        XCTAssertNotEqual(backTitleColor, UIColor.white, "the back title is not white on white", file: file, line: line)
+    }
+
+    func testOnlineOrderListShowsADarkBackArrow() {
+        assertDarkBackArrow(BookingRequestsViewController())
+    }
+
+    func testOnlineOrderDetailShowsADarkBackArrow() {
+        assertDarkBackArrow(BookingRequestDetailViewController(requestId: 12))
+    }
+}
