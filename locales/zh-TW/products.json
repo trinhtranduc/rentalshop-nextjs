@@ -367,7 +367,9 @@
       "count": "已選取 {count} 件商品",
       "selectAll": "選取全部 {total} 件商品",
       "clear": "取消選取",
-      "delete": "刪除（{count}）"
+      "delete": "刪除（{count}）",
+      "edit": "編輯",
+      "editMax": "最多選擇 {max} 個商品"
     },
     "stock": {
       "left": "剩餘 {available}/{total}",
@@ -799,6 +801,24 @@
       "earned": "租借收入",
       "earnedNote": "不含訂金、押金和附加費",
       "noCostTitle": "還沒有商品填寫成本價"
+    },
+    "transfer": {
+      "title": "調撥庫存",
+      "from": "調出分店",
+      "to": "調入分店",
+      "pick": "選擇分店",
+      "product": "商品",
+      "transferable": "可調撥",
+      "stockLine": "庫存 {stock} · 出租中 {renting}",
+      "fillAll": "全部調撥",
+      "quantity": "數量",
+      "total": "{products} 個商品，{units} 件",
+      "submit": "調撥",
+      "submitting": "調撥中...",
+      "cancel": "取消",
+      "done": "已調撥 {count} 個商品的庫存",
+      "loading": "載入中...",
+      "loadFailed": "無法載入商品"
     }
   },
   "public": {

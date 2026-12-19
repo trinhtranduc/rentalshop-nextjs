@@ -367,7 +367,9 @@
       "count": "{count} products selected",
       "selectAll": "Select all {total} products",
       "clear": "Clear selection",
-      "delete": "Delete ({count})"
+      "delete": "Delete ({count})",
+      "edit": "Edit",
+      "editMax": "Select at most {max} products"
     },
     "stock": {
       "left": "{available}/{total} free",
@@ -799,6 +801,24 @@
       "earned": "Earned from rentals",
       "earnedNote": "Booking deposits, security deposits and extra fees not included",
       "noCostTitle": "No product has a cost price yet"
+    },
+    "transfer": {
+      "title": "Transfer stock",
+      "from": "From branch",
+      "to": "To branch",
+      "pick": "Select a branch",
+      "product": "Product",
+      "transferable": "Can transfer",
+      "stockLine": "Stock {stock} · on rent {renting}",
+      "fillAll": "Transfer all",
+      "quantity": "Quantity",
+      "total": "{products} products, {units} units",
+      "submit": "Transfer",
+      "submitting": "Transferring...",
+      "cancel": "Cancel",
+      "done": "Stock transferred for {count} products",
+      "loading": "Loading...",
+      "loadFailed": "Could not load the products"
     }
   },
   "public": {

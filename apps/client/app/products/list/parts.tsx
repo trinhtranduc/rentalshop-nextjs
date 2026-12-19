@@ -386,6 +386,7 @@ export function SelectionBar({
   onExport,
   canDelete,
   onDelete,
+  onEdit,
   t,
 }: {
   count: number;
@@ -398,6 +399,8 @@ export function SelectionBar({
   onExport: () => void;
   canDelete: boolean;
   onDelete: () => void;
+  /** #1823 "Sửa" (Chuyển kho): only for the owner / ADMIN of a shop with two branches; absent = no button */
+  onEdit?: () => void;
   t: T;
 }) {
   const link = 'h-8 rounded-lg px-2 text-sm font-semibold hover:bg-ar-surface';
@@ -413,6 +416,15 @@ export function SelectionBar({
         {t('selection.clear')}
       </button>
       <span className="flex-1" />
+      {onEdit && (
+        <button
+          type="button"
+          onClick={onEdit}
+          className="inline-flex h-9 items-center rounded-[10px] border border-ar-line bg-ar-surface px-3.5 text-sm font-semibold text-ar-ink hover:bg-ar-subtle"
+        >
+          {t('selection.edit')}
+        </button>
+      )}
       {canDelete && (
         <button
           type="button"

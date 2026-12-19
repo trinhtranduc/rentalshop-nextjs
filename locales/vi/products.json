@@ -367,7 +367,9 @@
       "count": "Đã chọn {count} sản phẩm",
       "selectAll": "Chọn cả {total} sản phẩm",
       "clear": "Bỏ chọn",
-      "delete": "Xoá ({count})"
+      "delete": "Xoá ({count})",
+      "edit": "Sửa",
+      "editMax": "Chọn tối đa {max} sản phẩm"
     },
     "stock": {
       "left": "Còn {available}/{total}",
@@ -799,6 +801,24 @@
       "earned": "Đã cho thuê được",
       "earnedNote": "Không tính cọc, thế chân, phụ thu",
       "noCostTitle": "Chưa có sản phẩm nào có giá vốn"
+    },
+    "transfer": {
+      "title": "Chuyển kho",
+      "from": "Từ chi nhánh",
+      "to": "Đến chi nhánh",
+      "pick": "Chọn chi nhánh",
+      "product": "Sản phẩm",
+      "transferable": "Chuyển được",
+      "stockLine": "Kho {stock} · đang thuê {renting}",
+      "fillAll": "Chuyển hết",
+      "quantity": "Số lượng",
+      "total": "{products} sản phẩm, {units} cái",
+      "submit": "Chuyển",
+      "submitting": "Đang chuyển...",
+      "cancel": "Huỷ",
+      "done": "Đã chuyển kho {count} sản phẩm",
+      "loading": "Đang tải...",
+      "loadFailed": "Không tải được sản phẩm"
     }
   },
   "public": {

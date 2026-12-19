@@ -375,6 +375,25 @@ export const productsApi = {
   },
 
   /**
+   * #1823 Move stock of one or many products from one branch to another (owner / ADMIN only). All or nothing:
+   * a refused line changes nothing (errors: STOCK_TRANSFER_INVALID / _SAME_OUTLET / _INSUFFICIENT).
+   */
+  async transferStock(input: {
+    fromOutletId: number;
+    toOutletId: number;
+    items: Array<{ productId: number; quantity: number }>;
+  }): Promise<ApiResponse<{
+    transferred: number;
+    items: Array<{ productId: number; from: { stock: number; available: number }; to: { stock: number; available: number } }>;
+  }>> {
+    const response = await authenticatedFetch(apiUrls.products.stockTransfer, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+    return await parseApiResponse(response);
+  },
+
+  /**
    * Batch delete multiple products
    */
   async batchDeleteProducts(productIds: number[]): Promise<ApiResponse<{

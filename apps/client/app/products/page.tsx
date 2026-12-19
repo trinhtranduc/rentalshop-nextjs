@@ -46,6 +46,8 @@ import {
 } from './list/list-model';
 import { sharedFieldsLockedFor, roleMayCreateProducts } from './form/form-model';
 import { rememberProductsListQuery } from './list/useProductsListHref';
+import { TransferDialog } from './list/TransferDialog';
+import { MAX_TRANSFER_PRODUCTS, canOpenTransfer, openBranches } from './list/transfer-model';
 
 /** Board icon paths that the shell icon set does not have. */
 const UPLOAD_ICON = 'M12 20V9M7 14l5-5 5 5M5 4h14';
@@ -305,6 +307,17 @@ export default function ProductsPage() {
     }
   };
 
+  // #1823 Sửa on the selection bar = Chuyển kho (owner / ADMIN with two branches)
+  const [transferIds, setTransferIds] = useState<number[] | null>(null);
+  const openTransfer = async () => {
+    if (selCount > MAX_TRANSFER_PRODUCTS) return toastError(t('selection.editMax', { max: MAX_TRANSFER_PRODUCTS }));
+    try {
+      setTransferIds(selection.all ? await collectIds() : selection.ids);
+    } catch {
+      toastError(t('transfer.loadFailed'));
+    }
+  };
+
   // Image search index sync (was the "Sync image search" menu item)
   const [moreOpen, setMoreOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
@@ -407,6 +420,7 @@ export default function ProductsPage() {
             onExport={() => exportExcel(true)}
             canDelete={canDeleteProducts}
             onDelete={() => setConfirm({ kind: 'many' })}
+            onEdit={canOpenTransfer((user as unknown as { role?: string } | null)?.role, outlets as Array<{ isActive?: boolean | null }>) ? openTransfer : undefined}
             t={t}
           />
         )}
@@ -524,6 +538,23 @@ export default function ProductsPage() {
           {confirm?.kind === 'one' ? t('delete.one', { name: confirm.row.name }) : t('delete.many', { count: selCount })}
         </p>
       </Modal>
+
+      {transferIds && (
+        <TransferDialog
+          ids={transferIds}
+          known={source}
+          branches={openBranches(outlets as Array<{ id: number; name?: string | null; isActive?: boolean | null }>)}
+          listOutletId={query.outletId}
+          onClose={() => setTransferIds(null)}
+          onDone={(n) => {
+            setTransferIds(null);
+            setSelection(EMPTY_SELECTION);
+            toastSuccess(t('transfer.done', { count: n }));
+            reload();
+          }}
+          t={t}
+        />
+      )}
 
       {imageOpen && (
         <ImageSearchDialog

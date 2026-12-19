@@ -67,6 +67,13 @@ export interface NoteChange {
   imagesRemoved: number;
 }
 
+/** #1823 a stock transfer between two branches: "Chuyển kho từ {from} sang {to}: {quantity}" (additive; old apps ignore it) */
+export interface TransferChange {
+  from: string;
+  to: string;
+  quantity: number;
+}
+
 export interface ChangeEntry {
   id: number;
   at: string;
@@ -75,6 +82,7 @@ export interface ChangeEntry {
   changes: FieldChange[];
   items: ItemChange[];
   note?: NoteChange;
+  transfer?: TransferChange;
 }
 
 export interface ChangeLogRow {
@@ -571,6 +579,26 @@ function paymentChanges(newValues: unknown): FieldChange[] | null {
   return out;
 }
 
+function transferEntry(base: ChangeEntry, details: Obj): ChangeEntry {
+  const t = isRecord(details.transfer) ? details.transfer : null;
+  if (!t) return base;
+  const from = toStr(t.fromOutletName) ?? '';
+  const to = toStr(t.toOutletName) ?? '';
+  const quantity = toNum(t.quantity) ?? 0;
+  const side = (v: unknown) => (isRecord(v) ? { before: toNum(v.before) ?? null, after: toNum(v.after) ?? null } : { before: null, after: null });
+  const a = side(t.from);
+  const b = side(t.to);
+  return {
+    ...base,
+    kind: 'PRODUCT_STOCK',
+    changes: [
+      { field: `stock.${from}`, from: a.before, to: a.after },
+      { field: `stock.${to}`, from: b.before, to: b.after },
+    ],
+    transfer: { from, to, quantity },
+  };
+}
+
 export function buildChangeEntry(row: ChangeLogRow, entityType: ChangeEntityType): ChangeEntry {
   const at = toIso(row.createdAt) ?? new Date(0).toISOString();
   const base: ChangeEntry = { id: row.id, at, kind: 'OTHER', actor: actorOf(row.user), changes: [], items: [] };
@@ -588,6 +616,10 @@ export function buildChangeEntry(row: ChangeLogRow, entityType: ChangeEntityType
       if (payment) return { ...base, kind: 'ORDER_PAYMENT', changes: payment };
       return base;
     }
+
+    // #1823 POST /api/products/stock-transfer: kind PRODUCT_STOCK with the two branches' stock lines (old apps show
+    // them as "Tồn kho …: a → b"), plus `transfer` for the sentence
+    if (action === 'STOCK_TRANSFER' && !isOrder) return transferEntry(base, details);
 
     if (action !== 'UPDATE') return base;
 

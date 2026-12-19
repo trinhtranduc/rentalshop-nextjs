@@ -367,7 +367,9 @@
       "count": "已选 {count} 件商品",
       "selectAll": "全选 {total} 件商品",
       "clear": "取消选择",
-      "delete": "删除（{count}）"
+      "delete": "删除（{count}）",
+      "edit": "编辑",
+      "editMax": "最多选择 {max} 个商品"
     },
     "stock": {
       "left": "可用 {available}/{total}",
@@ -799,6 +801,24 @@
       "earned": "租赁收入",
       "earnedNote": "不含订金、押金和附加费",
       "noCostTitle": "还没有商品填写成本价"
+    },
+    "transfer": {
+      "title": "调拨库存",
+      "from": "调出门店",
+      "to": "调入门店",
+      "pick": "选择门店",
+      "product": "商品",
+      "transferable": "可调拨",
+      "stockLine": "库存 {stock} · 出租中 {renting}",
+      "fillAll": "全部调拨",
+      "quantity": "数量",
+      "total": "{products} 个商品，{units} 件",
+      "submit": "调拨",
+      "submitting": "调拨中...",
+      "cancel": "取消",
+      "done": "已调拨 {count} 个商品的库存",
+      "loading": "加载中...",
+      "loadFailed": "无法加载商品"
     }
   },
   "public": {
