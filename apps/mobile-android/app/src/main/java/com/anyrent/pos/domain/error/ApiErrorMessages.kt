@@ -322,6 +322,9 @@ object ApiErrorMessages {
         "PRODUCT_DELETED_SUCCESS" -> R.string.api_error_product_deleted_success
         "PRODUCT_HAS_NO_IMAGES" -> R.string.api_error_product_has_no_images
         "PRODUCT_HAS_OPEN_ORDERS" -> R.string.api_error_product_has_open_orders
+        "PRODUCT_VARIANT_NAME_REQUIRED" -> R.string.api_error_product_variant_name_required
+        "PRODUCT_VARIANT_NAME_DUPLICATE" -> R.string.api_error_product_variant_name_duplicate
+        "PRODUCT_VARIANT_LIMIT" -> R.string.api_error_product_variant_limit
         "PRODUCT_HELD_BY_OTHER_OUTLETS" -> R.string.api_error_product_held_by_other_outlets
         "PRODUCT_ID_REQUIRED" -> R.string.api_error_product_id_required
         "PRODUCT_NAME_EXISTS" -> R.string.api_error_product_name_exists
