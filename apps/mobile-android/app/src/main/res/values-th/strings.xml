@@ -2675,6 +2675,7 @@
     <string name="variants_error_name_duplicate">ชื่อรุ่นย่อยนี้มีอยู่แล้ว</string>
     <string name="variants_new">รุ่นย่อยใหม่</string>
     <string name="variants_done">เสร็จ</string>
+    <string name="variants_price_from">เริ่มที่ %1$s</string>
     <string name="variants_price_hint">ราคาเช่าของรุ่นย่อยนี้</string>
     <string name="variants_added_to_cart">เพิ่ม %1$s ลงตะกร้าแล้ว</string>
     <string name="api_error_product_variant_name_required">ใส่ชื่อรุ่นย่อย (ไม่เกิน 40 ตัวอักษร)</string>

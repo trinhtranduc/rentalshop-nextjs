@@ -2675,6 +2675,7 @@
     <string name="variants_error_name_duplicate">このバリエーション名は既にあります</string>
     <string name="variants_new">新しいバリエーション</string>
     <string name="variants_done">完了</string>
+    <string name="variants_price_from">%1$sから</string>
     <string name="variants_price_hint">このバリエーションのレンタル料金</string>
     <string name="variants_added_to_cart">%1$s をカートに追加しました</string>
     <string name="api_error_product_variant_name_required">バリエーション名を入力してください（40文字まで）。</string>

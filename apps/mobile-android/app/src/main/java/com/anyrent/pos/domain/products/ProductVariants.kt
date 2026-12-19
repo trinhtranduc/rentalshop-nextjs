@@ -242,8 +242,18 @@ object ProductVariants {
     fun draftsOf(group: ProductGroup): List<VariantDraft> = group.variants.map { draftOf(it) }
 
     /** The price a main product shows: the first loại without "Giá riêng", else the first loại (spec rule 5) */
-    fun sharedPriceSource(group: ProductGroup): Product =
-        group.variants.firstOrNull { !it.ownPrice } ?: group.variants.first()
+    fun sharedPriceSource(group: ProductGroup): Product = priceSource(group).first
+
+    /**
+     * Which loại the list row reads its price from, and whether it says "từ": the shared price comes from a loại without
+     * "Giá riêng"; when every loại has its own price, the lowest one is shown with "từ" (iOS `priceSource`)
+     */
+    fun priceSource(group: ProductGroup): Pair<Product, Boolean> {
+        val shared = group.variants.firstOrNull { !it.ownPrice }
+        if (shared != null) return shared to false
+        val lowest = group.variants.minByOrNull { it.rentPrice } ?: group.variants.first()
+        return lowest to true
+    }
 
     /**
      * Orders of several loại in one list (the detail's "Tất cả"): each order once, in the chip's order (newest first by the

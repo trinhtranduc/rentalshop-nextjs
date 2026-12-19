@@ -2731,10 +2731,10 @@
     <string name="variants_add_to_cart">Thêm vào giỏ · %1$d món</string>
     <string name="variants_first_note">Loại đầu tiên = sản phẩm đang có</string>
     <string name="variants_name_label">Tên loại</string>
-    <string name="variants_name_placeholder">Ví dụ: S, M, L</string>
+    <string name="variants_name_placeholder">Tên loại, ví dụ: Size M</string>
     <string name="variants_free">Còn %1$d</string>
     <string name="variants_out">Hết</string>
-    <string name="variants_main_locked">Tổng số lượng các loại</string>
+    <string name="variants_main_locked">= tổng các loại</string>
     <string name="variants_all">Tất cả</string>
     <string name="variants_row_meta">Tồn %1$d · Đang thuê %2$d</string>
     <string name="variants_remove_row">Bỏ loại này</string>
@@ -2746,6 +2746,7 @@
     <string name="variants_error_name_duplicate">Tên loại này đã có</string>
     <string name="variants_new">Loại mới</string>
     <string name="variants_done">Xong</string>
+    <string name="variants_price_from">từ %1$s</string>
     <string name="variants_price_hint">Giá thuê của loại này</string>
     <string name="variants_added_to_cart">Đã thêm %1$s vào giỏ</string>
     <string name="api_error_product_variant_name_required">Nhập tên loại (tối đa 40 ký tự).</string>

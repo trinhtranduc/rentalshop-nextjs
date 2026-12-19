@@ -2675,6 +2675,7 @@
     <string name="variants_error_name_duplicate">Nama varian ini sudah dipakai</string>
     <string name="variants_new">Varian baru</string>
     <string name="variants_done">Selesai</string>
+    <string name="variants_price_from">mulai %1$s</string>
     <string name="variants_price_hint">Harga sewa varian ini</string>
     <string name="variants_added_to_cart">%1$s ditambahkan ke keranjang</string>
     <string name="api_error_product_variant_name_required">Masukkan nama varian (maksimal 40 karakter).</string>

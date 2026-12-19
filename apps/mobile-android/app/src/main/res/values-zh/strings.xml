@@ -2675,6 +2675,7 @@
     <string name="variants_error_name_duplicate">该规格名称已存在</string>
     <string name="variants_new">新规格</string>
     <string name="variants_done">完成</string>
+    <string name="variants_price_from">%1$s起</string>
     <string name="variants_price_hint">此规格的租金</string>
     <string name="variants_added_to_cart">已将 %1$s 加入购物车</string>
     <string name="api_error_product_variant_name_required">请输入规格名称（最多40个字符）。</string>

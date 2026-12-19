@@ -276,6 +276,18 @@ class ProductVariantsTest {
     }
 
     @Test
+    fun `the list price says from when every loại has its own price, and reads the lowest`() {
+        val a = variant(10, "S", ownPrice = true).copy(rentPrice = 500.0)
+        val b = variant(11, "M", ownPrice = true).copy(rentPrice = 300.0)
+        val (low, from) = ProductVariants.priceSource(ProductGroup(1, "x", listOf(a, b)))
+        assertEquals(11, low.id)
+        assertTrue(from)
+        val (shared, notFrom) = ProductVariants.priceSource(ProductGroup(1, "x", listOf(a, variant(12, "L"))))
+        assertEquals(12, shared.id)
+        assertFalse(notFrom)
+    }
+
+    @Test
     fun `orders of several loại are listed once each, newest first, at most the limit`() {
         fun order(id: Int, pickup: String) = OrderSummary(
             id = id, orderNumber = "$id", orderType = "RENT", status = "RESERVED", totalAmount = 0.0, depositAmount = 0.0,

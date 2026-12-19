@@ -2687,6 +2687,7 @@
     <string name="variants_error_name_duplicate">Такое название варианта уже есть</string>
     <string name="variants_new">Новый вариант</string>
     <string name="variants_done">Готово</string>
+    <string name="variants_price_from">от %1$s</string>
     <string name="variants_price_hint">Цена аренды этого варианта</string>
     <string name="variants_added_to_cart">%1$s добавлен в корзину</string>
     <string name="api_error_product_variant_name_required">Введите название варианта (не более 40 символов).</string>

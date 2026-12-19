@@ -2675,6 +2675,7 @@
     <string name="variants_error_name_duplicate">此規格名稱已存在</string>
     <string name="variants_new">新規格</string>
     <string name="variants_done">完成</string>
+    <string name="variants_price_from">%1$s起</string>
     <string name="variants_price_hint">此規格的租金</string>
     <string name="variants_added_to_cart">已將 %1$s 加入購物車</string>
     <string name="api_error_product_variant_name_required">請輸入規格名稱（最多40個字元）。</string>

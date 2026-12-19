@@ -2679,6 +2679,7 @@
     <string name="variants_error_name_duplicate">Dieser Variantenname ist schon vergeben</string>
     <string name="variants_new">Neue Variante</string>
     <string name="variants_done">Fertig</string>
+    <string name="variants_price_from">ab %1$s</string>
     <string name="variants_price_hint">Mietpreis dieser Variante</string>
     <string name="variants_added_to_cart">%1$s zum Warenkorb hinzugefügt</string>
     <string name="api_error_product_variant_name_required">Gib einen Namen für die Variante ein (höchstens 40 Zeichen).</string>

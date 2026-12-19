@@ -2679,6 +2679,7 @@
     <string name="variants_error_name_duplicate">Este nombre de variante ya existe</string>
     <string name="variants_new">Nueva variante</string>
     <string name="variants_done">Listo</string>
+    <string name="variants_price_from">desde %1$s</string>
     <string name="variants_price_hint">Precio de alquiler de esta variante</string>
     <string name="variants_added_to_cart">%1$s añadido al carrito</string>
     <string name="api_error_product_variant_name_required">Escribe un nombre para la variante (máximo 40 caracteres).</string>

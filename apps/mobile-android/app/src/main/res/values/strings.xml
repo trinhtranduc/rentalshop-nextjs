@@ -2767,10 +2767,10 @@
     <string name="variants_add_to_cart">Add to cart · %1$d items</string>
     <string name="variants_first_note">The first variant = the product you already have</string>
     <string name="variants_name_label">Variant name</string>
-    <string name="variants_name_placeholder">e.g. S, M, L</string>
+    <string name="variants_name_placeholder">Variant name, e.g. Size M</string>
     <string name="variants_free">%1$d free</string>
     <string name="variants_out">Out</string>
-    <string name="variants_main_locked">Total of all variants</string>
+    <string name="variants_main_locked">= sum of the variants</string>
     <string name="variants_all">All</string>
     <string name="variants_row_meta">Stock %1$d · Rented %2$d</string>
     <string name="variants_remove_row">Remove this variant</string>
@@ -2782,6 +2782,7 @@
     <string name="variants_error_name_duplicate">This variant name is already used</string>
     <string name="variants_new">New variant</string>
     <string name="variants_done">Done</string>
+    <string name="variants_price_from">from %1$s</string>
     <string name="variants_price_hint">Rental price of this variant</string>
     <string name="variants_added_to_cart">%1$s added to the cart</string>
     <string name="api_error_product_variant_name_required">Enter a name for the variant (40 characters at most).</string>

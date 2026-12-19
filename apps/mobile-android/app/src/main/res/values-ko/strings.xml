@@ -2675,6 +2675,7 @@
     <string name="variants_error_name_duplicate">이미 있는 옵션 이름입니다</string>
     <string name="variants_new">새 옵션</string>
     <string name="variants_done">완료</string>
+    <string name="variants_price_from">%1$s부터</string>
     <string name="variants_price_hint">이 옵션의 대여 가격</string>
     <string name="variants_added_to_cart">%1$s을(를) 장바구니에 담았습니다</string>
     <string name="api_error_product_variant_name_required">옵션 이름을 입력하세요(최대 40자).</string>

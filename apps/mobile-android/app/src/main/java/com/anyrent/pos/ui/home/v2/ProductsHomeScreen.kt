@@ -558,7 +558,11 @@ internal fun ProductRow(
     val free = summary?.free ?: ProductRowLogic.subtitle(product).free
     val displayName = ProductVariants.displayName(product)
     val addState = ProductRowLogic.addState(free, inCart, listed)
-    val price = ProductRowLogic.price(product)
+    // #1305 rule 5: the shared price of a main product; "từ" when every loại has its own price
+    val priceOf = product.group?.takeIf { it.variants.isNotEmpty() }?.let { ProductVariants.priceSource(it) }
+    val price = ProductRowLogic.price(priceOf?.first ?: product)
+    val priceFrom = priceOf?.second == true
+    val fromText = stringResource(R.string.variants_price_from)
     val unitRental = stringResource(R.string.v2_unit_per_rental)
     val unitDay = stringResource(R.string.v2_unit_per_day)
     val unitBlock = stringResource(R.string.v2_unit_per_block)
@@ -593,7 +597,7 @@ internal fun ProductRow(
                     val muted = SpanStyle(fontSize = DS.TextSize.Secondary, color = DS.Colors.TextMuted)
                     val mode = price?.mainMode
                     if (price != null && mode != null) {
-                        withStyle(SpanStyle(fontWeight = FontWeight.Bold, fontSize = DS.TextSize.Name, color = DS.Colors.Text)) { append(formatMoneyVnd(price.main)) }
+                        withStyle(SpanStyle(fontWeight = FontWeight.Bold, fontSize = DS.TextSize.Name, color = DS.Colors.Text)) { append(if (priceFrom) fromText.format(formatMoneyVnd(price.main)) else formatMoneyVnd(price.main)) }
                         withStyle(muted) { append(unit(mode)) }
                         val second = price.second
                         val secondMode = price.secondMode
