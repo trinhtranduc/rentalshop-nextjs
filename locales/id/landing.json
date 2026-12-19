@@ -14,6 +14,7 @@
     "downloadApp": "Unduh aplikasi",
     "tryWebPortal": "Coba versi web",
     "tagline": "Kelola pesanan sewa, kalender, dan produk dalam satu aplikasi — coba gratis.",
+    "lead": "<b>AnyRent</b> adalah software manajemen toko sewa untuk iOS, Android, dan web, ditujukan bagi pemilik toko yang menyewakan áo dài, gaun pengantin, peralatan, kendaraan, kostum pertunjukan, dan printer. Dua fitur utamanya adalah pencarian gambar dengan AI dan pengecekan pesanan bentrok otomatis, yang membantu Anda mengelola pesanan sewa, kalender, dan produk dari pemesanan hingga pengembalian dalam satu aplikasi.",
     "trustStores": "500+ toko aktif",
     "trustRating": "Rating 4,9/5",
     "trustSecure": "Aman dan andal",
@@ -190,6 +191,41 @@
     "subtitle": "Wawasan dan tips untuk usaha sewa Anda",
     "badge": "Artikel"
   },
+  "chooseGuide": {
+    "title": "Cara memilih software manajemen sewa",
+    "intro": "Sebelum memilih software, cocokkan dengan kriteria berikut:",
+    "items": {
+      "overlap": {
+        "label": "Cek bentrok jadwal:",
+        "text": "apakah software memeriksa kalender sebelum pesanan dibuat, supaya satu produk tidak dipesan ganda di hari yang sama? Lihat juga cara <overlap>memeriksa kalender sewa produk</overlap>."
+      },
+      "lifecycle": {
+        "label": "Alur pesanan sewa:",
+        "text": "apakah setiap langkah, dari dipesan, diambil, sampai dikembalikan, terlacak dengan jelas, lengkap dengan riwayat pembayaran dan catatan di tiap pesanan?"
+      },
+      "stock": {
+        "label": "Manajemen stok:",
+        "text": "apakah bisa mencatat ukuran, warna, dan kondisi setiap produk?"
+      },
+      "search": {
+        "label": "Pencarian produk cepat:",
+        "text": "apakah pelanggan bisa mencari lewat gambar tanpa perlu mengingat nama modelnya?"
+      },
+      "platform": {
+        "label": "Multiplatform:",
+        "text": "apakah bisa dipakai di iOS, Android, dan web agar Anda bisa mengelola toko dari mana saja?"
+      },
+      "fit": {
+        "label": "Sesuai bidang usaha:",
+        "text": "apakah cocok dengan kebutuhan usaha Anda, seperti áo dài, gaun pengantin, peralatan, kendaraan, atau kostum pertunjukan?"
+      },
+      "reports": {
+        "label": "Laporan dan dukungan:",
+        "text": "apakah ada laporan pendapatan dan tim dukungan saat Anda butuh?"
+      }
+    },
+    "outro": "Ingin lebih dalam? Baca <guide>cara memilih software manajemen sewa sesuai kebutuhan nyata usaha</guide> atau lihat <features>fitur AnyRent</features>."
+  },
   "faq": {
     "title": "Pertanyaan Umum tentang Software Manajemen Toko Sewa",
     "description": "Semua yang perlu Anda ketahui tentang sistem manajemen sewa AnyRent",
@@ -360,6 +396,7 @@
     "stats": "Angka",
     "testimonials": "Testimoni",
     "cta": "Mulai",
+    "chooseGuide": "Cara memilih software manajemen sewa",
     "faq": "Tanya jawab",
     "pricing": "Paket harga",
     "blog": "Artikel"
