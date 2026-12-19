@@ -75,6 +75,10 @@ import coil.compose.AsyncImage
 import com.anyrent.pos.R
 import com.anyrent.pos.ui.orders.v2.orderRowTexts
 import com.anyrent.pos.data.ApiClient
+import com.anyrent.pos.data.FeatureFlags
+import com.anyrent.pos.data.model.ProductGroup
+import com.anyrent.pos.domain.appconfig.MobileFeature
+import com.anyrent.pos.domain.products.ProductVariants
 import com.anyrent.pos.data.CartStore
 import com.anyrent.pos.data.PermissionManager
 import com.anyrent.pos.data.SessionStore
@@ -145,6 +149,14 @@ fun ProductDetailScreen(
     var error by remember { mutableStateOf<String?>(null) }
     var reloadKey by remember { mutableIntStateOf(0) }
     var showEdit by remember { mutableStateOf(false) }
+    // #1305 sản phẩm con: the id the detail reads (the first loại of a main product; it moves when that loại is deleted),
+    // the main product's loại, the loại the calendar and orders show (null = Tất cả) and each loại's free days
+    val variantsOn = remember { FeatureFlags.isOn(MobileFeature.PRODUCT_VARIANTS) }
+    var activeId by remember { mutableIntStateOf(productId) }
+    var group by remember { mutableStateOf<ProductGroup?>(null) }
+    var chosenVariant by remember { mutableStateOf<Int?>(null) }
+    var variantFree by remember { mutableStateOf<Map<Int, ProductsV2Api.FreeDays>>(emptyMap()) }
+    var showPicker by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     var deleteError by remember { mutableStateOf<String?>(null) }
@@ -163,41 +175,73 @@ fun ProductDetailScreen(
     val publicPrice by PublicPriceStore.settings.collectAsState()
     LaunchedEffect(seesPrices) { if (seesPrices) PublicPriceStore.refresh() }
 
-    LaunchedEffect(productId, reloadKey) {
-        withContext(Dispatchers.IO) { ApiClient.get().getProduct(productId) }
+    LaunchedEffect(activeId, reloadKey) {
+        withContext(Dispatchers.IO) { ApiClient.get().getProduct(activeId) }
             .onSuccess { product = it; error = null }
             .onFailure { if (product == null) error = it.message }
         val todayKey = dayKey(Instant.now())
         val keys = ProductDetailLogic.weekKeys(todayKey, ProductDetailLogic.DETAIL_STRIP_DAYS)
-        withContext(Dispatchers.IO) { ProductsV2Api.availabilityCalendar(productId, keys.first(), keys.last(), CurrentOutlet.id) }
-            .onSuccess {
-                strip = ProductDetailLogic.strip(todayKey, it.available, ProductDetailLogic.DETAIL_STRIP_DAYS)
-                stripStock = it.stock
+        // #1305: a main product reads its loại, then each loại's free days (the calendar adds them up for "Tất cả")
+        val groupId = product?.groupId
+        val loaded = if (variantsOn && groupId != null) withContext(Dispatchers.IO) { ProductsV2Api.getGroup(groupId) }.getOrNull() else null
+        group = loaded
+        if (loaded != null) {
+            variantFree = withContext(Dispatchers.IO) {
+                loaded.variants.mapNotNull { v ->
+                    ProductsV2Api.availabilityCalendar(v.id, keys.first(), keys.last(), CurrentOutlet.id).getOrNull()?.let { v.id to it }
+                }.toMap()
             }
-        withContext(Dispatchers.IO) { ApiClient.get().searchProductOrders(productId, page = 1, limit = 1) }
-            .onSuccess { ordersTotal = it.total ?: it.items.size }
+            if (chosenVariant != null && loaded.variants.none { it.id == chosenVariant }) chosenVariant = null
+        } else {
+            variantFree = emptyMap()
+            withContext(Dispatchers.IO) { ProductsV2Api.availabilityCalendar(activeId, keys.first(), keys.last(), CurrentOutlet.id) }
+                .onSuccess {
+                    strip = ProductDetailLogic.strip(todayKey, it.available, ProductDetailLogic.DETAIL_STRIP_DAYS)
+                    stripStock = it.stock
+                }
+        }
         if (canViewHistory) {
-            withContext(Dispatchers.IO) { ApiClient.get().productChanges(productId, limit = 1) }
+            withContext(Dispatchers.IO) { ApiClient.get().productChanges(activeId, limit = 1) }
                 .onSuccess { historyPage = it }
         }
-        // One call per status of each chip
+    }
+    // Orders of this product, or of the chosen loại, or of every loại of a main product ("Tất cả")
+    val orderIds = group?.let { g -> chosenVariant?.let { listOf(it) } ?: g.variants.map { it.id } } ?: listOf(activeId)
+    LaunchedEffect(orderIds, reloadKey) {
+        ordersTotal = withContext(Dispatchers.IO) {
+            orderIds.sumOf { id -> ApiClient.get().searchProductOrders(id, page = 1, limit = 1).getOrNull()?.let { it.total ?: it.items.size } ?: 0 }
+        }
+        // One call per status of each chip (and per loại)
         val results = withContext(Dispatchers.IO) {
             ProductOrdersChip.entries.associateWith { c ->
                 c.statuses.map { status ->
-                    ApiClient.get().searchOrders(page = 1, limit = 20, status = status, productId = productId, sortBy = c.sortBy, sortOrder = c.sortOrder)
-                        .getOrNull()
+                    orderIds.map { id ->
+                        ApiClient.get().searchOrders(page = 1, limit = 20, status = status, productId = id, sortBy = c.sortBy, sortOrder = c.sortOrder)
+                            .getOrNull()
+                    }
                 }
             }
         }
-        chipOrders = results.mapValues { (c, pages) ->
-            val lists = pages.map { it?.items.orEmpty() }
+        chipOrders = results.mapValues { (c, byStatus) ->
+            val lists = byStatus.map { perId -> ProductVariants.mergeOrders(perId.map { it?.items.orEmpty() }, { o -> orderSortKey(c, o) }) }
             if (c == ProductOrdersChip.DONE) ProductDetailLogic.mergeDone(lists) else lists.flatten()
         }
-        chipTotals = results.mapValues { (_, pages) -> pages.sumOf { it?.total ?: it?.items?.size ?: 0 } }
+        chipTotals = results.mapValues { (_, byStatus) -> byStatus.sumOf { perId -> perId.sumOf { it?.total ?: it?.items?.size ?: 0 } } }
     }
     val orders = chipOrders[chip].orEmpty()
 
     val current = product
+    // #1305: the strip and the stock of a main product follow the chooser (Tất cả = the sum of every loại)
+    val todayKeyNow = remember { dayKey(Instant.now()) }
+    val variantDays = group?.let { g ->
+        (chosenVariant?.let { listOf(it) } ?: g.variants.map { it.id }).mapNotNull { variantFree[it] }
+    }
+    val shownStrip = if (variantDays != null) {
+        if (variantDays.isEmpty()) emptyList()
+        else ProductDetailLogic.strip(todayKeyNow, ProductVariants.sumFree(variantDays.map { it.available }), ProductDetailLogic.DETAIL_STRIP_DAYS)
+    } else strip
+    val shownStripStock = if (variantDays != null) variantDays.sumOf { it.stock ?: 0 } else stripStock
+    val mainProduct = if (current != null && group != null) current.copy(group = group) else null
     Column(Modifier.fillMaxSize().background(Color.White)) {
         if (current == null) {
             Box(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -262,9 +306,10 @@ fun ProductDetailScreen(
 
             // Name, meta, prices, stock
             Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(current.name, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = DS.Colors.Text)
+                Text(group?.name ?: current.name, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = DS.Colors.Text)
                 val meta = listOfNotNull(
-                    current.categoryName, current.barcodeText,
+                    // #1305: each loại has its own barcode (listed below); the main product shows none
+                    current.categoryName, current.barcodeText.takeIf { group == null },
                     current.deposit.takeIf { it > 0 }?.let { stringResource(R.string.v2_detail_deposit, formatMoneyVnd(it)) },
                     // #887: Giá vốn for roles that may see prices (never OUTLET_STAFF)
                     ProductCostPrice.shown(current, ProductAccess.showsPriceFields(PermissionManager.role))
@@ -285,15 +330,35 @@ fun ProductDetailScreen(
                 }
                 ProductPricing.block(current)?.let { BlockTableSection(it, Modifier.padding(top = 4.dp)) }
                 PublicPriceStatus.line(publicPrice, current, seesPrices)?.let { PublicPriceLineText(it, Modifier.padding(top = 2.dp)) }
-                if (strip.isEmpty()) {
-                    val counts = ProductStock.counts(current, CurrentOutlet.id)
+                // #1305 rule 23: the chooser Tất cả / each loại above the 7-day free calendar
+                group?.let { g ->
+                    androidx.compose.foundation.lazy.LazyRow(
+                        modifier = Modifier.padding(top = 4.dp).testTag("product.detail.variantChooser"),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        item { OrdersChip(stringResource(R.string.variants_all), selected = chosenVariant == null) { chosenVariant = null } }
+                        items(g.variants.size) { i ->
+                            val v = g.variants[i]
+                            OrdersChip(ProductVariants.variantLabel(v), selected = chosenVariant == v.id) { chosenVariant = v.id }
+                        }
+                    }
+                }
+                if (shownStrip.isEmpty()) {
+                    val counts = if (group != null) {
+                        val picked = group!!.variants.filter { chosenVariant == null || it.id == chosenVariant }
+                        com.anyrent.pos.domain.products.StockCounts(
+                            picked.sumOf { ProductStock.counts(it, CurrentOutlet.id).total },
+                            picked.sumOf { ProductStock.counts(it, CurrentOutlet.id).rented },
+                            picked.sumOf { ProductStock.counts(it, CurrentOutlet.id).free },
+                        )
+                    } else ProductStock.counts(current, CurrentOutlet.id)
                     Text(
                         stringResource(R.string.v2_stock_summary, counts.rented, counts.free, counts.total),
                         fontSize = DS.TextSize.Secondary, color = DS.Colors.TextMuted, modifier = Modifier.padding(top = 4.dp),
                     )
                 } else {
-                    FreeStrip(strip, onOpenCalendar = { onOpenCalendar(current.id) }, modifier = Modifier.padding(top = 4.dp))
-                    Text(stringResource(R.string.v2_detail_strip_caption, stripStock ?: 0), fontSize = DS.TextSize.Secondary, color = DS.Colors.TextMuted)
+                    FreeStrip(shownStrip, onOpenCalendar = { onOpenCalendar(chosenVariant ?: current.id) }, modifier = Modifier.padding(top = 4.dp))
+                    Text(stringResource(R.string.v2_detail_strip_caption, shownStripStock ?: 0), fontSize = DS.TextSize.Secondary, color = DS.Colors.TextMuted)
                 }
                 // #1346: OUTLET_STAFF has no edit form, so the greyed "Hiện ở chi nhánh" line lives here (board B5b); only
                 // when the product has rows at two or more branches (as the web)
@@ -311,6 +376,37 @@ fun ProductDetailScreen(
                 }
             }
             Spacer(Modifier.fillMaxWidth().height(8.dp).background(DS.Colors.Background))
+
+            // #1305 rule 23: "Sản phẩm con (N)": each loại with its quantity, on rent, barcode and what is free today
+            group?.let { g ->
+                Text(
+                    stringResource(R.string.variants_title_count, g.variants.size), fontSize = DS.TextSize.Name, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp).testTag("product.detail.variants"),
+                )
+                g.variants.forEach { v ->
+                    val counts = ProductStock.counts(v, CurrentOutlet.id)
+                    val freeToday = variantFree[v.id]?.available?.get(todayKeyNow) ?: counts.free
+                    Row(
+                        Modifier.fillMaxWidth().clickable { chosenVariant = v.id }.heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(ProductVariants.variantLabel(v), fontSize = DS.TextSize.Body, fontWeight = FontWeight.Medium, color = DS.Colors.Text)
+                            Text(
+                                listOfNotNull(stringResource(R.string.variants_row_meta, counts.total, counts.rented), v.barcodeText).joinToString(" · "),
+                                fontSize = DS.TextSize.Secondary, color = DS.Colors.TextMuted,
+                            )
+                        }
+                        Text(
+                            stringResource(if (freeToday > 0) R.string.variants_free else R.string.variants_out, freeToday),
+                            fontSize = DS.TextSize.Body, fontWeight = FontWeight.SemiBold,
+                            color = when { freeToday <= 0 -> V2Colors.Danger; freeToday == 1 -> V2Colors.Warn; else -> V2Colors.Ok },
+                        )
+                    }
+                    HorizontalDivider(color = DS.Colors.Divider)
+                }
+                Spacer(Modifier.fillMaxWidth().height(8.dp).background(DS.Colors.Background))
+            }
 
             if (canViewHistory) {
                 // #519: "Lịch sử thay đổi" (read only screen, newest first)
@@ -374,17 +470,23 @@ fun ProductDetailScreen(
         AppPrimaryButton(
             stringResource(R.string.v2_detail_add_to_cart),
             onClick = {
-                CartStore.addProduct(current)
-                Toast.makeText(context, added, Toast.LENGTH_SHORT).show()
+                if (mainProduct != null) {
+                    // #1305 rule 18: a main product asks which loại
+                    showPicker = true
+                } else {
+                    CartStore.addProduct(current)
+                    Toast.makeText(context, added, Toast.LENGTH_SHORT).show()
+                }
             },
             modifier = Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
         )
     }
 
+    if (showPicker && mainProduct != null) VariantPickerSheet(product = mainProduct, onDismiss = { showPicker = false })
     if (confirmDelete && current != null) {
         AppAlertConfirm(
             title = stringResource(R.string.delete_product),
-            message = stringResource(R.string.delete_product_confirmation, current.name),
+            message = stringResource(R.string.delete_product_confirmation, group?.name ?: current.name),
             confirmLabel = stringResource(R.string.delete),
             destructive = true,
             confirmLoading = deleting,
@@ -393,7 +495,12 @@ fun ProductDetailScreen(
                 if (!deleting) {
                     deleting = true
                     scope.launch {
-                        val result = withContext(Dispatchers.IO) { ApiClient.get().deleteProduct(current.id) }
+                        // #1305: a main product goes with every loại (blocked while one is on an open order)
+                        val result = withContext(Dispatchers.IO) {
+                            val g = group
+                            if (g != null) runCatching { ApiClient.get().authedDelete("/api/product-groups/${g.id}"); Unit }
+                            else ApiClient.get().deleteProduct(current.id)
+                        }
                         deleting = false
                         confirmDelete = false
                         result
@@ -417,10 +524,13 @@ fun ProductDetailScreen(
         AppFormSheet(onDismiss = { showEdit = false }, fullScreen = true) {
             ProductFormV2Screen(
                 initial = current,
+                initialGroup = group,
                 onBack = { showEdit = false },
                 onSaved = {
                     showEdit = false
                     product = it
+                    // #1305: the first loại may be another one now (the old first was deleted)
+                    activeId = it.id
                     SavedProducts.add(it)
                     reloadKey += 1
                 },
@@ -571,3 +681,9 @@ private fun OrdersChip(title: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
+/** The key an orders chip sorts by (#1056): pickup, return or creation day, newest first */
+private fun orderSortKey(chip: ProductOrdersChip, order: OrderSummary): String? = when (chip) {
+    ProductOrdersChip.UPCOMING -> order.pickupPlanAt
+    ProductOrdersChip.RENTING -> order.returnPlanAt
+    ProductOrdersChip.DONE -> order.createdAt
+}
