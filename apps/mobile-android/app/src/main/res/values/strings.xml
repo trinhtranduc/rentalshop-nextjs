@@ -542,6 +542,9 @@
     <string name="api_error_plan_limit_exceeded">Plan limit exceeded</string>
     <string name="api_error_product_name_exists">A product with this name already exists. Please choose a different name.</string>
     <string name="api_error_product_has_open_orders">This product is on an order that is reserved or being rented. Finish or cancel those orders before deleting it.</string>
+    <string name="api_error_product_variant_name_required">Enter a name for the variant (40 characters at most).</string>
+    <string name="api_error_product_variant_name_duplicate">This variant name is already used in the product.</string>
+    <string name="api_error_product_variant_limit">A product has 50 variants at most.</string>
     <!-- #859: branch error codes of #823 (texts of iOS / locales/*/errors.json) -->
     <string name="api_error_outlet_deactivated">This branch has been deactivated. Please contact the shop owner.</string>
     <string name="api_error_product_shared_fields_merchant_only">Staff cannot change the name, prices, photos, category or other shared details of a product; ask the shop owner, the branch manager or the warehouse staff. You can update your branch\'s stock.</string>
