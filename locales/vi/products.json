@@ -809,6 +809,8 @@
       "pick": "Chọn chi nhánh",
       "product": "Sản phẩm",
       "transferable": "Chuyển được",
+      "stockLine": "Kho {stock} · đang thuê {renting}",
+      "fillAll": "Chuyển hết",
       "quantity": "Số lượng",
       "total": "{products} sản phẩm, {units} cái",
       "submit": "Chuyển",

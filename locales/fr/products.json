@@ -809,6 +809,8 @@
       "pick": "Choisir une succursale",
       "product": "Produit",
       "transferable": "Transférable",
+      "stockLine": "Stock {stock} · en location {renting}",
+      "fillAll": "Tout transférer",
       "quantity": "Quantité",
       "total": "{products} produits, {units} unités",
       "submit": "Transférer",

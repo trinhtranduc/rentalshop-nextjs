@@ -809,6 +809,8 @@
       "pick": "Выберите филиал",
       "product": "Товар",
       "transferable": "Можно переместить",
+      "stockLine": "Склад {stock} · в аренде {renting}",
+      "fillAll": "Переместить все",
       "quantity": "Количество",
       "total": "Товаров: {products}, штук: {units}",
       "submit": "Переместить",

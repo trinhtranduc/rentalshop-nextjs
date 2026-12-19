@@ -809,6 +809,8 @@
       "pick": "Select a branch",
       "product": "Product",
       "transferable": "Can transfer",
+      "stockLine": "Stock {stock} · on rent {renting}",
+      "fillAll": "Transfer all",
       "quantity": "Quantity",
       "total": "{products} products, {units} units",
       "submit": "Transfer",

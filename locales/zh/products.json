@@ -809,6 +809,8 @@
       "pick": "选择门店",
       "product": "商品",
       "transferable": "可调拨",
+      "stockLine": "库存 {stock} · 出租中 {renting}",
+      "fillAll": "全部调拨",
       "quantity": "数量",
       "total": "{products} 个商品，{units} 件",
       "submit": "调拨",

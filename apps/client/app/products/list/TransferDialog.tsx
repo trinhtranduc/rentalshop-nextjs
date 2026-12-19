@@ -14,9 +14,11 @@ import {
   buildItems,
   canSubmit,
   clearAboveTransferable,
+  fillAllText,
   initialBranches,
   lineState,
   pickBranch,
+  stockAt,
   toTransferProduct,
   transferTotals,
   transferableAt,
@@ -146,19 +148,25 @@ export function TransferDialog({
           <p className="m-0 text-sm text-ar-muted">{t('transfer.loading')}</p>
         ) : (
           <div className="overflow-hidden rounded-xl border border-ar-line-soft">
-            <div className="grid grid-cols-[minmax(0,1fr)_112px_96px] items-center gap-3 border-b border-ar-line-soft bg-ar-subtle px-3 py-2 text-xs font-semibold uppercase tracking-wide text-ar-muted">
+            <div className="grid grid-cols-[minmax(0,1fr)_92px_80px_92px] items-center gap-3 border-b border-ar-line-soft bg-ar-subtle px-3 py-2 text-xs font-semibold uppercase tracking-wide text-ar-muted">
               <span>{t('transfer.product')}</span>
               <span className="text-right">{t('transfer.transferable')}</span>
               <span className="text-right">{t('transfer.quantity')}</span>
+              <span />
             </div>
             <ul className="m-0 max-h-[46vh] list-none divide-y divide-ar-line-soft overflow-y-auto p-0">
               {products.map((p) => {
                 const max = transferableAt(p, pick.fromId);
                 const state = lineState(qty[p.id], max);
                 return (
-                  <li key={p.id} className="grid grid-cols-[minmax(0,1fr)_112px_96px] items-center gap-3 px-3 py-2">
-                    <span className="truncate text-[15px] font-medium text-ar-ink" title={p.name}>
-                      {p.name}
+                  <li key={p.id} className="grid grid-cols-[minmax(0,1fr)_92px_80px_92px] items-center gap-3 px-3 py-2">
+                    <span className="min-w-0">
+                      <span className="block truncate text-[15px] font-medium text-ar-ink" title={p.name}>
+                        {p.name}
+                      </span>
+                      {pick.fromId != null && (
+                        <span className="block truncate text-xs text-ar-muted">{t('transfer.stockLine', { ...stockAt(p, pick.fromId) })}</span>
+                      )}
                     </span>
                     <span className="text-right text-[15px] text-ar-ink-2">{pick.fromId == null ? '–' : max}</span>
                     <input
@@ -171,6 +179,15 @@ export function TransferDialog({
                       onChange={(e) => setQty((q) => ({ ...q, [p.id]: e.target.value }))}
                       className={`${inputClass} text-right ${state === 'invalid' ? '!border-ar-danger !text-ar-danger' : ''}`}
                     />
+                    <button
+                      type="button"
+                      aria-label={`${p.name} · ${t('transfer.fillAll')}`}
+                      disabled={busy || pick.fromId == null || max === 0}
+                      onClick={() => setQty((q) => ({ ...q, [p.id]: fillAllText(p, pick.fromId) }))}
+                      className="h-9 rounded-lg px-1 text-right text-sm font-semibold text-ar-primary hover:bg-ar-surface disabled:text-ar-muted disabled:hover:bg-transparent"
+                    >
+                      {t('transfer.fillAll')}
+                    </button>
                   </li>
                 );
               })}

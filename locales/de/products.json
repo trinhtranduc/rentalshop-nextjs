@@ -809,6 +809,8 @@
       "pick": "Filiale wählen",
       "product": "Produkt",
       "transferable": "Umbuchbar",
+      "stockLine": "Bestand {stock} · vermietet {renting}",
+      "fillAll": "Alles umbuchen",
       "quantity": "Menge",
       "total": "{products} Produkte, {units} Stück",
       "submit": "Umbuchen",

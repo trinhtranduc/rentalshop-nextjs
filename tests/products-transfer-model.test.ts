@@ -5,10 +5,12 @@ import {
   canOpenTransfer,
   canSubmit,
   clearAboveTransferable,
+  fillAllText,
   initialBranches,
   lineState,
   openBranches,
   pickBranch,
+  stockAt,
   toTransferProduct,
   transferableAt,
   transferTotals,
@@ -115,5 +117,20 @@ describe('changing the branches', () => {
     expect(initialBranches(b, B)).toEqual({ fromId: B, toId: null });
     expect(initialBranches(b, undefined)).toEqual({ fromId: null, toId: null });
     expect(initialBranches(b, 99)).toEqual({ fromId: null, toId: null });
+  });
+});
+
+describe('stock line and "Chuyển hết"', () => {
+  it('stockAt: stock and renting at the branch, no row = 0 / 0', () => {
+    // ao dai: A stock 10 renting 3 (7 transferable)
+    expect(stockAt(products[0], A)).toEqual({ stock: 10, renting: 3 });
+    expect(stockAt(products[1], B)).toEqual({ stock: 0, renting: 0 });
+    expect(stockAt(products[0], null)).toEqual({ stock: 0, renting: 0 });
+  });
+  it('fillAllText: everything the branch can send; nothing to send = empty', () => {
+    expect(fillAllText(products[0], A)).toBe('7');
+    expect(fillAllText(products[1], B)).toBe('');
+    expect(fillAllText(products[0], null)).toBe('');
+    expect(canSubmit(products, A, B, { 10: fillAllText(products[0], A) })).toBe(true);
   });
 });

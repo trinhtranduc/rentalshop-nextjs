@@ -809,6 +809,8 @@
       "pick": "店舗を選択",
       "product": "商品",
       "transferable": "移動可能数",
+      "stockLine": "在庫 {stock} · レンタル中 {renting}",
+      "fillAll": "全て移動",
       "quantity": "数量",
       "total": "{products}商品、{units}点",
       "submit": "移動する",

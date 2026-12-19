@@ -809,6 +809,8 @@
       "pick": "選擇分店",
       "product": "商品",
       "transferable": "可調撥",
+      "stockLine": "庫存 {stock} · 出租中 {renting}",
+      "fillAll": "全部調撥",
       "quantity": "數量",
       "total": "{products} 個商品，{units} 件",
       "submit": "調撥",

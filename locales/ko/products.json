@@ -809,6 +809,8 @@
       "pick": "지점 선택",
       "product": "상품",
       "transferable": "이동 가능",
+      "stockLine": "재고 {stock} · 대여 중 {renting}",
+      "fillAll": "전체 이동",
       "quantity": "수량",
       "total": "상품 {products}개, {units}개",
       "submit": "이동",

@@ -809,6 +809,8 @@
       "pick": "เลือกสาขา",
       "product": "สินค้า",
       "transferable": "ย้ายได้",
+      "stockLine": "สต็อก {stock} · กำลังเช่า {renting}",
+      "fillAll": "ย้ายทั้งหมด",
       "quantity": "จำนวน",
       "total": "{products} สินค้า, {units} ชิ้น",
       "submit": "ย้าย",

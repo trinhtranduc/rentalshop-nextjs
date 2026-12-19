@@ -809,6 +809,8 @@
       "pick": "Pilih cabang",
       "product": "Produk",
       "transferable": "Bisa dipindah",
+      "stockLine": "Stok {stock} · disewa {renting}",
+      "fillAll": "Pindah semua",
       "quantity": "Jumlah",
       "total": "{products} produk, {units} unit",
       "submit": "Pindahkan",

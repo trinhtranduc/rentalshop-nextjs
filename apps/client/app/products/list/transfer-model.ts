@@ -59,6 +59,18 @@ export function transferableAt(p: TransferProduct, outletId: number | null): num
   return row ? Math.max(0, row.stock - row.renting) : 0;
 }
 
+/** Stock and units on rent of a product at a branch (shown under the name); no row = 0 / 0 */
+export function stockAt(p: TransferProduct, outletId: number | null): { stock: number; renting: number } {
+  const row = outletId == null ? undefined : p.rows.find((r) => r.outletId === outletId);
+  return { stock: row?.stock ?? 0, renting: row?.renting ?? 0 };
+}
+
+/** "Chuyển hết": the box text that moves everything the branch can send ('' when it can send nothing) */
+export function fillAllText(p: TransferProduct, outletId: number | null): string {
+  const max = transferableAt(p, outletId);
+  return max > 0 ? String(max) : '';
+}
+
 /** Who sees "Sửa" (spec rule 8): the owner and ADMIN of a shop with two open branches or more */
 export function canOpenTransfer(role: string | null | undefined, branches: Array<{ isActive?: boolean | null }>): boolean {
   if (role !== 'MERCHANT' && role !== 'ADMIN') return false;
