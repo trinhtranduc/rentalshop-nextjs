@@ -148,7 +148,7 @@ export function TransferDialog({
           <p className="m-0 text-sm text-ar-muted">{t('transfer.loading')}</p>
         ) : (
           <div className="overflow-hidden rounded-xl border border-ar-line-soft">
-            <div className="grid grid-cols-[minmax(0,1fr)_92px_80px_92px] items-center gap-3 border-b border-ar-line-soft bg-ar-subtle px-3 py-2 text-xs font-semibold uppercase tracking-wide text-ar-muted">
+            <div className="hidden grid-cols-[minmax(0,1fr)_92px_80px_92px] items-center gap-3 border-b border-ar-line-soft bg-ar-subtle px-3 py-2 text-xs font-semibold uppercase tracking-wide text-ar-muted sm:grid">
               <span>{t('transfer.product')}</span>
               <span className="text-right">{t('transfer.transferable')}</span>
               <span className="text-right">{t('transfer.quantity')}</span>
@@ -159,8 +159,8 @@ export function TransferDialog({
                 const max = transferableAt(p, pick.fromId);
                 const state = lineState(qty[p.id], max);
                 return (
-                  <li key={p.id} className="grid grid-cols-[minmax(0,1fr)_92px_80px_92px] items-center gap-3 px-3 py-2">
-                    <span className="min-w-0">
+                  <li key={p.id} className="grid grid-cols-[minmax(0,1fr)_80px_92px] items-center gap-x-3 gap-y-1.5 px-3 py-2 sm:grid-cols-[minmax(0,1fr)_92px_80px_92px]">
+                    <span className="col-span-3 min-w-0 sm:col-span-1">
                       <span className="block truncate text-[15px] font-medium text-ar-ink" title={p.name}>
                         {p.name}
                       </span>
@@ -168,7 +168,10 @@ export function TransferDialog({
                         <span className="block truncate text-xs text-ar-muted">{t('transfer.stockLine', { ...stockAt(p, pick.fromId) })}</span>
                       )}
                     </span>
-                    <span className="text-right text-[15px] text-ar-ink-2">{pick.fromId == null ? '–' : max}</span>
+                    <span className="text-[15px] text-ar-ink-2 sm:text-right">
+                      <span className="mr-1.5 text-xs text-ar-muted sm:hidden">{t('transfer.transferable')}</span>
+                      {pick.fromId == null ? '–' : max}
+                    </span>
                     <input
                       type="text"
                       inputMode="numeric"
