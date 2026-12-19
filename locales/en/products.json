@@ -816,8 +816,7 @@
       "cancel": "Cancel",
       "done": "Stock transferred for {count} products",
       "loading": "Loading...",
-      "loadFailed": "Could not load the products",
-      "same": "Select two different branches"
+      "loadFailed": "Could not load the products"
     }
   },
   "public": {

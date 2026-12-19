@@ -816,8 +816,7 @@
       "cancel": "Abbrechen",
       "done": "Bestand für {count} Produkte umgebucht",
       "loading": "Wird geladen...",
-      "loadFailed": "Die Produkte konnten nicht geladen werden",
-      "same": "Wählen Sie zwei verschiedene Filialen"
+      "loadFailed": "Die Produkte konnten nicht geladen werden"
     }
   },
   "public": {

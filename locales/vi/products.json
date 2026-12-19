@@ -816,8 +816,7 @@
       "cancel": "Huỷ",
       "done": "Đã chuyển kho {count} sản phẩm",
       "loading": "Đang tải...",
-      "loadFailed": "Không tải được sản phẩm",
-      "same": "Chọn hai chi nhánh khác nhau"
+      "loadFailed": "Không tải được sản phẩm"
     }
   },
   "public": {

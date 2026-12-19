@@ -816,8 +816,7 @@
       "cancel": "Annuler",
       "done": "Stock transféré pour {count} produits",
       "loading": "Chargement...",
-      "loadFailed": "Impossible de charger les produits",
-      "same": "Choisissez deux succursales différentes"
+      "loadFailed": "Impossible de charger les produits"
     }
   },
   "public": {

@@ -816,8 +816,7 @@
       "cancel": "Batal",
       "done": "Stok {count} produk dipindahkan",
       "loading": "Memuat...",
-      "loadFailed": "Produk tidak bisa dimuat",
-      "same": "Pilih dua cabang yang berbeda"
+      "loadFailed": "Produk tidak bisa dimuat"
     }
   },
   "public": {

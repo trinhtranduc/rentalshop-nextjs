@@ -816,8 +816,7 @@
       "cancel": "取消",
       "done": "已調撥 {count} 個商品的庫存",
       "loading": "載入中...",
-      "loadFailed": "無法載入商品",
-      "same": "請選擇兩個不同的分店"
+      "loadFailed": "無法載入商品"
     }
   },
   "public": {

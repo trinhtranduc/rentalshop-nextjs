@@ -816,8 +816,7 @@
       "cancel": "取消",
       "done": "已调拨 {count} 个商品的库存",
       "loading": "加载中...",
-      "loadFailed": "无法加载商品",
-      "same": "请选择两个不同的门店"
+      "loadFailed": "无法加载商品"
     }
   },
   "public": {

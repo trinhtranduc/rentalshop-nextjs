@@ -146,7 +146,7 @@ export function TransferDialog({
           <p className="m-0 text-sm text-ar-muted">{t('transfer.loading')}</p>
         ) : (
           <div className="overflow-hidden rounded-xl border border-ar-line-soft">
-            <div className="grid grid-cols-[minmax(0,1fr)_88px_96px] items-center gap-3 border-b border-ar-line-soft bg-ar-subtle px-3 py-2 text-xs font-semibold uppercase tracking-wide text-ar-muted">
+            <div className="grid grid-cols-[minmax(0,1fr)_112px_96px] items-center gap-3 border-b border-ar-line-soft bg-ar-subtle px-3 py-2 text-xs font-semibold uppercase tracking-wide text-ar-muted">
               <span>{t('transfer.product')}</span>
               <span className="text-right">{t('transfer.transferable')}</span>
               <span className="text-right">{t('transfer.quantity')}</span>
@@ -156,7 +156,7 @@ export function TransferDialog({
                 const max = transferableAt(p, pick.fromId);
                 const state = lineState(qty[p.id], max);
                 return (
-                  <li key={p.id} className="grid grid-cols-[minmax(0,1fr)_88px_96px] items-center gap-3 px-3 py-2">
+                  <li key={p.id} className="grid grid-cols-[minmax(0,1fr)_112px_96px] items-center gap-3 px-3 py-2">
                     <span className="truncate text-[15px] font-medium text-ar-ink" title={p.name}>
                       {p.name}
                     </span>
@@ -169,7 +169,7 @@ export function TransferDialog({
                       value={qty[p.id] ?? ''}
                       disabled={busy || pick.fromId == null || max === 0}
                       onChange={(e) => setQty((q) => ({ ...q, [p.id]: e.target.value }))}
-                      className={`${inputClass} text-right ${state === 'invalid' ? 'border-ar-danger' : ''}`}
+                      className={`${inputClass} text-right ${state === 'invalid' ? '!border-ar-danger !text-ar-danger' : ''}`}
                     />
                   </li>
                 );
