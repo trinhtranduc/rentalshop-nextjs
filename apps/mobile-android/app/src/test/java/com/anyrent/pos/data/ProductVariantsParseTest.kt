@@ -74,6 +74,13 @@ class ProductVariantsParseTest {
     }
 
     @Test
+    fun `a create answer with a group and no top-level groupId still reads the group id`() {
+        val p = api().parseProduct(row(9, ""","group":{"id":4,"name":"Áo","variants":[{"id":9,"name":"Áo · S","variantName":"S"}]}"""))
+        assertEquals(4, p.groupId)
+        assertEquals(4, p.group!!.id)
+    }
+
+    @Test
     fun `a group without an id or without loại is ignored, the row stays a plain one`() {
         assertNull(api().parseProduct(row(1, ""","group":{"id":null,"name":"x","variants":[{"id":1,"name":"a"}]}""")).group)
         assertNull(api().parseProduct(row(1, ""","group":{"id":3,"name":"x","variants":[]}""")).group)

@@ -1562,7 +1562,9 @@ class ApiClient(
             null
         },
         // #1305: an API before sản phẩm con sends none of these (a JSON null is no id, no name, "not own price")
-        groupId = o.optInt("groupId").takeIf { o.has("groupId") && !o.isNull("groupId") && it > 0 },
+        // a create answer carries `group` but no top-level `groupId`
+        groupId = o.optInt("groupId").takeIf { o.has("groupId") && !o.isNull("groupId") && it > 0 }
+            ?: o.optJSONObject("group")?.let { g -> g.optInt("id").takeIf { g.has("id") && !g.isNull("id") && it > 0 } },
         variantName = o.nullableString("variantName")?.trim()?.takeIf { it.isNotEmpty() },
         ownPrice = o.has("ownPrice") && !o.isNull("ownPrice") && o.optBoolean("ownPrice", false),
         group = o.optJSONObject("group")?.let { parseProductGroup(it) },

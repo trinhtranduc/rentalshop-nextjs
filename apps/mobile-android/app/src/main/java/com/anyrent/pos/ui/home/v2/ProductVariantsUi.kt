@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -273,7 +274,7 @@ internal fun VariantsFormBlock(
                             .padding(horizontal = 10.dp),
                         contentAlignment = Alignment.CenterStart,
                     ) {
-                        if (draft.name.isEmpty()) Text(stringResource(R.string.variants_name_placeholder), fontSize = DS.TextSize.Input, color = Color(0xFF94A3B8), maxLines = 1)
+                        if (draft.name.isEmpty()) Text(stringResource(R.string.variants_name_label), fontSize = DS.TextSize.Input, color = Color(0xFF94A3B8), maxLines = 1)
                         val label = stringResource(R.string.variants_name_label)
                         BasicTextField(
                             value = draft.name,
@@ -285,7 +286,7 @@ internal fun VariantsFormBlock(
                         )
                     }
                 } else {
-                    Text(draft.name, fontSize = DS.TextSize.Body, fontWeight = FontWeight.Medium, color = DS.Colors.Text, maxLines = 2, modifier = Modifier.weight(1f))
+                    Text(draft.name, fontSize = DS.TextSize.Body, fontWeight = FontWeight.Medium, color = DS.Colors.Text, maxLines = 2, modifier = Modifier.weight(1f).heightIn(min = 44.dp).clickable { onOpen(index) }.wrapContentHeight(Alignment.CenterVertically))
                 }
                 Box(Modifier.testTag("variants.form.stepper.$index")) {
                     V2Stepper(
