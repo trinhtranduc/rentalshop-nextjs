@@ -367,7 +367,9 @@
       "count": "{count}件の商品を選択中",
       "selectAll": "{total}件の商品をすべて選択",
       "clear": "選択を解除",
-      "delete": "削除（{count}）"
+      "delete": "削除（{count}）",
+      "edit": "編集",
+      "editMax": "選択できる商品は最大{max}件です"
     },
     "stock": {
       "left": "空き {available}/{total}",
@@ -799,6 +801,23 @@
       "earned": "レンタル収入",
       "earnedNote": "前金・保証金・追加料金は含みません",
       "noCostTitle": "原価が入力された商品はまだありません"
+    },
+    "transfer": {
+      "title": "在庫移動",
+      "from": "移動元の店舗",
+      "to": "移動先の店舗",
+      "pick": "店舗を選択",
+      "product": "商品",
+      "transferable": "移動可能数",
+      "quantity": "数量",
+      "total": "{products}商品、{units}点",
+      "submit": "移動する",
+      "submitting": "移動中...",
+      "cancel": "キャンセル",
+      "done": "{count}商品の在庫を移動しました",
+      "loading": "読み込み中...",
+      "loadFailed": "商品を読み込めませんでした",
+      "same": "異なる2つの店舗を選択してください"
     }
   },
   "public": {

@@ -367,7 +367,9 @@
       "count": "{count} produit(s) sélectionné(s)",
       "selectAll": "Sélectionner les {total} produits",
       "clear": "Désélectionner",
-      "delete": "Supprimer ({count})"
+      "delete": "Supprimer ({count})",
+      "edit": "Modifier",
+      "editMax": "Sélectionnez au plus {max} produits"
     },
     "stock": {
       "left": "Disponible {available}/{total}",
@@ -799,6 +801,23 @@
       "earned": "Gagné en location",
       "earnedNote": "Sans acompte, caution ni frais",
       "noCostTitle": "Aucun produit n’a encore de prix de revient"
+    },
+    "transfer": {
+      "title": "Transférer du stock",
+      "from": "De la succursale",
+      "to": "Vers la succursale",
+      "pick": "Choisir une succursale",
+      "product": "Produit",
+      "transferable": "Transférable",
+      "quantity": "Quantité",
+      "total": "{products} produits, {units} unités",
+      "submit": "Transférer",
+      "submitting": "Transfert en cours...",
+      "cancel": "Annuler",
+      "done": "Stock transféré pour {count} produits",
+      "loading": "Chargement...",
+      "loadFailed": "Impossible de charger les produits",
+      "same": "Choisissez deux succursales différentes"
     }
   },
   "public": {

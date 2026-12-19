@@ -587,5 +587,8 @@
   "MANAGED_OUTLETS_INVALID": "管理的分店無效。請重新選擇本店家的分店。",
   "PRODUCT_VARIANT_NAME_REQUIRED": "請輸入規格名稱（最多40個字元）。",
   "PRODUCT_VARIANT_NAME_DUPLICATE": "此規格名稱在商品中已存在。",
-  "PRODUCT_VARIANT_LIMIT": "一個商品最多有50個規格。"
+  "PRODUCT_VARIANT_LIMIT": "一個商品最多有50個規格。",
+  "STOCK_TRANSFER_INVALID": "庫存調撥內容無效。請選擇 1 到 200 個商品，每個數量不少於 1。",
+  "STOCK_TRANSFER_SAME_OUTLET": "調出分店和調入分店必須不同。",
+  "STOCK_TRANSFER_INSUFFICIENT": "「{name}」最多可調撥 {count} 件。出租中的數量不能調撥。"
 }

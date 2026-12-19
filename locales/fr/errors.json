@@ -587,5 +587,8 @@
   "MANAGED_OUTLETS_INVALID": "Les points de location gérés ne sont pas valides. Choisissez à nouveau les points de location de cette entreprise.",
   "PRODUCT_VARIANT_NAME_REQUIRED": "Saisissez un nom pour la variante (40 caractères au plus).",
   "PRODUCT_VARIANT_NAME_DUPLICATE": "Ce nom de variante existe déjà dans le produit.",
-  "PRODUCT_VARIANT_LIMIT": "Un produit a au plus 50 variantes."
+  "PRODUCT_VARIANT_LIMIT": "Un produit a au plus 50 variantes.",
+  "STOCK_TRANSFER_INVALID": "Le transfert de stock n’est pas valide. Choisissez de 1 à 200 produits, chacun avec une quantité d’au moins 1.",
+  "STOCK_TRANSFER_SAME_OUTLET": "La succursale d’envoi et celle de réception doivent être différentes.",
+  "STOCK_TRANSFER_INSUFFICIENT": "« {name} » ne peut être transféré qu’à hauteur de {count} au maximum. Les unités en location ne peuvent pas être transférées."
 }

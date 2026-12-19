@@ -367,7 +367,9 @@
       "count": "{count} produk dipilih",
       "selectAll": "Pilih semua {total} produk",
       "clear": "Batal pilih",
-      "delete": "Hapus ({count})"
+      "delete": "Hapus ({count})",
+      "edit": "Ubah",
+      "editMax": "Pilih maksimal {max} produk"
     },
     "stock": {
       "left": "Sisa {available}/{total}",
@@ -799,6 +801,23 @@
       "earned": "Pendapatan sewa",
       "earnedNote": "Tanpa uang muka, jaminan, dan biaya",
       "noCostTitle": "Belum ada produk dengan harga modal"
+    },
+    "transfer": {
+      "title": "Pindah stok",
+      "from": "Dari cabang",
+      "to": "Ke cabang",
+      "pick": "Pilih cabang",
+      "product": "Produk",
+      "transferable": "Bisa dipindah",
+      "quantity": "Jumlah",
+      "total": "{products} produk, {units} unit",
+      "submit": "Pindahkan",
+      "submitting": "Memindahkan...",
+      "cancel": "Batal",
+      "done": "Stok {count} produk dipindahkan",
+      "loading": "Memuat...",
+      "loadFailed": "Produk tidak bisa dimuat",
+      "same": "Pilih dua cabang yang berbeda"
     }
   },
   "public": {
