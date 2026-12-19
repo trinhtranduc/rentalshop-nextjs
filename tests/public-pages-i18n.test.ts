@@ -199,7 +199,9 @@ describe('public page SEO', () => {
         Object.fromEntries(Object.entries(publicPageAlternates(page)).map(([code, path]) => [code, `${base}${path}`])),
       );
     }
-    for (const path of ['/cho-thue-ao-dai', '/blog', '/terms']) expect(urls.has(`${base}${path}`)).toBe(true);
+    for (const path of ['/cho-thue-ao-dai', '/post', '/terms']) expect(urls.has(`${base}${path}`)).toBe(true);
+    // #1817: /blog only redirects to /post, so it is not listed
+    expect(urls.has(`${base}/blog`)).toBe(false);
   });
 });
 
@@ -208,7 +210,7 @@ describe('links on localized pages', () => {
     expect(publicHref(null, 'pricing')).toBe('/pricing');
     expect(publicHref('vi', 'image-search')).toBe('/tim-san-pham-bang-hinh-anh');
     expect(publicHref('vi', 'home')).toBe('/');
-    expect(publicHref('vi', 'blog')).toBe('/blog');
+    expect(publicHref('vi', 'blog')).toBe('/post'); // #1817
     expect(publicHref('vi', 'faq')).toBe('/#faq');
     expect(publicHref('vi', 'industry:cho-thue-ao-dai')).toBe('/cho-thue-ao-dai');
   });

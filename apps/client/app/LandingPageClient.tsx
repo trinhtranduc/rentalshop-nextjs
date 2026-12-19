@@ -155,7 +155,7 @@ const LandingPage = ({ publicLocale }: { publicLocale?: PublicLocale } = {}) => 
         '@type': 'ListItem',
         position: 6,
         name: 'Blog',
-        item: `${process.env.NEXT_PUBLIC_CLIENT_URL || 'https://anyrent.shop'}/blog`,
+        item: `${process.env.NEXT_PUBLIC_CLIENT_URL || 'https://anyrent.shop'}/post`,
       },
     ],
   };
