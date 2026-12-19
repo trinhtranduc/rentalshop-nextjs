@@ -2788,7 +2788,4 @@
     <string name="variants_price_from">from %1$s</string>
     <string name="variants_price_hint">Rental price of this variant</string>
     <string name="variants_added_to_cart">%1$s added to the cart</string>
-    <string name="api_error_product_variant_name_required">Enter a name for the variant (40 characters at most).</string>
-    <string name="api_error_product_variant_name_duplicate">This variant name is already used in the product.</string>
-    <string name="api_error_product_variant_limit">A product has 50 variants at most.</string>
 </resources>

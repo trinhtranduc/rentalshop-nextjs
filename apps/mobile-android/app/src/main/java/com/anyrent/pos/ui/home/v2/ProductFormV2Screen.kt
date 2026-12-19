@@ -346,7 +346,7 @@ fun ProductFormV2Screen(
         }
         // A main product: new photos go through the first loại (they reach every loại), the rest through the group route
         val group = initialGroup ?: error("group")
-        val anchor = rows.firstOrNull { it.isSaved }?.id ?: error("no loại")
+        val anchor = rows.firstOrNull { it.isSaved }?.id ?: error("no variant")
         if (files.isNotEmpty()) {
             val anchorName = group.variants.firstOrNull { it.id == anchor }?.name ?: initial.name
             val photoFields = ProductsV2Api.ProductFields(

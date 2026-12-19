@@ -2752,7 +2752,4 @@
     <string name="variants_price_from">từ %1$s</string>
     <string name="variants_price_hint">Giá thuê của loại này</string>
     <string name="variants_added_to_cart">Đã thêm %1$s vào giỏ</string>
-    <string name="api_error_product_variant_name_required">Nhập tên loại (tối đa 40 ký tự).</string>
-    <string name="api_error_product_variant_name_duplicate">Tên loại này đã có trong sản phẩm.</string>
-    <string name="api_error_product_variant_limit">Một sản phẩm có tối đa 50 loại.</string>
 </resources>

@@ -107,3 +107,5 @@ Các loại hiện như sản phẩm rời tên "Áo dài cưới đỏ · S", �
 
 
 - 2026-12-18 — UI PR (this branch): `GET /api/products?grouped=1` (rule 16) done in `db.products.search` (`grouped: true` → the matching rows with every loại replaced by the group's first loại, count by rows) and the route (`group { id, name, variants[] }`, every loại shaped as a list row, today's free units counted for all of them). e2e BF-VAR-10, BF-VAR-11. The web, iOS and Android UI follow on the same branch family (`feat/1305-variants-ui`, `-ios`, `-android`).
+
+- 2026-12-19 — UI PR: web (list, form, detail, create order, public shop), iOS and Android on one branch, all behind the `productVariants` flag (missing key = off on the apps). Findings carried into the PR body: `PUT /api/product-groups/{id}` takes FIXED and DAILY price options only (the group's BLOCK table is written per loại on the web, not at all on the apps); a saved loại cannot be renamed (the API ignores `variantName` on update); barcode scan of a loại is unit-tested but not run on a camera.
