@@ -14,6 +14,7 @@
     "downloadApp": "Descargar la app",
     "tryWebPortal": "Probar la versión web",
     "tagline": "Pedidos de alquiler, calendario y productos en una sola app — prueba gratis.",
+    "lead": "<b>AnyRent</b> es un software de gestión para tiendas de alquiler en iOS, Android y web, pensado para quienes alquilan áo dài, vestidos de novia, equipos, vehículos, vestuario de espectáculos e impresoras. Sus dos funciones principales son la búsqueda por imagen con IA y la comprobación automática de solapamientos, que te ayudan a gestionar pedidos de alquiler, calendario y productos, desde la reserva hasta la devolución, en una sola app.",
     "trustStores": "Más de 500 tiendas activas",
     "trustRating": "Valoración 4,9/5",
     "trustSecure": "Seguro y fiable",
@@ -190,6 +191,41 @@
     "subtitle": "Ideas y consejos para tu negocio de alquiler",
     "badge": "Artículos"
   },
+  "chooseGuide": {
+    "title": "Cómo elegir un software de gestión de alquiler",
+    "intro": "Antes de elegir un software, compáralo con estos criterios:",
+    "items": {
+      "overlap": {
+        "label": "Control de solapamientos:",
+        "text": "¿el software comprueba el calendario antes de crear el pedido, para que un producto no se reserve dos veces el mismo día? Consulta también cómo <overlap>comprobar el calendario de alquiler de un producto</overlap>."
+      },
+      "lifecycle": {
+        "label": "Ciclo del pedido de alquiler:",
+        "text": "¿permite seguir cada paso, de la reserva a la recogida y la devolución, con historial de pagos y notas en cada pedido?"
+      },
+      "stock": {
+        "label": "Gestión del stock:",
+        "text": "¿puede registrar la talla, el color y el estado de cada producto?"
+      },
+      "search": {
+        "label": "Búsqueda rápida de productos:",
+        "text": "¿pueden tus clientes buscar por imagen en lugar de recordar el nombre del modelo?"
+      },
+      "platform": {
+        "label": "Multiplataforma:",
+        "text": "¿funciona en iOS, Android y web para que gestiones tu tienda desde donde estés?"
+      },
+      "fit": {
+        "label": "Adaptado a tu sector:",
+        "text": "¿responde a las necesidades de tu negocio, como áo dài, vestidos de novia, equipos, vehículos o vestuario de espectáculos?"
+      },
+      "reports": {
+        "label": "Informes y soporte:",
+        "text": "¿ofrece informes de ingresos y un equipo de soporte cuando lo necesites?"
+      }
+    },
+    "outro": "Si quieres profundizar, lee la <guide>guía para elegir un software de gestión de alquiler según el trabajo real de tu tienda</guide> o consulta las <features>funciones de AnyRent</features>."
+  },
   "faq": {
     "title": "Preguntas frecuentes sobre el software para tiendas de alquiler",
     "description": "Todo lo que necesitas saber sobre AnyRent, el sistema de gestión de alquiler",
@@ -360,6 +396,7 @@
     "stats": "Cifras",
     "testimonials": "Opiniones",
     "cta": "Empezar",
+    "chooseGuide": "Cómo elegir un software de gestión de alquiler",
     "faq": "Preguntas frecuentes",
     "pricing": "Planes",
     "blog": "Artículos"

@@ -3202,6 +3202,55 @@ final class AnyRentE2ETests: XCTestCase {
         e2e.shot("5e-detail-items-scrolled")
     }
 
+    /// #1814: a tap on an item line of the order detail opens that product's detail; back returns to the same order.
+    /// E2E_ORDER_NUMBER = an order whose products exist (the order number to search).
+    func test5fItemOpensProduct() throws {
+        try e2e.requireFlag("newOrders")
+        try e2e.requireFlag("newOrderDetail")
+        try e2e.requireRole("merchant")
+        guard let number = ProcessInfo.processInfo.environment["E2E_ORDER_NUMBER"] else { throw XCTSkip("E2E_ORDER_NUMBER not set") }
+        try e2e.start()
+        openOrder(number)
+        sleep(2)
+        e2e.shot("5f-1-order-detail")
+        let item = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'order.detail.item.'")).firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 8), "an item line is a button on order detail")
+        // The top line on screen (the one with the yellow note box too)
+        let lines = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'order.detail.item.'")).allElementsBoundByIndex
+        let target = lines.filter { $0.isHittable }.min(by: { $0.frame.minY < $1.frame.minY }) ?? item
+        let name = target.label
+        e2e.shot("5f-2-before-tap")
+        e2e.tapRow(target)
+        sleep(3)
+        e2e.shot("5f-3-product-detail")
+        XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 5), "the product detail shows \(name)")
+        XCTAssertFalse(e2e.orderMoreButton.exists, "the product detail replaced the order detail")
+        e2e.goBackOnce()
+        sleep(2)
+        XCTAssertTrue(e2e.orderMoreButton.waitForExistence(timeout: 8), "Back returns to the same order")
+        e2e.shot("5f-4-back-on-order")
+    }
+
+    /// #1814: the line's product was deleted: one catalog sentence, the order stays. E2E_ORDER_NUMBER = an order with
+    /// a deleted product on its line.
+    func test5gItemOfDeletedProductStays() throws {
+        try e2e.requireFlag("newOrders")
+        try e2e.requireFlag("newOrderDetail")
+        try e2e.requireRole("merchant")
+        guard let number = ProcessInfo.processInfo.environment["E2E_ORDER_NUMBER"] else { throw XCTSkip("E2E_ORDER_NUMBER not set") }
+        try e2e.start()
+        openOrder(number)
+        let item = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'order.detail.item.'")).firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 8), "an item line is a button on order detail")
+        e2e.tapRow(item)
+        sleep(1)
+        e2e.shot("5g-1-after-tap")
+        sleep(3)
+        e2e.dismissAlerts()
+        XCTAssertTrue(e2e.orderMoreButton.waitForExistence(timeout: 5), "the order stays on screen")
+        e2e.shot("5g-2-order-stays")
+    }
+
     private func openOrder(_ number: String) {
         e2e.tapTab(["My Order", "Đơn hàng"], index: 1)
         sleep(2)

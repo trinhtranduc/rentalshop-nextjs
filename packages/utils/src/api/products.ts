@@ -133,6 +133,46 @@ export interface BatchProductAvailabilityResponse {
   };
 }
 
+/** #1305 one loại as the create / add routes take it */
+export interface ProductVariantInput {
+  variantName: string;
+  barcode?: string | null;
+  ownPrice?: boolean;
+  rentPrice?: number;
+  outletStock: Array<{ outletId: number; stock: number }>;
+}
+
+/** #1305 GET /api/product-groups/{id} */
+export interface ProductGroupDetail {
+  id: number;
+  name: string;
+  variants: Array<{
+    id: number;
+    name: string;
+    variantName: string | null;
+    barcode: string | null;
+    ownPrice: boolean;
+    rentPrice: number;
+    salePrice: number | null;
+    deposit: number;
+    totalStock: number;
+    outletStock: Array<{ outletId: number; stock: number; available: number; renting: number; isListed?: boolean }>;
+  }>;
+}
+
+/** #1305 PUT /api/product-groups/{id}: only the fields sent change */
+export interface ProductGroupUpdate {
+  name?: string;
+  description?: string | null;
+  deposit?: number;
+  categoryId?: number;
+  rentPrice?: number;
+  salePrice?: number | null;
+  costPrice?: number | null;
+  pricingType?: 'FIXED' | 'DAILY';
+  pricingOptions?: Array<{ type: 'FIXED' | 'DAILY'; price: number; isDefault?: boolean }>;
+}
+
 /**
  * Products API client for product management operations
  */
@@ -182,6 +222,8 @@ export const productsApi = {
     if (filters.available !== undefined) params.append('available', filters.available.toString());
     // #1341 only the products listed at the branch ("Hiện ở chi nhánh"); only `true` is sent
     if (filters.listed) params.append('listed', 'true');
+    // #1305 one row per main product with its loại (only when the flag `productVariants` is on); without it the list is as before
+    if (filters.grouped) params.append('grouped', '1');
     if (filters.status) params.append('status', filters.status);
     if (filters.minPrice) params.append('minPrice', filters.minPrice.toString());
     if (filters.maxPrice) params.append('maxPrice', filters.maxPrice.toString());
@@ -372,6 +414,64 @@ export const productsApi = {
       body: JSON.stringify(input),
     });
     return await parseApiResponse<{ outletId: number; isListed: boolean; productIds: number[]; changed: number }>(response);
+  },
+
+  /**
+   * #1305 Is the child-products (loại) UI switched on? `features.productVariants` of GET /api/mobile/app-config
+   * (public). A missing key, an old API or a failed call means off: the web then behaves as before.
+   */
+  async variantsEnabled(): Promise<boolean> {
+    try {
+      const response = await authenticatedFetch(`${apiUrls.base}/api/mobile/app-config`);
+      const result = await parseApiResponse<{ features?: { productVariants?: boolean } }>(response);
+      return !!(result.success && result.data?.features?.productVariants === true);
+    } catch {
+      return false;
+    }
+  },
+
+  /** Free units per civil day (Asia/Ho_Chi_Minh) of one product at one branch: `days[{ date, available, booked }]`. */
+  async getAvailabilityCalendar(
+    productId: number,
+    range: { from: string; to: string; outletId?: number }
+  ): Promise<ApiResponse<{ stock: number; days: Array<{ date: string; available: number; booked: number }> }>> {
+    const params = new URLSearchParams({ from: range.from, to: range.to });
+    if (range.outletId) params.append('outletId', String(range.outletId));
+    const response = await authenticatedFetch(`${apiUrls.products.availabilityCalendar(productId)}?${params.toString()}`);
+    return await parseApiResponse(response);
+  },
+
+  /**
+   * #1305 Add loại to a product. A plain product becomes the first loại of a new main product (`variantName` names
+   * it); a loại adds more loại to its main product (`variantName` ignored).
+   */
+  async addVariants(productId: number, body: { variantName?: string; variants: ProductVariantInput[] }): Promise<ApiResponse<{ group: { id: number; name: string }; variants: Array<{ id: number; variantName: string }> }>> {
+    const response = await authenticatedFetch(`${apiUrls.products.update(productId)}/variants`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+    return await parseApiResponse(response);
+  },
+
+  /** #1305 The main product: every loại with its stock per branch (`variantName`, `barcode`, `ownPrice`, prices). */
+  async getProductGroup(groupId: number): Promise<ApiResponse<ProductGroupDetail>> {
+    const response = await authenticatedFetch(`${apiUrls.base}/api/product-groups/${groupId}`);
+    return await parseApiResponse<ProductGroupDetail>(response);
+  },
+
+  /** #1305 The shared part of a main product: name (renames every loại), deposit, category, description, group price. */
+  async updateProductGroup(groupId: number, body: ProductGroupUpdate): Promise<ApiResponse<{ id: number; name: string }>> {
+    const response = await authenticatedFetch(`${apiUrls.base}/api/product-groups/${groupId}`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    });
+    return await parseApiResponse<{ id: number; name: string }>(response);
+  },
+
+  /** #1305 Delete a main product with all its loại (refused while one loại is on an open order). */
+  async deleteProductGroup(groupId: number): Promise<ApiResponse<{ id: number; name: string }>> {
+    const response = await authenticatedFetch(`${apiUrls.base}/api/product-groups/${groupId}`, { method: 'DELETE' });
+    return await parseApiResponse<{ id: number; name: string }>(response);
   },
 
   /**

@@ -807,7 +807,19 @@
       "notListed": "This branch does not show this product",
       "collectAtReturn": "Collect more at return",
       "refundAtReturn": "Give back to customer at return",
-      "atReturnNothing": "At return"
+      "atReturnNothing": "At return",
+      "variants": {
+        "title": "Choose a type",
+        "close": "Close",
+        "cancel": "Cancel",
+        "addToCart": "Add to cart · {count, plural, one {# item} other {# items}}",
+        "pickDays": "Choose the rental days to see how many of each type are free.",
+        "free": "{free} free",
+        "out": "None free",
+        "less": "One less {name}",
+        "more": "One more {name}",
+        "count": "{count, plural, one {# type} other {# types}}"
+      }
     },
     "tabs": {
       "label": "Order lists",

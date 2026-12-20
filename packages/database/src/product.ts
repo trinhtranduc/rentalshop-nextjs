@@ -1759,35 +1759,92 @@ export const simplifiedProducts = {
     // Build orderBy clause
     const orderBy = buildProductOrderByClause(sortBy, sortOrder);
 
+    const listInclude = {
+      merchant: { select: { id: true, name: true } },
+      category: { select: { id: true, name: true } },
+      outletStock: {
+        include: {
+          outlet: { select: { id: true, name: true, address: true } }
+        }
+      },
+      pricingOptions: {
+        where: { isActive: true },
+        orderBy: { sortOrder: 'asc' as const }
+      }
+    };
+
+    // #1305 grouped: one row per main product. The rows that match stay as they are, except that every loại of a
+    // group is replaced by the group's first loại (variantSort, then id), even when only another loại matched
+    // (a barcode). Pages and `total` count these rows. The groups come back in `groups` with all their loại.
+    let finalWhere = where;
+    let groupIds: number[] = [];
+    if (whereFilters.grouped === true) {
+      const matched = await prisma.product.findMany({
+        where: { ...where, groupId: { not: null } },
+        distinct: ['groupId'],
+        select: { groupId: true },
+      });
+      groupIds = matched.map((row: { groupId: number | null }) => row.groupId as number);
+      if (groupIds.length > 0) {
+        const siblings = await prisma.product.findMany({
+          where: { groupId: { in: groupIds }, deletedAt: null, isActive: true },
+          orderBy: [{ variantSort: 'asc' }, { id: 'asc' }],
+          select: { id: true, groupId: true },
+        });
+        const firstIds: number[] = [];
+        const seen = new Set<number>();
+        for (const row of siblings) {
+          if (row.groupId != null && !seen.has(row.groupId)) {
+            seen.add(row.groupId);
+            firstIds.push(row.id);
+          }
+        }
+        finalWhere = { OR: [{ AND: [where, { groupId: null }] }, { id: { in: firstIds } }] };
+      }
+    }
+
     const [products, total] = await Promise.all([
       prisma.product.findMany({
-        where,
-        include: {
-          merchant: { select: { id: true, name: true } },
-          category: { select: { id: true, name: true } },
-          outletStock: {
-            include: {
-              outlet: { select: { id: true, name: true, address: true } }
-            }
-          },
-          pricingOptions: {
-            where: { isActive: true },
-            orderBy: { sortOrder: 'asc' }
-          }
-        },
+        where: finalWhere,
+        include: listInclude,
         orderBy,
         skip,
         take: limit
       }),
-      prisma.product.count({ where })
+      prisma.product.count({ where: finalWhere })
     ]);
+
+    // #1305 the groups of this page: name and every loại (same shape as a list row)
+    let groups: Array<{ id: number; name: string; variants: any[] }> | undefined;
+    if (whereFilters.grouped === true) {
+      const pageGroupIds = Array.from(
+        new Set(products.map((row: any) => row.groupId).filter((id: number | null) => id != null))
+      ) as number[];
+      groups = [];
+      if (pageGroupIds.length > 0) {
+        const [groupRows, variantRows] = await Promise.all([
+          prisma.productGroup.findMany({ where: { id: { in: pageGroupIds }, deletedAt: null }, select: { id: true, name: true } }),
+          prisma.product.findMany({
+            where: { groupId: { in: pageGroupIds }, deletedAt: null, isActive: true },
+            include: listInclude,
+            orderBy: [{ variantSort: 'asc' }, { id: 'asc' }],
+          }),
+        ]);
+        groups = groupRows.map((group: { id: number; name: string }) => ({
+          id: group.id,
+          name: group.name,
+          variants: variantRows.filter((row: any) => row.groupId === group.id),
+        }));
+      }
+    }
 
     return {
       data: products,
       total,
       page,
       limit,
-      hasMore: skip + limit < total
+      hasMore: skip + limit < total,
+      ...(groups ? { groups } : {}),
     };
   },
 
