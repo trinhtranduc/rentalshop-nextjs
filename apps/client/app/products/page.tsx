@@ -48,6 +48,8 @@ import {
 import { sharedFieldsLockedFor, roleMayCreateProducts } from './form/form-model';
 import { useProductVariantsEnabled } from './variants/useProductVariantsEnabled';
 import { rememberProductsListQuery } from './list/useProductsListHref';
+import { TransferDialog } from './list/TransferDialog';
+import { MAX_TRANSFER_PRODUCTS, canOpenTransfer, openBranches } from './list/transfer-model';
 
 /** Board icon paths that the shell icon set does not have. */
 const UPLOAD_ICON = 'M12 20V9M7 14l5-5 5 5M5 4h14';
@@ -210,6 +212,11 @@ export default function ProductsPage() {
   const source = imageResults ?? list.products;
   // #1341 "Tất cả chi nhánh" (owner): one column per open branch, each "Hiện · N" / "Chưa hiện"
   const branchColumns = useMemo(() => branchColumnsFor(query, listUser, outlets as Array<{ id: number; name: string; isActive?: boolean | null }>), [query, listUser, outlets]);
+  // #1823 the products Chuyển kho already knows: the rows on the page and the loại inside the main products
+  const transferKnown = useMemo(
+    () => source.flatMap((p) => [p, ...(((p as unknown as { group?: { variants?: typeof source } | null }).group?.variants) ?? [])]),
+    [source],
+  );
   const rows: ProductRow[] = useMemo(() => source.map((p) => buildRow(p, scopedOutlet, branchColumns)), [source, scopedOutlet, branchColumns]);
   const total = imageResults ? imageResults.length : list.total;
 
@@ -270,7 +277,13 @@ export default function ProductsPage() {
     if (imageResults) return imageResults.map((p) => p.id);
     const res = await productsApi.searchProducts({ ...apiFilters, page: 1, limit: MAX_COLLECT } as ProductFilters);
     if (!res.success || !res.data) throw new Error('collect');
-    return ((res.data as unknown as ProductsData).products || []).map((p) => p.id);
+    const found = (res.data as unknown as ProductsData).products || [];
+    // #1823 "all matching" with the flag on: remember the loại of every main product, so Chuyển kho can expand them
+    for (const p of found) {
+      const g = (p as unknown as { group?: { variants?: Array<{ id: number }> } | null }).group;
+      if (g?.variants?.length) knownIds.current.set(p.id, g.variants.map((v) => v.id));
+    }
+    return found.map((p) => p.id);
   }, [apiFilters, imageResults]);
 
   const [exporting, setExporting] = useState(false);
@@ -327,6 +340,20 @@ export default function ProductsPage() {
       toastError(t('delete.failed'));
     } finally {
       setDeleting(false);
+    }
+  };
+
+  // #1823 Sửa on the selection bar = Chuyển kho (owner / ADMIN with two branches)
+  const [transferIds, setTransferIds] = useState<number[] | null>(null);
+  const openTransfer = async () => {
+    if (selCount > MAX_TRANSFER_PRODUCTS) return toastError(t('selection.editMax', { max: MAX_TRANSFER_PRODUCTS }));
+    try {
+      // #1305 a main product row stands for all its loại: each loại is a product of its own to transfer
+      const ids = expandPickedIds(selection.all ? await collectIds() : selection.ids, knownIds.current);
+      if (ids.length > MAX_TRANSFER_PRODUCTS) return toastError(t('selection.editMax', { max: MAX_TRANSFER_PRODUCTS }));
+      setTransferIds(ids);
+    } catch {
+      toastError(t('transfer.loadFailed'));
     }
   };
 
@@ -432,6 +459,7 @@ export default function ProductsPage() {
             onExport={() => exportExcel(true)}
             canDelete={canDeleteProducts}
             onDelete={() => setConfirm({ kind: 'many' })}
+            onEdit={canOpenTransfer((user as unknown as { role?: string } | null)?.role, outlets as Array<{ isActive?: boolean | null }>) ? openTransfer : undefined}
             t={t}
           />
         )}
@@ -551,6 +579,23 @@ export default function ProductsPage() {
           {confirm?.kind === 'one' ? t('delete.one', { name: confirm.row.name }) : t('delete.many', { count: selCount })}
         </p>
       </Modal>
+
+      {transferIds && (
+        <TransferDialog
+          ids={transferIds}
+          known={transferKnown}
+          branches={openBranches(outlets as Array<{ id: number; name?: string | null; isActive?: boolean | null }>)}
+          listOutletId={query.outletId}
+          onClose={() => setTransferIds(null)}
+          onDone={(n) => {
+            setTransferIds(null);
+            setSelection(EMPTY_SELECTION);
+            toastSuccess(t('transfer.done', { count: n }));
+            reload();
+          }}
+          t={t}
+        />
+      )}
 
       {imageOpen && (
         <ImageSearchDialog

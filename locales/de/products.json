@@ -367,7 +367,9 @@
       "count": "{count} Artikel ausgewählt",
       "selectAll": "Alle {total} Artikel auswählen",
       "clear": "Auswahl aufheben",
-      "delete": "Löschen ({count})"
+      "delete": "Löschen ({count})",
+      "edit": "Bearbeiten",
+      "editMax": "Wählen Sie höchstens {max} Produkte"
     },
     "stock": {
       "left": "{available}/{total} frei",
@@ -801,6 +803,24 @@
       "earned": "Mit Vermietung eingenommen",
       "earnedNote": "Ohne Anzahlung, Kaution und Gebühren",
       "noCostTitle": "Noch kein Produkt hat einen Einkaufspreis"
+    },
+    "transfer": {
+      "title": "Bestand umbuchen",
+      "from": "Von Filiale",
+      "to": "Zu Filiale",
+      "pick": "Filiale wählen",
+      "product": "Produkt",
+      "transferable": "Umbuchbar",
+      "stockLine": "Bestand {stock} · vermietet {renting}",
+      "fillAll": "Alles umbuchen",
+      "quantity": "Menge",
+      "total": "{products} Produkte, {units} Stück",
+      "submit": "Umbuchen",
+      "submitting": "Wird umgebucht...",
+      "cancel": "Abbrechen",
+      "done": "Bestand für {count} Produkte umgebucht",
+      "loading": "Wird geladen...",
+      "loadFailed": "Die Produkte konnten nicht geladen werden"
     },
     "variants": {
       "count": "{count, plural, one {# Variante} other {# Varianten}}",
