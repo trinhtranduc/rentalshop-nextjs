@@ -98,6 +98,13 @@ import com.anyrent.pos.data.PermissionManager
 import com.anyrent.pos.data.PRICING_SCHEMA_VERSION
 import com.anyrent.pos.data.ProductsV2Api
 import com.anyrent.pos.data.SessionStore
+import com.anyrent.pos.data.FeatureFlags
+import com.anyrent.pos.data.model.ProductGroup
+import com.anyrent.pos.domain.appconfig.MobileFeature
+import com.anyrent.pos.domain.products.ProductVariants
+import com.anyrent.pos.domain.products.ProductVariants.VariantDraft
+import org.json.JSONArray
+import org.json.JSONObject
 import com.anyrent.pos.data.model.Product
 import com.anyrent.pos.domain.money.ShopMoney
 import com.anyrent.pos.domain.products.BarcodeMatch
@@ -112,6 +119,7 @@ import com.anyrent.pos.domain.products.MoneyInput
 import com.anyrent.pos.domain.products.ProductCostPrice
 import com.anyrent.pos.domain.products.PricingMode
 import com.anyrent.pos.domain.products.ProductAccess
+import com.anyrent.pos.domain.products.ProductImages
 import com.anyrent.pos.domain.products.ProductFormInput
 import com.anyrent.pos.domain.products.ProductFormIssue
 import com.anyrent.pos.domain.products.ProductFormValidator
@@ -146,6 +154,8 @@ fun ProductFormV2Screen(
     initial: Product?,
     onBack: () -> Unit,
     onSaved: (Product) -> Unit,
+    /** #1305: the loại of a main product being edited (the detail reads them from `GET /api/product-groups/{id}`) */
+    initialGroup: ProductGroup? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -160,22 +170,25 @@ fun ProductFormV2Screen(
         onDispose { if (window != null && previous != null) window.setSoftInputMode(previous) }
     }
     val showsPrices = ProductAccess.showsPriceFields(PermissionManager.role)
-    var name by remember { mutableStateOf(initial?.name.orEmpty()) }
+    // #1305: the main product is named without its loại ("Áo dài cưới đỏ", not "Áo dài cưới đỏ · S")
+    var name by remember { mutableStateOf(initialGroup?.name ?: initial?.name.orEmpty()) }
     var barcode by remember {
         mutableStateOf(if (initial == null) ProductBarcode.generate() else initial.barcodeText.orEmpty())
     }
+    // #1305: the price of a main product is the group's: the first loại without "Giá riêng"
+    val priceSource = remember { if (initialGroup != null && initial?.ownPrice == true) ProductVariants.sharedPriceSource(initialGroup) else initial }
     var barcodeWarning by remember { mutableStateOf<String?>(null) }
     var categoryId by remember { mutableStateOf(initial?.categoryId) }
     var categoryName by remember { mutableStateOf(initial?.categoryName) }
-    var perRental by remember { mutableStateOf(MoneyInput.display(initial?.let { ProductPricing.perRental(it) })) }
+    var perRental by remember { mutableStateOf(MoneyInput.display(priceSource?.let { ProductPricing.perRental(it) })) }
     // #1249 (mockup v179): Theo lần, Theo mỗi ngày and Theo block ngày all exist together (no radio); the table is set up on its own screen.
-    val opened = remember { PriceForm.open(initial) }
+    val opened = remember { PriceForm.open(priceSource) }
     var perDay by remember { mutableStateOf(MoneyInput.display(opened.perDay)) }
     var block by remember { mutableStateOf(opened.block) }
     var showBlockScreen by remember { mutableStateOf(false) }
     fun priceState() = PriceFormState(MoneyInput.parse(perRental), MoneyInput.parse(perDay), block)
-    var sale by remember { mutableStateOf(MoneyInput.display(initial?.let { ProductPricing.sale(it) })) }
-    var deposit by remember { mutableStateOf(MoneyInput.display(initial?.deposit?.takeIf { it > 0 })) }
+    var sale by remember { mutableStateOf(MoneyInput.display(priceSource?.let { ProductPricing.sale(it) })) }
+    var deposit by remember { mutableStateOf(MoneyInput.display(priceSource?.deposit?.takeIf { it > 0 })) }
     // #887: Giá vốn (optional, prices only)
     var cost by remember { mutableStateOf(MoneyInput.display(initial?.costPrice?.takeIf { it > 0 })) }
     var merchantOutlets by remember { mutableStateOf<List<Pair<Int, Boolean>>>(emptyList()) }
@@ -190,6 +203,17 @@ fun ProductFormV2Screen(
     var tickOriginal by remember { mutableStateOf(openedTicks) }
     // #1607 (#1603): Save was tapped with no branch ticked; the box says so until a branch is ticked
     var showsBranchError by remember { mutableStateOf(false) }
+    // #1305 sản phẩm con: only while the flag is on, and never on a loại opened alone (no group read)
+    val canVariants = remember { FeatureFlags.isOn(MobileFeature.PRODUCT_VARIANTS) && (initial == null || initialGroup != null || initial.groupId == null) }
+    val originalDrafts = remember { initialGroup?.let { ProductVariants.draftsOf(it) } ?: emptyList() }
+    var drafts by remember { mutableStateOf(originalDrafts) }
+    var variantIssue by remember { mutableStateOf<Pair<Int, ProductVariants.NameIssue>?>(null) }
+    var openVariant by remember { mutableStateOf<Int?>(null) }
+    // A plain product that becomes the first loại: its row as it was, to find what changed (spec rule 10)
+    var convertOriginal by remember { mutableStateOf<VariantDraft?>(null) }
+    var variantKey by remember { mutableIntStateOf(0) }
+    val convertingId = if (initial != null && initialGroup == null && initial.groupId == null) initial.id else null
+    val variantMode = drafts.isNotEmpty()
     val nameFocus = remember { FocusRequester() }
     val priceFocus = remember { FocusRequester() }
     val formScroll = rememberScrollState()
@@ -229,6 +253,31 @@ fun ProductFormV2Screen(
     }
     LaunchedEffect(counts?.total) { if (initial != null && counts != null) quantity = counts.total }
 
+    // ---- #1305 sản phẩm con: the rows of the "Sản phẩm con" block ----
+    val stockKey = outletId ?: ProductVariants.UNSET_OUTLET
+    // The branch became known after a row was made: its units move to that branch
+    LaunchedEffect(outletId) { if (outletId != null) drafts = drafts.map { ProductVariants.resolveOutlet(it, outletId) } }
+    fun newVariantKey(): String { variantKey += 1; return "n$variantKey" }
+    fun addVariant() {
+        if (drafts.isEmpty()) {
+            // The first loại: a saved plain product is itself the first row (spec rule 10); a new product's first row takes its quantity
+            val first = if (initial != null && initialGroup == null) {
+                val stock = initial.outletStock.associate { it.outletId to it.stock }.ifEmpty { mapOf(stockKey to (counts?.total ?: quantity)) }
+                VariantDraft(key = "p${initial.id}", id = initial.id, name = "", stock = stock, barcode = initial.barcodeText, renting = counts?.rented ?: 0)
+                    .also { convertOriginal = it }
+            } else {
+                VariantDraft(key = newVariantKey(), name = "", stock = mapOf(stockKey to quantity))
+            }
+            drafts = listOf(first, VariantDraft(key = newVariantKey(), stock = mapOf(stockKey to 1)))
+        } else if (ProductVariants.canAddMore(drafts)) {
+            drafts = drafts + VariantDraft(key = newVariantKey(), stock = mapOf(stockKey to 1))
+        }
+        variantIssue = null
+    }
+    // What a saved row was when the form opened (a saved loại, or the plain product that is becoming the first)
+    fun originalOf(draft: VariantDraft): VariantDraft? =
+        originalDrafts.firstOrNull { it.id == draft.id && draft.id != null } ?: convertOriginal?.takeIf { it.id == draft.id }
+
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri == null || photos.size >= ProductFormValidator.MAX_PHOTOS) return@rememberLauncherForActivityResult
         scope.launch {
@@ -246,10 +295,90 @@ fun ProductFormV2Screen(
         }
     }
 
+    /** What the changed saved loại send: stock of the branches that moved, barcode, "Giá riêng" (a loại with nothing changed sends nothing) */
+    fun applyVariantChanges(rows: List<VariantDraft>, priceType: String) {
+        rows.filter { it.isSaved }.forEach { now ->
+            val was = originalOf(now) ?: return@forEach
+            val body = ProductVariants.changesJson(was, now, priceType, showsPrices)
+            if (body.length() > 0) ProductsV2Api.updateVariant(now.id as Int, body).getOrThrow()
+        }
+    }
+
+    /**
+     * #1305 save with loại, in this order: the main part (a new main product with its loại in one call; a plain product saved
+     * as today, then its loại added with the first one being itself; an existing main product through its group route), the
+     * new loại, then each saved loại that changed. Runs off the main thread.
+     */
+    fun saveVariantProduct(price: PriceFormState, input: ProductFormInput, target: Int): Product {
+        val files = photos.filterIsInstance<FormPhoto.Local>().map { fileToProductJpegFile(it.file, context.cacheDir) }
+        val kept = photos.filterIsInstance<FormPhoto.Remote>().map { it.url }
+        val rows = drafts.map { ProductVariants.resolveOutlet(it, target) }
+        val prices = if (showsPrices) {
+            ProductsV2Api.Prices(
+                options = PriceForm.options(price),
+                pricingSchemaVersion = PRICING_SCHEMA_VERSION,
+                salePrice = input.salePrice,
+                deposit = input.deposit,
+                costPrice = MoneyInput.parse(cost).let { typed -> if (initial == null) typed else ProductCostPrice.toSend(typed, initial.costPrice) },
+            )
+        } else null
+        // An own price is set in the way the main price is: per day when that is the only price
+        val priceType = if (price.perRental == null && price.perDay != null) "DAILY" else "FIXED"
+        val api = com.anyrent.pos.data.ApiClient.get()
+        if (initial == null) {
+            val fields = ProductsV2Api.ProductFields(
+                name = name.trim(), barcode = null, categoryId = categoryId, prices = prices, outletId = target, quantity = input.quantity,
+                variants = ProductVariants.newVariantsJson(rows, target, showsPrices),
+            )
+            return ProductsV2Api.saveProduct(null, fields, kept, files).getOrThrow()
+        }
+        val newRows = rows.filter { !it.isSaved }
+        if (convertingId != null) {
+            // A plain product: saved as today (no stock, no barcode: the loại's own changes go after), then it becomes the first loại
+            val fields = ProductsV2Api.ProductFields(
+                name = name.trim(), barcode = null, categoryId = categoryId, prices = prices, outletId = target, quantity = 0, editStock = emptyList(),
+            )
+            ProductsV2Api.saveProduct(initial.id, fields, kept, files).getOrThrow()
+            val first = rows.first { it.id == convertingId }
+            ProductsV2Api.addVariants(initial.id, first.name, ProductVariants.newVariantsJson(newRows, target, showsPrices)).getOrThrow()
+            applyVariantChanges(rows, priceType)
+            return api.getProduct(initial.id).getOrThrow()
+        }
+        // A main product: new photos go through the first loại (they reach every loại), the rest through the group route
+        val group = initialGroup ?: error("group")
+        val anchor = rows.firstOrNull { it.isSaved }?.id ?: error("no variant")
+        if (files.isNotEmpty()) {
+            val anchorName = group.variants.firstOrNull { it.id == anchor }?.name ?: initial.name
+            val photoFields = ProductsV2Api.ProductFields(
+                name = anchorName, barcode = null, categoryId = null, prices = null, outletId = target, quantity = 0, editStock = emptyList(),
+            )
+            ProductsV2Api.saveProduct(anchor, photoFields, kept, files).getOrThrow()
+        }
+        val body = JSONObject().put("name", name.trim())
+        categoryId?.let { body.put("categoryId", it) }
+        if (files.isEmpty() && kept != ProductImages.viewerUrls(initial)) body.put("images", JSONArray(kept))
+        if (showsPrices) {
+            body.put("deposit", input.deposit ?: 0.0)
+            body.put("salePrice", input.salePrice ?: 0.0)
+            prices?.costPrice?.let { body.put("costPrice", it) }
+            // The group route takes per-rental and per-day prices; a day-block table stays as it is (it is not edited here)
+            if (price.block == null) {
+                val options = PriceForm.options(price)
+                options.firstOrNull { it.isDefault }?.let { body.put("rentPrice", it.price) }
+                body.put("pricingOptions", JSONArray(options.map { JSONObject().put("type", it.type).put("price", it.price).put("isDefault", it.isDefault) }))
+            }
+        }
+        ProductsV2Api.updateGroup(group.id, body).getOrThrow()
+        if (newRows.isNotEmpty()) ProductsV2Api.addVariants(anchor, null, ProductVariants.newVariantsJson(newRows, target, showsPrices)).getOrThrow()
+        applyVariantChanges(rows, priceType)
+        return api.getProduct(anchor).getOrThrow()
+    }
+
     fun save() {
         val price = priceState()
         // #1607: with the box, the quantity is the sum of the branches and each branch checks its own units on rent
-        val boxed = tickRows.isNotEmpty()
+        // #1305: with loại the quantity is the sum of the loại and each loại checks its own units on rent
+        val boxed = !variantMode && tickRows.isNotEmpty()
         val input = ProductFormInput(
             name = name,
             perRental = price.perRental,
@@ -258,8 +387,8 @@ fun ProductFormV2Screen(
             block = price.block,
             salePrice = MoneyInput.parse(sale),
             deposit = MoneyInput.parse(deposit),
-            quantity = if (boxed) BranchListing.total(tickRows) else quantity,
-            rented = if (boxed) 0 else counts?.rented ?: 0,
+            quantity = if (variantMode) ProductVariants.mainQuantity(drafts) else if (boxed) BranchListing.total(tickRows) else quantity,
+            rented = if (boxed || variantMode) 0 else counts?.rented ?: 0,
             photoCount = photos.size,
             showsPrices = showsPrices,
             savedQuantity = if (initial != null) counts?.total else null,
@@ -279,6 +408,20 @@ fun ProductFormV2Screen(
             }
             return
         }
+        if (variantMode) {
+            ProductVariants.firstIssue(drafts)?.let { found ->
+                variantIssue = found
+                scope.launch { formScroll.animateScrollTo(formScroll.maxValue) }
+                return
+            }
+            val low = drafts.firstOrNull { d ->
+                ProductVariants.belowRented(d, outletId, originalOf(d)?.let { ProductVariants.quantityAt(it, outletId) })
+            }
+            if (low != null) {
+                error = belowRented.format(low.renting)
+                return
+            }
+        }
         // #1607 (#1603): the owner keeps one branch ticked; the box says so and nothing is sent
         if (boxed && isOwner && BranchListing.needsBranch(tickRows)) {
             showsBranchError = true
@@ -293,6 +436,10 @@ fun ProductFormV2Screen(
         scope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
+                    if (variantMode) {
+                        val product = saveVariantProduct(price, input, target)
+                        return@runCatching Triple(product, emptyList<com.anyrent.pos.domain.products.BranchTickChange>(), null as String?)
+                    }
                     val files = photos.filterIsInstance<FormPhoto.Local>().map { fileToProductJpegFile(it.file, context.cacheDir) }
                     val fields = ProductsV2Api.ProductFields(
                         name = name.trim(),
@@ -449,7 +596,8 @@ fun ProductFormV2Screen(
                 Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = Color(0xFF94A3B8), modifier = Modifier.size(16.dp))
             }
             HorizontalDivider(color = DS.Colors.Divider)
-            FormField(
+            // #1305: with loại each one has its own barcode (its screen); the main product has none
+            if (!variantMode && initialGroup == null) FormField(
                 stringResource(R.string.v2_form_barcode), value = barcode,
                 onChange = { barcode = it; barcodeWarning = null },
                 placeholder = stringResource(R.string.v2_form_barcode_placeholder),
@@ -483,7 +631,8 @@ fun ProductFormV2Screen(
                     FormField(stringResource(R.string.v2_form_per_day), value = perDay, onChange = { perDay = MoneyInput.display(MoneyInput.parse(it)) },
                         fieldTag = "product.form.perDay", placeholder = "0", numeric = true, modifier = Modifier.fillMaxWidth(), unit = stringResource(R.string.v2_form_unit_per_day, ShopMoney.symbol()))
                 }
-                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                // #1305: the group route has no day-block table: a main product keeps the one it has
+                if (initialGroup == null) Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(stringResource(R.string.v2_form_per_block), fontSize = DS.TextSize.Secondary, fontWeight = FontWeight.Bold)
                     val res = LocalContext.current.resources
                     Row(
@@ -516,7 +665,24 @@ fun ProductFormV2Screen(
                     placeholder = stringResource(R.string.v2_form_cost_placeholder), numeric = true, modifier = Modifier.fillMaxWidth())
             }
 
-            if (tickRows.isEmpty()) {
+            if (variantMode) {
+                // #1305 rule 21: locked quantity = the sum, one row per loại, "+ Thêm loại"
+                VariantsFormBlock(
+                    drafts = drafts,
+                    outletId = null,
+                    nameEditableId = convertingId,
+                    showNote = ProductVariants.showsFirstVariantNote(convertingId != null && (counts?.total ?: 0) > 0, drafts),
+                    issue = variantIssue,
+                    onName = { i, text ->
+                        drafts = drafts.toMutableList().also { it[i] = it[i].copy(name = text) }
+                        variantIssue = null
+                    },
+                    onQuantity = { i, units -> drafts = drafts.toMutableList().also { it[i] = ProductVariants.withQuantity(it[i], stockKey, units) } },
+                    onRemove = { i -> drafts = drafts.toMutableList().also { it.removeAt(i) }; variantIssue = null },
+                    onOpen = { i -> openVariant = i },
+                    onAdd = ::addVariant,
+                )
+            } else if (tickRows.isEmpty()) {
                 SectionBand(stringResource(R.string.v2_form_stock))
                 Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -582,6 +748,8 @@ fun ProductFormV2Screen(
                     )
                 }
             }
+            // #1305 rule 21: below Số lượng, "+ Thêm loại" (first one of this product)
+            if (canVariants && !variantMode) AddVariantButton(::addVariant)
             androidx.compose.foundation.layout.Spacer(Modifier.height(24.dp))
         }
         HorizontalDivider(color = DS.Colors.Border)
@@ -634,6 +802,43 @@ fun ProductFormV2Screen(
                 onTurnOff = { block = PriceForm.turnOffBlock(priceState()).block; showBlockScreen = false },
                 onClose = { showBlockScreen = false },
             )
+        }
+    }
+    openVariant?.let { index ->
+        val draft = drafts.getOrNull(index)
+        if (draft != null) {
+            val savedCount = drafts.count { it.isSaved }
+            AppFormSheet(onDismiss = { openVariant = null }, fullScreen = true, nested = true) {
+                VariantScreen(
+                    draft = draft,
+                    nameEditable = !draft.isSaved || draft.id == convertingId,
+                    otherNames = ProductVariants.othersOf(drafts, index),
+                    outletId = outletId,
+                    branches = if (isOwner && CurrentOutlet.outlets.size > 1) CurrentOutlet.outlets.map { it.id to it.name } else emptyList(),
+                    canSetPrice = showsPrices,
+                    // A saved loại of a main product goes at once (after a confirm); the last one goes with the main product
+                    canDelete = draft.isSaved && draft.id != convertingId && initialGroup != null && savedCount > 1 && ProductAccess.canDelete(PermissionManager.role),
+                    onDone = { edited ->
+                        drafts = drafts.toMutableList().also { it[index] = edited }
+                        variantIssue = null
+                        openVariant = null
+                    },
+                    onDelete = {
+                        val id = draft.id ?: return@VariantScreen
+                        scope.launch {
+                            val result = withContext(Dispatchers.IO) { runCatching { com.anyrent.pos.data.ApiClient.get().authedDelete("/api/products/$id") } }
+                            result.onSuccess {
+                                // The main product now starts at the next loại: the screen behind reads it again
+                                val next = drafts.first { it.isSaved && it.id != id }.id as Int
+                                val product = withContext(Dispatchers.IO) { com.anyrent.pos.data.ApiClient.get().getProduct(next) }
+                                openVariant = null
+                                product.onSuccess { onSaved(it) }.onFailure { error = it.message }
+                            }.onFailure { error = it.message }
+                        }
+                    },
+                    onClose = { openVariant = null },
+                )
+            }
         }
     }
     error?.let { message -> AppAlertError(message = message, onDismiss = { error = null }) }
@@ -709,7 +914,7 @@ private fun BranchStockRowView(
 }
 
 @Composable
-private fun FormField(
+internal fun FormField(
     title: String,
     value: String,
     onChange: (String) -> Unit,

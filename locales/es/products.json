@@ -375,12 +375,14 @@
       "left": "Disponible {available}/{total}",
       "out": "Agotado",
       "renting": "{count} alquilados",
-      "otherOutlets": "Otras sucursales: {count} disponibles"
+      "otherOutlets": "Otras sucursales: {count} disponibles",
+      "leftToday": "Hoy {available}/{total} libres"
     },
     "price": {
       "perHour": "{price}/hora",
       "blockFrom": "desde {price}/día · por bloque",
-      "blockTag": "por bloque"
+      "blockTag": "por bloque",
+      "from": "desde {price}"
     },
     "row": {
       "edit": "Editar",
@@ -819,6 +821,49 @@
       "done": "Stock transferido de {count} productos",
       "loading": "Cargando...",
       "loadFailed": "No se pudieron cargar los productos"
+    },
+    "variants": {
+      "count": "{count, plural, one {# tipo} other {# tipos}}",
+      "expand": "Ver los tipos de {name}",
+      "collapse": "Ocultar los tipos de {name}",
+      "section": "Productos hijos",
+      "sectionCount": "Productos hijos ({count})",
+      "hint": "Un producto con varios tipos (talla, color…). Cada tipo tiene su propia cantidad y código de barras.",
+      "add": "+ Añadir tipo",
+      "firstNote": "El primer tipo = el producto que ya tienes",
+      "name": "Nombre del tipo",
+      "namePlaceholder": "p. ej. S, M, L",
+      "nameOf": "Nombre del tipo {n}",
+      "quantity": "Cantidad",
+      "quantityOf": "Cantidad del tipo {name}",
+      "quantityAt": "Cantidad del tipo {name} en {outlet}",
+      "renting": "Alquilado",
+      "barcode": "Código de barras",
+      "barcodeAuto": "Automático",
+      "barcodeOf": "Código de barras del tipo {n}",
+      "ownPriceShort": "Precio propio",
+      "ownPrice": "Precio propio para este tipo",
+      "priceOf": "Precio propio del tipo {n}",
+      "remove": "Eliminar tipo",
+      "removeUnsaved": "Quitar este tipo",
+      "removeTitle": "Eliminar tipo",
+      "removeText": "¿Eliminar el tipo «{name}»? Se elimina al pulsar Guardar. Un tipo con un pedido abierto no se puede eliminar.",
+      "removeCancel": "No eliminar",
+      "removeConfirm": "Eliminar tipo",
+      "mainLocked": "Cantidad principal = suma de los tipos",
+      "sumNote": "Precio, fianza, fotos y categoría son comunes. Activa «Precio propio» para un tipo con otro precio.",
+      "errors": {
+        "nameRequired": "Escribe el nombre del tipo",
+        "nameTooLong": "El nombre del tipo admite hasta 40 caracteres",
+        "nameDuplicate": "Dos tipos no pueden llamarse igual",
+        "priceNegative": "El precio no puede ser negativo"
+      },
+      "calendarTitle": "Libres en los próximos 7 días",
+      "calendarChoose": "Elige un tipo",
+      "calendarBranch": "Sucursal",
+      "calendarFailed": "No se pudo cargar el calendario de algunos tipos. Las cifras pueden ser menores que las reales.",
+      "all": "Todos",
+      "today": "Hoy"
     }
   },
   "public": {
@@ -977,6 +1022,8 @@
       "askBooking": "Mira los modelos, elige tus fechas y envía una solicitud de reserva.",
       "askContact": "Mira los modelos y contacta con la tienda.",
       "cta": "Ver y reservar"
-    }
+    },
+    "fromLabel": "Desde",
+    "chooseSize": "Elige un tipo"
   }
 }

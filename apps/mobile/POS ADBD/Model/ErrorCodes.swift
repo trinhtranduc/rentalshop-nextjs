@@ -180,6 +180,10 @@ enum APIErrorCode: String, Codable, CaseIterable {
     case outletNotFound = "OUTLET_NOT_FOUND"
     case productNotFound = "PRODUCT_NOT_FOUND"
     case productHasOpenOrders = "PRODUCT_HAS_OPEN_ORDERS"
+    // #1305: child products
+    case productVariantNameRequired = "PRODUCT_VARIANT_NAME_REQUIRED"
+    case productVariantNameDuplicate = "PRODUCT_VARIANT_NAME_DUPLICATE"
+    case productVariantLimit = "PRODUCT_VARIANT_LIMIT"
     // #859: multi-branch codes (#823)
     case outletDeactivated = "OUTLET_DEACTIVATED"
     case productSharedFieldsMerchantOnly = "PRODUCT_SHARED_FIELDS_MERCHANT_ONLY"
@@ -776,6 +780,9 @@ struct APIErrorMessages {
         .outletNotFound: "Outlet not found",
         .productNotFound: "Product not found",
         .productHasOpenOrders: "This product is on an order that is reserved or being rented. Finish or cancel those orders before deleting it.",
+        .productVariantNameRequired: "Enter a name for the variant (40 characters at most).",
+        .productVariantNameDuplicate: "This variant name is already used in the product.",
+        .productVariantLimit: "A product has 50 variants at most.",
         .outletDeactivated: "This branch has been deactivated. Please contact the shop owner.",
         .productSharedFieldsMerchantOnly: "Staff cannot change the name, prices, photos, category or other shared details of a product; ask the shop owner, the branch manager or the warehouse staff. You can update your branch's stock.",
         .productDeleteMerchantOnly: "Staff cannot delete products; ask the shop owner, the branch manager or the warehouse staff.",
@@ -1143,6 +1150,9 @@ struct APIErrorStatusCodes {
         .outletNotFound: 404,
         .productNotFound: 404,
         .productHasOpenOrders: 409,
+        .productVariantNameRequired: 400,
+        .productVariantNameDuplicate: 409,
+        .productVariantLimit: 400,
         .outletDeactivated: 403,
         .productSharedFieldsMerchantOnly: 403,
         .productDeleteMerchantOnly: 403,

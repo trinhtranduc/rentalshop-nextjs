@@ -25,6 +25,7 @@ import { BARCODE_ICON } from './labels/LabelSheet';
 import {
   EMPTY_SELECTION,
   SORT_KEYS,
+  expandPickedIds,
   branchColumnsFor,
   buildRow,
   categoryParam,
@@ -45,6 +46,7 @@ import {
   type SortKey,
 } from './list/list-model';
 import { sharedFieldsLockedFor, roleMayCreateProducts } from './form/form-model';
+import { useProductVariantsEnabled } from './variants/useProductVariantsEnabled';
 import { rememberProductsListQuery } from './list/useProductsListHref';
 import { TransferDialog } from './list/TransferDialog';
 import { MAX_TRANSFER_PRODUCTS, canOpenTransfer, openBranches } from './list/transfer-model';
@@ -65,10 +67,12 @@ interface ListState {
 
 type ProductsData = { products?: ProductLike[]; total?: number; totalPages?: number };
 
-function useProductsPage(filters: ProductFilters, nonce: number): ListState {
+function useProductsPage(filters: ProductFilters, nonce: number, ready: boolean): ListState {
   const [state, setState] = useState<ListState>({ products: [], total: 0, totalPages: 1, loading: true, failed: false });
   const key = JSON.stringify(filters);
   useEffect(() => {
+    // #1305 the list waits for the answer of the `productVariants` flag, so it is asked once (grouped or not)
+    if (!ready) return;
     let cancelled = false;
     setState((s) => ({ ...s, loading: true, failed: false }));
     productsApi
@@ -86,7 +90,7 @@ function useProductsPage(filters: ProductFilters, nonce: number): ListState {
     return () => {
       cancelled = true;
     };
-  }, [key, nonce]);
+  }, [key, nonce, ready]);
   return state;
 }
 
@@ -115,7 +119,7 @@ function useCategoryChips(nonce: number) {
  * Products in the shop (no filters), for the "Tất cả sản phẩm · N" tab: the list total when the list is
  * unfiltered, else one `limit=1` request (refreshed after deletes).
  */
-function useCatalogTotal(filtered: boolean, unfilteredTotal: number | null, nonce: number): number | null {
+function useCatalogTotal(filtered: boolean, unfilteredTotal: number | null, nonce: number, grouped: boolean): number | null {
   const [total, setTotal] = useState<number | null>(null);
   useEffect(() => {
     if (unfilteredTotal !== null) setTotal(unfilteredTotal);
@@ -124,7 +128,7 @@ function useCatalogTotal(filtered: boolean, unfilteredTotal: number | null, nonc
     if (!filtered) return;
     let cancelled = false;
     productsApi
-      .searchProducts({ page: 1, limit: 1 } as ProductFilters)
+      .searchProducts({ page: 1, limit: 1, ...(grouped ? { grouped: true } : {}) } as ProductFilters)
       .then((res) => {
         if (!cancelled && res.success && res.data) setTotal((res.data as unknown as ProductsData).total ?? null);
       })
@@ -132,7 +136,7 @@ function useCatalogTotal(filtered: boolean, unfilteredTotal: number | null, nonc
     return () => {
       cancelled = true;
     };
-  }, [filtered, nonce]);
+  }, [filtered, nonce, grouped]);
   return total;
 }
 
@@ -190,11 +194,14 @@ export default function ProductsPage() {
     return u ? { role: u.role, outletId: u.outletId ?? u.outlet?.id } : null;
   }, [user]);
   const listed = listedFilterFor(query, listUser);
-  const apiFilters = useMemo(() => toApiFilters(query, { listed }) as unknown as ProductFilters, [query, listed]);
-  const list = useProductsPage(apiFilters, nonce);
+  // #1305 flag on: one row per main product (its loại expand under it); flag off: the list is exactly as before
+  const variantsOn = useProductVariantsEnabled();
+  const grouped = variantsOn === true;
+  const apiFilters = useMemo(() => toApiFilters(query, { listed, grouped }) as unknown as ProductFilters, [query, listed, grouped]);
+  const list = useProductsPage(apiFilters, nonce, variantsOn !== null);
   const categories = useCategoryChips(nonce);
   const unfiltered = !query.q && query.categoryIds.length === 0;
-  const catalogTotal = useCatalogTotal(!unfiltered, unfiltered && !list.loading && !list.failed ? list.total : null, nonce);
+  const catalogTotal = useCatalogTotal(!unfiltered, unfiltered && !list.loading && !list.failed ? list.total : null, nonce, grouped);
 
   // Photo search results replace the list until cleared
   const [imageOpen, setImageOpen] = useState(false);
@@ -205,8 +212,30 @@ export default function ProductsPage() {
   const source = imageResults ?? list.products;
   // #1341 "Tất cả chi nhánh" (owner): one column per open branch, each "Hiện · N" / "Chưa hiện"
   const branchColumns = useMemo(() => branchColumnsFor(query, listUser, outlets as Array<{ id: number; name: string; isActive?: boolean | null }>), [query, listUser, outlets]);
+  // #1823 the products Chuyển kho already knows: the rows on the page and the loại inside the main products
+  const transferKnown = useMemo(
+    () => source.flatMap((p) => [p, ...(((p as unknown as { group?: { variants?: typeof source } | null }).group?.variants) ?? [])]),
+    [source],
+  );
   const rows: ProductRow[] = useMemo(() => source.map((p) => buildRow(p, scopedOutlet, branchColumns)), [source, scopedOutlet, branchColumns]);
   const total = imageResults ? imageResults.length : list.total;
+
+  // #1305 main products open / closed; the loại ids of every main row seen so far (a pick on page 1 still expands on page 3)
+  const [expanded, setExpanded] = useState<ReadonlySet<number>>(new Set());
+  const toggleExpand = useCallback(
+    (id: number) =>
+      setExpanded((cur) => {
+        const next = new Set(cur);
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
+        return next;
+      }),
+    [],
+  );
+  const knownIds = useRef(new Map<number, number[]>());
+  useEffect(() => {
+    for (const r of rows) if (r.group) knownIds.current.set(r.id, r.group.variants.map((v) => v.id));
+  }, [rows]);
 
   // A page past the end goes back to the last one
   useEffect(() => {
@@ -248,14 +277,20 @@ export default function ProductsPage() {
     if (imageResults) return imageResults.map((p) => p.id);
     const res = await productsApi.searchProducts({ ...apiFilters, page: 1, limit: MAX_COLLECT } as ProductFilters);
     if (!res.success || !res.data) throw new Error('collect');
-    return ((res.data as unknown as ProductsData).products || []).map((p) => p.id);
+    const found = (res.data as unknown as ProductsData).products || [];
+    // #1823 "all matching" with the flag on: remember the loại of every main product, so Chuyển kho can expand them
+    for (const p of found) {
+      const g = (p as unknown as { group?: { variants?: Array<{ id: number }> } | null }).group;
+      if (g?.variants?.length) knownIds.current.set(p.id, g.variants.map((v) => v.id));
+    }
+    return found.map((p) => p.id);
   }, [apiFilters, imageResults]);
 
   const [exporting, setExporting] = useState(false);
   const exportExcel = async (useSelection: boolean) => {
     setExporting(true);
     try {
-      const productIds = useSelection && !selection.all ? selection.ids : await collectIds();
+      const productIds = useSelection && !selection.all ? expandPickedIds(selection.ids, knownIds.current) : await collectIds();
       if (productIds.length === 0) return;
       // Ids travel in the query string: one file per 600 so the URL stays well under server header limits
       const day = formatDateKeyInTimeZone(new Date(), SHOP_TIMEZONE);
@@ -281,11 +316,12 @@ export default function ProductsPage() {
     setDeleting(true);
     try {
       if (confirm.kind === 'one') {
-        const res = await productsApi.deleteProduct(confirm.row.id);
+        // #1305 a main product goes with all its loại (refused while one is on an open order); a loại alone as any product
+        const res = confirm.row.group ? await productsApi.deleteProductGroup(confirm.row.group.id) : await productsApi.deleteProduct(confirm.row.id);
         if (!res.success) throw new Error('delete');
         toastSuccess(t('delete.done', { count: 1 }));
       } else {
-        const ids = selection.all ? await collectIds() : selection.ids;
+        const ids = selection.all ? await collectIds() : expandPickedIds(selection.ids, knownIds.current);
         const res = await productsApi.batchDeleteProducts(ids);
         if (!res.success || !res.data) throw new Error('delete');
         const { deleted, failed } = res.data;
@@ -312,7 +348,10 @@ export default function ProductsPage() {
   const openTransfer = async () => {
     if (selCount > MAX_TRANSFER_PRODUCTS) return toastError(t('selection.editMax', { max: MAX_TRANSFER_PRODUCTS }));
     try {
-      setTransferIds(selection.all ? await collectIds() : selection.ids);
+      // #1305 a main product row stands for all its loại: each loại is a product of its own to transfer
+      const ids = expandPickedIds(selection.all ? await collectIds() : selection.ids, knownIds.current);
+      if (ids.length > MAX_TRANSFER_PRODUCTS) return toastError(t('selection.editMax', { max: MAX_TRANSFER_PRODUCTS }));
+      setTransferIds(ids);
     } catch {
       toastError(t('transfer.loadFailed'));
     }
@@ -346,7 +385,7 @@ export default function ProductsPage() {
   };
 
   // In tem: the picked rows come along (not "all matching", which can be thousands)
-  const labelsHref = !selection.all && selection.ids.length > 0 ? `/products/labels?ids=${selection.ids.slice(0, 100).join(',')}` : '/products/labels';
+  const labelsHref = !selection.all && selection.ids.length > 0 ? `/products/labels?ids=${expandPickedIds(selection.ids, knownIds.current).slice(0, 100).join(',')}` : '/products/labels';
 
   const role = typedUser?.role;
   const showOutletFilter = (role === 'MERCHANT' || role === 'ADMIN') && outlets.length > 1;
@@ -495,6 +534,8 @@ export default function ProductsPage() {
           canDelete={canDeleteProducts}
           onDelete={(row) => setConfirm({ kind: 'one', row })}
           branchColumns={branchColumns}
+          expanded={expanded}
+          onToggleExpand={toggleExpand}
           t={t}
           money={money}
           skeletonRows={Math.min(query.limit, 10)}
@@ -542,7 +583,7 @@ export default function ProductsPage() {
       {transferIds && (
         <TransferDialog
           ids={transferIds}
-          known={source}
+          known={transferKnown}
           branches={openBranches(outlets as Array<{ id: number; name?: string | null; isActive?: boolean | null }>)}
           listOutletId={query.outletId}
           onClose={() => setTransferIds(null)}

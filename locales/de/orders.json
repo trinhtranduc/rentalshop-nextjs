@@ -807,7 +807,19 @@
       "notListed": "Diese Filiale zeigt diesen Artikel nicht an",
       "collectAtReturn": "Bei Rückgabe nachkassieren",
       "refundAtReturn": "Bei Rückgabe erstatten",
-      "atReturnNothing": "Bei Rückgabe"
+      "atReturnNothing": "Bei Rückgabe",
+      "variants": {
+        "title": "Variante wählen",
+        "close": "Schließen",
+        "cancel": "Abbrechen",
+        "addToCart": "In den Warenkorb · {count, plural, one {# Artikel} other {# Artikel}}",
+        "pickDays": "Mietdaten wählen, um die freien Mengen je Variante zu sehen.",
+        "free": "{free} frei",
+        "out": "Keine frei",
+        "less": "Eine {name} weniger",
+        "more": "Eine {name} mehr",
+        "count": "{count, plural, one {# Variante} other {# Varianten}}"
+      }
     },
     "tabs": {
       "label": "Auftragsliste",

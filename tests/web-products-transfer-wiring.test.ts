@@ -26,6 +26,24 @@ describe('products page wiring', () => {
   });
 });
 
+describe('child products (#1305 + #1823)', () => {
+  const page = read('apps/client/app/products/page.tsx');
+
+  it('Chuyển kho expands a picked main product into its loại, also for "all matching"', () => {
+    expect(page).toMatch(/expandPickedIds\(selection\.all \? await collectIds\(\) : selection\.ids, knownIds\.current\)/);
+    expect(page).toMatch(/knownIds\.current\.set\(p\.id, g\.variants\.map/);
+  });
+
+  it('the dialog starts from the loại already on the page (no one-by-one read for them)', () => {
+    expect(page).toContain('known={transferKnown}');
+    expect(page).toMatch(/group\?\.variants/);
+  });
+
+  it('the 200 cap is checked again after the expansion', () => {
+    expect(page).toMatch(/ids\.length > MAX_TRANSFER_PRODUCTS/);
+  });
+});
+
 describe('dialog strings exist in vi', () => {
   const sources = [read('apps/client/app/products/list/TransferDialog.tsx'), read('apps/client/app/products/page.tsx'), read('apps/client/app/products/list/parts.tsx')].join('\n');
   const keys = Array.from(new Set(Array.from(sources.matchAll(/t\('((?:transfer|selection\.edit)[A-Za-z.]*)'/g)).map((m) => m[1])));

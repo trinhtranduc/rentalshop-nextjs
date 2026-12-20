@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 object FeatureFlags {
     /** Flags before any config is known: all new screens on */
-    val DEFAULT: Set<MobileFeature> = MobileFeature.entries.toSet()
+    val DEFAULT: Set<MobileFeature> = MobileFeature.defaults
 
     private val _enabled = MutableStateFlow(DEFAULT)
     val enabled: StateFlow<Set<MobileFeature>> = _enabled.asStateFlow()

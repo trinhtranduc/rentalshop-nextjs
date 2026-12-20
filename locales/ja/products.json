@@ -375,12 +375,14 @@
       "left": "空き {available}/{total}",
       "out": "在庫切れ",
       "renting": "{count}件貸出中",
-      "otherOutlets": "他の店舗の空き {count}"
+      "otherOutlets": "他の店舗の空き {count}",
+      "leftToday": "本日 {available}/{total} 空き"
     },
     "price": {
       "perHour": "{price}/時間",
       "blockFrom": "1日 {price}から · ブロック料金",
-      "blockTag": "ブロック料金"
+      "blockTag": "ブロック料金",
+      "from": "{price}から"
     },
     "row": {
       "edit": "編集",
@@ -819,6 +821,49 @@
       "done": "{count}商品の在庫を移動しました",
       "loading": "読み込み中...",
       "loadFailed": "商品を読み込めませんでした"
+    },
+    "variants": {
+      "count": "{count}種類",
+      "expand": "{name}の種類を表示",
+      "collapse": "{name}の種類を閉じる",
+      "section": "子商品",
+      "sectionCount": "子商品（{count}）",
+      "hint": "1つの商品に複数の種類（サイズ、色など）。種類ごとに数量とバーコードがあります。",
+      "add": "+ 種類を追加",
+      "firstNote": "最初の種類 = 今ある商品",
+      "name": "種類名",
+      "namePlaceholder": "例：S、M、L",
+      "nameOf": "種類{n}の名前",
+      "quantity": "数量",
+      "quantityOf": "種類{name}の数量",
+      "quantityAt": "{outlet}での種類{name}の数量",
+      "renting": "貸出中",
+      "barcode": "バーコード",
+      "barcodeAuto": "自動作成",
+      "barcodeOf": "種類{n}のバーコード",
+      "ownPriceShort": "個別価格",
+      "ownPrice": "この種類だけの価格",
+      "priceOf": "種類{n}の個別価格",
+      "remove": "種類を削除",
+      "removeUnsaved": "この種類を外す",
+      "removeTitle": "種類を削除",
+      "removeText": "種類「{name}」を削除しますか？保存を押すと削除されます。未完了の注文がある種類は削除できません。",
+      "removeCancel": "削除しない",
+      "removeConfirm": "種類を削除",
+      "mainLocked": "メインの数量 = 各種類の合計",
+      "sumNote": "価格・保証金・写真・カテゴリは共通です。種類ごとに価格を変えるには「個別価格」をオンにします。",
+      "errors": {
+        "nameRequired": "種類名を入力してください",
+        "nameTooLong": "種類名は40文字までです",
+        "nameDuplicate": "同じ名前の種類は作れません",
+        "priceNegative": "価格は0以上にしてください"
+      },
+      "calendarTitle": "今後7日間の空き",
+      "calendarChoose": "表示する種類を選ぶ",
+      "calendarBranch": "支店",
+      "calendarFailed": "一部の種類のカレンダーを読み込めませんでした。表示の数は実際より少ない場合があります。",
+      "all": "すべて",
+      "today": "今日"
     }
   },
   "public": {
@@ -977,6 +1022,8 @@
       "askBooking": "商品を見て日程を選び、予約リクエストを送れます。",
       "askContact": "商品を見てショップに問い合わせできます。",
       "cta": "レンタル商品を見る"
-    }
+    },
+    "fromLabel": "最安",
+    "chooseSize": "種類を選ぶ"
   }
 }

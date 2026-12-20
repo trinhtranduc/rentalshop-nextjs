@@ -807,7 +807,19 @@
       "notListed": "Ce point de location ne propose pas encore cet article",
       "collectAtReturn": "Encaisser en plus au retour",
       "refundAtReturn": "Rembourser le client au retour",
-      "atReturnNothing": "Au retour"
+      "atReturnNothing": "Au retour",
+      "variants": {
+        "title": "Choisir un type",
+        "close": "Fermer",
+        "cancel": "Annuler",
+        "addToCart": "Ajouter au panier · {count, plural, one {# article} other {# articles}}",
+        "pickDays": "Choisissez les jours de location pour voir ce qui reste de chaque type.",
+        "free": "{free} libres",
+        "out": "Aucun libre",
+        "less": "Un {name} de moins",
+        "more": "Un {name} de plus",
+        "count": "{count, plural, one {# type} other {# types}}"
+      }
     },
     "tabs": {
       "label": "Liste des commandes",

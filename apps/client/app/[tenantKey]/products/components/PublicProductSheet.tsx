@@ -11,9 +11,12 @@ import { ShopLinks } from './ShopLinks';
 import { blockSummary, bookingPrice, dependsOnDays, estimateFor, priceForDays, publicPriceFor, type PublicPriceMode } from '../lib/public-price';
 import { canBook, formatShortDay, MAX_ITEM_QUANTITY, nightsBetween, stockLevel, type BookingRequestDraft } from '../lib/booking';
 import { BookingPicker, type BookingOutlet } from './BookingPicker';
+import type { ProductTile } from '../lib/variants';
 
 interface PublicProductSheetProps {
   product: Product;
+  /** #1305 a main product: its name and loại; the size row picks the loại the price, calendar and cart refer to */
+  group?: { name: string; variants: NonNullable<ProductTile<Product>['variants']> } | null;
   categoryName?: string;
   currency?: string | null;
   phone?: string | null;
@@ -29,7 +32,9 @@ interface PublicProductSheetProps {
     outlets: BookingOutlet[];
     todayKey: string;
     draft: BookingRequestDraft;
-    onAdd: (where: { outletId: number; pickupDate: string; returnDate: string }, quantity: number) => void;
+    onAdd: (where: { outletId: number; pickupDate: string; returnDate: string }, quantity: number, chosen?: Product) => void;
+    /** #1305 count in the cart and units left of another loại of the group */
+    byProduct?: (id: number) => { inCart: number; stock: { available: number; date: string } | null };
     /** #1722 the cart's branch and days; set → no calendar here, the days come from the cart ("Đổi" changes them) */
     cart?: { outletId: number; pickup: string; return: string } | null;
     /** units of this product already in the cart */
@@ -48,9 +53,13 @@ interface PublicProductSheetProps {
  * #1718: no day stepper — the card shows the price table, then the price for the days picked on the calendar; a shop
  * that takes requests has "Đặt thuê" only (Gọi / Zalo stay in the shop header).
  */
-export function PublicProductSheet({ product, categoryName, currency, phone, links, onClose, booking, showPublicPrice, publicPriceMode = null }: PublicProductSheetProps) {
+export function PublicProductSheet({ product: opened, group = null, categoryName, currency, phone, links, onClose, booking, showPublicPrice, publicPriceMode = null }: PublicProductSheetProps) {
   const t = useTranslations('products.public');
   const tb = useTranslations('products.public.booking');
+  // #1305 the loại chosen in the size row (the one that was opened first); everything below follows it
+  const [chosenId, setChosenId] = useState(opened.id);
+  const product = group?.variants.find((v) => v.product.id === chosenId)?.product ?? opened;
+  const title = group ? group.name : product.name;
   const [picking, setPicking] = useState(false);
   const locale = useLocale();
   const money = (amount: number) => formatShopMoney(amount, currency, locale);
@@ -86,6 +95,7 @@ export function PublicProductSheet({ product, categoryName, currency, phone, lin
   // #1722 a cart with days: those days, no calendar
   const cart = bookable && booking?.cart ? booking.cart : null;
   const [quantity, setQuantity] = useState(1);
+  const chosenState = booking?.byProduct ? booking.byProduct(product.id) : { inCart: booking?.inCart ?? 0, stock: booking?.stock ?? null };
   const shown = cart ?? (picking ? picked : null);
   const pickedDays = shown ? nightsBetween(shown.pickup, shown.return) : null;
   const pickedPrice = pickedDays != null ? bookingPrice(modePrice, prices.main, showPrices) : null;
@@ -129,7 +139,7 @@ export function PublicProductSheet({ product, categoryName, currency, phone, lin
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={product.name}
+        aria-label={title}
         className="flex max-h-[100dvh] w-full flex-col overflow-hidden bg-white sm:max-h-[90vh] sm:max-w-3xl sm:flex-row sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
@@ -170,7 +180,35 @@ export function PublicProductSheet({ product, categoryName, currency, phone, lin
         <div className="flex min-h-0 flex-1 flex-col">
           <div className="flex flex-col gap-3 overflow-y-auto p-4 sm:p-6">
             {categoryName && <div className="text-[13px] text-slate-600">{categoryName}</div>}
-            <h2 className="text-[21px] font-extrabold leading-tight text-slate-900">{product.name}</h2>
+            <h2 className="text-[21px] font-extrabold leading-tight text-slate-900">{title}</h2>
+            {group && (
+              <div className="shrink-0" role="radiogroup" aria-label={t('chooseSize')} data-testid="public-sizes">
+                <div className="mb-1.5 text-[13px] font-semibold text-slate-600">{t('chooseSize')}</div>
+                <div className="flex flex-wrap gap-2">
+                  {group.variants.map((v) => {
+                    const active = v.product.id === product.id;
+                    return (
+                      <button
+                        key={v.product.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        data-testid={`public-size-${v.product.id}`}
+                        onClick={() => {
+                          setChosenId(v.product.id);
+                          setQuantity(1);
+                        }}
+                        className={`inline-flex h-10 min-w-12 items-center justify-center rounded-xl border px-3.5 text-sm font-bold ${
+                          active ? 'border-blue-700 bg-blue-700 text-white' : 'border-slate-300 bg-white text-slate-900 hover:bg-slate-50'
+                        }`}
+                      >
+                        {v.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             {shown && pickedDays != null ? (
               <div className="shrink-0 rounded-[14px] border border-slate-200 p-3.5" data-testid="public-days-price">
                 <div className="flex items-center justify-between gap-3 text-sm font-semibold text-slate-700">
@@ -238,22 +276,22 @@ export function PublicProductSheet({ product, categoryName, currency, phone, lin
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-[13px] font-semibold text-slate-600">
                     {tb('quantity')}
-                    {booking?.stock && (
+                    {chosenState.stock && (
                       <span
                         className={`block text-[12.5px] font-bold ${
-                          stockLevel(booking.stock.available) === 'full' ? 'text-red-700' : stockLevel(booking.stock.available) === 'low' ? 'text-amber-700' : 'text-emerald-700'
+                          stockLevel(chosenState.stock.available) === 'full' ? 'text-red-700' : stockLevel(chosenState.stock.available) === 'low' ? 'text-amber-700' : 'text-emerald-700'
                         }`}
                         data-testid="sheet-stock"
                       >
-                        {booking.stock.available === 0
-                          ? tb('fullOn', { date: formatShortDay(booking.stock.date, locale) })
+                        {chosenState.stock.available === 0
+                          ? tb('fullOn', { date: formatShortDay(chosenState.stock.date, locale) })
                           : tb('leftFor', {
-                              count: booking.stock.available,
+                              count: chosenState.stock.available,
                               range: `${formatShortDay(cart.pickup, locale)} → ${formatShortDay(cart.return, locale)}`,
                             })}
                       </span>
                     )}
-                    {(booking?.inCart ?? 0) > 0 && <span className="block text-[12.5px] font-normal text-slate-500">{tb('inCart', { count: booking!.inCart! })}</span>}
+                    {chosenState.inCart > 0 && <span className="block text-[12.5px] font-normal text-slate-500">{tb('inCart', { count: chosenState.inCart })}</span>}
                   </span>
                   <span className="inline-flex h-10 flex-none items-center rounded-full border border-slate-300">
                     <button type="button" aria-label="−" onClick={() => setQuantity((q) => Math.max(1, q - 1))} className="flex h-10 w-10 items-center justify-center text-blue-700">
@@ -270,6 +308,7 @@ export function PublicProductSheet({ product, categoryName, currency, phone, lin
               </>
             ) : picking && booking ? (
               <BookingPicker
+                key={product.id}
                 tenantKey={booking.tenantKey}
                 product={product}
                 outlets={booking.outlets}
@@ -281,7 +320,7 @@ export function PublicProductSheet({ product, categoryName, currency, phone, lin
                 showStock={booking.showStock === true}
                 onRangeChange={setPicked}
                 onAdd={(where, quantity) => {
-                  booking.onAdd(where, quantity);
+                  booking.onAdd(where, quantity, product);
                   onClose();
                 }}
               />
@@ -297,7 +336,7 @@ export function PublicProductSheet({ product, categoryName, currency, phone, lin
               <button
                 type="button"
                 onClick={() => {
-                  booking.onAdd({ outletId: cart.outletId, pickupDate: cart.pickup, returnDate: cart.return }, quantity);
+                  booking.onAdd({ outletId: cart.outletId, pickupDate: cart.pickup, returnDate: cart.return }, quantity, product);
                   onClose();
                 }}
                 className="flex h-12 w-full items-center justify-center rounded-xl bg-blue-700 text-[15px] font-bold text-white"

@@ -14,6 +14,7 @@
     "downloadApp": "下載 App",
     "tryWebPortal": "使用網頁版",
     "tagline": "在一個 App 管理租借訂單、行事曆和商品 — 免費試用。",
+    "lead": "<b>AnyRent</b> 是支援 iOS、Android 與網頁的租賃店管理軟體，專為出租奧黛、婚紗、設備、車輛、表演服裝和印表機的店主設計。兩大主打功能是 AI 以圖搜尋與自動檢查撞期，讓你在同一個 App 裡管理租借訂單、行事曆和商品，從預訂一路到歸還。",
     "trustStores": "500+ 家店舖正在使用",
     "trustRating": "評分 4.9/5",
     "trustSecure": "安全可靠",
@@ -190,6 +191,41 @@
     "subtitle": "租賃經營的觀點與實用技巧",
     "badge": "部落格"
   },
+  "chooseGuide": {
+    "title": "如何選擇租賃管理軟體",
+    "intro": "挑選軟體前，可以先對照以下幾點：",
+    "items": {
+      "overlap": {
+        "label": "撞期檢查：",
+        "text": "建立訂單前，軟體會不會先自動檢查行事曆，避免同一件商品在同一天被重複預訂？另可參考<overlap>如何查看商品的租借檔期</overlap>。"
+      },
+      "lifecycle": {
+        "label": "租借訂單流程：",
+        "text": "預訂、取件、歸還的每個步驟是否都清楚追蹤，每張訂單還能保留付款紀錄與備註？"
+      },
+      "stock": {
+        "label": "庫存管理：",
+        "text": "能否記錄每件商品的尺寸、顏色與狀態？"
+      },
+      "search": {
+        "label": "快速找商品：",
+        "text": "顧客能否直接用圖片搜尋，不必記得款式名稱？"
+      },
+      "platform": {
+        "label": "多平台：",
+        "text": "能否在 iOS、Android 與網頁使用，讓你隨時隨地管理店面？"
+      },
+      "fit": {
+        "label": "符合你的行業：",
+        "text": "是否貼合你的業務，例如奧黛、婚紗、設備、車輛或表演服裝？"
+      },
+      "reports": {
+        "label": "報表與支援：",
+        "text": "有沒有營收報表，需要時也有支援團隊協助？"
+      }
+    },
+    "outro": "想深入了解，可閱讀<guide>依實際營運挑選租賃管理軟體的指南</guide>，或查看 <features>AnyRent 功能</features>。"
+  },
   "faq": {
     "title": "租賃店管理軟體常見問題",
     "description": "關於 AnyRent 租賃管理系統你需要知道的一切",
@@ -360,6 +396,7 @@
     "stats": "數據",
     "testimonials": "顧客評價",
     "cta": "開始使用",
+    "chooseGuide": "如何選擇租賃管理軟體",
     "faq": "常見問題",
     "pricing": "價格方案",
     "blog": "部落格"

@@ -32,6 +32,7 @@ import {
   planInstantFor,
   pickOutlet,
   findByBarcode,
+  lineFromProduct,
   firstMissing,
   hydrateLines,
   imagesOf,
@@ -69,6 +70,9 @@ import { blankCart, type DraftCart } from './cart-store';
 import { StagePlanPanel } from '../../installments/StagePlanPanel';
 import { useDepositSettings } from '../../installments/useDepositSettings';
 import { useOrderSettings } from '../../settings/useOrderSettings';
+import { useProductVariantsEnabled } from '../../products/variants/useProductVariantsEnabled';
+import { VariantPicker } from './VariantPicker';
+import { findLoaiByBarcode, gridProductIds, isMainProduct, loaiOf, sumFree, type GridRow } from './variants-model';
 import {
   buildPaymentPlan,
   defaultTemplateOf,
@@ -84,7 +88,7 @@ import {
 
 const PAGE_SIZE = 60;
 
-type GridProduct = ProductLike;
+type GridProduct = GridRow;
 type OutletLite = {
   id: number;
   name: string;
@@ -106,7 +110,7 @@ const listOf = <X,>(data: unknown, key: string): X[] => {
 // Data
 // ----------------------------------------------------------------------------
 
-function useProductGrid(q: string, outletId: number | null) {
+function useProductGrid(q: string, outletId: number | null, grouped: boolean | null) {
   const [products, setProducts] = useState<GridProduct[]>([]);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
@@ -114,9 +118,11 @@ function useProductGrid(q: string, outletId: number | null) {
   const [failed, setFailed] = useState(false);
   const [reload, setReload] = useState(0);
 
-  useEffect(() => setPage(1), [q, outletId]);
+  useEffect(() => setPage(1), [q, outletId, grouped]);
 
   useEffect(() => {
+    // #1305 wait for the `productVariants` flag: on = one card per main product, off = every product as before
+    if (grouped === null) return;
     let live = true;
     setLoading(true);
     setFailed(false);
@@ -130,6 +136,7 @@ function useProductGrid(q: string, outletId: number | null) {
         limit: PAGE_SIZE,
         sortBy: 'name',
         sortOrder: 'asc',
+        ...(grouped ? { grouped: true } : {}),
       } as Parameters<typeof productsApi.searchProducts>[0])
       .then((res) => {
         if (!live) return;
@@ -146,7 +153,7 @@ function useProductGrid(q: string, outletId: number | null) {
     return () => {
       live = false;
     };
-  }, [q, outletId, page, reload]);
+  }, [q, outletId, page, reload, grouped]);
 
   return {
     products,
@@ -400,7 +407,9 @@ export function OrderEditor({ order }: { order?: OrderLike & { id: number; order
     const timer = setTimeout(() => setQ(search.trim()), 300);
     return () => clearTimeout(timer);
   }, [search]);
-  const grid = useProductGrid(q, outletId);
+  // #1305 flag on: the grid has one card per main product and "+" opens "Chọn loại"
+  const variantsOn = useProductVariantsEnabled();
+  const grid = useProductGrid(q, outletId, variantsOn);
 
   // Saved items have no pricing options: load them once from their products
   // Kiểm tra còn hàng → "Tạo đơn với lịch này": ?pickup=&return=&productId=&outletId= prefill a new order
@@ -534,7 +543,7 @@ export function OrderEditor({ order }: { order?: OrderLike & { id: number; order
 
   // Stock
   const ids = useMemo(() => {
-    const set = new Set<number>(grid.products.map((p) => p.id));
+    const set = new Set<number>(gridProductIds(grid.products));
     lines.forEach((l) => set.add(l.productId));
     return Array.from(set);
   }, [grid.products, lines]);
@@ -661,11 +670,20 @@ export function OrderEditor({ order }: { order?: OrderLike & { id: number; order
   };
 
   const add = (p: GridProduct) => setLines((cur) => addProduct(cur, p, orderType));
+  // #1305 "Chọn loại": the main product being picked from; the loại picked go into the cart with their counts
+  const [picking, setPicking] = useState<GridProduct | null>(null);
+  const addLoai = (items: Array<{ product: ProductLike; quantity: number }>) =>
+    setLines((cur) => [...cur, ...items.map((it) => ({ ...lineFromProduct(it.product, orderType), quantity: it.quantity }))]);
+  const freeOfLoai = (id: number): number | null => {
+    const s = stockView(id);
+    return s.kind === 'stock' ? s.stock.free : null;
+  };
 
   const onSearchEnter = async () => {
     const text = search.trim();
     if (!text) return;
-    let hit = findByBarcode(grid.products, text);
+    // #1305 a loại code adds that loại directly (no picker)
+    let hit: ProductLike | null = findLoaiByBarcode(grid.products, text) ?? findByBarcode(grid.products, text);
     if (!hit) {
       const res = await productsApi
         .searchProducts({
@@ -976,19 +994,35 @@ export function OrderEditor({ order }: { order?: OrderLike & { id: number; order
             </div>
           ) : (
             <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(180px,1fr))] max-sm:[grid-template-columns:repeat(2,minmax(0,1fr))]">
-              {grid.products.map((p) => (
-                <ProductCard
-                  key={p.id}
-                  name={p.name}
-                  image={imagesOf(p.images)[0] || null}
-                  prices={cardPrices(p, orderType)}
-                  stock={stockView(p.id)}
-                  inCart={lines.some((l) => l.productId === p.id)}
-                  onAdd={() => add(p)}
-                  t={t}
-                  money={money}
-                />
-              ))}
+              {grid.products.map((p) => {
+                const loai = loaiOf(p);
+                return isMainProduct(p) ? (
+                  <ProductCard
+                    key={p.id}
+                    name={p.group?.name || p.name}
+                    badge={t('editor.variants.count', { count: loai.length })}
+                    image={imagesOf(p.images)[0] || null}
+                    prices={cardPrices(p, orderType)}
+                    stock={sumFree(loai.map((v) => stockView(v.id)))}
+                    inCart={lines.some((l) => loai.some((v) => v.id === l.productId))}
+                    onAdd={() => setPicking(p)}
+                    t={t}
+                    money={money}
+                  />
+                ) : (
+                  <ProductCard
+                    key={p.id}
+                    name={p.name}
+                    image={imagesOf(p.images)[0] || null}
+                    prices={cardPrices(p, orderType)}
+                    stock={stockView(p.id)}
+                    inCart={lines.some((l) => l.productId === p.id)}
+                    onAdd={() => add(p)}
+                    t={t}
+                    money={money}
+                  />
+                );
+              })}
               {grid.loading &&
                 Array.from({ length: grid.products.length ? 3 : 9 }, (_, i) => (
                   <span key={`s${i}`} aria-hidden="true" className="block h-[236px] animate-pulse rounded-[14px] bg-ar-subtle" />
@@ -1337,6 +1371,16 @@ export function OrderEditor({ order }: { order?: OrderLike & { id: number; order
         </div>
       )}
 
+      <VariantPicker
+        product={picking}
+        variants={picking ? loaiOf(picking) : []}
+        freeOf={freeOfLoai}
+        allowOverlap={overlap.allowed}
+        daysChosen={orderType === 'SALE' || (!!pickup && !!ret)}
+        onClose={() => setPicking(null)}
+        onAdd={addLoai}
+        t={t}
+      />
       <DaysDialog
         open={daysOpen}
         pickup={pickup}

@@ -260,6 +260,8 @@ export const productsQuerySchema = z.object({
   available: z.coerce.boolean().optional(),
   // #1341 only the products listed at one branch; read with parseListedParam ("false" must not turn it on)
   listed: z.string().optional(),
+  // #1305 "1" / "true": one row per main product (its first loại) with `group.variants`; absent = every loại is a product
+  grouped: z.string().optional(),
   minPrice: z.coerce.number().nonnegative().optional(),
   maxPrice: z.coerce.number().nonnegative().optional(),
   limit: z.coerce.number().int().min(1).max(3000).default(50),
