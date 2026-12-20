@@ -50,6 +50,7 @@ import { useProductVariantsEnabled } from './variants/useProductVariantsEnabled'
 import { rememberProductsListQuery } from './list/useProductsListHref';
 
 /** Board icon paths that the shell icon set does not have. */
+const menuItemClass = 'flex h-9 items-center gap-2 rounded-lg px-3 text-sm text-ar-ink hover:bg-ar-subtle';
 const UPLOAD_ICON = 'M12 20V9M7 14l5-5 5 5M5 4h14';
 
 /** Most ids the export / delete of "all matching" collects (API page cap). */
@@ -368,49 +369,44 @@ export default function ProductsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="m-0 text-2xl font-bold text-ar-ink">{t('title')}</h1>
         <div className="flex flex-wrap gap-2">
-          <Link href={labelsHref} className={outlineBtn}>
-            <ShellIcon d={BARCODE_ICON} size={18} />
-            {t('labels.open')}
-          </Link>
-          {canExport && (
-            <button type="button" onClick={() => exportExcel(false)} disabled={exporting || total === 0} className={outlineBtn}>
-              <ShellIcon d={ICONS.download} size={18} />
-              {exporting ? t('exporting') : t('export')}
-            </button>
-          )}
-          {canManageProducts && (
-            <Link href="/products/import" className={outlineBtn}>
-              <ShellIcon d={UPLOAD_ICON} size={18} />
-              {t('importExcel')}
-            </Link>
-          )}
           {canCreateProducts && roleMayCreateProducts((user as unknown as { role?: string } | null)?.role) && (
             <Link href={query.outletId ? `/products/add?outlet=${query.outletId}` : '/products/add'} className={primaryBtn}>
               <ShellIcon d={ICONS.plus} size={18} />
               {t('add')}
             </Link>
           )}
-          {canManageProducts && (
-            <div ref={moreRef} className="relative">
-              <button
-                type="button"
-                aria-label={t('more.label')}
-                aria-haspopup="menu"
-                aria-expanded={moreOpen}
-                onClick={() => setMoreOpen((o) => !o)}
-                className={`${outlineBtn} w-10 px-0`}
-              >
-                <ShellIcon d={ICONS.more} size={18} />
-              </button>
-              {moreOpen && (
-                <div role="menu" className="absolute right-0 z-30 mt-1 min-w-[220px] rounded-xl border border-ar-line-soft bg-ar-surface p-1 shadow-ar">
-                  <button type="button" role="menuitem" disabled={syncing} onClick={syncImages} className="flex h-9 w-full items-center rounded-lg px-3 text-left text-sm text-ar-ink hover:bg-ar-subtle disabled:opacity-50">
+          {/* #1827 In tem, Nhập từ Excel and the image-search sync live in ⋯; Xuất Excel only shows on the selection bar */}
+          <div ref={moreRef} className="relative">
+            <button
+              type="button"
+              aria-label={t('more.label')}
+              aria-haspopup="menu"
+              aria-expanded={moreOpen}
+              onClick={() => setMoreOpen((o) => !o)}
+              className={`${outlineBtn} w-10 px-0`}
+            >
+              <ShellIcon d={ICONS.more} size={18} />
+            </button>
+            {moreOpen && (
+              <div role="menu" className="absolute right-0 z-30 mt-1 min-w-[220px] rounded-xl border border-ar-line-soft bg-ar-surface p-1 shadow-ar">
+                <Link href={labelsHref} role="menuitem" onClick={() => setMoreOpen(false)} className={menuItemClass}>
+                  <ShellIcon d={BARCODE_ICON} size={16} />
+                  {t('labels.open')}
+                </Link>
+                {canManageProducts && (
+                  <Link href="/products/import" role="menuitem" onClick={() => setMoreOpen(false)} className={menuItemClass}>
+                    <ShellIcon d={UPLOAD_ICON} size={16} />
+                    {t('importExcel')}
+                  </Link>
+                )}
+                {canManageProducts && (
+                  <button type="button" role="menuitem" disabled={syncing} onClick={syncImages} className={`${menuItemClass} w-full text-left disabled:opacity-50`}>
                     {syncing ? t('more.syncing') : t('more.syncImages')}
                   </button>
-                </div>
-              )}
-            </div>
-          )}
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
