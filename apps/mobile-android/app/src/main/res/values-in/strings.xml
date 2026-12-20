@@ -2647,4 +2647,38 @@
     <string name="detail_rent_change">Perubahan sewa</string>
     <!-- #1762 Nhận trả: link to Sửa đơn -->
     <string name="detail_return_edit_link">Perlu diskon, ganti hari, atau kurangi barang? Ubah pesanan ›</string>
+
+    <!-- #1305 child products (variants) -->
+    <string name="variants_title">Varian</string>
+    <string name="variants_title_count">Varian (%1$d)</string>
+    <string name="variants_add">+ Tambah varian</string>
+    <string name="variants_count">%1$d varian</string>
+    <string name="variants_free_today">Hari ini tersedia %1$d/%2$d</string>
+    <string name="variants_own_price">Harga khusus untuk varian ini</string>
+    <string name="variants_delete">Hapus varian</string>
+    <string name="variants_choose">Pilih varian</string>
+    <string name="variants_add_to_cart">Tambah ke keranjang · %1$d item</string>
+    <string name="variants_first_note">Varian pertama = produk yang sudah ada</string>
+    <string name="variants_name_label">Nama varian</string>
+    <string name="variants_name_placeholder">mis. S, M, L</string>
+    <string name="variants_free">Tersedia %1$d</string>
+    <string name="variants_out">Habis</string>
+    <string name="variants_main_locked">Total jumlah semua varian</string>
+    <string name="variants_all">Semua</string>
+    <string name="variants_row_meta">Stok %1$d · Disewa %2$d</string>
+    <string name="variants_remove_row">Hapus varian ini dari daftar</string>
+    <string name="variants_open_row">Buka varian %1$s</string>
+    <string name="variants_delete_confirm_title">Hapus varian %1$s?</string>
+    <string name="variants_delete_confirm_message">Varian ini akan dihapus dari produk. Tidak bisa dihapus selama masih ada pesanan yang belum selesai.</string>
+    <string name="variants_error_name_required">Masukkan nama varian</string>
+    <string name="variants_error_name_too_long">Nama varian maksimal 40 karakter</string>
+    <string name="variants_error_name_duplicate">Nama varian ini sudah dipakai</string>
+    <string name="variants_new">Varian baru</string>
+    <string name="variants_done">Selesai</string>
+    <string name="variants_price_from">mulai %1$s</string>
+    <string name="variants_price_hint">Harga sewa varian ini</string>
+    <string name="variants_added_to_cart">%1$s ditambahkan ke keranjang</string>
+    <string name="api_error_product_variant_name_required">Masukkan nama varian (maksimal 40 karakter).</string>
+    <string name="api_error_product_variant_name_duplicate">Nama varian ini sudah dipakai di produk.</string>
+    <string name="api_error_product_variant_limit">Satu produk memiliki maksimal 50 varian.</string>
 </resources>

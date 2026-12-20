@@ -64,6 +64,6 @@ class ApiClientHeadersTest {
         assertEquals("https://play.google.com/store/apps/details?id=anyrent.shop", config.android.storeUrl)
         assertNull(config.ios.storeUrl)
         // #456: only an explicit false turns a screen off; keys the server does not send stay on
-        assertEquals(MobileFeature.entries.toSet() - MobileFeature.NEW_ORDER_DETAIL, config.features)
+        assertEquals(MobileFeature.defaults - MobileFeature.NEW_ORDER_DETAIL, config.features)
     }
 }
