@@ -15,6 +15,7 @@ final class OrderDetailViewController: BaseViewControler {
     private var detail: OrderDetail?
     private var orderViewModel: OrderViewModel?
     private var loadGeneration = 0
+    private var openingItem = OrderItemOpenLogic.LoadGuard()
     /// #1199: the hand-over was refused (INSTALLMENT_UNPAID_AT_PICKUP): after the reload, show the stages to collect
     private var checkUnpaidAfterLoad = false
 
@@ -849,7 +850,49 @@ final class OrderDetailViewController: BaseViewControler {
         row.spacing = DS.Spacing.md
         row.isLayoutMarginsRelativeArrangement = true
         row.layoutMargins = UIEdgeInsets(top: 10, left: 0, bottom: 10, right: 0)
-        return divider ? withDivider(row) : row
+        let tappable = tappableItem(row, item: item)
+        return divider ? withDivider(tappable) : tappable
+    }
+
+    /// #1814: the whole line is one button (name as label) that opens the product detail. A transparent button sits
+    /// behind the unchanged row, so the texts keep their own accessibility elements and ids.
+    private func tappableItem(_ row: UIView, item: OrderItem) -> UIView {
+        row.isUserInteractionEnabled = false
+        let button = UIButton(type: .custom)
+        button.accessibilityLabel = item.productName
+        button.accessibilityIdentifier = "order.detail.item.\(item.productId ?? 0)"
+        button.addAction(UIAction { [weak self] _ in self?.itemTapped(item) }, for: .touchUpInside)
+        button.addAction(UIAction { [weak row] _ in row?.alpha = 0.55 }, for: [.touchDown, .touchDragEnter])
+        button.addAction(UIAction { [weak row] _ in row?.alpha = 1 }, for: [.touchUpInside, .touchUpOutside, .touchCancel, .touchDragExit])
+        let holder = UIView()
+        holder.addSubview(button)
+        holder.addSubview(row)
+        button.snp.makeConstraints { make in make.edges.equalToSuperview() }
+        row.snp.makeConstraints { make in make.edges.equalToSuperview() }
+        return holder
+    }
+
+    /// #1814: load the line's product, then push the same detail screen as from the product list
+    private func itemTapped(_ item: OrderItem) {
+        guard case .open(let productId) = OrderItemOpenLogic.decide(productId: item.productId) else {
+            showToast(message: "PRODUCT_NOT_FOUND".localized())
+            return
+        }
+        guard openingItem.begin() else { return }
+        ProductService.shared.loadProduct(productId: productId) { [weak self] product, error in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.openingItem.finish()
+                guard let product else {
+                    if let error { UIAlertController.errorAlert(parent: self, error: error) }
+                    else { self.showToast(message: "PRODUCT_NOT_FOUND".localized()) }
+                    return
+                }
+                let screen = ProductDetailViewController(product: product)
+                screen.hidesBottomBarWhenPushed = true
+                self.navigationController?.pushViewController(screen, animated: true)
+            }
+        }
     }
 
     /// Board D2: the item note on a light yellow box with a note icon, so it does not read as part of the name
