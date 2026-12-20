@@ -32,7 +32,7 @@ describe('home page answer-first copy (#1808)', () => {
     const heroTags = tagsIn(landing.hero.lead);
     for (const tag of heroTags) expect(source).toMatch(new RegExp(`\\b${tag}: \\(chunks\\)`));
     const guideTags = tagsIn(guideTexts().join(' '));
-    for (const tag of guideTags) expect(source).toMatch(new RegExp(`\\b${tag}: \\(chunks: React.ReactNode\\)`));
+    for (const tag of guideTags) expect(source).toMatch(new RegExp(`\\b${tag}: (vietnamese\\s*\\?\\s*)?\\(chunks: React.ReactNode\\)`));
   });
 
   it('the guide has the seven criteria and every item has a label and text', () => {
@@ -60,11 +60,22 @@ describe('home page answer-first copy (#1808)', () => {
   });
 
   it('the guide comes right before the FAQ, and the links go to pages that exist', () => {
-    expect(source.indexOf('<ChooseGuide />')).toBeGreaterThan(0);
-    expect(source.indexOf('<ChooseGuide />')).toBeLessThan(source.indexOf('<FAQ />'));
-    for (const href of ['/post/kiem-tra-lich-thue-san-pham', '/post/chon-phan-mem-quan-ly-cho-thue-theo-nghiep-vu', '/features']) {
+    const tag = '<ChooseGuide publicLocale={publicLocale} />';
+    expect(source.indexOf(tag)).toBeGreaterThan(0);
+    expect(source.indexOf(tag)).toBeLessThan(source.indexOf('<FAQ />'));
+    for (const href of ['/post/kiem-tra-lich-thue-san-pham', '/post/chon-phan-mem-quan-ly-cho-thue-theo-nghiep-vu']) {
       expect(source).toContain(`href="${href}"`);
     }
+    expect(source).toContain("<Link href={href('features')} className={guideLinkClass}>");
+  });
+
+  it('the two guide posts are Vietnamese, so other languages read them as plain text (#1819)', () => {
+    expect(source).toMatch(/const vietnamese = !publicLocale \|\| publicLocale === 'vi'/);
+    expect(source).toContain('overlap: vietnamese');
+    expect(source).toContain('guide: vietnamese');
+    expect(source.match(/: plain,/g)?.length).toBe(2);
+    // the one link every language keeps goes to its own features page
+    expect(source).toContain("href={href('features')} className={guideLinkClass}");
   });
 
   it('the loose subtitle "Chuyên nghiệp" is hidden where the lead is shown, and still rendered elsewhere', () => {
@@ -79,11 +90,19 @@ describe('home page answer-first copy (#1808)', () => {
     expect(footer).not.toContain('company.aboutUs');
   });
 
-  it('other languages are not touched', () => {
-    for (const lang of fs.readdirSync(path.join(root, 'locales')).filter((d) => fs.existsSync(path.join(root, 'locales', d, 'landing.json')) && d !== 'vi')) {
+  it('every other language has the lead and the guide, with the same tags as Vietnamese and no Vietnamese text (#1819)', () => {
+    const viGuide = JSON.stringify(landing.chooseGuide);
+    const viTags = (viGuide.match(/<\/?[a-z]+>/g) ?? []).sort();
+    const langs = fs.readdirSync(path.join(root, 'locales')).filter((d) => fs.existsSync(path.join(root, 'locales', d, 'landing.json')) && d !== 'vi');
+    expect(langs.length).toBeGreaterThanOrEqual(11);
+    for (const lang of langs) {
       const json = JSON.parse(fs.readFileSync(path.join(root, 'locales', lang, 'landing.json'), 'utf8'));
-      expect(json.hero?.lead).toBeUndefined();
-      expect(json.chooseGuide).toBeUndefined();
+      expect(typeof json.hero?.lead).toBe('string');
+      expect(tagsIn(json.hero.lead)).toEqual(['b']);
+      expect(json.hero.lead).toContain('AnyRent');
+      expect(typeof json.sections?.chooseGuide).toBe('string');
+      expect(Object.keys(json.chooseGuide.items)).toEqual(Object.keys(landing.chooseGuide.items));
+      expect((JSON.stringify(json.chooseGuide).match(/<\/?[a-z]+>/g) ?? []).sort()).toEqual(viTags);
     }
   });
 });
