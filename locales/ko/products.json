@@ -367,7 +367,9 @@
       "count": "{count}개 상품 선택됨",
       "selectAll": "상품 {total}개 모두 선택",
       "clear": "선택 해제",
-      "delete": "삭제 ({count})"
+      "delete": "삭제 ({count})",
+      "edit": "수정",
+      "editMax": "상품은 최대 {max}개까지 선택할 수 있습니다"
     },
     "stock": {
       "left": "{available}/{total} 예약 가능",
@@ -801,6 +803,24 @@
       "earned": "대여 수익",
       "earnedNote": "선금, 보증금, 추가 요금 제외",
       "noCostTitle": "원가가 입력된 상품이 아직 없습니다"
+    },
+    "transfer": {
+      "title": "재고 이동",
+      "from": "출발 지점",
+      "to": "도착 지점",
+      "pick": "지점 선택",
+      "product": "상품",
+      "transferable": "이동 가능",
+      "stockLine": "재고 {stock} · 대여 중 {renting}",
+      "fillAll": "전체 이동",
+      "quantity": "수량",
+      "total": "상품 {products}개, {units}개",
+      "submit": "이동",
+      "submitting": "이동 중...",
+      "cancel": "취소",
+      "done": "상품 {count}개의 재고를 이동했습니다",
+      "loading": "불러오는 중...",
+      "loadFailed": "상품을 불러오지 못했습니다"
     },
     "variants": {
       "count": "{count}종류",

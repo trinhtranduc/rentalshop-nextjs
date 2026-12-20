@@ -48,8 +48,11 @@ import {
 import { sharedFieldsLockedFor, roleMayCreateProducts } from './form/form-model';
 import { useProductVariantsEnabled } from './variants/useProductVariantsEnabled';
 import { rememberProductsListQuery } from './list/useProductsListHref';
+import { TransferDialog } from './list/TransferDialog';
+import { MAX_TRANSFER_PRODUCTS, canOpenTransfer, openBranches } from './list/transfer-model';
 
 /** Board icon paths that the shell icon set does not have. */
+const menuItemClass = 'flex h-9 items-center gap-2 rounded-lg px-3 text-sm text-ar-ink hover:bg-ar-subtle';
 const UPLOAD_ICON = 'M12 20V9M7 14l5-5 5 5M5 4h14';
 
 /** Most ids the export / delete of "all matching" collects (API page cap). */
@@ -210,6 +213,11 @@ export default function ProductsPage() {
   const source = imageResults ?? list.products;
   // #1341 "Tất cả chi nhánh" (owner): one column per open branch, each "Hiện · N" / "Chưa hiện"
   const branchColumns = useMemo(() => branchColumnsFor(query, listUser, outlets as Array<{ id: number; name: string; isActive?: boolean | null }>), [query, listUser, outlets]);
+  // #1823 the products Chuyển kho already knows: the rows on the page and the loại inside the main products
+  const transferKnown = useMemo(
+    () => source.flatMap((p) => [p, ...(((p as unknown as { group?: { variants?: typeof source } | null }).group?.variants) ?? [])]),
+    [source],
+  );
   const rows: ProductRow[] = useMemo(() => source.map((p) => buildRow(p, scopedOutlet, branchColumns)), [source, scopedOutlet, branchColumns]);
   const total = imageResults ? imageResults.length : list.total;
 
@@ -270,7 +278,13 @@ export default function ProductsPage() {
     if (imageResults) return imageResults.map((p) => p.id);
     const res = await productsApi.searchProducts({ ...apiFilters, page: 1, limit: MAX_COLLECT } as ProductFilters);
     if (!res.success || !res.data) throw new Error('collect');
-    return ((res.data as unknown as ProductsData).products || []).map((p) => p.id);
+    const found = (res.data as unknown as ProductsData).products || [];
+    // #1823 "all matching" with the flag on: remember the loại of every main product, so Chuyển kho can expand them
+    for (const p of found) {
+      const g = (p as unknown as { group?: { variants?: Array<{ id: number }> } | null }).group;
+      if (g?.variants?.length) knownIds.current.set(p.id, g.variants.map((v) => v.id));
+    }
+    return found.map((p) => p.id);
   }, [apiFilters, imageResults]);
 
   const [exporting, setExporting] = useState(false);
@@ -330,6 +344,20 @@ export default function ProductsPage() {
     }
   };
 
+  // #1823 Sửa on the selection bar = Chuyển kho (owner / ADMIN with two branches)
+  const [transferIds, setTransferIds] = useState<number[] | null>(null);
+  const openTransfer = async () => {
+    if (selCount > MAX_TRANSFER_PRODUCTS) return toastError(t('selection.editMax', { max: MAX_TRANSFER_PRODUCTS }));
+    try {
+      // #1305 a main product row stands for all its loại: each loại is a product of its own to transfer
+      const ids = expandPickedIds(selection.all ? await collectIds() : selection.ids, knownIds.current);
+      if (ids.length > MAX_TRANSFER_PRODUCTS) return toastError(t('selection.editMax', { max: MAX_TRANSFER_PRODUCTS }));
+      setTransferIds(ids);
+    } catch {
+      toastError(t('transfer.loadFailed'));
+    }
+  };
+
   // Image search index sync (was the "Sync image search" menu item)
   const [moreOpen, setMoreOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
@@ -368,49 +396,44 @@ export default function ProductsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="m-0 text-2xl font-bold text-ar-ink">{t('title')}</h1>
         <div className="flex flex-wrap gap-2">
-          <Link href={labelsHref} className={outlineBtn}>
-            <ShellIcon d={BARCODE_ICON} size={18} />
-            {t('labels.open')}
-          </Link>
-          {canExport && (
-            <button type="button" onClick={() => exportExcel(false)} disabled={exporting || total === 0} className={outlineBtn}>
-              <ShellIcon d={ICONS.download} size={18} />
-              {exporting ? t('exporting') : t('export')}
-            </button>
-          )}
-          {canManageProducts && (
-            <Link href="/products/import" className={outlineBtn}>
-              <ShellIcon d={UPLOAD_ICON} size={18} />
-              {t('importExcel')}
-            </Link>
-          )}
           {canCreateProducts && roleMayCreateProducts((user as unknown as { role?: string } | null)?.role) && (
             <Link href={query.outletId ? `/products/add?outlet=${query.outletId}` : '/products/add'} className={primaryBtn}>
               <ShellIcon d={ICONS.plus} size={18} />
               {t('add')}
             </Link>
           )}
-          {canManageProducts && (
-            <div ref={moreRef} className="relative">
-              <button
-                type="button"
-                aria-label={t('more.label')}
-                aria-haspopup="menu"
-                aria-expanded={moreOpen}
-                onClick={() => setMoreOpen((o) => !o)}
-                className={`${outlineBtn} w-10 px-0`}
-              >
-                <ShellIcon d={ICONS.more} size={18} />
-              </button>
-              {moreOpen && (
-                <div role="menu" className="absolute right-0 z-30 mt-1 min-w-[220px] rounded-xl border border-ar-line-soft bg-ar-surface p-1 shadow-ar">
-                  <button type="button" role="menuitem" disabled={syncing} onClick={syncImages} className="flex h-9 w-full items-center rounded-lg px-3 text-left text-sm text-ar-ink hover:bg-ar-subtle disabled:opacity-50">
+          {/* #1827 In tem, Nhập từ Excel and the image-search sync live in ⋯; Xuất Excel only shows on the selection bar */}
+          <div ref={moreRef} className="relative">
+            <button
+              type="button"
+              aria-label={t('more.label')}
+              aria-haspopup="menu"
+              aria-expanded={moreOpen}
+              onClick={() => setMoreOpen((o) => !o)}
+              className={`${outlineBtn} w-10 px-0`}
+            >
+              <ShellIcon d={ICONS.more} size={18} />
+            </button>
+            {moreOpen && (
+              <div role="menu" className="absolute right-0 z-30 mt-1 min-w-[220px] rounded-xl border border-ar-line-soft bg-ar-surface p-1 shadow-ar">
+                <Link href={labelsHref} role="menuitem" onClick={() => setMoreOpen(false)} className={menuItemClass}>
+                  <ShellIcon d={BARCODE_ICON} size={16} />
+                  {t('labels.open')}
+                </Link>
+                {canManageProducts && (
+                  <Link href="/products/import" role="menuitem" onClick={() => setMoreOpen(false)} className={menuItemClass}>
+                    <ShellIcon d={UPLOAD_ICON} size={16} />
+                    {t('importExcel')}
+                  </Link>
+                )}
+                {canManageProducts && (
+                  <button type="button" role="menuitem" disabled={syncing} onClick={syncImages} className={`${menuItemClass} w-full text-left disabled:opacity-50`}>
                     {syncing ? t('more.syncing') : t('more.syncImages')}
                   </button>
-                </div>
-              )}
-            </div>
-          )}
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -432,6 +455,7 @@ export default function ProductsPage() {
             onExport={() => exportExcel(true)}
             canDelete={canDeleteProducts}
             onDelete={() => setConfirm({ kind: 'many' })}
+            onEdit={canOpenTransfer((user as unknown as { role?: string } | null)?.role, outlets as Array<{ isActive?: boolean | null }>) ? openTransfer : undefined}
             t={t}
           />
         )}
@@ -551,6 +575,23 @@ export default function ProductsPage() {
           {confirm?.kind === 'one' ? t('delete.one', { name: confirm.row.name }) : t('delete.many', { count: selCount })}
         </p>
       </Modal>
+
+      {transferIds && (
+        <TransferDialog
+          ids={transferIds}
+          known={transferKnown}
+          branches={openBranches(outlets as Array<{ id: number; name?: string | null; isActive?: boolean | null }>)}
+          listOutletId={query.outletId}
+          onClose={() => setTransferIds(null)}
+          onDone={(n) => {
+            setTransferIds(null);
+            setSelection(EMPTY_SELECTION);
+            toastSuccess(t('transfer.done', { count: n }));
+            reload();
+          }}
+          t={t}
+        />
+      )}
 
       {imageOpen && (
         <ImageSearchDialog

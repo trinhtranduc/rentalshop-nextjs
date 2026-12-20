@@ -367,7 +367,9 @@
       "count": "เลือกแล้ว {count} สินค้า",
       "selectAll": "เลือกทั้ง {total} สินค้า",
       "clear": "ยกเลิกการเลือก",
-      "delete": "ลบ ({count})"
+      "delete": "ลบ ({count})",
+      "edit": "แก้ไข",
+      "editMax": "เลือกได้สูงสุด {max} สินค้า"
     },
     "stock": {
       "left": "ว่าง {available}/{total}",
@@ -801,6 +803,24 @@
       "earned": "รายได้จากการเช่า",
       "earnedNote": "ไม่รวมมัดจำ ของค้ำประกัน และค่าธรรมเนียม",
       "noCostTitle": "ยังไม่มีสินค้าที่ใส่ราคาทุน"
+    },
+    "transfer": {
+      "title": "ย้ายสต็อก",
+      "from": "จากสาขา",
+      "to": "ไปสาขา",
+      "pick": "เลือกสาขา",
+      "product": "สินค้า",
+      "transferable": "ย้ายได้",
+      "stockLine": "สต็อก {stock} · กำลังเช่า {renting}",
+      "fillAll": "ย้ายทั้งหมด",
+      "quantity": "จำนวน",
+      "total": "{products} สินค้า, {units} ชิ้น",
+      "submit": "ย้าย",
+      "submitting": "กำลังย้าย...",
+      "cancel": "ยกเลิก",
+      "done": "ย้ายสต็อกแล้ว {count} สินค้า",
+      "loading": "กำลังโหลด...",
+      "loadFailed": "โหลดสินค้าไม่สำเร็จ"
     },
     "variants": {
       "count": "{count} ประเภท",

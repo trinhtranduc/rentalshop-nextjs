@@ -367,7 +367,9 @@
       "count": "Выбрано товаров: {count}",
       "selectAll": "Выбрать все товары: {total}",
       "clear": "Снять выбор",
-      "delete": "Удалить ({count})"
+      "delete": "Удалить ({count})",
+      "edit": "Изменить",
+      "editMax": "Выберите не более {max} товаров"
     },
     "stock": {
       "left": "Доступно {available} из {total}",
@@ -801,6 +803,24 @@
       "earned": "Заработано на аренде",
       "earnedNote": "Без предоплаты, залога и доплат",
       "noCostTitle": "Ни у одного товара ещё нет себестоимости"
+    },
+    "transfer": {
+      "title": "Перемещение остатков",
+      "from": "Из филиала",
+      "to": "В филиал",
+      "pick": "Выберите филиал",
+      "product": "Товар",
+      "transferable": "Можно переместить",
+      "stockLine": "Склад {stock} · в аренде {renting}",
+      "fillAll": "Переместить все",
+      "quantity": "Количество",
+      "total": "Товаров: {products}, штук: {units}",
+      "submit": "Переместить",
+      "submitting": "Перемещение...",
+      "cancel": "Отмена",
+      "done": "Остатки перемещены для товаров: {count}",
+      "loading": "Загрузка...",
+      "loadFailed": "Не удалось загрузить товары"
     },
     "variants": {
       "count": "{count, plural, one {# вид} few {# вида} many {# видов} other {# вида}}",
