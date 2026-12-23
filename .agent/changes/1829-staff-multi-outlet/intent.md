@@ -1,6 +1,6 @@
 # Intent — Nhân viên làm việc ở nhiều chi nhánh
 
-Issue: #1829 · Status: draft
+Issue: #1829 · Status: accepted
 
 ## Problem
 `OUTLET_STAFF` and `OUTLET_INVENTORY` have one `outletId`. A staff member who works at two branches needs the owner to move them each time, or two accounts.

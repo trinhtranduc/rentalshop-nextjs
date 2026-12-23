@@ -1,6 +1,6 @@
 # Spec — Staff work in granted branches
 
-Issue: #1829 · Status: draft · Intent: ./intent.md
+Issue: #1829 · Status: accepted · Intent: ./intent.md
 
 ## Behavior
 1. Grant = home `User.outletId` + extra rows in `UserOutletGrant` (table from #1763, no new migration). No row = today's single branch. Applies to `OUTLET_STAFF` and `OUTLET_INVENTORY`.
