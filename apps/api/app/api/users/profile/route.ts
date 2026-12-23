@@ -125,8 +125,9 @@ export const GET = withAnyAuth(async (request: NextRequest, { user, userScope })
       } : undefined,
     };
 
-    // #1763 the outlets a signed-in OUTLET_ADMIN manages users in (additive; other roles get nothing)
-    if (userProfile.role === USER_ROLE.OUTLET_ADMIN && userProfile.outlet?.id) {
+    // #1763 the outlets a signed-in OUTLET_ADMIN manages users in; #1829 the outlets a staff / kho user works in (additive;
+    // other roles get nothing)
+    if ((userProfile.role === USER_ROLE.OUTLET_ADMIN || userProfile.role === USER_ROLE.OUTLET_STAFF || userProfile.role === USER_ROLE.OUTLET_INVENTORY) && userProfile.outlet?.id) {
       const extras = (await db.userOutletGrants.extraOutletIds([userProfile.id])).get(userProfile.id) ?? [];
       const managedOutletIds = grantOf(userProfile.outlet.id, extras);
       Object.assign(transformedUser, {

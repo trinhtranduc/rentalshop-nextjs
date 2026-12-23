@@ -242,6 +242,8 @@
     "allOutlets": "全店舗",
     "mainMenu": "メインメニュー",
     "openMenu": "メニューを開く",
+    "outletSwitch": "作業中の店舗",
+    "outletSwitchConfirm": "店舗を切り替えると作成中の注文は削除されます。続行しますか？",
     "closeMenu": "メニューを閉じる",
     "search": "検索",
     "searchPlaceholder": "名前、電話番号、注文番号で検索",

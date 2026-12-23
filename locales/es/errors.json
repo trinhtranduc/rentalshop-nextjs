@@ -585,6 +585,7 @@
   "PICKUP_DATE_IN_PAST": "Elige una fecha de recogida a partir de hoy. No se pueden crear pedidos para días pasados.",
   "RETURN_NOTE_REQUIRED": "Indica qué falta para recibir los artículos antes de liquidar.",
   "MANAGED_OUTLETS_INVALID": "Las sucursales gestionadas no son válidas. Vuelva a elegir las sucursales de este negocio.",
+  "OUTLET_OUTSIDE_GRANT": "No tiene asignada esta sucursal. Elija de nuevo una de sus sucursales.",
   "PRODUCT_VARIANT_NAME_REQUIRED": "Escribe un nombre para la variante (máximo 40 caracteres).",
   "PRODUCT_VARIANT_NAME_DUPLICATE": "Este nombre de variante ya existe en el producto.",
   "PRODUCT_VARIANT_LIMIT": "Un producto tiene como máximo 50 variantes.",

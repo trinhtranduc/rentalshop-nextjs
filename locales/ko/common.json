@@ -242,6 +242,8 @@
     "allOutlets": "전체 지점",
     "mainMenu": "메인 메뉴",
     "openMenu": "메뉴 열기",
+    "outletSwitch": "근무 지점",
+    "outletSwitchConfirm": "지점을 바꾸면 작성 중인 주문이 삭제됩니다. 계속할까요?",
     "closeMenu": "메뉴 닫기",
     "search": "검색",
     "searchPlaceholder": "이름, 전화번호, 주문번호 검색",

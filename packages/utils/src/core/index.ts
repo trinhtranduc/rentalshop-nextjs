@@ -30,6 +30,22 @@ export {
   handleApiResponse
 } from './common';
 
+export {
+  ACTIVE_OUTLET_EVENT,
+  ACTIVE_OUTLET_HEADER,
+  ACTIVE_OUTLET_STORAGE_KEY,
+  activeOutletHeaderFor,
+  activeOutletOf,
+  clearActiveOutlet,
+  isWorkingRole,
+  parseActiveOutlet,
+  pickableOutlets,
+  readActiveOutlet,
+  saveActiveOutlet,
+  selectedOutletId,
+  type StoredActiveOutlet,
+} from './active-outlet';
+
 // Export mobile detection utilities
 export {
   isMobileDevice,
