@@ -133,7 +133,7 @@ export const GET = withAnyAuth(async (request: NextRequest, { user, userScope })
       Object.assign(transformedUser, {
         managedOutletIds,
         managedOutlets: extras.length > 0
-          ? await db.userOutletGrants.outletNames(managedOutletIds)
+          ? await db.userOutletGrants.outletNames(managedOutletIds, { activeOnly: userProfile.role !== USER_ROLE.OUTLET_ADMIN })
           : [{ id: userProfile.outlet.id, name: userProfile.outlet.name }],
       });
     }

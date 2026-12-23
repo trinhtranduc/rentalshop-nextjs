@@ -10,3 +10,15 @@ Skills: api-compat-review, api-route-standard, i18n-keys, verify-change.
 6. Web: `useActiveOutlet`, header switcher, header in `authenticatedFetch`, reload after switch, cart confirm; staff form multi-select.
 7. CORS allow-headers, `.agent/api-changes/LOG.md` row, compat table in the PR.
 8. Verify: `cd tests && yarn test` (TZ=UTC and TZ=Asia/Ho_Chi_Minh), `yarn type-check`, headed browser run on an own DB (`mobile-e2e-local` seed), screenshots.
+
+## Inventory result (step 2, done)
+
+Direct reads of the stored outlet, `git grep` on dev (18 reads in 8 files):
+- `user.outletId` in `attendance/punch`, `attendance/settings`, `attendance/context`, `attendance/outlets`, `categories`, `settings/outlet`: `user` is the request user from `authenticateRequest`, so they follow the picked outlet (attendance is ruled in: it is the picked outlet, owner decision 2).
+- `build-auth-login-response.ts`, `auth/verify`, `refresh-access-token.ts`, `auth.ts`: login, token and refresh stay on the home outlet on purpose (the picked outlet is per request, never in a token).
+- `users/profile`: loads the stored user, so `outlet` is home; it lists `managedOutlets` for the switcher.
+
+Decision log
+- 2026-12-23 owner agreed the 3 defaults (staff + kho, attendance follows the picked outlet, switching clears the web draft after a confirm).
+- One choke point: `authenticateRequest`. No per-route change.
+- A disabled outlet is not offered (switcher) and not accepted (header): `workOutletIds` reads enabled outlets only.

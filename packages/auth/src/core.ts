@@ -633,7 +633,7 @@ export async function authenticateRequest(
       role: user.role,
       homeOutletId: user.outletId,
       header: request.headers.get(ACTIVE_OUTLET_HEADER),
-      extraOutletIds: async () => (await db.userOutletGrants.extraOutletIds([user.id])).get(user.id) ?? [],
+      extraOutletIds: () => db.userOutletGrants.workOutletIds(user.id),
     });
     if (!activeOutlet.ok) {
       return {

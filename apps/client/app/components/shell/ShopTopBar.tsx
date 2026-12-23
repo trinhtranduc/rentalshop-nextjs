@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useCommonTranslations } from '@rentalshop/hooks';
 import { ThemeSwitch } from './ThemeSwitch';
 import { NotificationBell } from './NotificationBell';
+import { OutletSwitcher } from './OutletSwitcher';
 import { ICONS, ShellIcon } from './Icon';
 import { buildBreadcrumb, isSearchShortcut } from './breadcrumb';
 import { useBreadcrumbTailValue } from './breadcrumb-tail';
@@ -138,6 +139,7 @@ export function ShopTopBar({ onOpenMenu }: { onOpenMenu: () => void }) {
         <ShellIcon d={ICONS.menu} />
       </button>
       <Breadcrumb />
+      <OutletSwitcher />
       <SearchButton />
       <ThemeSwitch />
       <NotificationBell />

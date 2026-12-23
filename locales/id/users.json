@@ -409,6 +409,8 @@
       "noOutlets": "Belum ada cabang",
       "managedOutlets": "Cabang yang dikelola",
       "managedOutletsHint": "Menambah dan mengubah staf di cabang ini. Pesanan dan produk tetap di cabang di atas.",
+      "workOutlets": "Cabang tempat bekerja",
+      "workOutletsHint": "Staf memilih cabang yang sedang dikerjakan di bilah atas web. Pesanan dan produk mengikuti cabang yang dipilih. Aplikasi ponsel tetap di cabang di atas.",
       "homeOutlet": "Cabang utama, selalu termasuk",
       "passwordTitle": "Kata sandi masuk",
       "password": "Kata sandi",

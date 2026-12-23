@@ -248,12 +248,15 @@ export function GrantChips({
   value,
   home,
   onToggle,
+  kind = 'admin',
   t,
 }: {
   outlets: OutletOption[];
   value: number[];
   home: number | null;
   onToggle: (id: number) => void;
+  /** #1829 'staff' = the outlets a staff / kho user works in (copy differs from an admin's managed outlets) */
+  kind?: 'admin' | 'staff';
   t: T;
 }) {
   const labelId = useId();
@@ -262,7 +265,7 @@ export function GrantChips({
   return (
     <div className="flex flex-col gap-1.5">
       <span id={labelId} className="text-sm font-semibold text-ar-ink-2">
-        {t('form.managedOutlets')}
+        {t(kind === 'staff' ? 'form.workOutlets' : 'form.managedOutlets')}
       </span>
       <div role="group" aria-labelledby={labelId} aria-describedby={hintId} className="flex flex-wrap gap-2">
         {outlets.map((o) => {
@@ -285,7 +288,7 @@ export function GrantChips({
         })}
       </div>
       <span id={hintId} className="text-sm text-ar-muted">
-        {t('form.managedOutletsHint')}
+        {t(kind === 'staff' ? 'form.workOutletsHint' : 'form.managedOutletsHint')}
       </span>
     </div>
   );
