@@ -76,7 +76,7 @@ describe('active outlet in authenticateRequest', () => {
   });
 
   it('other roles ignore the header', async () => {
-    for (const role of ['OUTLET_ADMIN', 'MERCHANT']) {
+    for (const role of ['MERCHANT', 'ADMIN']) {
       asUser(role);
       const r: any = await authenticateRequest(request('3'), { skipSubscriptionCheck: true });
       expect(r.success).toBe(true);
