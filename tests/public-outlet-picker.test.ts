@@ -92,16 +92,16 @@ describe('listOutletId (#1724: the branch whose products the server page lists)'
   });
 });
 
-describe('showsBranchChoice (#1833: the booking panel must not move a visitor to another branch unseen)', () => {
-  it('2+ branches take requests: always show the choice', () => {
-    expect(showsBranchChoice(3, 2)).toBe(true);
-    expect(showsBranchChoice(null, 2)).toBe(true);
-  });
-  it('the page branch takes requests and it is the only one: nothing to choose', () => {
+describe('showsBranchChoice (#1833: one branch for the whole public page; the panel and the sheet follow it)', () => {
+  it('the page branch takes requests: no second branch choice, whatever the number of branches', () => {
     expect(showsBranchChoice(3, 1)).toBe(false);
+    expect(showsBranchChoice(3, 2)).toBe(false);
+    expect(showsBranchChoice(3, 5)).toBe(false);
   });
-  it('the page branch does not take requests: show the choice even for one other branch', () => {
+  it('the page branch does not take requests: show the branches that do, even one', () => {
     expect(showsBranchChoice(null, 1)).toBe(true);
+    expect(showsBranchChoice(null, 2)).toBe(true);
+    expect(showsBranchChoice(undefined, 2)).toBe(true);
   });
   it('no branch takes requests: nothing to show', () => {
     expect(showsBranchChoice(null, 0)).toBe(false);
