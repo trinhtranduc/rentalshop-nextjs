@@ -4,6 +4,7 @@
 import {
   activeOutletHeaderFor,
   activeOutletOf,
+  asWorkingUser,
   parseActiveOutlet,
   pickableOutlets,
   selectedOutletId,
@@ -77,5 +78,27 @@ describe('workingOutletId (#1831: create order, availability, calendar read this
   it('is null for the owner (no outlet) and ignores a saved choice for roles that cannot pick', () => {
     expect(workingOutletId({ id: 10, role: 'MERCHANT', outletId: null }, { userId: 10, outletId: 3 })).toBeNull();
     expect(workingOutletId(null, { userId: 10, outletId: 3 })).toBeNull();
+  });
+});
+
+describe('asWorkingUser (#1831: product detail / form / import, attendance, add staff read the picked branch, not the stored one)', () => {
+  const admin = { id: 10, role: 'OUTLET_ADMIN', outletId: 1, outlet: { id: 1, name: 'HBT' } };
+  it('a picked branch replaces the outlet (outletId and outlet), the rest stays', () => {
+    const w = asWorkingUser(admin, { userId: 10, outletId: 3 });
+    expect(w).toMatchObject({ id: 10, role: 'OUTLET_ADMIN', outletId: 3 });
+    expect(w?.outlet).toBeUndefined();
+  });
+  it('no choice, the home branch, or another user\'s choice: the same user object', () => {
+    expect(asWorkingUser(admin, null)).toBe(admin);
+    expect(asWorkingUser(admin, { userId: 10, outletId: 1 })).toBe(admin);
+    expect(asWorkingUser(admin, { userId: 99, outletId: 3 })).toBe(admin);
+  });
+  it('owner and admin roles ignore a saved choice', () => {
+    const owner = { id: 10, role: 'MERCHANT', outletId: undefined };
+    expect(asWorkingUser(owner, { userId: 10, outletId: 3 })).toBe(owner);
+  });
+  it('no user: unchanged', () => {
+    expect(asWorkingUser(null, { userId: 10, outletId: 3 })).toBeNull();
+    expect(asWorkingUser(undefined, null)).toBeUndefined();
   });
 });
