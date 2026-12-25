@@ -654,6 +654,7 @@ export async function authenticateRequest(
       phone: undefined, // Will be populated from database in API routes
       merchantId: user.merchantId ?? undefined,
       outletId: activeOutlet.outletId,
+      ...(activeOutlet.outletId !== (user.outletId ?? undefined) && user.outletId != null ? { homeOutletId: user.outletId } : {}),
       merchant: undefined, // Will be populated from database in API routes
       outlet: undefined   // Will be populated from database in API routes
     };

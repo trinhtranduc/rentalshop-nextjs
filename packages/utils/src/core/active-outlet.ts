@@ -1,5 +1,5 @@
 /**
- * #1829 The outlet a staff / kho user picked on the web, sent as `X-Active-Outlet-Id` on every API call.
+ * #1829 The outlet a staff / kho / branch-admin user picked on the web, sent as `X-Active-Outlet-Id` on every API call.
  * Kept in localStorage with the user it belongs to, so another account on the same browser never sends it.
  * The server decides: an outlet the merchant did not grant answers 403 OUTLET_OUTSIDE_GRANT (the fetch wrapper then forgets the choice).
  */
@@ -9,7 +9,7 @@ export const ACTIVE_OUTLET_HEADER = 'X-Active-Outlet-Id';
 export const OUTLET_OUTSIDE_GRANT_CODE = 'OUTLET_OUTSIDE_GRANT';
 export const ACTIVE_OUTLET_EVENT = 'active-outlet-change';
 
-const WORKING_ROLES = ['OUTLET_STAFF', 'OUTLET_INVENTORY'];
+const WORKING_ROLES = ['OUTLET_ADMIN', 'OUTLET_STAFF', 'OUTLET_INVENTORY'];
 
 export interface StoredActiveOutlet {
   userId: number;
@@ -42,6 +42,29 @@ export function activeOutletOf(user: UserLike, stored: StoredActiveOutlet | null
   if (stored.userId !== user.id) return null;
   if (stored.outletId === (user.outletId ?? null)) return null;
   return stored.outletId;
+}
+
+/**
+ * #1831 The outlet the user's screens work in: the picked outlet, else the stored (home) outlet. The create-order, availability
+ * and calendar pages send this outlet; the API refuses an order whose outlet is not the one the request runs in.
+ */
+export function workingOutletId(user: UserLike, stored: StoredActiveOutlet | null): number | null {
+  return activeOutletOf(user, stored) ?? user?.outletId ?? null;
+}
+
+/**
+ * The user as the screens should see it: with a picked branch, `outletId` is that branch and `outlet` (the stored one) is
+ * dropped. Screens that filter by `user.outletId` (stock table, product form, import, attendance) read this, so they work in
+ * the same branch the API does. No choice, the home branch, owner / admin roles: the same object.
+ */
+export function asWorkingUser<U extends { id?: number | null; role?: string | null; outletId?: number | null } | null | undefined>(
+  user: U,
+  stored: StoredActiveOutlet | null
+): U {
+  if (!user) return user;
+  const picked = activeOutletOf(user, stored);
+  if (picked == null || picked === user.outletId) return user;
+  return { ...user, outletId: picked, outlet: undefined } as U;
 }
 
 /** Header entry to spread into request headers; `{}` when there is no choice */

@@ -23,6 +23,8 @@ export interface AuthUser {
   phone?: string;
   merchantId?: number; // For quick access to merchant ID
   outletId?: number;   // For quick access to outlet ID
+  /** #1831 the stored outlet, set only when the request runs in another (picked) outlet */
+  homeOutletId?: number;
   permissions?: string[]; // Custom permissions from UserPermission table
   merchant?: {
     id: number;
