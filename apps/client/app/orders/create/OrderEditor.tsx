@@ -17,6 +17,7 @@ import { bookingRequestsApi, compressImage, currencyMinorUnit, getLocalDateKey, 
 import { draftFromBooking } from '../online/online-model';
 import { reorderLines, reorderStart } from './reorder-model';
 import { useShopToday } from '../../hooks/useShopToday';
+import { useOutletChoice, useWorkingOutletId } from '../../components/shell/use-outlet-choice';
 import { ICONS, ShellIcon } from '../../components/shell/Icon';
 import { formatDayLabel } from '../orders-model';
 import { cardClass, outlineBtn, primaryBtn, type T } from '../list/parts';
@@ -362,13 +363,18 @@ export function OrderEditor({ order }: { order?: OrderLike & { id: number; order
 
   // Outlet: the list; each cart keeps its own choice
   const [outlets, setOutlets] = useState<OutletLite[]>([]);
+  // #1831 a branch admin / staff / kho who picked another outlet creates orders in it: the API refuses an outlet that is not the one the request runs in
+  const workOutletId = useWorkingOutletId(user);
+  const outletChoice = useOutletChoice();
+  const workOutletName = outletChoice.options.find((o) => o.id === workOutletId)?.name ?? null;
   useEffect(() => {
     if (user?.outletId && user.outlet) {
+      const home = workOutletId == null || workOutletId === user.outletId;
       setOutlets([
         {
-          id: user.outletId,
-          name: user.outlet.name,
-          printNote: (user.outlet as { printNote?: string | null }).printNote ?? null,
+          id: home ? user.outletId : (workOutletId as number),
+          name: home ? user.outlet.name : workOutletName || '',
+          printNote: home ? (user.outlet as { printNote?: string | null }).printNote ?? null : null,
         },
       ]);
       return;
@@ -392,13 +398,13 @@ export function OrderEditor({ order }: { order?: OrderLike & { id: number; order
     return () => {
       live = false;
     };
-  }, [merchantId, user?.outletId, user?.outlet]);
+  }, [merchantId, user?.outletId, user?.outlet, workOutletId, workOutletName]);
   // The cart in use gets a valid outlet: its own, else the user's, else the shop's default (also after the user or list loads)
   const { patch: patchCart } = store;
   useEffect(() => {
-    const next = pickOutlet(outletId, user?.outletId ?? null, outlets);
+    const next = pickOutlet(outletId, workOutletId ?? user?.outletId ?? null, outlets);
     if (next !== outletId) patchCart(cartId, { outletId: next });
-  }, [outlets, outletId, cartId, user?.outletId, patchCart]);
+  }, [outlets, outletId, cartId, user?.outletId, workOutletId, patchCart]);
 
   // Products
   const [search, setSearch] = useState('');

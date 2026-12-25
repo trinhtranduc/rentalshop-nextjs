@@ -16,6 +16,8 @@ import {
   readActiveOutlet,
   saveActiveOutlet,
   selectedOutletId,
+  workingOutletId,
+  type StoredActiveOutlet,
 } from '@rentalshop/utils';
 import { readManagedOutlets } from '../../users/staff-form-model';
 import { storageKey } from '../../orders/create/cart-store';
@@ -80,4 +82,16 @@ export function useOutletChoice(): OutletChoice {
   };
 
   return { options: userId === null ? [] : options, selected, change };
+}
+
+/**
+ * The outlet the screens of this user work in: the picked one, else the stored (home) outlet. Read from the saved choice, so
+ * no profile call; the first render is the home outlet (storage is read after mount).
+ */
+export function useWorkingOutletId(user: { id?: number | null; role?: string | null; outletId?: number | null } | null | undefined): number | null {
+  const [stored, setStored] = useState<StoredActiveOutlet | null>(null);
+  useEffect(() => {
+    setStored(readActiveOutlet());
+  }, []);
+  return workingOutletId(user, stored);
 }

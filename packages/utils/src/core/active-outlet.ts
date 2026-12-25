@@ -44,6 +44,14 @@ export function activeOutletOf(user: UserLike, stored: StoredActiveOutlet | null
   return stored.outletId;
 }
 
+/**
+ * #1831 The outlet the user's screens work in: the picked outlet, else the stored (home) outlet. The create-order, availability
+ * and calendar pages send this outlet; the API refuses an order whose outlet is not the one the request runs in.
+ */
+export function workingOutletId(user: UserLike, stored: StoredActiveOutlet | null): number | null {
+  return activeOutletOf(user, stored) ?? user?.outletId ?? null;
+}
+
 /** Header entry to spread into request headers; `{}` when there is no choice */
 export function activeOutletHeaderFor(user: UserLike, stored: StoredActiveOutlet | null): Record<string, string> {
   const id = activeOutletOf(user, stored);
