@@ -1,5 +1,5 @@
 /**
- * #1829 The outlet a staff / kho user picked on the web, sent as `X-Active-Outlet-Id` on every API call.
+ * #1829 The outlet a staff / kho / branch-admin user picked on the web, sent as `X-Active-Outlet-Id` on every API call.
  * Kept in localStorage with the user it belongs to, so another account on the same browser never sends it.
  * The server decides: an outlet the merchant did not grant answers 403 OUTLET_OUTSIDE_GRANT (the fetch wrapper then forgets the choice).
  */
@@ -9,7 +9,7 @@ export const ACTIVE_OUTLET_HEADER = 'X-Active-Outlet-Id';
 export const OUTLET_OUTSIDE_GRANT_CODE = 'OUTLET_OUTSIDE_GRANT';
 export const ACTIVE_OUTLET_EVENT = 'active-outlet-change';
 
-const WORKING_ROLES = ['OUTLET_STAFF', 'OUTLET_INVENTORY'];
+const WORKING_ROLES = ['OUTLET_ADMIN', 'OUTLET_STAFF', 'OUTLET_INVENTORY'];
 
 export interface StoredActiveOutlet {
   userId: number;

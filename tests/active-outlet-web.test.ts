@@ -36,9 +36,9 @@ describe('activeOutletOf / activeOutletHeaderFor', () => {
     expect(activeOutletHeaderFor(staff, { userId: 11, outletId: 3 })).toEqual({});
   });
 
-  it('works for OUTLET_INVENTORY and for no other role', () => {
+  it('works for OUTLET_INVENTORY and OUTLET_ADMIN (#1831), not for the owner or platform roles', () => {
     expect(activeOutletOf({ ...staff, role: 'OUTLET_INVENTORY' }, { userId: 10, outletId: 3 })).toBe(3);
-    for (const role of ['MERCHANT', 'OUTLET_ADMIN', 'ADMIN']) {
+    for (const role of ['MERCHANT', 'ADMIN']) {
       expect(activeOutletOf({ ...staff, role }, { userId: 10, outletId: 3 })).toBeNull();
     }
   });

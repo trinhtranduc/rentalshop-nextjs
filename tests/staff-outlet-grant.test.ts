@@ -51,7 +51,7 @@ describe('resolveActiveOutlet', () => {
   });
 
   it('ignores the header for every other role', async () => {
-    for (const role of ['MERCHANT', 'OUTLET_ADMIN', 'ADMIN', 'OPS']) {
+    for (const role of ['MERCHANT', 'ADMIN', 'OPS']) {
       const extras = lookup([3]);
       const r = await resolveActiveOutlet({ role, homeOutletId: 1, header: '3', extraOutletIds: extras });
       expect(r).toEqual({ ok: true, outletId: 1 });

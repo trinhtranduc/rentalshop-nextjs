@@ -34,16 +34,17 @@ export function grantOf(homeOutletId: number | null | undefined, extras: number[
 
 /**
  * The caller's scope with its grant (`managedOutletIds`) when the caller is an OUTLET_ADMIN; other callers unchanged.
- * Read from the database on every request, so nothing in a token can widen it.
+ * Read from the database on every request, so nothing in a token can widen it. #1831 An admin who picked another outlet
+ * keeps the home outlet in the grant (`homeOutletId`).
  */
 export async function scopeWithGrant<S extends { outletId?: number | null }>(
-  actor: { id?: number | null; role: string },
+  actor: { id?: number | null; role: string; homeOutletId?: number | null },
   scope: S,
   store: GrantStore
 ): Promise<S & { managedOutletIds?: number[] }> {
   if (upper(actor.role) !== OUTLET_ADMIN || !actor.id) return scope;
   const extras = (await store.extraOutletIds([actor.id])).get(actor.id) ?? [];
-  return { ...scope, managedOutletIds: grantOf(scope.outletId, extras) };
+  return { ...scope, managedOutletIds: grantOf(actor.homeOutletId ?? scope.outletId, extras) };
 }
 
 type UserLike = { id?: number | null; role?: string | null; outletId?: number | null; outlet?: { id?: number | null } | null };
