@@ -44,12 +44,7 @@ export interface ProductLike {
   deposit?: number | null;
   pricingType?: string | null;
   pricingOptions?: PricingOptionLike[] | null;
-  /** #1305 a loại's own name (the product name is "main · loại") */
-  variantName?: string | null;
 }
-
-/** The name a cart line shows: a loại shows its own name only, anything else its product name. */
-export const cartNameOf = (p: Pick<ProductLike, 'name' | 'variantName'>): string => (p.variantName || '').trim() || p.name;
 
 export interface CartLine {
   /** #951: this line's own key. An order made in the apps may hold one product on two lines (one paid, one free). */
@@ -149,7 +144,7 @@ export function lineFromProduct(p: ProductLike, orderType: OrderType): CartLine 
   return {
     key: nextLineKey(),
     productId: p.id,
-    name: cartNameOf(p),
+    name: p.name,
     image: imagesOf(p.images)[0] || null,
     quantity: 1,
     unitPrice: rent ? (preferred ? num(preferred.price) : rentPrice) : salePrice,
