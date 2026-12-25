@@ -1,5 +1,7 @@
 # Intent — #1836
 
+> Superseded by #1838: the owner chose "main · loại" on every platform (25/12/2026).
+
 Status: accepted
 
 ## Problem

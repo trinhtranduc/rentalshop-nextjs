@@ -64,6 +64,12 @@ const AO_DAI: ProductLike = {
 const VEST: ProductLike = { id: 12, name: 'Vest đen', rentPrice: 300_000, salePrice: null, deposit: 0, pricingOptions: [] };
 
 describe('lines', () => {
+  it('#1838: a loại line keeps the product name "main · loại", like the apps', () => {
+    const loai: ProductLike = { id: 74, name: 'Ao ui test · Size M', variantName: 'Size M', rentPrice: 100_000, salePrice: null, deposit: 0, pricingOptions: [] };
+    expect(lineFromProduct(loai, 'RENT').name).toBe('Ao ui test · Size M');
+    expect(lineFromProduct(VEST, 'RENT').name).toBe('Vest đen');
+  });
+
   it('starts a rent line on the default option and a sale line on the sale price', () => {
     const rent = lineFromProduct(AO_DAI, 'RENT');
     expect(rent).toMatchObject({ unitPrice: 150_000, pricingType: 'DAILY', selectedPricingOptionId: 2, quantity: 1, deposit: 100_000, image: 'https://img/ad.jpg' });
@@ -757,14 +763,3 @@ describe('minPickupDay (#1698, #1767)', () => {
   });
 });
 
-
-describe('cart line name of a loại (#1305)', () => {
-  const SIZE_M: ProductLike & { variantName?: string | null } = { id: 20, name: 'Áo dài · Size M', variantName: 'Size M', rentPrice: 100_000, salePrice: null, deposit: 0, pricingOptions: [] };
-  it('a loại shows its own name in the cart, not "main · loại"', () => {
-    expect(lineFromProduct(SIZE_M, 'RENT').name).toBe('Size M');
-  });
-  it('a plain product, or a blank variantName, keeps its name', () => {
-    expect(lineFromProduct(VEST, 'RENT').name).toBe('Vest đen');
-    expect(lineFromProduct({ ...SIZE_M, variantName: '  ' }, 'RENT').name).toBe('Áo dài · Size M');
-  });
-});
