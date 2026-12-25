@@ -7,6 +7,7 @@ import {
   parseActiveOutlet,
   pickableOutlets,
   selectedOutletId,
+  workingOutletId,
 } from '../packages/utils/src/core/active-outlet';
 
 const staff = { id: 10, role: 'OUTLET_STAFF', outletId: 1 };
@@ -58,5 +59,23 @@ describe('the switcher list', () => {
     expect(selectedOutletId(outlets, 1, { userId: 10, outletId: 9 }, 10)).toBe(1);
     expect(selectedOutletId(outlets, 1, { userId: 11, outletId: 3 }, 10)).toBe(1);
     expect(selectedOutletId(outlets, 1, null, 10)).toBe(1);
+  });
+});
+
+describe('workingOutletId (#1831: create order, availability, calendar read this, not the stored outlet)', () => {
+  it('is the picked outlet when the user picked one', () => {
+    expect(workingOutletId(staff, { userId: 10, outletId: 3 })).toBe(3);
+    expect(workingOutletId({ ...staff, role: 'OUTLET_ADMIN' }, { userId: 10, outletId: 3 })).toBe(3);
+  });
+
+  it('is the stored outlet with no choice, the home choice, or another account choice', () => {
+    expect(workingOutletId(staff, null)).toBe(1);
+    expect(workingOutletId(staff, { userId: 10, outletId: 1 })).toBe(1);
+    expect(workingOutletId(staff, { userId: 11, outletId: 3 })).toBe(1);
+  });
+
+  it('is null for the owner (no outlet) and ignores a saved choice for roles that cannot pick', () => {
+    expect(workingOutletId({ id: 10, role: 'MERCHANT', outletId: null }, { userId: 10, outletId: 3 })).toBeNull();
+    expect(workingOutletId(null, { userId: 10, outletId: 3 })).toBeNull();
   });
 });
