@@ -43,6 +43,7 @@ export {
   readActiveOutlet,
   saveActiveOutlet,
   selectedOutletId,
+  workingOutletId,
   type StoredActiveOutlet,
 } from './active-outlet';
 

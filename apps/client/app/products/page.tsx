@@ -14,6 +14,7 @@ import { useApiError, useAuth, useCanExportData, useOutletsData, usePermissions 
 import { categoriesApi, formatDateKeyInTimeZone, productsApi, SHOP_TIMEZONE } from '@rentalshop/utils';
 import type { Product, ProductFilters } from '@rentalshop/types';
 import { AiScanIcon, ICONS, ShellIcon } from '../components/shell/Icon';
+import { useWorkingOutletId } from '../components/shell/use-outlet-choice';
 import { FilterMenu, TableFooter, cardClass, outlineBtn, primaryBtn, type T } from '../orders/list/parts';
 import { Modal } from '../orders/create/parts';
 import { ProductsTable, SelectionBar } from './list/parts';
@@ -166,6 +167,8 @@ export default function ProductsPage() {
   // #825: OUTLET_STAFF does not delete products (a product is shared by every branch)
   const canDeleteProducts = canManageProducts && !sharedFieldsLockedFor((user as unknown as { role?: string } | null)?.role);
   const { outlets } = useOutletsData();
+  // #1831 a branch admin / staff / kho who picked another outlet (top bar) sees that outlet's stock
+  const workOutletId = useWorkingOutletId(user as unknown as { id?: number; role?: string; outletId?: number } | null);
 
   const query = useMemo(() => parseListQuery((k) => searchParams.get(k)), [searchParams]);
   const fkey = filterKey(query);
@@ -209,7 +212,8 @@ export default function ProductsPage() {
   const [imageResults, setImageResults] = useState<ProductLike[] | null>(null);
 
   const typedUser = user as unknown as { role?: string; outletId?: number; outlet?: { id?: number } } | null;
-  const scopedOutlet = scopedOutletFor(query.outletId, typedUser ? { role: typedUser.role, outletId: typedUser.outletId ?? typedUser.outlet?.id } : null);
+  // the stock shown is that of the outlet the request runs in: the picked one (#1831), else the home outlet
+  const scopedOutlet = scopedOutletFor(query.outletId, typedUser ? { role: typedUser.role, outletId: workOutletId ?? typedUser.outletId ?? typedUser.outlet?.id } : null);
   const source = imageResults ?? list.products;
   // #1341 "Tất cả chi nhánh" (owner): one column per open branch, each "Hiện · N" / "Chưa hiện"
   const branchColumns = useMemo(() => branchColumnsFor(query, listUser, outlets as Array<{ id: number; name: string; isActive?: boolean | null }>), [query, listUser, outlets]);
