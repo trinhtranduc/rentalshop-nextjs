@@ -757,3 +757,14 @@ describe('minPickupDay (#1698, #1767)', () => {
   });
 });
 
+
+describe('cart line name of a loại (#1305)', () => {
+  const SIZE_M: ProductLike & { variantName?: string | null } = { id: 20, name: 'Áo dài · Size M', variantName: 'Size M', rentPrice: 100_000, salePrice: null, deposit: 0, pricingOptions: [] };
+  it('a loại shows its own name in the cart, not "main · loại"', () => {
+    expect(lineFromProduct(SIZE_M, 'RENT').name).toBe('Size M');
+  });
+  it('a plain product, or a blank variantName, keeps its name', () => {
+    expect(lineFromProduct(VEST, 'RENT').name).toBe('Vest đen');
+    expect(lineFromProduct({ ...SIZE_M, variantName: '  ' }, 'RENT').name).toBe('Áo dài · Size M');
+  });
+});
