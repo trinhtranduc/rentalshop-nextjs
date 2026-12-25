@@ -13,6 +13,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useFormatCurrency, useToast } from '@rentalshop/ui';
 import { useAuth, usePermissions } from '@rentalshop/hooks';
+import { useWorkingUser } from '../../components/shell/use-outlet-choice';
 import { categoriesApi, outletsApi, productsApi, type ProductGroupDetail } from '@rentalshop/utils';
 import type { ProductCreateInput, ProductUpdateInput } from '@rentalshop/types';
 import { ICONS, ShellIcon } from '../../components/shell/Icon';
@@ -429,7 +430,7 @@ export function ProductFormPage({ productId }: { productId: number | null }) {
   const { toastSuccess, toastError } = useToast();
   const { user } = useAuth();
   const { hasPermission, canCreateProducts, canUpdateProducts, canManageProducts } = usePermissions();
-  const typedUser = user as unknown as { role?: string; merchantId?: number; merchant?: { id?: number }; outletId?: number; outlet?: { id?: number } } | null;
+  const typedUser = useWorkingUser(user) as unknown as { role?: string; merchantId?: number; merchant?: { id?: number }; outletId?: number; outlet?: { id?: number } } | null;
   const merchantId = Number(typedUser?.merchant?.id || typedUser?.merchantId) || null;
   // Prices only with products.manage and never for OUTLET_STAFF (same as iOS ProductAccess.showsPriceFields, #460)
   const canEditPricing = hasPermission('products.manage') && typedUser?.role !== 'OUTLET_STAFF';

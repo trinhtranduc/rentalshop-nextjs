@@ -10,6 +10,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useFormatCurrency, useToast } from '@rentalshop/ui';
 import { useAuth, useOutletsData, usePermissions } from '@rentalshop/hooks';
+import { useWorkingUser } from '../../components/shell/use-outlet-choice';
 import { productsApi, SHOP_TIMEZONE, type ProductGroupDetail } from '@rentalshop/utils';
 import { ICONS, ShellIcon } from '../../components/shell/Icon';
 import { cardClass, outlineBtn, primaryBtn, Skeleton, type T } from '../../orders/list/parts';
@@ -178,6 +179,8 @@ export default function ProductDetailPage() {
   const { toastSuccess } = useToast();
   const { canManageProducts, canUpdateProducts } = usePermissions();
   const { user, refreshUser } = useAuth();
+  // #1831 the picked branch, not the stored one (the stock table and the branch rows follow it)
+  const workingUser = useWorkingUser(user);
   // #825: OUTLET_STAFF does not delete products (a product is shared by every branch)
   const canDeleteProducts = canManageProducts && !sharedFieldsLockedFor((user as unknown as { role?: string } | null)?.role);
   const [nonce, setNonce] = useState(0);
@@ -251,7 +254,7 @@ export default function ProductDetailPage() {
   const both = prices.once != null && prices.day != null;
   const images = imagesOf(p.images).slice(0, 3);
   // #830: a branch user's table shows its own outlet; OUTLET_ADMIN / kho get the others below (otherOutlets)
-  const typedUser = user as unknown as { role?: string; outletId?: number; outlet?: { id?: number } } | null;
+  const typedUser = workingUser as unknown as { role?: string; outletId?: number; outlet?: { id?: number } } | null;
   const ownRows = ownStockRows(p.outletStock, typedUser ? { role: typedUser.role, outletId: typedUser.outletId ?? typedUser.outlet?.id } : null);
   // #1305 a main product: the branch table adds every loại up
   const rows = group ? mainOutletRows(ownRows, group.variants) : ownRows;

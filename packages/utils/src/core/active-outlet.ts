@@ -52,6 +52,21 @@ export function workingOutletId(user: UserLike, stored: StoredActiveOutlet | nul
   return activeOutletOf(user, stored) ?? user?.outletId ?? null;
 }
 
+/**
+ * The user as the screens should see it: with a picked branch, `outletId` is that branch and `outlet` (the stored one) is
+ * dropped. Screens that filter by `user.outletId` (stock table, product form, import, attendance) read this, so they work in
+ * the same branch the API does. No choice, the home branch, owner / admin roles: the same object.
+ */
+export function asWorkingUser<U extends { id?: number | null; role?: string | null; outletId?: number | null } | null | undefined>(
+  user: U,
+  stored: StoredActiveOutlet | null
+): U {
+  if (!user) return user;
+  const picked = activeOutletOf(user, stored);
+  if (picked == null || picked === user.outletId) return user;
+  return { ...user, outletId: picked, outlet: undefined } as U;
+}
+
 /** Header entry to spread into request headers; `{}` when there is no choice */
 export function activeOutletHeaderFor(user: UserLike, stored: StoredActiveOutlet | null): Record<string, string> {
   const id = activeOutletOf(user, stored);

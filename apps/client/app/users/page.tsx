@@ -12,7 +12,8 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useAuth } from '@rentalshop/hooks';
 import { useToast } from '@rentalshop/ui';
-import { apiUrls, authenticatedFetch, getLocalDateKey, outletsApi, SHOP_TIMEZONE, usersApi } from '@rentalshop/utils';
+import { readManagedOutlets } from './staff-form-model';
+import { apiUrls, authenticatedFetch, getLocalDateKey, outletsApi, profileApi, SHOP_TIMEZONE, usersApi } from '@rentalshop/utils';
 import { ICONS, ShellIcon } from '../components/shell/Icon';
 import { shortDayLabel } from '../components/shell/notification-groups';
 import { FilterMenu, Skeleton, TableFooter, cardClass, outlineBtn, primaryBtn, type T } from '../orders/list/parts';
@@ -31,6 +32,8 @@ import {
   staffContact,
   staffInitials,
   staffName,
+  staffOutletList,
+  staffOutletsText,
   type StaffFilters,
   type StaffLike,
 } from './users-model';
@@ -270,7 +273,28 @@ export default function UsersPage() {
     return text || t('lastSeen.never');
   };
 
-  const outletText = (row: StaffLike) => (row === owner ? t('allOutletsValue') : row.outlet?.name || '—');
+  // #1831 branch names for the "Chi nhánh" column: the owner's chips, or an outlet admin's managed outlets (profile)
+  const [adminOutlets, setAdminOutlets] = useState<Array<{ id: number; name: string }>>([]);
+  useEffect(() => {
+    if (!allowed || byOutlet || !user) return;
+    let live = true;
+    profileApi
+      .getProfile()
+      .then((res) => {
+        if (live && res.success && res.data) setAdminOutlets(readManagedOutlets(res.data));
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [allowed, byOutlet, user]);
+  const outletNames = useMemo(() => new Map<number, string>([...outlets, ...adminOutlets].map((o) => [Number(o.id), o.name])), [outlets, adminOutlets]);
+  const outletText = (row: StaffLike) => (row === owner ? t('allOutletsValue') : staffOutletsText(row, outletNames));
+  // table cell: one branch per line
+  const outletLines = (row: StaffLike) => {
+    const list = row === owner ? [] : staffOutletList(row, outletNames);
+    return list.length > 1 ? list.map((n) => <span key={n} className="block">{n}</span>) : outletText(row);
+  };
 
   const runConfirm = async () => {
     if (!confirm) return;
@@ -453,7 +477,7 @@ export default function UsersPage() {
                         </Link>
                       </td>
                       <td className="px-2 py-2.5 align-middle">{roleTag(row)}</td>
-                      <td className="px-2 py-2.5 align-middle text-ar-ink-2">{outletText(row)}</td>
+                      <td className="px-2 py-2.5 align-middle text-ar-ink-2">{outletLines(row)}</td>
                       <td className="px-2 py-2.5 align-middle text-sm tabular-nums text-ar-muted">{lastSeenText(row)}</td>
                       <td className="py-2.5 pl-2 pr-4 text-right align-middle">{actions(row)}</td>
                     </tr>

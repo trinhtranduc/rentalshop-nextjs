@@ -5,7 +5,7 @@
  * Used by the top-bar select and by the branch filter of Sản phẩm, so both show the same list and a switch from either
  * does the same: confirm when a draft cart exists, forget the draft, save the choice, reload so every list is read again.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useCommonTranslations } from '@rentalshop/hooks';
 import {
   clearActiveOutlet,
@@ -17,6 +17,7 @@ import {
   saveActiveOutlet,
   selectedOutletId,
   workingOutletId,
+  asWorkingUser,
   type StoredActiveOutlet,
 } from '@rentalshop/utils';
 import { readManagedOutlets } from '../../users/staff-form-model';
@@ -94,4 +95,13 @@ export function useWorkingOutletId(user: { id?: number | null; role?: string | n
     setStored(readActiveOutlet());
   }, []);
   return workingOutletId(user, stored);
+}
+
+/** #1831 The signed-in user with the picked branch as its outlet (see `asWorkingUser`); the first render is the stored user. */
+export function useWorkingUser<U extends { id?: number | null; role?: string | null; outletId?: number | null } | null | undefined>(user: U): U {
+  const [stored, setStored] = useState<StoredActiveOutlet | null>(null);
+  useEffect(() => {
+    setStored(readActiveOutlet());
+  }, []);
+  return useMemo(() => asWorkingUser(user, stored), [user, stored]);
 }

@@ -18,3 +18,8 @@ The Sản phẩm page lets only MERCHANT and ADMIN pick a branch. An OUTLET_ADMI
 
 ## Owner answers
 - 2026-12-25: "Cả outlet admin và nhân viên, ngay trên trang Sản phẩm".
+
+## Added 2026-12-25 (same issue)
+- The branch picker moved from the top bar into the shop card of the sidebar (whole card, chevron centred); the top-bar select is gone (it was a duplicate).
+- Screens that filtered by the stored branch now read the picked one (`asWorkingUser` / `useWorkingUser`): product detail stock table, product form (a stock save at the picked branch was refused by the API), import, attendance outlets, sidebar branch name.
+- Nhân viên list shows every branch a user works in (`managedOutletIds`), one per line.
