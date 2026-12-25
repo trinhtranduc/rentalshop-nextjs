@@ -32,6 +32,8 @@ interface PublicProductSheetProps {
     outlets: BookingOutlet[];
     todayKey: string;
     draft: BookingRequestDraft;
+    /** #1833 the page's branch when it takes online requests, else null */
+    pageOutletId?: number | null;
     onAdd: (where: { outletId: number; pickupDate: string; returnDate: string }, quantity: number, chosen?: Product) => void;
     /** #1305 count in the cart and units left of another loại of the group */
     byProduct?: (id: number) => { inCart: number; stock: { available: number; date: string } | null };
@@ -315,6 +317,7 @@ export function PublicProductSheet({ product: opened, group = null, categoryName
                 currency={currency}
                 todayKey={booking.todayKey}
                 draft={booking.draft}
+                pageOutletId={booking.pageOutletId}
                 showPublicPrice={showPublicPrice}
                 publicPriceMode={publicPriceMode}
                 showStock={booking.showStock === true}

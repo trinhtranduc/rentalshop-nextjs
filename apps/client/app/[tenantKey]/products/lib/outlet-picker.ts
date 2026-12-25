@@ -38,13 +38,13 @@ export function orderOutlets<T extends PickerOutlet>(outlets: T[]): T[] {
 }
 
 /**
- * #1833 The branch choice of the booking panel / product sheet. `acceptingCount` = branches that take online requests;
- * `pageOutletId` = the page's branch when it takes requests, else null. With one other branch the panel used to pick it
- * unseen and the request went there: show it (and the note) whenever the page's own branch does not take requests.
+ * #1833 One branch for the whole public page: the product list, the product sheet and the cart all follow the page's branch
+ * (the header). The booking panel and the sheet offer a branch only when the page's own branch does not take online
+ * requests (`pageOutletId` null): then they list the branches that do (even one, so nobody is moved unseen) and picking
+ * one switches the page. `acceptingCount` = branches that take requests.
  */
 export function showsBranchChoice(pageOutletId: number | null | undefined, acceptingCount: number): boolean {
-  if (acceptingCount <= 0) return false;
-  return acceptingCount > 1 || pageOutletId == null;
+  return acceptingCount > 0 && pageOutletId == null;
 }
 
 /** The picker appears from 2 branches (the API sends only active ones) */

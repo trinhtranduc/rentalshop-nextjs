@@ -572,6 +572,7 @@ export function PublicProductGrid({
                   outlets,
                   todayKey,
                   draft: { ...draft, outletId: cartOutlet?.id ?? draft.outletId },
+                  pageOutletId: cartOutlet?.id ?? null,
                   // #1722 the cart already has days and a branch: no calendar in the sheet, only "Đổi"
                   cart: range && cartOutlet ? { outletId: cartOutlet.id, pickup: range.pickup, return: range.return } : null,
                   inCart: quantityOf(draft, opened.id),

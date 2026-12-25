@@ -48,6 +48,8 @@ interface BookingPickerProps {
   showStock?: boolean;
   /** #1718: the picked range for the sheet's price card; null until both days are picked */
   onRangeChange?: (range: { pickup: string; return: string } | null) => void;
+  /** #1833 the page's branch when it takes online requests, else null (the picker then offers the branches that do) */
+  pageOutletId?: number | null;
 }
 
 /**
@@ -66,12 +68,19 @@ export function BookingPicker({
   publicPriceMode = null,
   showStock = false,
   onRangeChange,
+  pageOutletId,
 }: BookingPickerProps) {
   const t = useTranslations('products.public.booking');
   const locale = useLocale();
   const accepting = outlets.filter((o) => o.acceptsOnlineBooking);
+  // #1833 the page's branch rules; without it (older callers) the cart's branch, else the first one that takes requests
+  const pageBranch = pageOutletId !== undefined ? pageOutletId : accepting.some((o) => o.id === draft.outletId) ? draft.outletId : null;
   const [outletId, setOutletId] = useState<number>(
-    accepting.some((o) => o.id === draft.outletId) ? (draft.outletId as number) : accepting[0]?.id
+    pageBranch != null && accepting.some((o) => o.id === pageBranch)
+      ? pageBranch
+      : accepting.some((o) => o.id === draft.outletId)
+      ? (draft.outletId as number)
+      : accepting[0]?.id
   );
   const [month, setMonth] = useState(monthOf(draft.pickupDate && draft.pickupDate >= todayKey ? draft.pickupDate : todayKey));
   const [range, setRange] = useState<DateRange>(
@@ -131,10 +140,10 @@ export function BookingPicker({
 
   return (
     <div className="flex flex-col gap-3" data-testid="booking-picker">
-      {showsBranchChoice(accepting.some((o) => o.id === draft.outletId) ? draft.outletId : null, accepting.length) && (
+      {showsBranchChoice(pageBranch, accepting.length) && (
         <div>
           <div className="mb-1.5 text-[13px] font-semibold text-slate-600">{t('outlet')}</div>
-          {!accepting.some((o) => o.id === draft.outletId) && <p className="mb-1.5 text-[12.5px] text-amber-800">{t('outletOffline')}</p>}
+          {pageBranch == null && <p className="mb-1.5 text-[12.5px] text-amber-800">{t('outletOffline')}</p>}
           <div className="flex flex-wrap gap-2">
             {accepting.map((o) => (
               <button
