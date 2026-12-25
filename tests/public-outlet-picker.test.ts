@@ -9,6 +9,7 @@ import {
   outletSearch,
   parseOutletParam,
   pickOutlet,
+  showsBranchChoice,
   showsOutletPicker,
 } from '../apps/client/app/[tenantKey]/products/lib/outlet-picker';
 
@@ -88,5 +89,21 @@ describe('listOutletId (#1724: the branch whose products the server page lists)'
   it('one branch or none: no filter (as before)', () => {
     expect(listOutletId([A], 3)).toBeNull();
     expect(listOutletId([], null)).toBeNull();
+  });
+});
+
+describe('showsBranchChoice (#1833: the booking panel must not move a visitor to another branch unseen)', () => {
+  it('2+ branches take requests: always show the choice', () => {
+    expect(showsBranchChoice(3, 2)).toBe(true);
+    expect(showsBranchChoice(null, 2)).toBe(true);
+  });
+  it('the page branch takes requests and it is the only one: nothing to choose', () => {
+    expect(showsBranchChoice(3, 1)).toBe(false);
+  });
+  it('the page branch does not take requests: show the choice even for one other branch', () => {
+    expect(showsBranchChoice(null, 1)).toBe(true);
+  });
+  it('no branch takes requests: nothing to show', () => {
+    expect(showsBranchChoice(null, 0)).toBe(false);
   });
 });
