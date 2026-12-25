@@ -36,6 +36,7 @@ export function buildCorsHeaders(request: NextRequest): Record<string, string> {
       'X-Request-ID',
       'X-Kiosk-Token', // #907 counter (kiosk) QR screen
       'X-Correlation-ID',
+      'X-Active-Outlet-Id', // #1829 staff / kho user's picked outlet (web)
     ].join(', '),
     'Access-Control-Allow-Credentials': 'true',
     'Access-Control-Max-Age': '86400',

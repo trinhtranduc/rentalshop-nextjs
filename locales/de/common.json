@@ -242,6 +242,8 @@
     "allOutlets": "Alle Filialen",
     "mainMenu": "Hauptmenü",
     "openMenu": "Menü öffnen",
+    "outletSwitch": "Aktive Filiale",
+    "outletSwitchConfirm": "Beim Wechsel der Filiale werden die Bestellentwürfe verworfen. Fortfahren?",
     "closeMenu": "Menü schließen",
     "search": "Suchen",
     "searchPlaceholder": "Name, Telefonnummer oder Auftragsnummer suchen",

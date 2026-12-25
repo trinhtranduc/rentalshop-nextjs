@@ -27,6 +27,8 @@ const mockDb = {
   },
   sessions: { invalidateAllUserSessions: jest.fn() },
   outlets: { findById: jest.fn() },
+  // #1829 staff user rows carry managedOutletIds too
+  userOutletGrants: { extraOutletIds: jest.fn(async () => new Map()), replaceExtraOutlets: jest.fn(), outletNames: jest.fn(async () => []) },
 };
 jest.mock('@rentalshop/database', () => ({ db: mockDb, prisma: {}, getDefaultBankAccount: async () => null }));
 

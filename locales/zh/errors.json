@@ -585,6 +585,7 @@
   "PICKUP_DATE_IN_PAST": "取货日期须为今天或之后。无法创建过去日期的订单。",
   "RETURN_NOTE_REQUIRED": "请写明缺少的物品，才能先收货后结算。",
   "MANAGED_OUTLETS_INVALID": "管理的分店无效。请重新选择本商户的分店。",
+  "OUTLET_OUTSIDE_GRANT": "您未被分配到此分店。请重新选择您的分店。",
   "PRODUCT_VARIANT_NAME_REQUIRED": "请输入规格名称（最多40个字符）。",
   "PRODUCT_VARIANT_NAME_DUPLICATE": "该规格名称在此商品中已存在。",
   "PRODUCT_VARIANT_LIMIT": "一个商品最多有50个规格。",

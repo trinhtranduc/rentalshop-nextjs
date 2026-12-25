@@ -7,6 +7,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isTokenExpired, verifyTokenSimple } from './jwt';
 import { AuthUser } from './types';
+import { ACTIVE_OUTLET_HEADER, resolveActiveOutlet } from './active-outlet';
 import { PlanLimitError, ResponseBuilder } from '@rentalshop/utils';
 import { API, SUBSCRIPTION_STATUS, USER_ROLE, isOutletRole, isPlatformOpsRole, isSystemLevelUserRole, type UserRole } from '@rentalshop/constants';
 import { db } from '@rentalshop/database';
@@ -625,6 +626,22 @@ export async function authenticateRequest(
       }
     }
 
+    // #1829 A staff / kho user works in the outlet they picked (web header) when the merchant granted it. This is the one
+    // place the request's outlet is set, so every route that reads `user.outletId` or `userScope.outletId` follows it.
+    // The grant is read from the database here, never from the token. No header = the home outlet, as before.
+    const activeOutlet = await resolveActiveOutlet({
+      role: user.role,
+      homeOutletId: user.outletId,
+      header: request.headers.get(ACTIVE_OUTLET_HEADER),
+      extraOutletIds: () => db.userOutletGrants.workOutletIds(user.id),
+    });
+    if (!activeOutlet.ok) {
+      return {
+        success: false,
+        response: NextResponse.json(ResponseBuilder.error(activeOutlet.code), { status: API.STATUS.FORBIDDEN })
+      };
+    }
+
     // Transform the JWT payload to match AuthUser interface
     // Note: JWT only contains basic info, full user data should be fetched from database in API routes
     const transformedUser: AuthUser = {
@@ -636,7 +653,7 @@ export async function authenticateRequest(
       role: user.role,
       phone: undefined, // Will be populated from database in API routes
       merchantId: user.merchantId ?? undefined,
-      outletId: user.outletId ?? undefined,
+      outletId: activeOutlet.outletId,
       merchant: undefined, // Will be populated from database in API routes
       outlet: undefined   // Will be populated from database in API routes
     };

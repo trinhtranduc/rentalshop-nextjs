@@ -31,7 +31,7 @@ describe('planGrantChange', () => {
     expect(planGrantChange({ ...base, requested: undefined })).toEqual({ ok: true, extras: null });
   });
 
-  it('clears them when the user stops being an outlet admin or changes merchant', () => {
+  it('clears them when the user changes role (admin <-> staff) or merchant', () => {
     expect(planGrantChange({ ...base, requested: undefined, finalRole: 'OUTLET_STAFF' })).toEqual({ ok: true, extras: [] });
     expect(planGrantChange({ ...base, requested: undefined, merchantChanged: true })).toEqual({ ok: true, extras: [] });
   });
@@ -60,7 +60,8 @@ describe('planGrantChange', () => {
     expect(planGrantChange({ ...base, requested: [] })).toEqual(bad);
     expect(planGrantChange({ ...base, requested: 'x' })).toEqual(bad);
     expect(planGrantChange({ ...base, requested: Array.from({ length: 51 }, (_, i) => i + 1) })).toEqual(bad);
-    expect(planGrantChange({ ...base, requested: [1], finalRole: 'OUTLET_STAFF' })).toEqual(bad);
+    expect(planGrantChange({ ...base, requested: [1], finalRole: 'MERCHANT' })).toEqual(bad); // a role with no grant
+    expect(planGrantChange({ ...base, requested: [1], finalRole: 'OUTLET_STAFF' })).toEqual({ ok: true, extras: [] }); // #1829 staff have one
     expect(planGrantChange({ ...base, requested: [1], finalOutletId: null })).toEqual(bad);
   });
 });
@@ -115,23 +116,25 @@ describe('scopeWithGrant and user-scope checks', () => {
 });
 
 describe('withManagedOutletIds', () => {
-  it('adds managedOutletIds to outlet admins only', async () => {
+  it('adds managedOutletIds to outlet admins, staff and kho users (#1829), nobody else', async () => {
     const rows = await withManagedOutletIds(
       [
         { id: 13, role: 'OUTLET_ADMIN', outletId: 1 },
         { id: 14, role: 'OUTLET_ADMIN', outlet: { id: 5 } },
         { id: 11, role: 'OUTLET_STAFF', outletId: 1 },
+        { id: 12, role: 'MERCHANT', outletId: null },
       ],
-      store({ 13: [3] })
+      store({ 13: [3], 11: [5] })
     );
     expect(rows[0].managedOutletIds).toEqual([1, 3]);
     expect(rows[1].managedOutletIds).toEqual([5]);
-    expect(rows[2]).not.toHaveProperty('managedOutletIds');
+    expect(rows[2].managedOutletIds).toEqual([1, 5]);
+    expect(rows[3]).not.toHaveProperty('managedOutletIds');
   });
 
-  it('does not read the store when no outlet admin is in the list', async () => {
+  it('does not read the store when nobody with a grant is in the list', async () => {
     const s = store({});
-    await withManagedOutletIds([{ id: 11, role: 'OUTLET_STAFF', outletId: 1 }], s);
+    await withManagedOutletIds([{ id: 12, role: 'MERCHANT', outletId: null }], s);
     expect(s.extraOutletIds).not.toHaveBeenCalled();
   });
 });
