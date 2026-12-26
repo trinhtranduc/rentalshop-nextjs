@@ -1,6 +1,6 @@
 import { authenticatedFetch, parseApiResponse } from '../core';
 import { apiUrls } from '../config/api';
-import type { ApiResponse } from '../core';
+import type { ApiResponse, AddonExtensionLine } from '../core';
 import type { 
   Subscription, 
   SubscriptionFilters, 
@@ -175,6 +175,10 @@ export const subscriptionsApi = {
     monthlyPrice: number;
     dailyPrice: number;
     extensionPrice: number;
+    /** #870 the add-on part of the total */
+    addonPrice?: number;
+    /** #1841 each add-on: price for this extension, renews or ends (reason, date) */
+    addonLines?: AddonExtensionLine[];
     currency: string;
     addons: {
       count: number;
