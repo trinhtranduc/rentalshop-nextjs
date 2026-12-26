@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { MODULES } from '@rentalshop/constants';
 import { civilDaysBetween } from './billing-dates';
-import { storedBillingInterval } from './billing-interval';
+import { normalizeBillingInterval, storedBillingInterval } from './billing-interval';
 import { calculateSubscriptionPrice } from './pricing-calculator';
 
 /**
@@ -234,6 +234,7 @@ export interface AddonExtensionLine {
 }
 
 type NamedAddonPrice = AddonPriceLike & { name?: string | null };
+type PricedPlan = Parameters<typeof calculateSubscriptionPrice>[0];
 
 /**
  * #1841: what an extension does with each add-on of the shop, for the Extend dialog. Renewal and price come from
@@ -290,7 +291,7 @@ export function addonExtensionLines(params: {
     let units: number | null = null;
     if (kind) units = line.renew && line.packSize != null ? line.packSize * line.packs : limits[kind];
     const cyclePrice = line.renew && line.monthlyAmount > 0
-      ? calculateSubscriptionPrice({ basePrice: line.monthlyAmount } as any, params.interval as any)
+      ? calculateSubscriptionPrice({ basePrice: line.monthlyAmount } as PricedPlan, normalizeBillingInterval(params.interval))
       : 0;
     let endReason: AddonEndReason | null = null;
     if (!line.renew) endReason = item.removeAtPeriodEnd ? 'removeAtPeriodEnd' : 'pricePaused';

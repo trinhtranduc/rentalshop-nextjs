@@ -307,7 +307,7 @@ export function SubscriptionExtendDialogEnhanced({
 
   // #1841 add-on rows (a correction does not touch add-ons: no box), their note and the formula steps
   const addonLines: AddonExtensionLine[] = !correction && calculation?.addonLines ? calculation.addonLines : [];
-  const money = (n: number) => formatCurrency(n, (calculation?.currency || 'VND') as any);
+  const money = (n: number) => formatCurrency(n, (calculation?.currency || 'VND') as Parameters<typeof formatCurrency>[1]);
   const addonSteps = calculation
     ? addonFormulaSteps(
         addonLines,
