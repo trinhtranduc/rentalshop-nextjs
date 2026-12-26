@@ -40,10 +40,12 @@ Issue: #1841 · Status: implemented · Intent: ./intent.md
 
 ## Acceptance
 
-- [ ] Behavior 1–6: `tests/packages/utils/addon-extension-lines.test.ts`, route test in
+- [x] Behavior 1–6: `tests/packages/utils/addon-extension-lines.test.ts`, route test in
       `tests/api/addon-renewal-rules-routes.test.ts`
-- [ ] Behavior 7–10: `tests/packages/ui/extend-addon-lines.test.ts` + headed browser check
-- [ ] iOS and Android: confirm they do not call the route on `release-2026-12-18.2`
-- [ ] Strings: the dialog is English text without i18n keys; no locale keys
-- [ ] Vietnam civil days: day counts come from the existing `calculateExtensionTotal`; tests run under TZ=UTC and
+- [x] Behavior 7–10: `tests/packages/ui/extend-addon-lines.test.ts` + headed browser check on a local DB copy
+      (renewing, paused row, old free, marked, ended; a shop with no add-ons shows no box and the old step 3)
+- [ ] Behavior 11 (correction mode hides the box): code path only, not run in the browser
+- [x] iOS and Android: no `extend/calculate` in `apps/mobile` / `apps/mobile-android` on `release-2026-12-18.2`
+- [x] Strings: the dialog is English text without i18n keys; no locale keys
+- [x] Vietnam civil days: day counts come from the existing `calculateExtensionTotal`; tests run under TZ=UTC and
       TZ=Asia/Ho_Chi_Minh
