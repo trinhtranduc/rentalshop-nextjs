@@ -409,6 +409,8 @@
       "noOutlets": "店舗がまだありません",
       "managedOutlets": "管理する店舗",
       "managedOutletsHint": "これらの店舗でスタッフを追加・編集できます。注文と商品は上の店舗のままです。",
+      "workOutlets": "勤務する店舗",
+      "workOutletsHint": "Web画面の上部バーで、いま働く店舗を選びます。注文と商品は選んだ店舗のものになります。スマートフォンアプリは上で選んだ店舗のままです。",
       "homeOutlet": "所属店舗（常に含まれます）",
       "passwordTitle": "ログイン用パスワード",
       "password": "パスワード",

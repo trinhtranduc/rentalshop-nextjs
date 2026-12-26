@@ -242,6 +242,8 @@
     "allOutlets": "Semua cabang",
     "mainMenu": "Menu utama",
     "openMenu": "Buka menu",
+    "outletSwitch": "Cabang kerja",
+    "outletSwitchConfirm": "Berpindah cabang akan menghapus pesanan yang sedang disusun. Lanjutkan?",
     "closeMenu": "Tutup menu",
     "search": "Cari",
     "searchPlaceholder": "Cari nama, nomor HP, atau kode pesanan",

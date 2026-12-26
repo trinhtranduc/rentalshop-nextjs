@@ -367,18 +367,22 @@
       "count": "已選取 {count} 件商品",
       "selectAll": "選取全部 {total} 件商品",
       "clear": "取消選取",
-      "delete": "刪除（{count}）"
+      "delete": "刪除（{count}）",
+      "edit": "編輯",
+      "editMax": "最多選擇 {max} 個商品"
     },
     "stock": {
       "left": "剩餘 {available}/{total}",
       "out": "缺貨",
       "renting": "{count} 件租借中",
-      "otherOutlets": "其他分店剩 {count} 件"
+      "otherOutlets": "其他分店剩 {count} 件",
+      "leftToday": "今日剩餘 {available}/{total}"
     },
     "price": {
       "perHour": "{price}/小時",
       "blockFrom": "起 {price}/天 · 依天數區間",
-      "blockTag": "依天數區間"
+      "blockTag": "依天數區間",
+      "from": "{price}起"
     },
     "row": {
       "edit": "編輯",
@@ -799,6 +803,67 @@
       "earned": "租借收入",
       "earnedNote": "不含訂金、押金和附加費",
       "noCostTitle": "還沒有商品填寫成本價"
+    },
+    "transfer": {
+      "title": "調撥庫存",
+      "from": "調出分店",
+      "to": "調入分店",
+      "pick": "選擇分店",
+      "product": "商品",
+      "transferable": "可調撥",
+      "stockLine": "庫存 {stock} · 出租中 {renting}",
+      "fillAll": "全部調撥",
+      "quantity": "數量",
+      "total": "{products} 個商品，{units} 件",
+      "submit": "調撥",
+      "submitting": "調撥中...",
+      "cancel": "取消",
+      "done": "已調撥 {count} 個商品的庫存",
+      "loading": "載入中...",
+      "loadFailed": "無法載入商品"
+    },
+    "variants": {
+      "count": "{count} 種",
+      "expand": "查看 {name} 的種類",
+      "collapse": "收起 {name} 的種類",
+      "section": "子商品",
+      "sectionCount": "子商品（{count}）",
+      "hint": "一個商品有多個種類（尺碼、顏色等），每個種類有自己的數量和條碼。",
+      "add": "+ 新增種類",
+      "firstNote": "第一個種類 = 現有的商品",
+      "name": "種類名稱",
+      "namePlaceholder": "例如：S、M、L",
+      "nameOf": "種類 {n} 的名稱",
+      "quantity": "數量",
+      "quantityOf": "種類 {name} 的數量",
+      "quantityAt": "{outlet} 中種類 {name} 的數量",
+      "renting": "租用中",
+      "barcode": "條碼",
+      "barcodeAuto": "自動產生",
+      "barcodeOf": "種類 {n} 的條碼",
+      "ownPriceShort": "單獨定價",
+      "ownPrice": "此種類單獨定價",
+      "priceOf": "種類 {n} 的單獨價格",
+      "remove": "刪除種類",
+      "removeUnsaved": "移除此種類",
+      "removeTitle": "刪除種類",
+      "removeText": "刪除種類「{name}」？按下儲存後才會刪除。仍有未完成訂單的種類無法刪除。",
+      "removeCancel": "不刪除",
+      "removeConfirm": "刪除種類",
+      "mainLocked": "主商品數量 = 各種類之和",
+      "sumNote": "價格、押金、照片、分類共用。某個種類價格不同時，請開啟「單獨定價」。",
+      "errors": {
+        "nameRequired": "請輸入種類名稱",
+        "nameTooLong": "種類名稱最多 40 個字元",
+        "nameDuplicate": "兩個種類不能重名",
+        "priceNegative": "價格不能為負"
+      },
+      "calendarTitle": "未來 7 天空閒",
+      "calendarChoose": "選擇要查看的種類",
+      "calendarBranch": "分店",
+      "calendarFailed": "部分種類的日曆載入失敗，顯示的數字可能低於實際。",
+      "all": "全部",
+      "today": "今天"
     }
   },
   "public": {
@@ -957,6 +1022,8 @@
       "askBooking": "瀏覽商品，選擇租期並送出預約請求。",
       "askContact": "瀏覽商品並聯絡店家。",
       "cta": "瀏覽並預約"
-    }
+    },
+    "fromLabel": "起",
+    "chooseSize": "選擇種類"
   }
 }

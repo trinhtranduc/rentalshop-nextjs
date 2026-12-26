@@ -8,6 +8,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useAuth } from '@rentalshop/hooks';
+import { useWorkingUser } from '../components/shell/use-outlet-choice';
 import { outletsApi } from '@rentalshop/utils';
 import { Modal } from '../orders/create/parts';
 import { cardClass, outlineBtn, primaryBtn } from '../orders/list/parts';
@@ -267,7 +268,8 @@ export function useAttendanceAccess(): AttendanceAccess {
 
 /** Outlets the caller can pick (the API scopes an outlet admin to its outlet). */
 export function useOutlets(enabled: boolean) {
-  const { user } = useAuth();
+  const { user: authUser } = useAuth();
+  const user = useWorkingUser(authUser);
   const merchantId = user?.merchant?.id || user?.merchantId;
   const { data, loading } = useLoad<OutletOption[]>(
     enabled && merchantId
@@ -284,7 +286,7 @@ export function useOutlets(enabled: boolean) {
           return own != null && !isOwnerRole(user?.role) ? list.filter((o) => o.id === own) : list;
         }
       : null,
-    [enabled, merchantId],
+    [enabled, merchantId, user?.outletId],
   );
   return { outlets: data || [], loading };
 }

@@ -26,6 +26,13 @@ final class ProductDetailViewController: BaseViewControler {
     /// The product was deleted (#390): the list drops it
     var onDeleted: ((Int) -> Void)?
     private var deleteButton: UIButton?
+    /// #1305: the 7-day strip's chooser ("Tất cả" or one loại) of a main product
+    private var choice = VariantStripChoice.all
+    private let variantsSection = UIStackView()
+    private let chooserScroll = UIScrollView()
+    private let chooserRow = UIStackView()
+    /// The orders block, hidden for a main product (its orders belong to each loại: tap a loại)
+    private var ordersViews: [UIView] = []
 
     private let scroll = UIScrollView()
     private let content = UIStackView()
@@ -54,6 +61,10 @@ final class ProductDetailViewController: BaseViewControler {
     private let ordersEmpty = V2.label("products.detail.noOrders".localized(), size: DS.TextSize.body, color: DS.Color.textMuted)
 
     private var productId: Int { product.id ?? product.product_id }
+    /// #1305: a main product (grouped list row) with the flag on
+    private var isMain: Bool { ProductVariants.isOn && ProductVariants.isMain(product) }
+    /// #1305: one loại opened from "Sản phẩm con": read only here, its main product edits it
+    private var isVariantPage: Bool { ProductVariants.isOn && ProductVariants.isVariant(product) && !ProductVariants.isMain(product) }
 
     init(product: Product) {
         self.product = product
@@ -68,6 +79,17 @@ final class ProductDetailViewController: BaseViewControler {
         buildLayout()
         render()
         load()
+        NotificationCenter.default.addObserver(self, selector: #selector(variantsChanged), name: .productVariantsDidChange, object: nil)
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    /// #1305: a loại was deleted; this page may show a product that no longer exists as it was: back to the list
+    @objc private func variantsChanged() {
+        guard ProductVariants.isOn else { return }
+        navigationController?.popToRootViewController(animated: false)
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -141,7 +163,7 @@ final class ProductDetailViewController: BaseViewControler {
             make.width.height.equalTo(DS.touchTarget)
         }
         var trailingAnchorView: UIView?
-        if ProductAccess.canEdit(role: ProductAccess.currentRole, permissions: ProductAccess.currentPermissions) {
+        if ProductAccess.canEdit(role: ProductAccess.currentRole, permissions: ProductAccess.currentPermissions), !isVariantPage {
             let edit = roundButton(symbol: "pencil", title: "products.detail.edit".localized(), label: "products.form.editTitle".localized(), action: #selector(editProduct))
             photoBox.addSubview(edit)
             edit.snp.makeConstraints { make in
@@ -152,7 +174,7 @@ final class ProductDetailViewController: BaseViewControler {
             trailingAnchorView = edit
         }
         // #390: delete needs products.manage (never OUTLET_STAFF); the API refuses it too
-        if ProductAccess.canDelete(role: ProductAccess.currentRole, permissions: ProductAccess.currentPermissions) {
+        if ProductAccess.canDelete(role: ProductAccess.currentRole, permissions: ProductAccess.currentPermissions), !isVariantPage {
             let delete = roundButton(symbol: "trash", title: "Delete".localized(), label: "Delete product".localized(), action: #selector(deleteTapped))
             delete.setTitleColor(DS.Status.late.text, for: .normal)
             delete.tintColor = DS.Status.late.text // #1792: the trash icon is red like the text
@@ -190,7 +212,8 @@ final class ProductDetailViewController: BaseViewControler {
         stripRow.spacing = 4
         stripCaption.isHidden = true
         buildPriceExtras()
-        let info = UIStackView(arrangedSubviews: [nameLabel, metaLabel, tiles, blockBox, publicPriceBox, stockLabel, listingLabel, stripRow, stripCaption])
+        buildChooser()
+        let info = UIStackView(arrangedSubviews: [nameLabel, metaLabel, tiles, blockBox, publicPriceBox, stockLabel, listingLabel, chooserScroll, stripRow, stripCaption])
         info.axis = .vertical
         info.spacing = 6
         info.setCustomSpacing(10, after: metaLabel)
@@ -198,6 +221,7 @@ final class ProductDetailViewController: BaseViewControler {
         info.setCustomSpacing(10, after: blockBox)
         info.setCustomSpacing(10, after: publicPriceBox)
         info.setCustomSpacing(8, after: stockLabel)
+        info.setCustomSpacing(10, after: chooserScroll)
         tiles.axis = .horizontal
         tiles.distribution = .fillEqually
         tiles.spacing = 8
@@ -208,6 +232,11 @@ final class ProductDetailViewController: BaseViewControler {
         band.backgroundColor = DS.Color.background
         band.snp.makeConstraints { make in make.height.equalTo(8) }
         content.addArrangedSubview(band)
+
+        // #1305: "Sản phẩm con (N)" of a main product
+        variantsSection.axis = .vertical
+        variantsSection.isHidden = true
+        content.addArrangedSubview(variantsSection)
 
         // #519: "Lịch sử thay đổi" of the product (board LS-san-pham); #670: not for OUTLET_STAFF
         if ChangeHistoryLogic.currentUserCanView {
@@ -232,6 +261,7 @@ final class ProductDetailViewController: BaseViewControler {
         ordersTitle.isLayoutMarginsRelativeArrangement = true
         ordersTitle.layoutMargins = UIEdgeInsets(top: 8, left: DS.Spacing.lg, bottom: 0, right: DS.Spacing.lg)
         content.addArrangedSubview(ordersTitle)
+        ordersViews.append(ordersTitle)
         chipsRow.axis = .horizontal
         chipsRow.spacing = 8
         chipsRow.alignment = .center
@@ -249,14 +279,141 @@ final class ProductDetailViewController: BaseViewControler {
         chipsWrap.isLayoutMarginsRelativeArrangement = true
         chipsWrap.layoutMargins = UIEdgeInsets(top: 4, left: DS.Spacing.lg, bottom: 6, right: DS.Spacing.lg)
         content.addArrangedSubview(chipsWrap)
+        ordersViews.append(chipsWrap)
         renderChips()
         ordersStack.axis = .vertical
         content.addArrangedSubview(ordersStack)
+        ordersViews.append(ordersStack)
         ordersEmpty.isHidden = true
         let emptyWrap = UIStackView(arrangedSubviews: [ordersEmpty])
         emptyWrap.isLayoutMarginsRelativeArrangement = true
         emptyWrap.layoutMargins = UIEdgeInsets(top: 8, left: DS.Spacing.lg, bottom: 24, right: DS.Spacing.lg)
         content.addArrangedSubview(emptyWrap)
+        ordersViews.append(emptyWrap)
+    }
+
+    // MARK: - Child products (#1305)
+
+    /// "Tất cả" and one chip per loại, above the day strip (spec rule 23)
+    private func buildChooser() {
+        chooserRow.axis = .horizontal
+        chooserRow.spacing = 8
+        chooserRow.alignment = .center
+        chooserScroll.showsHorizontalScrollIndicator = false
+        chooserScroll.addSubview(chooserRow)
+        chooserRow.snp.makeConstraints { make in
+            make.edges.equalToSuperview()
+            make.height.equalToSuperview()
+        }
+        chooserScroll.snp.makeConstraints { make in make.height.equalTo(36) }
+        chooserScroll.isHidden = true
+        chooserScroll.accessibilityIdentifier = "product.detail.chooser"
+    }
+
+    private func renderChooser() {
+        chooserRow.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        guard isMain else {
+            chooserScroll.isHidden = true
+            return
+        }
+        chooserScroll.isHidden = false
+        let items: [(VariantStripChoice, String)] = [(.all, "products.variants.all".localized())]
+            + ProductVariants.variants(of: product).map { (VariantStripChoice.variant(ProductVariants.id($0)), ProductVariants.variantLabel($0)) }
+        for (index, item) in items.enumerated() {
+            let selected = item.0 == choice
+            let button = UIButton(type: .custom)
+            button.tag = index
+            button.setTitle(item.1, for: .normal)
+            button.titleLabel?.font = selected ? Utils.boldFont(size: DS.TextSize.secondary) : Utils.regularFont(size: DS.TextSize.secondary)
+            button.setTitleColor(selected ? .white : DS.Color.text, for: .normal)
+            button.backgroundColor = selected ? DS.Color.text : .white
+            button.layer.borderWidth = selected ? 0 : 1
+            button.layer.borderColor = UIColor(hexString: "E2E8F0").cgColor
+            button.layer.cornerRadius = 18
+            button.contentEdgeInsets = UIEdgeInsets(top: 0, left: 14, bottom: 0, right: 14)
+            button.accessibilityTraits = selected ? UIAccessibilityTraitButton | UIAccessibilityTraitSelected : UIAccessibilityTraitButton
+            button.accessibilityIdentifier = "product.detail.chooser.\(index)"
+            button.addTarget(self, action: #selector(chooserTapped(_:)), for: .touchUpInside)
+            button.snp.makeConstraints { make in make.height.equalTo(36) }
+            chooserRow.addArrangedSubview(button)
+        }
+    }
+
+    @objc private func chooserTapped(_ sender: UIButton) {
+        let options: [VariantStripChoice] = [.all] + ProductVariants.variants(of: product).map { .variant(ProductVariants.id($0)) }
+        guard sender.tag < options.count, options[sender.tag] != choice else { return }
+        choice = options[sender.tag]
+        renderChooser()
+        loadStrip(productId: productId, token: generation)
+    }
+
+    /// "Sản phẩm con (N)": each loại with its numbers (rule 23); a tap opens that loại's own page (orders, calendar)
+    private func renderVariants() {
+        variantsSection.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        let list = isMain ? ProductVariants.variants(of: product) : []
+        variantsSection.isHidden = list.isEmpty
+        guard !list.isEmpty else { return }
+        let title = V2.label(ProductVariants.sectionTitle(list.count), size: DS.TextSize.name, weight: .bold)
+        title.accessibilityTraits = UIAccessibilityTraitHeader
+        title.accessibilityIdentifier = "product.detail.variants.title"
+        let head = UIStackView(arrangedSubviews: [title])
+        head.isLayoutMarginsRelativeArrangement = true
+        head.layoutMargins = UIEdgeInsets(top: 14, left: DS.Spacing.lg, bottom: 6, right: DS.Spacing.lg)
+        variantsSection.addArrangedSubview(head)
+        let outletId = CurrentOutlet.shared.id
+        for (index, variant) in list.enumerated() {
+            let counts = ProductVariants.counts(variant, outletId: outletId)
+            let name = V2.label(ProductVariants.variantLabel(variant), size: DS.TextSize.input, weight: .bold)
+            name.lineBreakMode = .byTruncatingTail
+            let free = V2.label(String(format: "products.cart.left".localized(), counts.free), size: DS.TextSize.secondary, weight: .bold,
+                                color: counts.free <= 0 ? V2.danger : (counts.free == 1 ? V2.warn : V2.ok))
+            free.setContentHuggingPriority(.required, for: .horizontal)
+            let top = UIStackView(arrangedSubviews: [name, free])
+            top.spacing = 8
+            let numbers = V2.label(String(format: "products.stock.summary".localized(), counts.rented, counts.free, counts.total),
+                                   size: DS.TextSize.secondary, color: DS.Color.textMuted, lines: 0)
+            var lines: [UIView] = [top, numbers]
+            if let code = variant.barcode, !code.isEmpty {
+                lines.append(V2.label(code, size: DS.TextSize.secondary, color: DS.Color.textMuted))
+            }
+            let texts = UIStackView(arrangedSubviews: lines)
+            texts.axis = .vertical
+            texts.spacing = DS.Spacing.sm / 2
+            let chevron = UIImageView(image: DS.symbol("chevron.right", 14, weight: .semibold))
+            chevron.tintColor = DS.Color.textMuted
+            chevron.setContentHuggingPriority(.required, for: .horizontal)
+            let row = UIControl()
+            row.tag = index
+            row.accessibilityIdentifier = "product.detail.variant.\(index)"
+            let inner = UIStackView(arrangedSubviews: [texts, chevron])
+            inner.alignment = .center
+            inner.spacing = 8
+            inner.isUserInteractionEnabled = false
+            row.addSubview(inner)
+            inner.snp.makeConstraints { make in
+                make.edges.equalToSuperview().inset(UIEdgeInsets(top: 10, left: DS.Spacing.lg, bottom: 10, right: DS.Spacing.lg))
+            }
+            let line = V2.divider()
+            row.addSubview(line)
+            line.snp.makeConstraints { make in make.leading.trailing.bottom.equalToSuperview() }
+            row.isAccessibilityElement = true
+            row.accessibilityTraits = UIAccessibilityTraitButton
+            row.accessibilityLabel = [ProductVariants.variantLabel(variant), String(format: "products.cart.left".localized(), counts.free)].joined(separator: ", ")
+            row.addTarget(self, action: #selector(variantRowTapped(_:)), for: .touchUpInside)
+            variantsSection.addArrangedSubview(row)
+        }
+        let band = UIView()
+        band.backgroundColor = DS.Color.background
+        band.snp.makeConstraints { make in make.height.equalTo(8) }
+        variantsSection.addArrangedSubview(band)
+    }
+
+    @objc private func variantRowTapped(_ sender: UIControl) {
+        let list = ProductVariants.variants(of: product)
+        guard sender.tag < list.count else { return }
+        let detail = ProductDetailViewController(product: list[sender.tag])
+        detail.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(detail, animated: true)
     }
 
     private func roundButton(symbol: String?, title: String?, label: String, action: Selector) -> UIButton {
@@ -289,8 +446,9 @@ final class ProductDetailViewController: BaseViewControler {
     // MARK: - Render
 
     private func render() {
-        nameLabel.text = product.name
-        var meta = [product.category?.name, product.barcode].compactMap { $0 }.filter { !$0.isEmpty }
+        nameLabel.text = isMain ? ProductVariants.displayName(product) : product.name
+        // #1305: a main product has no barcode of its own (each loại has one)
+        var meta = [product.category?.name, isMain ? nil : product.barcode].compactMap { $0 }.filter { !$0.isEmpty }
         if let deposit = product.deposit, deposit > 0 {
             meta.append(String(format: "products.detail.deposit".localized(), MoneyFormatter.format(deposit)))
         }
@@ -319,9 +477,18 @@ final class ProductDetailViewController: BaseViewControler {
         renderPublicPrice()
 
         // Outlet users see their outlet; a merchant without an outlet sees the totals
-        let counts = ProductStock.counts(product, outletId: CurrentOutlet.shared.id)
+        var counts = ProductStock.counts(product, outletId: CurrentOutlet.shared.id)
+        if isMain {
+            // #1305: the sum of the loại
+            let all = ProductVariants.variants(of: product).map { ProductVariants.counts($0, outletId: CurrentOutlet.shared.id) }
+            counts = ProductStockCounts(total: all.reduce(0) { $0 + $1.total }, rented: all.reduce(0) { $0 + $1.rented },
+                                        free: all.reduce(0) { $0 + $1.free })
+        }
         stockLabel.text = String(format: "products.stock.summary".localized(), counts.rented, counts.free, counts.total)
         renderListing()
+        renderChooser()
+        renderVariants()
+        ordersViews.forEach { $0.isHidden = isMain }
         renderStrip()
 
         photoStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
@@ -578,7 +745,11 @@ final class ProductDetailViewController: BaseViewControler {
         let token = generation
         let id = productId
         guard id > 0 else { return }
-        ProductService.shared.loadProduct(productId: id) { [weak self] latest, _ in
+        let wasMain = isMain
+        let reload: (Int, @escaping (Product?, NSError?) -> Void) -> Void = wasMain
+            ? { ProductService.shared.loadMainProduct(productId: $0, completion: $1) }
+            : { ProductService.shared.loadProduct(productId: $0, completion: $1) }
+        reload(id) { [weak self] latest, _ in
             DispatchQueue.main.async {
                 guard let self, token == self.generation, let latest else { return }
                 self.product = latest
@@ -586,6 +757,8 @@ final class ProductDetailViewController: BaseViewControler {
             }
         }
         loadStrip(productId: id, token: token)
+        // #1305: the orders of a main product are those of its loại (tap one); nothing to load here
+        if wasMain { return }
         // "Tất cả N": every order of the product
         OrderService.shared.loadOrders(productIds: nil, productId: id, keyword: nil, page: 1, limit: 1,
                                        sortBy: "createdAt", sortOrder: "desc") { [weak self] response, _ in
@@ -624,24 +797,41 @@ final class ProductDetailViewController: BaseViewControler {
         }
     }
 
-    /// Free units for today and the next 6 days, in shop-zone day keys (#596)
+    /// Free units for today and the next 6 days, in shop-zone day keys (#596).
+    /// #1305: a main product asks every loại of the chooser and adds the days up ("Tất cả" = sum)
     private func loadStrip(productId: Int, token: Int) {
         let todayKey = DayFormatter.key(Date())
         let keys = ProductDetailV2Logic.weekKeys(from: todayKey)
         guard let from = keys.first, let to = keys.last else { return }
         var params: [String: Any] = ["from": from, "to": to]
         if let outletId = CurrentOutlet.shared.id { params["outletId"] = outletId }
-        OrderService.shared.performGET(path: "/api/products/\(productId)/availability-calendar", parameters: params,
-                                       responseType: AvailabilityCalendarResponse.self,
-                                       context: "ProductDetail.strip") { [weak self] response, _ in
-            DispatchQueue.main.async {
-                guard let self, token == self.generation, let data = response?.data, let days = data.days else { return }
-                var available: [String: Int] = [:]
-                days.forEach { available[$0.date] = $0.available }
-                self.strip = ProductDetailV2Logic.strip(todayKey: todayKey, available: available)
-                self.stripStock = data.stock
-                self.renderStrip()
+        let ids = isMain ? VariantStripChoice.ids(choice, in: product) : [productId]
+        let group = DispatchGroup()
+        var perVariant: [[String: Int]] = []
+        var stock = 0
+        var answered = false
+        for id in ids {
+            group.enter()
+            OrderService.shared.performGET(path: "/api/products/\(id)/availability-calendar", parameters: params,
+                                           responseType: AvailabilityCalendarResponse.self,
+                                           context: "ProductDetail.strip") { response, _ in
+                DispatchQueue.main.async {
+                    if let data = response?.data, let days = data.days {
+                        var available: [String: Int] = [:]
+                        days.forEach { available[$0.date] = $0.available }
+                        perVariant.append(available)
+                        stock += data.stock ?? 0
+                        answered = true
+                    }
+                    group.leave()
+                }
             }
+        }
+        group.notify(queue: .main) { [weak self] in
+            guard let self, token == self.generation, answered else { return }
+            self.strip = ProductDetailV2Logic.strip(todayKey: todayKey, available: VariantStripChoice.sum(perVariant))
+            self.stripStock = stock
+            self.renderStrip()
         }
     }
 
@@ -666,7 +856,7 @@ final class ProductDetailViewController: BaseViewControler {
     /// Confirm sheet, then DELETE /api/products/{id}. A 409 PRODUCT_HAS_OPEN_ORDERS arrives as a localized NSError.
     @objc private func deleteTapped() {
         let sheet = UIAlertController(title: "products.detail.deleteTitle".localized(),
-                                      message: String(format: "products.detail.deleteMessage".localized(), product.name ?? ""),
+                                      message: String(format: "products.detail.deleteMessage".localized(), ProductVariants.displayName(product)),
                                       preferredStyle: .actionSheet)
         sheet.addAction(UIAlertAction(title: "Delete product".localized(), style: .destructive) { [weak self] _ in
             self?.performDelete()
@@ -680,7 +870,15 @@ final class ProductDetailViewController: BaseViewControler {
     private func performDelete() {
         let id = productId
         showProgressText(text: "")
-        ProductService.shared.deleteProduct(productId: id) { [weak self] error in
+        // #1305: deleting a main product deletes every loại (`DELETE /api/product-groups/{id}`)
+        let delete: (@escaping (NSError?) -> Void) -> Void = { [product, isMain] done in
+            if isMain, let groupId = product.group?.id {
+                ProductService.shared.deleteGroup(groupId: groupId, completion: done)
+            } else {
+                ProductService.shared.deleteProduct(productId: id, completion: done)
+            }
+        }
+        delete { [weak self] error in
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.hideProgress()
@@ -697,6 +895,15 @@ final class ProductDetailViewController: BaseViewControler {
     }
 
     @objc private func addToCart() {
+        // #1305: a main product asks which loại ("Chọn loại")
+        if isMain {
+            let sheet = VariantPickerSheet(main: product)
+            sheet.onAdded = { [weak self] in
+                self?.showToast(message: "Added to cart".localized(), icon: UIImage(systemName: "checkmark.circle.fill"))
+            }
+            present(sheet, animated: true)
+            return
+        }
         ProductsCartBridge.add(product)
         HapticFeedback.light()
         showToast(message: "Added to cart".localized(), icon: UIImage(systemName: "checkmark.circle.fill"))
@@ -705,7 +912,12 @@ final class ProductDetailViewController: BaseViewControler {
     /// #642: the new "Lịch trống" month screen, with the open orders this screen already loaded
     @objc private func openCalendar() {
         let loaded = chipTotals.isEmpty ? nil : (chipOrders[.upcoming] ?? []) + (chipOrders[.renting] ?? [])
-        let calendar = ProductCalendarViewController(product: product, orders: loaded)
+        // #1305: a main product opens the calendar of the loại chosen above (the first loại under "Tất cả")
+        var calendarProduct = product
+        if isMain, case .variant(let id) = choice, let chosen = ProductVariants.variants(of: product).first(where: { ProductVariants.id($0) == id }) {
+            calendarProduct = chosen
+        }
+        let calendar = ProductCalendarViewController(product: calendarProduct, orders: isMain ? nil : loaded)
         calendar.hidesBottomBarWhenPushed = true
         calendar.onAdded = { [weak self] in
             self?.showToast(message: "Added to cart".localized(), icon: UIImage(systemName: "checkmark.circle.fill"))

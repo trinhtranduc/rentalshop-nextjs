@@ -608,7 +608,11 @@
   "PICKUP_DATE_IN_PAST": "Pick up a day from today onward. Orders for past days cannot be created.",
   "RETURN_NOTE_REQUIRED": "Write what is missing to take the items back before settling.",
   "MANAGED_OUTLETS_INVALID": "The managed outlets are not valid. Choose this shop's outlets again.",
+  "OUTLET_OUTSIDE_GRANT": "You are not assigned to this outlet. Choose one of your outlets again.",
   "PRODUCT_VARIANT_NAME_REQUIRED": "Enter a name for the variant (40 characters at most).",
   "PRODUCT_VARIANT_NAME_DUPLICATE": "This variant name is already used in the product.",
-  "PRODUCT_VARIANT_LIMIT": "A product has 50 variants at most."
+  "PRODUCT_VARIANT_LIMIT": "A product has 50 variants at most.",
+  "STOCK_TRANSFER_INVALID": "The stock transfer is not valid. Select 1 to 200 products, each with a quantity of 1 or more.",
+  "STOCK_TRANSFER_SAME_OUTLET": "The sending and the receiving branch must be different.",
+  "STOCK_TRANSFER_INSUFFICIENT": "“{name}” can only transfer up to {count}. Units out on rent cannot be transferred."
 }

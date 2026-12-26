@@ -367,18 +367,22 @@
       "count": "{count} Artikel ausgewählt",
       "selectAll": "Alle {total} Artikel auswählen",
       "clear": "Auswahl aufheben",
-      "delete": "Löschen ({count})"
+      "delete": "Löschen ({count})",
+      "edit": "Bearbeiten",
+      "editMax": "Wählen Sie höchstens {max} Produkte"
     },
     "stock": {
       "left": "{available}/{total} frei",
       "out": "Ausverkauft",
       "renting": "{count} vermietet",
-      "otherOutlets": "Andere Filialen: {count} frei"
+      "otherOutlets": "Andere Filialen: {count} frei",
+      "leftToday": "Heute {available}/{total} frei"
     },
     "price": {
       "perHour": "{price}/Stunde",
       "blockFrom": "ab {price}/Tag · nach Tagesblock",
-      "blockTag": "nach Tagesblock"
+      "blockTag": "nach Tagesblock",
+      "from": "ab {price}"
     },
     "row": {
       "edit": "Bearbeiten",
@@ -799,6 +803,67 @@
       "earned": "Mit Vermietung eingenommen",
       "earnedNote": "Ohne Anzahlung, Kaution und Gebühren",
       "noCostTitle": "Noch kein Produkt hat einen Einkaufspreis"
+    },
+    "transfer": {
+      "title": "Bestand umbuchen",
+      "from": "Von Filiale",
+      "to": "Zu Filiale",
+      "pick": "Filiale wählen",
+      "product": "Produkt",
+      "transferable": "Umbuchbar",
+      "stockLine": "Bestand {stock} · vermietet {renting}",
+      "fillAll": "Alles umbuchen",
+      "quantity": "Menge",
+      "total": "{products} Produkte, {units} Stück",
+      "submit": "Umbuchen",
+      "submitting": "Wird umgebucht...",
+      "cancel": "Abbrechen",
+      "done": "Bestand für {count} Produkte umgebucht",
+      "loading": "Wird geladen...",
+      "loadFailed": "Die Produkte konnten nicht geladen werden"
+    },
+    "variants": {
+      "count": "{count, plural, one {# Variante} other {# Varianten}}",
+      "expand": "Varianten von {name} anzeigen",
+      "collapse": "Varianten von {name} ausblenden",
+      "section": "Unterartikel",
+      "sectionCount": "Unterartikel ({count})",
+      "hint": "Ein Artikel mit mehreren Varianten (Größe, Farbe …). Jede Variante hat eigene Menge und eigenen Barcode.",
+      "add": "+ Variante hinzufügen",
+      "firstNote": "Erste Variante = der vorhandene Artikel",
+      "name": "Name der Variante",
+      "namePlaceholder": "z. B. S, M, L",
+      "nameOf": "Name der Variante {n}",
+      "quantity": "Menge",
+      "quantityOf": "Menge der Variante {name}",
+      "quantityAt": "Menge der Variante {name} bei {outlet}",
+      "renting": "Vermietet",
+      "barcode": "Barcode",
+      "barcodeAuto": "Automatisch",
+      "barcodeOf": "Barcode der Variante {n}",
+      "ownPriceShort": "Eigener Preis",
+      "ownPrice": "Eigener Preis für diese Variante",
+      "priceOf": "Eigener Preis der Variante {n}",
+      "remove": "Variante löschen",
+      "removeUnsaved": "Diese Variante entfernen",
+      "removeTitle": "Variante löschen",
+      "removeText": "Variante „{name}“ löschen? Sie wird beim Speichern gelöscht. Eine Variante mit offener Bestellung kann nicht gelöscht werden.",
+      "removeCancel": "Behalten",
+      "removeConfirm": "Variante löschen",
+      "mainLocked": "Hauptmenge = Summe der Varianten",
+      "sumNote": "Preis, Kaution, Fotos und Kategorie gelten für alle. Für einen abweichenden Preis „Eigener Preis“ einschalten.",
+      "errors": {
+        "nameRequired": "Namen der Variante eingeben",
+        "nameTooLong": "Der Name darf höchstens 40 Zeichen haben",
+        "nameDuplicate": "Zwei Varianten dürfen nicht gleich heißen",
+        "priceNegative": "Der Preis darf nicht negativ sein"
+      },
+      "calendarTitle": "Frei in den nächsten 7 Tagen",
+      "calendarChoose": "Variante wählen",
+      "calendarBranch": "Filiale",
+      "calendarFailed": "Der Kalender einiger Varianten ließ sich nicht laden. Die Zahlen können niedriger als die echten sein.",
+      "all": "Alle",
+      "today": "Heute"
     }
   },
   "public": {
@@ -957,6 +1022,8 @@
       "askBooking": "Artikel ansehen, Mietdaten wählen und eine Buchungsanfrage senden.",
       "askContact": "Artikel ansehen und den Shop kontaktieren.",
       "cta": "Ansehen und mieten"
-    }
+    },
+    "fromLabel": "Ab",
+    "chooseSize": "Variante wählen"
   }
 }

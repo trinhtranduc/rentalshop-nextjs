@@ -1130,3 +1130,24 @@ final class ReturnRentChangeTests: XCTestCase {
         }
     }
 }
+
+/// #1814: item line of the order detail opens the product detail
+final class OrderItemOpenLogicTests: XCTestCase {
+    func testLineWithProductIdOpensThatProduct() {
+        XCTAssertEqual(OrderItemOpenLogic.decide(productId: 25), .open(productId: 25))
+    }
+
+    func testOldLineWithoutProductIdIsNotOpenable() {
+        XCTAssertEqual(OrderItemOpenLogic.decide(productId: nil), .unavailable)
+        XCTAssertEqual(OrderItemOpenLogic.decide(productId: 0), .unavailable)
+        XCTAssertEqual(OrderItemOpenLogic.decide(productId: -3), .unavailable)
+    }
+
+    func testSecondTapWhileLoadingIsIgnored() {
+        var guardState = OrderItemOpenLogic.LoadGuard()
+        XCTAssertTrue(guardState.begin())
+        XCTAssertFalse(guardState.begin())
+        guardState.finish()
+        XCTAssertTrue(guardState.begin(), "after the load ended a new tap works")
+    }
+}

@@ -16,7 +16,7 @@ export function publicHref(locale: PublicLocale | null | undefined, target: Publ
   }
   if (isPublicPage(target)) return publicPagePath(lang ?? 'vi', target);
   if (!lang) {
-    return { home: '/', blog: '/blog', faq: '/#faq', contact: '/#contact' }[target as 'home' | 'blog' | 'faq' | 'contact'];
+    return { home: '/', blog: '/post', faq: '/#faq', contact: '/#contact' }[target as 'home' | 'blog' | 'faq' | 'contact'];
   }
   if (target === 'blog') return publicPostPath(lang);
   if (target === 'faq') return `${publicHomePath(lang)}#faq`;

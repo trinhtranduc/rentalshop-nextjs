@@ -242,6 +242,8 @@
     "allOutlets": "Todas las sucursales",
     "mainMenu": "Menú principal",
     "openMenu": "Abrir menú",
+    "outletSwitch": "Sucursal de trabajo",
+    "outletSwitchConfirm": "Al cambiar de sucursal se borran los pedidos en borrador. ¿Continuar?",
     "closeMenu": "Cerrar menú",
     "search": "Buscar",
     "searchPlaceholder": "Buscar por nombre, teléfono o número de pedido",

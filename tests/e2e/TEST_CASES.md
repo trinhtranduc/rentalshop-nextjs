@@ -375,6 +375,25 @@ calls return 403 and the data read back as the merchant is unchanged. BF-SCOPE-0
 | BF-STAFF-25 | Xem chương trình khách thân thiết | `GET /api/loyalty/program` | 200 |
 | BF-STAFF-26 | Tìm bằng ảnh: không thấy giá vốn, chỉ sản phẩm chi nhánh mình (#653) | `POST /api/products/searchByImage` | 200; no `costPrice`; only products stocked at its outlet, also on a cache hit. Not run here (needs the Python embedding service): covered by unit test `tests/api/image-search-scope.test.ts` |
 
+## BF-XFER — Chuyển kho nhiều sản phẩm giữa chi nhánh (`stock-transfer.e2e.test.js`, #1823)
+
+`POST /api/products/stock-transfer`. Chỉ chủ shop và ADMIN; chi nhánh gửi được tối đa `stock - renting`; một dòng sai thì cả lần không đổi; `renting` và `Product.totalStock` không đổi. Số mẫu: Áo dài đỏ A 10 (3 đang thuê) / B 2; Vest đen A 4 / B chưa có dòng.
+
+| ID | Case | Expected |
+|---|---|---|
+| BF-XFER-01 | Áo dài đỏ 5 | A 5/2/3, B 7/7/0 và hiện; totalStock giữ 12; một dòng AuditLog `STOCK_TRANSFER` |
+| BF-XFER-02 | Áo dài đỏ 8 (chỉ chuyển được 7) | 400 `STOCK_TRANSFER_INSUFFICIENT`, `data` có tên và 7; không gì đổi |
+| BF-XFER-03 | Áo dài đỏ 2 + Vest đen 4 cùng lần | B tạo dòng Vest đen 4/4/0 hiện; A Vest đen giữ dòng ở 0 |
+| BF-XFER-04 | Áo dài đỏ 2 + Vest đen 5 | 400, Áo dài đỏ cũng không đổi, không dòng lịch sử |
+| BF-XFER-05 | OUTLET_ADMIN, OUTLET_STAFF, kho | 403, dòng kho giữ nguyên |
+| BF-XFER-06 | A → A; body rỗng, số lượng 0, trùng sản phẩm | 400 `STOCK_TRANSFER_SAME_OUTLET` / `STOCK_TRANSFER_INVALID` |
+| BF-XFER-07 | Chi nhánh hoặc sản phẩm của shop khác | 404 `OUTLET_NOT_FOUND` / `PRODUCT_NOT_FOUND` |
+| BF-XFER-08 | Hai lần bấm cùng lúc (5 + 5 trên 7) | một 200, một 400; A 5, B 7, một dòng lịch sử |
+| BF-XFER-09 | Lịch sử thay đổi của sản phẩm | `GET /changes`: kind `PRODUCT_STOCK`, hai dòng `stock.<chi nhánh>`, `transfer { from, to, quantity }` |
+| BF-XFER-10 | Chi tiết sản phẩm sau khi chuyển | tồn từng chi nhánh đúng |
+
+Web (Chrome có đầu, tay): chọn 3 sản phẩm, Sửa, Chuyển, kiểm hai chi nhánh và lịch sử; vượt số; vai trò chi nhánh không thấy nút. Xem `.agent/changes/1823-stock-transfer`.
+
 ## BF-INV — Nhân viên kho OUTLET_INVENTORY (`inventory-role.e2e.test.js`, #682)
 
 Kho = staff (own outlet, no revenue) + quản lý sản phẩm và danh mục. Matrix = `ROLE_PERMISSIONS['OUTLET_INVENTORY']`.
@@ -429,6 +448,8 @@ Each case runs for every client flavour: `web`, `app`, `appStoreIosOrderCheck`, 
 | BF-VAR-07 | Xoá loại đang có đơn mở; xoá sản phẩm chính khi một loại có đơn | 409 `PRODUCT_HAS_OPEN_ORDERS`, không xoá gì |
 | BF-VAR-08 | Xoá sản phẩm chính | mọi loại bị xoá |
 | BF-VAR-09 | Đổi tên sản phẩm chính | mọi loại đổi tên; sản phẩm thường không có `groupId` |
+| BF-VAR-10 | `GET /api/products?grouped=1` | mỗi sản phẩm chính một dòng (loại đầu) kèm `group.variants` đủ loại; sản phẩm thường một dòng không có `group`; không có `grouped` thì như cũ |
+| BF-VAR-11 | `grouped=1` tìm theo mã vạch của loại cuối; phân trang | ra dòng của sản phẩm chính; `total` và trang đếm theo dòng |
 
 ## BF-CASH — Tiền trong tay gồm thế chân (`cash-on-hand.e2e.test.js`, #710 #711)
 

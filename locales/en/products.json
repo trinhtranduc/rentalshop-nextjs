@@ -367,18 +367,22 @@
       "count": "{count} products selected",
       "selectAll": "Select all {total} products",
       "clear": "Clear selection",
-      "delete": "Delete ({count})"
+      "delete": "Delete ({count})",
+      "edit": "Edit",
+      "editMax": "Select at most {max} products"
     },
     "stock": {
       "left": "{available}/{total} free",
       "out": "None free",
       "renting": "{count} rented out",
-      "otherOutlets": "Other outlets: {count} free"
+      "otherOutlets": "Other outlets: {count} free",
+      "leftToday": "{available}/{total} free today"
     },
     "price": {
       "perHour": "{price}/hour",
       "blockFrom": "from {price}/day · by block",
-      "blockTag": "by block"
+      "blockTag": "by block",
+      "from": "from {price}"
     },
     "row": {
       "edit": "Edit",
@@ -799,6 +803,67 @@
       "earned": "Earned from rentals",
       "earnedNote": "Booking deposits, security deposits and extra fees not included",
       "noCostTitle": "No product has a cost price yet"
+    },
+    "transfer": {
+      "title": "Transfer stock",
+      "from": "From branch",
+      "to": "To branch",
+      "pick": "Select a branch",
+      "product": "Product",
+      "transferable": "Can transfer",
+      "stockLine": "Stock {stock} · on rent {renting}",
+      "fillAll": "Transfer all",
+      "quantity": "Quantity",
+      "total": "{products} products, {units} units",
+      "submit": "Transfer",
+      "submitting": "Transferring...",
+      "cancel": "Cancel",
+      "done": "Stock transferred for {count} products",
+      "loading": "Loading...",
+      "loadFailed": "Could not load the products"
+    },
+    "variants": {
+      "count": "{count, plural, one {# type} other {# types}}",
+      "expand": "Show the types of {name}",
+      "collapse": "Hide the types of {name}",
+      "section": "Child products",
+      "sectionCount": "Child products ({count})",
+      "hint": "One product with several types (size, colour…). Each type has its own quantity and barcode.",
+      "add": "+ Add type",
+      "firstNote": "The first type = the product you already have",
+      "name": "Type name",
+      "namePlaceholder": "e.g. S, M, L",
+      "nameOf": "Name of type {n}",
+      "quantity": "Quantity",
+      "quantityOf": "Quantity of type {name}",
+      "quantityAt": "Quantity of type {name} at {outlet}",
+      "renting": "On rent",
+      "barcode": "Barcode",
+      "barcodeAuto": "Auto",
+      "barcodeOf": "Barcode of type {n}",
+      "ownPriceShort": "Own price",
+      "ownPrice": "Own price for this type",
+      "priceOf": "Own price of type {n}",
+      "remove": "Delete type",
+      "removeUnsaved": "Remove this type",
+      "removeTitle": "Delete type",
+      "removeText": "Delete the type “{name}”? It is deleted when you press Save. A type on an open order cannot be deleted.",
+      "removeCancel": "Keep",
+      "removeConfirm": "Delete type",
+      "mainLocked": "Main quantity = the sum of the types",
+      "sumNote": "Price, deposit, photos and category are shared. Turn on “Own price” for a type with a different price.",
+      "errors": {
+        "nameRequired": "Enter a type name",
+        "nameTooLong": "A type name has at most 40 characters",
+        "nameDuplicate": "Two types cannot have the same name",
+        "priceNegative": "The price cannot be negative"
+      },
+      "calendarTitle": "Free in the next 7 days",
+      "calendarChoose": "Choose a type",
+      "calendarBranch": "Branch",
+      "calendarFailed": "The calendar of some types did not load. The numbers may be lower than the real ones.",
+      "all": "All",
+      "today": "Today"
     }
   },
   "public": {
@@ -957,6 +1022,8 @@
       "askBooking": "Browse, pick your dates and send a booking request.",
       "askContact": "Browse and contact the shop.",
       "cta": "Browse and book"
-    }
+    },
+    "fromLabel": "From",
+    "chooseSize": "Choose a type"
   }
 }

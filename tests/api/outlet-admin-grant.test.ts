@@ -145,10 +145,17 @@ describe('#1763 outlet admin grants', () => {
       expect(mockDb.users.create).not.toHaveBeenCalled();
     });
 
-    it('refuses the list for a user who is not an outlet admin', async () => {
-      const res: any = await create(req(newStaff(1, { managedOutletIds: [1, 3] })));
+    it('refuses the list for a user whose role has no grant', async () => {
+      const res: any = await create(req(newStaff(1, { role: 'MERCHANT', managedOutletIds: [1, 3] })));
       expect(res.status).toBe(400);
       expect(res.body.code).toBe('MANAGED_OUTLETS_INVALID');
+    });
+
+    it('#1829 stores the list for a staff user the merchant creates', async () => {
+      const res: any = await create(req(newStaff(1, { managedOutletIds: [1, 3] })));
+      expect(res.status).toBe(201);
+      expect(mockDb.userOutletGrants.replaceExtraOutlets).toHaveBeenCalledWith(30, [3]);
+      expect(res.body.data.managedOutletIds).toEqual([1, 3]);
     });
 
     it('replaces the grant on update and answers it', async () => {
@@ -166,12 +173,12 @@ describe('#1763 outlet admin grants', () => {
       expect(res.body.data.managedOutletIds).toEqual([1, 3]);
     });
 
-    it('removes the extra outlets when the user stops being an outlet admin', async () => {
+    it('removes the extra outlets when the user changes role (an admin grant does not carry to staff)', async () => {
       EXTRAS.set(13, [3]);
       const res: any = await putOne(req({ role: 'OUTLET_STAFF' }), params(13));
       expect(res.status).toBe(200);
       expect(EXTRAS.has(13)).toBe(false);
-      expect(res.body.data.managedOutletIds).toBeUndefined();
+      expect(res.body.data.managedOutletIds).toEqual([1]);
     });
   });
 

@@ -155,7 +155,7 @@ const LandingPage = ({ publicLocale }: { publicLocale?: PublicLocale } = {}) => 
         '@type': 'ListItem',
         position: 6,
         name: 'Blog',
-        item: `${process.env.NEXT_PUBLIC_CLIENT_URL || 'https://anyrent.shop'}/blog`,
+        item: `${process.env.NEXT_PUBLIC_CLIENT_URL || 'https://anyrent.shop'}/post`,
       },
     ],
   };
@@ -954,7 +954,7 @@ const LandingPage = ({ publicLocale }: { publicLocale?: PublicLocale } = {}) => 
       <CTA />
 
       {/* #1808: how to choose rental software (Vietnamese copy only for now) */}
-      <ChooseGuide />
+      <ChooseGuide publicLocale={publicLocale} />
 
       {/* FAQ Section - Below the fold, lazy loaded */}
       <FAQ />
@@ -1134,14 +1134,22 @@ const guideLinkClass = 'font-medium text-sky-800 underline underline-offset-4 ho
 const GUIDE_ITEMS = ['overlap', 'lifecycle', 'stock', 'search', 'platform', 'fit', 'reports'] as const
 
 /** #1808: criteria for choosing rental software. Shown only in a language that has the copy (`landing.chooseGuide`). */
-const ChooseGuide = React.memo(() => {
+const ChooseGuide = React.memo(({ publicLocale }: { publicLocale?: PublicLocale }) => {
   const t = useTranslations('landing')
+  const href = usePublicHref()
   if (!t.has('chooseGuide.title')) return null
+  // #1819: the two guide posts exist in Vietnamese only, so other languages read them as plain text and link to their own features page
+  const vietnamese = !publicLocale || publicLocale === 'vi'
+  const plain = (chunks: React.ReactNode) => <>{chunks}</>
   const links = {
     b: (chunks: React.ReactNode) => <strong className="font-semibold text-slate-900">{chunks}</strong>,
-    overlap: (chunks: React.ReactNode) => <Link href="/post/kiem-tra-lich-thue-san-pham" className={guideLinkClass}>{chunks}</Link>,
-    guide: (chunks: React.ReactNode) => <Link href="/post/chon-phan-mem-quan-ly-cho-thue-theo-nghiep-vu" className={guideLinkClass}>{chunks}</Link>,
-    features: (chunks: React.ReactNode) => <Link href="/features" className={guideLinkClass}>{chunks}</Link>,
+    overlap: vietnamese
+      ? (chunks: React.ReactNode) => <Link href="/post/kiem-tra-lich-thue-san-pham" className={guideLinkClass}>{chunks}</Link>
+      : plain,
+    guide: vietnamese
+      ? (chunks: React.ReactNode) => <Link href="/post/chon-phan-mem-quan-ly-cho-thue-theo-nghiep-vu" className={guideLinkClass}>{chunks}</Link>
+      : plain,
+    features: (chunks: React.ReactNode) => <Link href={href('features')} className={guideLinkClass}>{chunks}</Link>,
   }
   return (
     <section id="choose-guide" className="relative py-20 md:py-24" aria-label={t('sections.chooseGuide')}>

@@ -18,3 +18,15 @@ export function publicSiteHost(): string {
     return 'anyrent.shop';
   }
 }
+
+/** #1305 `features.productVariants` of /api/mobile/app-config; any failure = false (one tile per product, as before) */
+export async function readVariantsFlag(): Promise<boolean> {
+  try {
+    const res = await fetch(`${publicApiBase()}/api/mobile/app-config`, { cache: 'no-store', headers: { Accept: 'application/json' } });
+    if (!res.ok) return false;
+    const body = (await res.json()) as { data?: { features?: Record<string, unknown> } };
+    return body?.data?.features?.productVariants === true;
+  } catch {
+    return false;
+  }
+}

@@ -20,6 +20,7 @@ import {
   grantPayload,
   readManagedOutlets,
   showsGrant,
+  grantKind,
   toggleGrant,
   withHome,
   type StaffFormValues,
@@ -148,13 +149,18 @@ describe('readOutlets', () => {
 });
 
 describe('#1763 Chi nhánh được quản lý (outlet admin grant)', () => {
-  it('only a merchant or platform admin grants, and only for an outlet admin', () => {
+  it('only a merchant or platform admin grants, for an outlet admin, staff or kho user (#1829)', () => {
     expect(canGrantOutlets('MERCHANT')).toBe(true);
     expect(canGrantOutlets('ADMIN')).toBe(true);
     expect(canGrantOutlets('OUTLET_ADMIN')).toBe(false);
     expect(showsGrant('MERCHANT', 'OUTLET_ADMIN')).toBe(true);
-    expect(showsGrant('MERCHANT', 'OUTLET_STAFF')).toBe(false);
+    expect(showsGrant('MERCHANT', 'OUTLET_STAFF')).toBe(true);
+    expect(showsGrant('MERCHANT', 'OUTLET_INVENTORY')).toBe(true);
+    expect(showsGrant('MERCHANT', 'MERCHANT')).toBe(false);
     expect(showsGrant('MERCHANT', '')).toBe(false);
+    expect(grantKind('OUTLET_ADMIN')).toBe('admin');
+    expect(grantKind('OUTLET_STAFF')).toBe('staff');
+    expect(grantKind('OUTLET_INVENTORY')).toBe('staff');
     expect(showsGrant('OUTLET_ADMIN', 'OUTLET_ADMIN')).toBe(false);
   });
 
@@ -170,9 +176,10 @@ describe('#1763 Chi nhánh được quản lý (outlet admin grant)', () => {
     expect(grantFromUser({ id: 13, role: 'OUTLET_ADMIN', outlet: { id: 2 } })).toEqual([2]);
   });
 
-  it('sends managedOutletIds only when the viewer grants and the user is an outlet admin', () => {
+  it('sends managedOutletIds only when the viewer grants and the user has a grant role', () => {
     expect(grantPayload('MERCHANT', 'OUTLET_ADMIN', [3], 1)).toEqual({ managedOutletIds: [1, 3] });
-    expect(grantPayload('MERCHANT', 'OUTLET_STAFF', [3], 1)).toEqual({});
+    expect(grantPayload('MERCHANT', 'OUTLET_STAFF', [3], 1)).toEqual({ managedOutletIds: [1, 3] });
+    expect(grantPayload('MERCHANT', 'MERCHANT', [3], 1)).toEqual({});
     expect(grantPayload('OUTLET_ADMIN', 'OUTLET_ADMIN', [3], 1)).toEqual({});
     expect(grantPayload('MERCHANT', 'OUTLET_ADMIN', [3], null)).toEqual({});
   });

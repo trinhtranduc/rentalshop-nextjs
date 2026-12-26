@@ -585,7 +585,11 @@
   "PICKUP_DATE_IN_PAST": "Elige una fecha de recogida a partir de hoy. No se pueden crear pedidos para días pasados.",
   "RETURN_NOTE_REQUIRED": "Indica qué falta para recibir los artículos antes de liquidar.",
   "MANAGED_OUTLETS_INVALID": "Las sucursales gestionadas no son válidas. Vuelva a elegir las sucursales de este negocio.",
+  "OUTLET_OUTSIDE_GRANT": "No tiene asignada esta sucursal. Elija de nuevo una de sus sucursales.",
   "PRODUCT_VARIANT_NAME_REQUIRED": "Escribe un nombre para la variante (máximo 40 caracteres).",
   "PRODUCT_VARIANT_NAME_DUPLICATE": "Este nombre de variante ya existe en el producto.",
-  "PRODUCT_VARIANT_LIMIT": "Un producto tiene como máximo 50 variantes."
+  "PRODUCT_VARIANT_LIMIT": "Un producto tiene como máximo 50 variantes.",
+  "STOCK_TRANSFER_INVALID": "La transferencia de stock no es válida. Elige de 1 a 200 productos, cada uno con una cantidad de 1 o más.",
+  "STOCK_TRANSFER_SAME_OUTLET": "La sucursal de origen y la de destino deben ser distintas.",
+  "STOCK_TRANSFER_INSUFFICIENT": "De «{name}» solo se pueden transferir {count} como máximo. Las unidades en alquiler no se pueden transferir."
 }

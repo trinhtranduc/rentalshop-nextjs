@@ -367,18 +367,22 @@
       "count": "{count} produit(s) sélectionné(s)",
       "selectAll": "Sélectionner les {total} produits",
       "clear": "Désélectionner",
-      "delete": "Supprimer ({count})"
+      "delete": "Supprimer ({count})",
+      "edit": "Modifier",
+      "editMax": "Sélectionnez au plus {max} produits"
     },
     "stock": {
       "left": "Disponible {available}/{total}",
       "out": "Épuisé",
       "renting": "{count} en location",
-      "otherOutlets": "Autres points de location : {count} disponibles"
+      "otherOutlets": "Autres points de location : {count} disponibles",
+      "leftToday": "Aujourd'hui {available}/{total} libres"
     },
     "price": {
       "perHour": "{price}/heure",
       "blockFrom": "à partir de {price}/jour · par tranche",
-      "blockTag": "par tranche"
+      "blockTag": "par tranche",
+      "from": "dès {price}"
     },
     "row": {
       "edit": "Modifier",
@@ -799,6 +803,67 @@
       "earned": "Gagné en location",
       "earnedNote": "Sans acompte, caution ni frais",
       "noCostTitle": "Aucun produit n’a encore de prix de revient"
+    },
+    "transfer": {
+      "title": "Transférer du stock",
+      "from": "De la succursale",
+      "to": "Vers la succursale",
+      "pick": "Choisir une succursale",
+      "product": "Produit",
+      "transferable": "Transférable",
+      "stockLine": "Stock {stock} · en location {renting}",
+      "fillAll": "Tout transférer",
+      "quantity": "Quantité",
+      "total": "{products} produits, {units} unités",
+      "submit": "Transférer",
+      "submitting": "Transfert en cours...",
+      "cancel": "Annuler",
+      "done": "Stock transféré pour {count} produits",
+      "loading": "Chargement...",
+      "loadFailed": "Impossible de charger les produits"
+    },
+    "variants": {
+      "count": "{count, plural, one {# type} other {# types}}",
+      "expand": "Afficher les types de {name}",
+      "collapse": "Masquer les types de {name}",
+      "section": "Produits enfants",
+      "sectionCount": "Produits enfants ({count})",
+      "hint": "Un produit avec plusieurs types (taille, couleur…). Chaque type a sa quantité et son code-barres.",
+      "add": "+ Ajouter un type",
+      "firstNote": "Le premier type = le produit existant",
+      "name": "Nom du type",
+      "namePlaceholder": "p. ex. S, M, L",
+      "nameOf": "Nom du type {n}",
+      "quantity": "Quantité",
+      "quantityOf": "Quantité du type {name}",
+      "quantityAt": "Quantité du type {name} à {outlet}",
+      "renting": "En location",
+      "barcode": "Code-barres",
+      "barcodeAuto": "Automatique",
+      "barcodeOf": "Code-barres du type {n}",
+      "ownPriceShort": "Prix propre",
+      "ownPrice": "Prix propre pour ce type",
+      "priceOf": "Prix propre du type {n}",
+      "remove": "Supprimer le type",
+      "removeUnsaved": "Retirer ce type",
+      "removeTitle": "Supprimer le type",
+      "removeText": "Supprimer le type « {name} » ? Il sera supprimé à l’enregistrement. Un type avec une commande en cours ne peut pas être supprimé.",
+      "removeCancel": "Garder",
+      "removeConfirm": "Supprimer le type",
+      "mainLocked": "Quantité principale = somme des types",
+      "sumNote": "Prix, caution, photos et catégorie sont communs. Activez « Prix propre » pour un type à un autre prix.",
+      "errors": {
+        "nameRequired": "Saisissez le nom du type",
+        "nameTooLong": "Le nom du type fait 40 caractères au maximum",
+        "nameDuplicate": "Deux types ne peuvent pas porter le même nom",
+        "priceNegative": "Le prix ne peut pas être négatif"
+      },
+      "calendarTitle": "Disponible les 7 prochains jours",
+      "calendarChoose": "Choisir un type",
+      "calendarBranch": "Succursale",
+      "calendarFailed": "Le calendrier de certains types n’a pas pu être chargé. Les chiffres peuvent être inférieurs à la réalité.",
+      "all": "Tous",
+      "today": "Aujourd’hui"
     }
   },
   "public": {
@@ -957,6 +1022,8 @@
       "askBooking": "Parcourez les articles, choisissez vos dates et envoyez une demande de réservation.",
       "askContact": "Parcourez les articles et contactez la boutique.",
       "cta": "Voir et réserver"
-    }
+    },
+    "fromLabel": "Dès",
+    "chooseSize": "Choisir un type"
   }
 }

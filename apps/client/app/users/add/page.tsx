@@ -24,6 +24,7 @@ import {
   readOutlets,
   roleChoices,
   showsGrant,
+  grantKind,
   toggleGrant,
   validateStaffForm,
   type OutletOption,
@@ -252,7 +253,7 @@ export default function AddUserPage() {
             {errors.outletId && <span className="text-sm text-ar-danger">{err('outletId')}</span>}
           </div>
           {showsGrant(viewer?.role, form.role) && (
-            <GrantChips outlets={outlets} value={grant} home={form.outletId} onToggle={(id) => setGrant((g) => toggleGrant(g, id, form.outletId))} t={t} />
+            <GrantChips outlets={outlets} value={grant} home={form.outletId} kind={grantKind(form.role)} onToggle={(id) => setGrant((g) => toggleGrant(g, id, form.outletId))} t={t} />
           )}
         </Section>
 

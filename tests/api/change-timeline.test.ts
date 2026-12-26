@@ -337,6 +337,28 @@ describe('product snapshots and kinds (#519)', () => {
     ]);
   });
 
+  it('#1823 STOCK_TRANSFER row: PRODUCT_STOCK with both branches and the transfer sentence data', () => {
+    const details = JSON.stringify({
+      entityName: 'Áo dài đỏ',
+      transfer: {
+        fromOutletName: 'Quận 1',
+        toOutletName: 'Thủ Đức',
+        quantity: 5,
+        from: { before: 10, after: 5 },
+        to: { before: 2, after: 7 },
+      },
+    });
+    const e = buildChangeEntry({ id: 9, action: 'STOCK_TRANSFER', details, createdAt: '2026-12-19T03:00:00Z', user: null }, 'Product');
+    expect(e.kind).toBe('PRODUCT_STOCK');
+    expect(e.changes).toEqual([
+      { field: 'stock.Quận 1', from: 10, to: 5 },
+      { field: 'stock.Thủ Đức', from: 2, to: 7 },
+    ]);
+    expect(e.transfer).toEqual({ from: 'Quận 1', to: 'Thủ Đức', quantity: 5 });
+    // a row without the transfer block degrades to a plain entry
+    expect(buildChangeEntry({ id: 10, action: 'STOCK_TRANSFER', details: '{}', createdAt: '2026-12-19T03:00:00Z', user: null }, 'Product').kind).toBe('OTHER');
+  });
+
   it('PRODUCT_IMAGES: added 1, removed 1', () => {
     const e = productEntry(product(), product({ images: ['https://s3/a.jpg', 'https://s3/c.jpg'] }));
     expect(e.kind).toBe('PRODUCT_IMAGES');

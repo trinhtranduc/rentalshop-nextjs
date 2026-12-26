@@ -367,18 +367,22 @@
       "count": "Đã chọn {count} sản phẩm",
       "selectAll": "Chọn cả {total} sản phẩm",
       "clear": "Bỏ chọn",
-      "delete": "Xoá ({count})"
+      "delete": "Xoá ({count})",
+      "edit": "Sửa",
+      "editMax": "Chọn tối đa {max} sản phẩm"
     },
     "stock": {
       "left": "Còn {available}/{total}",
       "out": "Hết",
       "renting": "{count} đang thuê",
-      "otherOutlets": "Chi nhánh khác còn {count}"
+      "otherOutlets": "Chi nhánh khác còn {count}",
+      "leftToday": "Còn {available}/{total} hôm nay"
     },
     "price": {
       "perHour": "{price}/giờ",
       "blockFrom": "từ {price}/ngày · theo khối",
-      "blockTag": "theo khối"
+      "blockTag": "theo khối",
+      "from": "từ {price}"
     },
     "row": {
       "edit": "Sửa",
@@ -799,6 +803,67 @@
       "earned": "Đã cho thuê được",
       "earnedNote": "Không tính cọc, thế chân, phụ thu",
       "noCostTitle": "Chưa có sản phẩm nào có giá vốn"
+    },
+    "transfer": {
+      "title": "Chuyển kho",
+      "from": "Từ chi nhánh",
+      "to": "Đến chi nhánh",
+      "pick": "Chọn chi nhánh",
+      "product": "Sản phẩm",
+      "transferable": "Chuyển được",
+      "stockLine": "Kho {stock} · đang thuê {renting}",
+      "fillAll": "Chuyển hết",
+      "quantity": "Số lượng",
+      "total": "{products} sản phẩm, {units} cái",
+      "submit": "Chuyển",
+      "submitting": "Đang chuyển...",
+      "cancel": "Huỷ",
+      "done": "Đã chuyển kho {count} sản phẩm",
+      "loading": "Đang tải...",
+      "loadFailed": "Không tải được sản phẩm"
+    },
+    "variants": {
+      "count": "{count} loại",
+      "expand": "Xem các loại của {name}",
+      "collapse": "Thu gọn các loại của {name}",
+      "section": "Sản phẩm con",
+      "sectionCount": "Sản phẩm con ({count})",
+      "hint": "Một sản phẩm có nhiều loại (size, màu…). Mỗi loại có số lượng và mã vạch riêng.",
+      "add": "+ Thêm loại",
+      "firstNote": "Loại đầu tiên = sản phẩm đang có",
+      "name": "Tên loại",
+      "namePlaceholder": "Ví dụ: S, M, L",
+      "nameOf": "Tên loại {n}",
+      "quantity": "Số lượng",
+      "quantityOf": "Số lượng loại {name}",
+      "quantityAt": "Số lượng loại {name} tại {outlet}",
+      "renting": "Đang thuê",
+      "barcode": "Mã vạch",
+      "barcodeAuto": "Tự tạo",
+      "barcodeOf": "Mã vạch loại {n}",
+      "ownPriceShort": "Giá riêng",
+      "ownPrice": "Giá riêng cho loại này",
+      "priceOf": "Giá riêng loại {n}",
+      "remove": "Xoá loại",
+      "removeUnsaved": "Bỏ loại này",
+      "removeTitle": "Xoá loại",
+      "removeText": "Xoá loại “{name}”? Loại sẽ bị xoá khi bạn bấm Lưu. Loại còn đơn chưa xong thì không xoá được.",
+      "removeCancel": "Không xoá",
+      "removeConfirm": "Xoá loại",
+      "mainLocked": "Số lượng sản phẩm chính = tổng các loại",
+      "sumNote": "Giá, cọc, ảnh, danh mục dùng chung. Muốn một loại giá khác thì bật “Giá riêng”.",
+      "errors": {
+        "nameRequired": "Nhập tên loại",
+        "nameTooLong": "Tên loại tối đa 40 ký tự",
+        "nameDuplicate": "Hai loại không được trùng tên",
+        "priceNegative": "Giá không được âm"
+      },
+      "calendarTitle": "Còn trống 7 ngày tới",
+      "calendarChoose": "Chọn loại để xem",
+      "calendarBranch": "Chi nhánh",
+      "calendarFailed": "Không tải được lịch của một số loại. Số hiện ra có thể thấp hơn thực tế.",
+      "all": "Tất cả",
+      "today": "Hôm nay"
     }
   },
   "public": {
@@ -957,6 +1022,8 @@
       "askBooking": "Xem mẫu, chọn ngày thuê và gửi yêu cầu cho shop.",
       "askContact": "Xem mẫu và liên hệ shop.",
       "cta": "Xem mẫu và đặt thuê"
-    }
+    },
+    "fromLabel": "Từ",
+    "chooseSize": "Chọn loại"
   }
 }

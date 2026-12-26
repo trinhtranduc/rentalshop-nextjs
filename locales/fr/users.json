@@ -409,6 +409,8 @@
       "noOutlets": "Aucun point de location pour l'instant",
       "managedOutlets": "Points de location gérés",
       "managedOutletsHint": "Ajoute et modifie le personnel de ces points de location. Commandes et produits restent sur le point de location ci-dessus.",
+      "workOutlets": "Points de location où il travaille",
+      "workOutletsHint": "Il choisit le point de location où il travaille dans la barre du haut de la version web. Les commandes et les produits suivent le point de location choisi. Les applications mobiles restent sur celui indiqué ci-dessus.",
       "homeOutlet": "Point de location principal, toujours inclus",
       "passwordTitle": "Mot de passe de connexion",
       "password": "Mot de passe",

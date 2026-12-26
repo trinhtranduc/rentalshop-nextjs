@@ -26,6 +26,7 @@ final class BookingRequestsViewController: BaseViewControler {
         title = "booking.title".localized()
         // #1137: "Đơn online" in the navigation bar (the app's bar title text is white on white)
         navigationItem.titleView = BookingNavTitle.label(title)
+        BookingNavTitle.styleBar(of: navigationItem)
         view.backgroundColor = DS.Color.surface
         setupUI()
         NotificationCenter.default.addObserver(self, selector: #selector(reload), name: OrdersChangeSignal.name, object: nil)
@@ -234,6 +235,22 @@ final class BookingRequestCell: UITableViewCell {
 /// #1137 title in the navigation bar of the online-order screens. The app-wide bar appearance draws titles white on a
 /// white bar (AppDelegate), so these screens put a dark label in the bar instead.
 enum BookingNavTitle {
+    /// #1815: the same app-wide bar tints the back arrow white (`UINavigationBar.appearance().tintColor`), so on the white
+    /// bar the arrow cannot be seen. The online-order screens carry their own appearance with a dark arrow and back title.
+    static func styleBar(of item: UINavigationItem) {
+        let appearance = UINavigationBarAppearance()
+        appearance.configureWithOpaqueBackground()
+        appearance.backgroundColor = .white
+        appearance.titleTextAttributes = [.foregroundColor: DS.Color.text]
+        let arrow = UIImage(systemName: "chevron.backward", withConfiguration: UIImage.SymbolConfiguration(weight: .semibold))?
+            .withTintColor(DS.Color.text, renderingMode: .alwaysOriginal)
+        if let arrow { appearance.setBackIndicatorImage(arrow, transitionMaskImage: arrow) }
+        appearance.backButtonAppearance.normal.titleTextAttributes = [.foregroundColor: DS.Color.text]
+        item.standardAppearance = appearance
+        item.scrollEdgeAppearance = appearance
+        item.compactAppearance = appearance
+    }
+
     static func label(_ text: String?) -> UILabel {
         let label = V2.label(text, size: 18, weight: .bold)
         label.accessibilityTraits = UIAccessibilityTraitHeader
