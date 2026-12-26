@@ -851,7 +851,7 @@
       "removeCancel": "Keep",
       "removeConfirm": "Delete type",
       "mainLocked": "Main quantity = the sum of the types",
-      "sumNote": "Price, deposit, photos and category are shared. Turn on “Own price” for a type with a different price.",
+      "sumNote": "Price, booking deposit, photos and category are shared. Turn on “Own price” for a type with a different price.",
       "errors": {
         "nameRequired": "Enter a type name",
         "nameTooLong": "A type name has at most 40 characters",
