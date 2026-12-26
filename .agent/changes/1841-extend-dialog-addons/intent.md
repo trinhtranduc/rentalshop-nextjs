@@ -1,6 +1,6 @@
 # Extend dialog: each add-on's price and whether it renews
 
-Issue: #1841 · Author: coding agent · Status: in progress · Created: 2026-12-26
+Issue: #1841 · Author: coding agent · Status: implemented, in review · Created: 2026-12-26
 
 ## Problem
 

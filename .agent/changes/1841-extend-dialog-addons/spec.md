@@ -1,6 +1,6 @@
 # Spec — Extend dialog: each add-on's price and whether it renews
 
-Issue: #1841 · Status: draft · Intent: ./intent.md
+Issue: #1841 · Status: implemented · Intent: ./intent.md
 
 ## Behavior
 

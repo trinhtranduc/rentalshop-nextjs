@@ -1,6 +1,6 @@
 # Plan — Extend dialog: each add-on's price and whether it renews
 
-Issue: #1841 · Status: draft · Spec: ./spec.md
+Issue: #1841 · Status: implemented · Spec: ./spec.md
 
 ## Steps
 
