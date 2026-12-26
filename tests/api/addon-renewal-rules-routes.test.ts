@@ -27,7 +27,7 @@ const mockDb: any = {
   },
   merchants: { findById: jest.fn() },
   subscriptions: { findById: jest.fn(), update: jest.fn(async () => ({ id: 7 })) },
-  planLimitAddons: { findActiveByMerchant: jest.fn(async () => []), calculateTotal: jest.fn(async () => ({})) },
+  planLimitAddons: { findActiveByMerchant: jest.fn(async () => []), calculateTotal: jest.fn(async () => ({})), findByMerchant: jest.fn(async () => []) },
   subscriptionActivities: { create: jest.fn() },
 };
 jest.mock('@rentalshop/database', () => ({ db: mockDb, prisma: { $transaction: (fn: any) => fn(mockTx) } }));
@@ -157,6 +157,31 @@ describe('extend counts the renewed add-ons', () => {
     expect(d.addonMonthlyTotal).toBe(60000);
     expect(d.addonPrice).toBeCloseTo((d.extensionDays / d.selectedPeriodDays) * 60000, 1);
     expect(d.totalPrice).toBeCloseTo(d.extensionPrice + d.addonPrice, 1);
+  });
+
+  it('calculate (#1841): addonLines lists each add-on with its price or why it ends; other fields unchanged', async () => {
+    mockDb.planLimitAddons.findByMerchant.mockResolvedValueOnce([
+      { ...addonItems[0], name: 'Gói nhân viên', users: 2 },
+      { id: 41, addonPriceId: 2, packs: 1, unitPrice: 50000, packSize: 1, limitKind: 'feature', name: 'Chấm công', isActive: true },
+    ]);
+    mockDb.merchantAddons.renewalItems.mockResolvedValueOnce({
+      items: [addonItems[0], { id: 41, addonPriceId: 2, packs: 1, unitPrice: 50000, packSize: 1, limitKind: 'feature', isActive: true }],
+      catalog: new Map([...catalog, [2, { id: 2, monthlyPrice: 50000, isActive: false, packSize: 1 }]]),
+    });
+    const newEnd = new Date(sub.currentPeriodEnd.getTime() + 15 * DAY).toISOString();
+    const res: any = await extendCalc(req({}, `http://x/api/subscriptions/7/extend/calculate?newEndDate=${newEnd}`), { params: { id: '7' } });
+    expect(res.status).toBe(200);
+    const d = res.body.data;
+    expect(mockDb.planLimitAddons.findByMerchant).toHaveBeenCalledWith(5);
+    expect(d.addonLines).toEqual([
+      expect.objectContaining({ id: 40, name: 'Gói nhân viên', renew: true, endReason: null, units: 3, monthlyAmount: 60000 }),
+      expect.objectContaining({ id: 41, name: 'Chấm công', renew: false, endReason: 'pricePaused', endsAt: sub.currentPeriodEnd.toISOString(), price: 0 }),
+    ]);
+    expect(d.addonLines[0].price).toBeCloseTo(d.addonPrice, 1);
+    // existing keys keep their meaning
+    expect(d.addonMonthlyTotal).toBe(60000);
+    expect(d.totalPrice).toBeCloseTo(d.extensionPrice + d.addonPrice, 1);
+    expect(Object.keys(d)).toEqual(expect.arrayContaining(['extensionPrice', 'addonPrice', 'totalPrice', 'formula', 'addons', 'breakdown']));
   });
 
   it('extend without an amount charges plan + add-ons and renews the add-ons (price, pack size) in the transaction', async () => {

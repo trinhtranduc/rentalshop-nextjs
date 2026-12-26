@@ -20,8 +20,10 @@ import {
 import { formatDate, formatCurrency, Card, CardContent } from '@rentalshop/ui';
 import { ResponsiveDialogFooter, DetailsToggle } from './ResponsiveDialogFooter';
 import { Calendar, Loader2, Package } from 'lucide-react';
-import type { Subscription, BillingInterval, PlanLimitAddon } from '@rentalshop/types';
+import type { Subscription, BillingInterval } from '@rentalshop/types';
 import { subscriptionsApi } from '@rentalshop/utils';
+import type { AddonExtensionLine } from '@rentalshop/utils';
+import { addonLineLabel, addonLineStatus, addonLinesNote, addonFormulaSteps } from './extend-addon-lines';
 import { BILLING_CYCLES_ARRAY } from '@rentalshop/constants';
 import {
   extensionEndKeyForMonths,
@@ -100,6 +102,10 @@ export function SubscriptionExtendDialogEnhanced({
     usedValue?: number;
     remainingValue?: number;
     totalPrice?: number;
+    /** #870 the add-on part of the total */
+    addonPrice?: number;
+    /** #1841 each add-on: price for this extension, renews or ends (reason, date) */
+    addonLines?: AddonExtensionLine[];
     breakdown?: {
       currentPlan: {
         name: string;
@@ -134,15 +140,6 @@ export function SubscriptionExtendDialogEnhanced({
     priceEditedRef.current = value.trim() !== '';
     setManualPrice(value);
   };
-  const [addons, setAddons] = useState<PlanLimitAddon[]>([]);
-  const [totalAddonLimits, setTotalAddonLimits] = useState({
-    outlets: 0,
-    users: 0,
-    products: 0,
-    customers: 0,
-    orders: 0
-  });
-
   // New end day (Vietnam key) = Vietnam day of the current end + the billing period's months, clamped to the end
   // of the month (31 Jan + 1 month = 28/29 Feb). Browser-local month math lost or gained a day (#578 ADM-5).
   const endKeyFromPeriod = (interval: BillingInterval): string => {
@@ -170,42 +167,7 @@ export function SubscriptionExtendDialogEnhanced({
     }
   }, [billingPeriod, extensionMode, subscription, isOpen]);
 
-  // Fetch addons when dialog opens
-  useEffect(() => {
-    if (isOpen && subscription?.merchantId) {
-      const fetchAddons = async () => {
-        try {
-          const { planLimitAddonsApi } = await import('@rentalshop/utils');
-          const result = await planLimitAddonsApi.getMerchantPlanLimitAddons(
-            subscription.merchantId!,
-            { isActive: true, page: 1, limit: 100, offset: 0 }
-          );
-          
-          if (result.success && result.data) {
-            const activeAddons = result.data.addons || [];
-            setAddons(activeAddons);
-            
-            // Calculate total addon limits
-            const totals = activeAddons.reduce(
-              (acc, addon) => ({
-                outlets: acc.outlets + (addon.outlets || 0),
-                users: acc.users + (addon.users || 0),
-                products: acc.products + (addon.products || 0),
-                customers: acc.customers + (addon.customers || 0),
-                orders: acc.orders + (addon.orders || 0)
-              }),
-              { outlets: 0, users: 0, products: 0, customers: 0, orders: 0 }
-            );
-            setTotalAddonLimits(totals);
-          }
-        } catch (error) {
-          console.error('Error fetching addons:', error);
-        }
-      };
-      
-      fetchAddons();
-    }
-  }, [isOpen, subscription?.merchantId]);
+  // #1841 the add-on rows come with the price (calculate response `addonLines`), so they always match what is charged
 
   // Calculate price when newEndDate changes
   useEffect(() => {
@@ -265,6 +227,8 @@ export function SubscriptionExtendDialogEnhanced({
             usedValue: result.data.usedValue,
             remainingValue: result.data.remainingValue,
             totalPrice: result.data.totalPrice,
+            addonPrice: result.data.addonPrice,
+            addonLines: Array.isArray(result.data.addonLines) ? result.data.addonLines : undefined,
             breakdown: result.data.breakdown,
             formula: formula
           });
@@ -329,8 +293,6 @@ export function SubscriptionExtendDialogEnhanced({
     setCalculation(null);
     setManualPrice('');
     priceEditedRef.current = false;
-    setAddons([]);
-    setTotalAddonLimits({ outlets: 0, users: 0, products: 0, customers: 0, orders: 0 });
     onClose();
   };
 
@@ -342,6 +304,51 @@ export function SubscriptionExtendDialogEnhanced({
   const correction = extensionMode === 'custom' && isEndCorrection(newEndDate, subscription.currentPeriodEnd);
   const correctionDays = correction ? correctionDaysRemoved(newEndDate, subscription.currentPeriodEnd) : 0;
   const correctionInPast = correction && newEndDate < todayShopKey();
+
+  // #1841 add-on rows (a correction does not touch add-ons: no box), their note and the formula steps
+  const addonLines: AddonExtensionLine[] = !correction && calculation?.addonLines ? calculation.addonLines : [];
+  const money = (n: number) => formatCurrency(n, (calculation?.currency || 'VND') as any);
+  const addonSteps = calculation
+    ? addonFormulaSteps(
+        addonLines,
+        {
+          planPrice: calculation.extensionPrice,
+          addonPrice: calculation.addonPrice ?? 0,
+          totalPrice: calculation.totalPrice ?? calculation.extensionPrice,
+        },
+        money
+      )
+    : null;
+  const addonNote = addonLinesNote(addonLines);
+  const statusNow = new Date();
+
+  const renderCalculationDetails = () =>
+    calculation?.formula ? (
+      <div className="pt-1 border-t border-gray-200 space-y-1">
+        <div className={`text-[10px] text-gray-600 font-medium ${detailsCls}`}>Calculation Details:</div>
+        <div className={`text-[10px] text-gray-500 space-y-0.5 ${detailsCls}`}>
+          {calculation.formula.step1 && <div>1. {calculation.formula.step1}</div>}
+          {calculation.formula.step2 && <div>2. {calculation.formula.step2}</div>}
+          {addonSteps ? (
+            <>
+              <div data-testid="extend-formula-addons">3. {addonSteps.addons}</div>
+              <div className="font-semibold text-gray-700" data-testid="extend-formula-total">4. {addonSteps.total}</div>
+            </>
+          ) : (
+            calculation.formula.step3 && (
+              <div className="font-semibold text-gray-700">3. {calculation.formula.step3}</div>
+            )
+          )}
+          {!calculation.formula.step1 && calculation.formula.calculation && (
+            <div className="font-mono text-[10px]">{calculation.formula.calculation}</div>
+          )}
+          {!calculation.formula.step1 && calculation.formula.withRemaining && (
+            <div className="font-medium text-[10px]">{calculation.formula.withRemaining}</div>
+          )}
+        </div>
+        <DetailsToggle open={showDetails} onToggle={() => setShowDetails(v => !v)} />
+      </div>
+    ) : null;
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
@@ -439,25 +446,7 @@ export function SubscriptionExtendDialogEnhanced({
                             {calculation.extensionDays} days
                           </Badge>
                         </div>
-                        {calculation.formula && (
-                          <div className="pt-1 border-t border-gray-200 space-y-1">
-                            <div className={`text-[10px] text-gray-600 font-medium ${detailsCls}`}>Calculation Details:</div>
-                            <div className={`text-[10px] text-gray-500 space-y-0.5 ${detailsCls}`}>
-                              {calculation.formula.step1 && <div>1. {calculation.formula.step1}</div>}
-                              {calculation.formula.step2 && <div>2. {calculation.formula.step2}</div>}
-                              {calculation.formula.step3 && (
-                                <div className="font-semibold text-gray-700">3. {calculation.formula.step3}</div>
-                              )}
-                              {!calculation.formula.step1 && calculation.formula.calculation && (
-                                <div className="font-mono text-[10px]">{calculation.formula.calculation}</div>
-                              )}
-                              {!calculation.formula.step1 && calculation.formula.withRemaining && (
-                                <div className="font-medium text-[10px]">{calculation.formula.withRemaining}</div>
-                              )}
-                            </div>
-                            <DetailsToggle open={showDetails} onToggle={() => setShowDetails(v => !v)} />
-                          </div>
-                        )}
+                        {renderCalculationDetails()}
                       </div>
                     </div>
                   ) : (
@@ -540,25 +529,7 @@ export function SubscriptionExtendDialogEnhanced({
                           {calculation.extensionDays} days
                         </Badge>
                       </div>
-                      {calculation.formula && (
-                        <div className="pt-1 border-t border-gray-200 space-y-1">
-                            <div className={`text-[10px] text-gray-600 font-medium ${detailsCls}`}>Calculation Details:</div>
-                          <div className={`text-[10px] text-gray-500 space-y-0.5 ${detailsCls}`}>
-                            {calculation.formula.step1 && <div>1. {calculation.formula.step1}</div>}
-                            {calculation.formula.step2 && <div>2. {calculation.formula.step2}</div>}
-                            {calculation.formula.step3 && (
-                              <div className="font-semibold text-gray-700">3. {calculation.formula.step3}</div>
-                            )}
-                            {!calculation.formula.step1 && calculation.formula.calculation && (
-                              <div className="font-mono">{calculation.formula.calculation}</div>
-                            )}
-                            {!calculation.formula.step1 && calculation.formula.withRemaining && (
-                              <div className="font-medium">{calculation.formula.withRemaining}</div>
-                            )}
-                          </div>
-                          <DetailsToggle open={showDetails} onToggle={() => setShowDetails(v => !v)} />
-                        </div>
-                      )}
+                      {renderCalculationDetails()}
                     </div>
                   </div>
                 ) : (
@@ -571,27 +542,35 @@ export function SubscriptionExtendDialogEnhanced({
             </div>
           )}
 
-          {/* Active Addons - Compact */}
-          {addons.length > 0 && (
-            <Card>
+          {/* #1841 Add-ons: price for this extension, renews or ends (date, reason) */}
+          {addonLines.length > 0 && (
+            <Card data-testid="extend-addons">
               <CardContent className="pt-4">
                 <div className="flex items-center gap-2 mb-2">
                   <Package className="h-4 w-4 text-action-primary" />
-                  <Label className="text-xs font-semibold">Active Addons ({addons.length})</Label>
+                  <Label className="text-xs font-semibold">Add-ons ({addonLines.length})</Label>
+                  <span className="ml-auto text-xs font-semibold text-gray-700">
+                    + {money(calculation?.addonPrice ?? 0)}
+                  </span>
                 </div>
-                <div className="space-y-1.5">
-                  <div className="text-xs text-gray-600">
-                    Additional limits: {[
-                      totalAddonLimits.outlets > 0 && `${totalAddonLimits.outlets} Outlets`,
-                      totalAddonLimits.users > 0 && `${totalAddonLimits.users} Users`,
-                      totalAddonLimits.products > 0 && `${totalAddonLimits.products} Products`,
-                      totalAddonLimits.customers > 0 && `${totalAddonLimits.customers} Customers`,
-                      totalAddonLimits.orders > 0 && `${totalAddonLimits.orders} Orders`
-                    ].filter(Boolean).join(', ') || 'None'}
-                  </div>
-                  <div className="text-xs text-gray-500 italic">
-                    Addons will remain active after extension
-                  </div>
+                <div className="space-y-2">
+                  {addonLines.map((line) => {
+                    const status = addonLineStatus(line, statusNow, (iso) => formatDate(iso));
+                    return (
+                      <div key={line.id} className="flex items-start justify-between gap-3 text-xs" data-testid="extend-addon-row">
+                        <div className="min-w-0">
+                          <div className="font-medium text-gray-900 break-words">{addonLineLabel(line)}</div>
+                          <div className={status.renews ? 'text-green-700' : 'text-amber-700'}>{status.text}</div>
+                        </div>
+                        <div className="shrink-0 font-medium text-gray-900">{money(line.price)}</div>
+                      </div>
+                    );
+                  })}
+                  {addonNote && (
+                    <div className="pt-1 border-t border-gray-200 text-xs text-gray-600" data-testid="extend-addons-note">
+                      {addonNote}
+                    </div>
+                  )}
                 </div>
               </CardContent>
             </Card>
