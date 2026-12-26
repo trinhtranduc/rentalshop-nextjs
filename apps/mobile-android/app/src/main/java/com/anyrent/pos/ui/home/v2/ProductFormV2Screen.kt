@@ -669,7 +669,8 @@ fun ProductFormV2Screen(
                 // #1305 rule 21: locked quantity = the sum, one row per loại, "+ Thêm loại"
                 VariantsFormBlock(
                     drafts = drafts,
-                    outletId = null,
+                    // #1840: the branch in use, as the − / + edit it (iOS shows the same); null only before the branch is known
+                    outletId = outletId,
                     nameEditableId = convertingId,
                     showNote = ProductVariants.showsFirstVariantNote(convertingId != null && (counts?.total ?: 0) > 0, drafts),
                     issue = variantIssue,
