@@ -24,7 +24,7 @@ import { softDeleteProducts, openOrdersByProductAndOutlet, PRODUCT_HAS_OPEN_ORDE
 import { buildProductAuditSnapshot, safeAudit } from '../../../../lib/change-timeline';
 import { API, USER_ROLE, VALIDATION, ORDER_STATUS, isOutletRole } from '@rentalshop/constants';
 import { otherActiveOutletsFor, otherOutletStock } from '../../../../lib/other-outlet-stock';
-import { changedSharedFields, heldOutletsLabel, holdsOrListsAt, otherOutletsHolding, sharedFieldsLockedFor } from '../../../../lib/product-branch-rules';
+import { changedSharedFields, heldOutletsLabel, otherOutletsHolding, sharedFieldsLockedFor } from '../../../../lib/product-branch-rules';
 import { autoListOutletIdsForStockWrite, isOldListingClient } from '../../../../lib/product-listing';
 import { availableStock, lowersStockBelowRenting } from '../../../../lib/outlet-stock-upsert';
 
@@ -407,15 +407,8 @@ export async function PUT(
           );
         }
 
-        // OUTLET_ADMIN / OUTLET_INVENTORY change shared fields only of a product their outlet holds (a 0-stock row
-        // from #825 does not count) or lists (#1341: a listed product that sold out stays editable): a branch must not
-        // rename or reprice what only another branch stocks
-        if (!sharedLocked && changesShared && !holdsOrListsAt(existingProduct.outletStock, userScope.outletId)) {
-          return NextResponse.json(
-            ResponseBuilder.error('PRODUCT_NOT_AVAILABLE_AT_OUTLET'),
-            { status: API.STATUS.FORBIDDEN }
-          );
-        }
+        // #1849 (owner 2026-12-27): OUTLET_ADMIN / OUTLET_INVENTORY change the shared fields of any product of their
+        // shop, whether or not their outlet holds or lists it (was 403 PRODUCT_NOT_AVAILABLE_AT_OUTLET, #825 / #1341)
 
         type StockRow = { outletId?: unknown } | null;
         type StoredRow = { outlet?: { id?: number } | null };

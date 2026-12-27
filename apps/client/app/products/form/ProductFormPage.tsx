@@ -30,7 +30,6 @@ import {
   defaultListedOutletId,
   isBranchRole,
   sharedFieldsLockedFor,
-  branchMayEditShared,
   roleMayCreateProducts,
   checkPhotos,
   emptyForm,
@@ -570,7 +569,8 @@ export function ProductFormPage({ productId }: { productId: number | null }) {
     if (typeof id === 'number') rentingOf[id] = Number(row.renting) || 0;
   }
   // #825: OUTLET_ADMIN / kho change shared fields only of a product their outlet holds (the API refuses the others)
-  const locked = sharedLocked || (isEdit && branchOutletId != null && !!data.product && !branchMayEditShared(data.product, branchOutletId));
+  // #1849 (owner 2026-12-27): only OUTLET_STAFF is limited to its branch stock; admin / kho edit any product of the shop
+  const locked = sharedLocked;
 
   const addFiles = (list: FileList | null) => {
     if (!list || locked) return;
@@ -725,7 +725,7 @@ export function ProductFormPage({ productId }: { productId: number | null }) {
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         <div className="flex min-w-0 flex-col gap-4">
-          {locked && <p className="m-0 rounded-xl border border-ar-line bg-ar-surface-muted px-4 py-3 text-sm text-ar-ink-2">{t(sharedLocked ? 'form.branchLocked' : 'form.branchNotHeld')}</p>}
+          {locked && <p className="m-0 rounded-xl border border-ar-line bg-ar-surface-muted px-4 py-3 text-sm text-ar-ink-2">{t('form.branchLocked')}</p>}
           <fieldset disabled={locked} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
           <Card title={t('form.sections.info')}>
             <Field id="pf-name" label={t('form.name')} required={t('form.required')} error={err('name')}>

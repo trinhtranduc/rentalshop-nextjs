@@ -428,21 +428,6 @@ export function branchHoldsProduct(p: Pick<ProductSource, 'outletStock'> & { out
   return !!row && (num(row.stock) > 0 || num(row.renting) > 0);
 }
 
-/**
- * #1849: whether OUTLET_ADMIN / OUTLET_INVENTORY may change the shared fields here. Same rule as the API
- * (`holdsOrListsAt`, #1341 rule 15): the branch holds the product, or lists it ("Hiện ở chi nhánh"; a missing
- * `isListed` counts as listed). A sold-out product a branch still lists stays editable, e.g. in a one-branch shop.
- */
-export function branchMayEditShared(
-  p: Pick<ProductSource, 'outletStock'> & { outletStock?: Array<{ renting?: Num; isListed?: boolean | null }> | null },
-  outletId: number | undefined
-): boolean {
-  if (!outletId) return false;
-  if (branchHoldsProduct(p, outletId)) return true;
-  const row = (p.outletStock || []).find((r) => (r?.outlet?.id ?? r?.outletId) === outletId) as { isListed?: boolean | null } | undefined;
-  return !!row && row.isListed !== false;
-}
-
 export interface PayloadOptions {
   canEditPricing: boolean;
   /** #825: the branch of a branch-role user. Its stock row is the only one sent. */
