@@ -14,6 +14,19 @@ import org.junit.Test
 
 /** #1305 sản phẩm con (loại): grouping, sums, picker rules, names, the form's rows and what a save sends */
 class ProductVariantsTest {
+
+    /** #1840: the form's loại rows show the branch in use, not every branch (Main Branch 23, Outlet 2 6) */
+    @Test
+    fun formRowsShowTheBranchInUse() {
+        val first = VariantDraft(key = "p30", id = 30, stock = mapOf(1 to 23, 3 to 6))
+        val added = VariantDraft(key = "n1", stock = mapOf(1 to 1))
+        assertEquals(23, ProductVariants.quantityAt(first, 1))
+        assertEquals(24, ProductVariants.mainQuantity(listOf(first, added), 1))
+        // + on the first row edits only Main Branch; Outlet 2 keeps its 6
+        val more = ProductVariants.withQuantity(first, 1, 24)
+        assertEquals(24, ProductVariants.quantityAt(more, 1))
+        assertEquals(6, more.stock[3])
+    }
     private fun variant(
         id: Int,
         label: String?,
