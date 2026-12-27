@@ -15,6 +15,7 @@ lists its products there, so the API accepts the save and only the web blocks it
 ## Outcome
 
 The web form locks the shared fields for a branch role only when the API would refuse them. OUTLET_STAFF is unchanged.
+A sold-out product (0 units) can be saved on edit by anyone who may edit it, as the API and both apps allow.
 
 ## Constraints
 

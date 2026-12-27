@@ -10,5 +10,8 @@ Status: in-progress
 2. `ProductFormPage` locks an edit for a branch role (OUTLET_ADMIN, OUTLET_INVENTORY) when `branchMayEditShared` is false,
    instead of `branchHoldsProduct`. OUTLET_STAFF stays locked (`sharedFieldsLockedFor`).
 3. `branchHoldsProduct` keeps its meaning (other callers, delete).
+4. Found in the browser check 27/12: `validateForm` refused a total of 0 units for everyone ("Số lượng phải lớn hơn 0"),
+   so nobody could save a sold-out product on the web. The API (`totalStock` min 0), iOS and Android accept 0. On edit
+   (`isEdit: true`) 0 units is valid; create keeps asking for a quantity; a negative branch quantity stays an error.
 
 Out of scope: the API rule, the apps, delete, "no other branch holds it" (#1779 style) for edit.
