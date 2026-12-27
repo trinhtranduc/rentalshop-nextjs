@@ -9,8 +9,9 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useFormatCurrency, useToast } from '@rentalshop/ui';
-import { useAuth, usePermissions } from '@rentalshop/hooks';
-import { productsApi, SHOP_TIMEZONE } from '@rentalshop/utils';
+import { useAuth, useOutletsData, usePermissions } from '@rentalshop/hooks';
+import { useWorkingUser } from '../../components/shell/use-outlet-choice';
+import { productsApi, SHOP_TIMEZONE, type ProductGroupDetail } from '@rentalshop/utils';
 import { ICONS, ShellIcon } from '../../components/shell/Icon';
 import { cardClass, outlineBtn, primaryBtn, Skeleton, type T } from '../../orders/list/parts';
 import { Modal } from '../../orders/create/parts';
@@ -22,6 +23,9 @@ import { draftFromProduct, savedBlock } from '../block-model';
 import { publicPriceModeFlag, showPublicPriceFlag } from '../../settings/settings-model';
 import { shopPageStatus, type PriceKindsSource, type ShopPageStatus } from '../../[tenantKey]/products/lib/public-price';
 import { defaultModeOf, imagesOf, sharedFieldsLockedFor, type ProductSource } from '../form/form-model';
+import { useProductVariantsEnabled } from '../variants/useProductVariantsEnabled';
+import { VariantCalendar } from '../variants/VariantCalendar';
+import { mainOutletRows, sumLines, variantLines } from '../variants/detail-model';
 
 const CHECK_ICON = 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11';
 const LIST_ICON = 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01';
@@ -39,6 +43,26 @@ type Product = ProductLike &
     updatedAt?: string | null;
     outletStock?: Array<{ stock?: number; available?: number; renting?: number; isListed?: boolean | null; outlet?: { id?: number | null; name?: string | null } | null }> | null;
   };
+
+/** #1305 the main product of a loại (flag on): its loại with their stock per branch; null = plain product or not loaded */
+function useGroup(groupId: number | null, enabled: boolean | null, nonce: number): ProductGroupDetail | null {
+  const [group, setGroup] = useState<ProductGroupDetail | null>(null);
+  useEffect(() => {
+    if (!groupId || !enabled) {
+      setGroup(null);
+      return;
+    }
+    let live = true;
+    productsApi
+      .getProductGroup(groupId)
+      .then((res) => live && setGroup(res.success && res.data ? res.data : null))
+      .catch(() => live && setGroup(null));
+    return () => {
+      live = false;
+    };
+  }, [groupId, enabled, nonce]);
+  return group;
+}
 
 type State = { kind: 'loading' } | { kind: 'failed' } | { kind: 'notFound' } | { kind: 'ready'; product: Product };
 
@@ -155,10 +179,16 @@ export default function ProductDetailPage() {
   const { toastSuccess } = useToast();
   const { canManageProducts, canUpdateProducts } = usePermissions();
   const { user, refreshUser } = useAuth();
+  // #1831 the picked branch, not the stored one (the stock table and the branch rows follow it)
+  const workingUser = useWorkingUser(user);
   // #825: OUTLET_STAFF does not delete products (a product is shared by every branch)
   const canDeleteProducts = canManageProducts && !sharedFieldsLockedFor((user as unknown as { role?: string } | null)?.role);
   const [nonce, setNonce] = useState(0);
   const state = useProduct(id, nonce);
+  // #1305 flag on: a loại opens as its main product ("Sản phẩm con (N)", the free calendar)
+  const variantsOn = useProductVariantsEnabled();
+  const group = useGroup(state.kind === 'ready' ? ((state.product as { groupId?: number | null }).groupId ?? null) : null, variantsOn, nonce);
+  const { outlets: shopOutlets } = useOutletsData();
   // #1189: the price table is edited by roles that may edit prices (not OUTLET_STAFF; the API refuses them too)
   const canEditPrices = canManageProducts && canUpdateProducts && (user as unknown as { role?: string } | null)?.role !== 'OUTLET_STAFF';
 
@@ -224,8 +254,14 @@ export default function ProductDetailPage() {
   const both = prices.once != null && prices.day != null;
   const images = imagesOf(p.images).slice(0, 3);
   // #830: a branch user's table shows its own outlet; OUTLET_ADMIN / kho get the others below (otherOutlets)
-  const typedUser = user as unknown as { role?: string; outletId?: number; outlet?: { id?: number } } | null;
-  const rows = ownStockRows(p.outletStock, typedUser ? { role: typedUser.role, outletId: typedUser.outletId ?? typedUser.outlet?.id } : null);
+  const typedUser = workingUser as unknown as { role?: string; outletId?: number; outlet?: { id?: number } } | null;
+  const ownRows = ownStockRows(p.outletStock, typedUser ? { role: typedUser.role, outletId: typedUser.outletId ?? typedUser.outlet?.id } : null);
+  // #1305 a main product: the branch table adds every loại up
+  const rows = group ? mainOutletRows(ownRows, group.variants) : ownRows;
+  const ownOutletIds = ownRows.length > 0 && ownRows.length < (p.outletStock?.length ?? 0) ? ownRows.map((r) => Number(r.outlet?.id)).filter(Boolean) : null;
+  const lines = group ? variantLines(group.variants, ownOutletIds) : [];
+  const lineSum = sumLines(lines);
+  const ownOutletId = typedUser && ['OUTLET_ADMIN', 'OUTLET_STAFF', 'OUTLET_INVENTORY'].includes(typedUser.role || '') ? typedUser.outletId ?? typedUser.outlet?.id ?? null : null;
   const others = (p.otherOutlets || []).filter(Boolean);
   const sum = rows.reduce<{ stock: number; available: number; renting: number }>(
     (acc, r) => ({ stock: acc.stock + (Number(r.stock) || 0), available: acc.available + (Number(r.available) || 0), renting: acc.renting + (Number(r.renting) || 0) }),
@@ -244,7 +280,8 @@ export default function ProductDetailPage() {
   const runDelete = async () => {
     setDeleting(true);
     try {
-      const res = await productsApi.deleteProduct(p.id);
+      // #1305 a main product goes with all its loại (refused while one is on an open order)
+      const res = group ? await productsApi.deleteProductGroup(group.id) : await productsApi.deleteProduct(p.id);
       // A refused delete (e.g. PRODUCT_HAS_OPEN_ORDERS, #389) is shown by the global error handler; stay here.
       if (!res.success) {
         setConfirm(false);
@@ -265,8 +302,8 @@ export default function ProductDetailPage() {
       {backLink}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="m-0 break-words text-2xl font-bold text-ar-ink">{p.name}</h1>
-          {p.barcode && <p className="m-0 mt-1 font-mono text-sm tabular-nums text-ar-muted">{p.barcode}</p>}
+          <h1 className="m-0 break-words text-2xl font-bold text-ar-ink">{group ? group.name : p.name}</h1>
+          {!group && p.barcode && <p className="m-0 mt-1 font-mono text-sm tabular-nums text-ar-muted">{p.barcode}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href={`/availability?productId=${p.id}`} className={outlineBtn}>
@@ -408,6 +445,53 @@ export default function ProductDetailPage() {
             )}
           </section>
 
+          {group && (
+            <>
+              <section className={`${cardClass} overflow-hidden`} aria-labelledby="variants-title" data-testid="variants-section">
+                <h2 id="variants-title" className="m-0 px-5 pb-2 pt-[18px] text-lg font-bold text-ar-ink">{t('variants.sectionCount', { count: lines.length })}</h2>
+                <div className="overflow-x-auto">
+                  <table className="w-full border-collapse text-[15px]">
+                    <thead>
+                      <tr className="bg-ar-surface-muted text-left">
+                        <th scope="col" className={`${th} pl-5`}>{t('variants.name')}</th>
+                        <th scope="col" className={`${th} text-right`}>{t('variants.quantity')}</th>
+                        <th scope="col" className={`${th} text-right`}>{t('variants.renting')}</th>
+                        <th scope="col" className={th}>{t('variants.barcode')}</th>
+                        <th scope="col" className={`${th} pr-5 text-right`}>{t('detail.available')}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {lines.map((l) => (
+                        <tr key={l.id} className={`border-t border-ar-subtle ${l.id === p.id ? 'bg-ar-primary-soft/40' : ''}`} data-testid={`variant-line-${l.id}`}>
+                          <td className="py-2.5 pl-5 pr-2 font-semibold text-ar-ink">
+                            <Link href={`/products/${l.id}`} className="text-inherit no-underline hover:text-ar-primary-ink">{l.name}</Link>
+                          </td>
+                          <td className="px-2 py-2.5 text-right tabular-nums text-ar-ink">{l.total}</td>
+                          <td className="px-2 py-2.5 text-right tabular-nums text-ar-ink-2">{l.renting}</td>
+                          <td className="px-2 py-2.5 font-mono tabular-nums text-ar-ink-2">{l.barcode || '—'}</td>
+                          <td className={`py-2.5 pl-2 pr-5 text-right font-semibold tabular-nums ${l.available > 0 ? 'text-ar-done' : 'text-ar-danger'}`}>{l.available}</td>
+                        </tr>
+                      ))}
+                      <tr className="border-t border-ar-line bg-ar-surface-muted font-bold">
+                        <td className="py-2.5 pl-5 pr-2 text-ar-ink">{t('detail.sum')}</td>
+                        <td className="px-2 py-2.5 text-right tabular-nums text-ar-ink">{lineSum.total}</td>
+                        <td className="px-2 py-2.5 text-right tabular-nums text-ar-ink-2">{lineSum.renting}</td>
+                        <td />
+                        <td className="py-2.5 pl-2 pr-5 text-right tabular-nums text-ar-done">{lineSum.available}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+              <VariantCalendar
+                variants={lines.map((l) => ({ id: l.id, name: l.name }))}
+                outlets={shopOutlets as Array<{ id: number; name: string; isDefault?: boolean | null; isActive?: boolean | null }>}
+                ownOutletId={ownOutletId}
+                t={t}
+              />
+            </>
+          )}
+
           {others.length > 0 && (
             <section className={`${cardClass} overflow-hidden`} aria-labelledby="other-outlets-title">
               <h2 id="other-outlets-title" className="m-0 px-5 pt-[18px] text-lg font-bold text-ar-ink">{t('detail.otherOutletsTitle')}</h2>
@@ -444,10 +528,12 @@ export default function ProductDetailPage() {
               <dt className="text-sm text-ar-muted">{t('detail.category')}</dt>
               <dd className="m-0 font-semibold text-ar-ink">{p.category?.name || '—'}</dd>
             </div>
-            <div>
-              <dt className="text-sm text-ar-muted">{t('detail.barcode')}</dt>
-              <dd className="m-0 break-all font-mono tabular-nums text-ar-ink">{p.barcode || '—'}</dd>
-            </div>
+            {!group && (
+              <div>
+                <dt className="text-sm text-ar-muted">{t('detail.barcode')}</dt>
+                <dd className="m-0 break-all font-mono tabular-nums text-ar-ink">{p.barcode || '—'}</dd>
+              </div>
+            )}
             <div className="border-t border-ar-subtle pt-3">
               <dt className="text-sm text-ar-muted">{t('detail.created')}</dt>
               <dd className="m-0 tabular-nums text-ar-ink-2">{fmtStamp(p.createdAt)}</dd>
@@ -481,7 +567,7 @@ export default function ProductDetailPage() {
           </>
         }
       >
-        <p className="m-0 text-[15px] text-ar-ink">{t('delete.one', { name: p.name })}</p>
+        <p className="m-0 text-[15px] text-ar-ink">{t('delete.one', { name: group ? group.name : p.name })}</p>
       </Modal>
     </div>
   );

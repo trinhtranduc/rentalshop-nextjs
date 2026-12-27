@@ -201,9 +201,19 @@ export function canGrantOutlets(viewerRole?: string | null): boolean {
   return canPickOutlet(viewerRole);
 }
 
-/** "Chi nhánh được quản lý" shows when the viewer may grant and the user is (or becomes) an outlet admin. */
+const GRANT_ROLES = ['OUTLET_ADMIN', 'OUTLET_STAFF', 'OUTLET_INVENTORY'];
+
+/**
+ * The outlet list shows when the viewer may grant and the user is (or becomes) an outlet admin, staff or kho user.
+ * #1829: an admin's list is the outlets they manage users in; a staff / kho user's is the outlets they work in.
+ */
 export function showsGrant(viewerRole?: string | null, role?: string | null): boolean {
-  return canGrantOutlets(viewerRole) && upper(role) === 'OUTLET_ADMIN';
+  return canGrantOutlets(viewerRole) && GRANT_ROLES.includes(upper(role));
+}
+
+/** Which copy the list uses: "Chi nhánh được quản lý" for an admin, "Chi nhánh làm việc" for staff and kho users */
+export function grantKind(role?: string | null): 'admin' | 'staff' {
+  return upper(role) === 'OUTLET_ADMIN' ? 'admin' : 'staff';
 }
 
 /** The grant always holds the home outlet; unique, sorted. */
@@ -233,7 +243,7 @@ export function readManagedOutlets(profile: unknown): OutletOption[] {
 }
 
 /**
- * Body field for create / edit: `managedOutletIds` only when the viewer may grant and the user is an outlet admin.
+ * Body field for create / edit: `managedOutletIds` only when the viewer may grant and the user has a grant role.
  * Anything else sends nothing, so the API keeps (or, on a role change, drops) what is stored.
  */
 export function grantPayload(viewerRole: string | null | undefined, role: string | null | undefined, grant: number[], home: number | null): { managedOutletIds?: number[] } {

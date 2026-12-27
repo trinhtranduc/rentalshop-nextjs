@@ -807,7 +807,19 @@
       "notListed": "此门店未显示该商品",
       "collectAtReturn": "归还时补收",
       "refundAtReturn": "归还时退还客户",
-      "atReturnNothing": "归还时"
+      "atReturnNothing": "归还时",
+      "variants": {
+        "title": "选择种类",
+        "close": "关闭",
+        "cancel": "取消",
+        "addToCart": "加入购物车 · {count} 件",
+        "pickDays": "请先选择租用日期，才能看到每个种类的空闲数量。",
+        "free": "剩余 {free}",
+        "out": "已无空闲",
+        "less": "{name} 减少一件",
+        "more": "{name} 增加一件",
+        "count": "{count} 种"
+      }
     },
     "tabs": {
       "label": "订单列表",

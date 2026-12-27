@@ -59,7 +59,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '/cho-thue-ao-cuoi', changeFrequency: 'weekly', priority: 0.85 },
     { path: '/cho-thue-trang-thiet-bi', changeFrequency: 'weekly', priority: 0.85 },
     { path: '/cho-thue-trang-phuc', changeFrequency: 'weekly', priority: 0.85 },
-    { path: '/blog', changeFrequency: 'daily', priority: 0.8 },
     { path: '/affiliate', changeFrequency: 'monthly', priority: 0.6 },
     { path: '/terms', changeFrequency: 'yearly', priority: 0.5 },
     { path: '/privacy', changeFrequency: 'yearly', priority: 0.5 },

@@ -332,6 +332,9 @@ object ApiErrorMessages {
         "PRODUCT_RETRIEVED_SUCCESS" -> R.string.api_error_product_retrieved_success
         "PRODUCT_SHARED_FIELDS_MERCHANT_ONLY" -> R.string.api_error_product_shared_fields_merchant_only
         "PRODUCT_UPDATED_SUCCESS" -> R.string.api_error_product_updated_success
+        "PRODUCT_VARIANT_LIMIT" -> R.string.api_error_product_variant_limit
+        "PRODUCT_VARIANT_NAME_DUPLICATE" -> R.string.api_error_product_variant_name_duplicate
+        "PRODUCT_VARIANT_NAME_REQUIRED" -> R.string.api_error_product_variant_name_required
         "PRODUCTS_FETCHED" -> R.string.api_error_products_fetched
         "PRODUCTS_FOUND" -> R.string.api_error_products_found
         "PROFILE_UPDATED_SUCCESS" -> R.string.api_error_profile_updated_success

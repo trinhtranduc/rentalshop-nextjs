@@ -497,3 +497,24 @@ object OrderDetailLogic {
 
 /** Days shown under "Booked", "Hand over" and "Return" of the order detail step bar */
 data class ProgressDays(val booked: String?, val handOver: String?, val returned: String?)
+
+/** #1814: a tap on an item line of the order detail opens the product detail of that line's `productId` (iOS `OrderItemOpenLogic`) */
+object OrderItemOpenLogic {
+    sealed interface Decision {
+        /** Read this product, then open its detail */
+        data class Open(val productId: Int) : Decision
+
+        /** An old line without a product id: one catalog sentence, the order stays */
+        data object Unavailable : Decision
+    }
+
+    fun decide(productId: Int?): Decision = if (productId != null && productId > 0) Decision.Open(productId) else Decision.Unavailable
+
+    /** While the product loads a second tap is ignored, so two screens are never opened */
+    data class LoadGuard(val isLoading: Boolean = false) {
+        /** The guard to keep when the caller may start loading; null when a load is already running */
+        fun begin(): LoadGuard? = if (isLoading) null else LoadGuard(true)
+
+        fun finish(): LoadGuard = LoadGuard(false)
+    }
+}

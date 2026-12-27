@@ -37,6 +37,7 @@ import type { BookingOutlet } from './BookingPicker';
 import { ImageSearchPanel } from './ImageSearchPanel';
 import { ScanSearchIcon } from './AiSearchIcon';
 import { canSearchByImage } from '../lib/image-search';
+import { groupTiles, lowestLoai, tileOf, type ProductTile } from '../lib/variants';
 
 interface PublicProductGridProps {
   products: Product[];
@@ -70,9 +71,20 @@ interface PublicProductGridProps {
   outletFromUrl?: boolean;
   /** #1724 the list of another branch is loading: the current one is dimmed */
   loading?: boolean;
+  /** #1305 the `productVariants` flag: one tile per main product, size row in the sheet; off = every loại is a product as before */
+  variantsOn?: boolean;
 }
 
 const SHOP_TIME_ZONE = 'Asia/Ho_Chi_Minh';
+
+/** #1305 units left for a main product: its loại added up; the earliest "full on" day when none is left */
+function sumLeft(parts: Array<{ available: number; date: string } | undefined>): { available: number; date: string } | undefined {
+  const known = parts.filter((p): p is { available: number; date: string } => p != null);
+  if (known.length === 0) return undefined;
+  const available = known.reduce((n, p) => n + p.available, 0);
+  const date = known.map((p) => p.date).sort()[0];
+  return { available, date };
+}
 const browserStorage = () => {
   try {
     return typeof window !== 'undefined' ? window.localStorage : null;
@@ -108,6 +120,7 @@ export function PublicProductGrid({
   onSelectOutlet,
   outletFromUrl = false,
   loading = false,
+  variantsOn = false,
 }: PublicProductGridProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -137,6 +150,7 @@ export function PublicProductGrid({
   const minorUnit = currencyMinorUnit(currency);
   const imageSearchOn = canSearchByImage({ tenantKey, imageSearchAvailable });
   const [pickSignal, setPickSignal] = useState(0);
+  const tiles = useMemo(() => groupTiles(products as Array<Product & { groupId?: number | null; variantName?: string | null }>, variantsOn), [products, variantsOn]) as Array<ProductTile<Product & { groupId?: number | null; variantName?: string | null }>>;
   const ti = useTranslations('products.public.imageSearch');
 
   // The cart is read after mount (no localStorage on the server). Days before today are dropped; without `?outlet=`
@@ -346,34 +360,59 @@ export function PublicProductGrid({
       {products.length > 0 ? (
         <>
           <div className={`grid grid-cols-2 gap-3 pb-10 sm:gap-[18px] md:grid-cols-3 ${bookingOn ? '' : 'lg:grid-cols-4'}`}>
-            {products.map((product) => {
+            {tiles.map((tile) => {
+              // #1305 a main product: the card shows its lowest-priced loại ("từ" when they differ); + opens the sheet to pick one
+              const group = tile.variants;
+              const lowest = group ? lowestLoai(tile, (p) => productPriceLines(p).main?.amount ?? null) : null;
+              const product = lowest ? lowest.product : tile.product;
               const prices = productPriceLines(product);
               const modePrice = publicPriceFor(product, publicPriceMode);
               const image = product.images?.[0];
               const canAdd = bookable(product);
-              const qty = quantityOf(draft, product.id);
+              const qty = group ? group.reduce((n, v) => n + quantityOf(draft, v.product.id), 0) : quantityOf(draft, product.id);
               // #1722 with cart days: the price of one unit for those days, and the units left (#1646)
               const forDays = canAdd && range ? priceForDays(priceOf(product), range.days, minorUnit) : null;
               const once = canAdd && range ? priceOf(product).kind === 'once' : false;
-              const left = canAdd ? stockMap?.get(product.id) : undefined;
+              const left = canAdd
+                ? group
+                  ? sumLeft(group.map((v) => stockMap?.get(v.product.id)))
+                  : stockMap?.get(product.id)
+                : undefined;
               const level = left ? stockLevel(left.available) : null;
               return (
                 <div
-                  key={product.id}
+                  key={tile.product.id}
                   className="relative flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-left transition-shadow hover:shadow-md"
                   data-testid="public-product-card"
-                  data-product-id={product.id}
+                  data-product-id={tile.product.id}
                 >
                   <div className="relative">
-                    <button type="button" onClick={() => setOpened(product)} className="relative block aspect-[3/4] w-full overflow-hidden bg-slate-100" aria-label={product.name}>
+                    <button type="button" onClick={() => setOpened(tile.product)} className="relative block aspect-[3/4] w-full overflow-hidden bg-slate-100" aria-label={tile.name}>
                       {image ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={image} alt={product.name} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+                        <img src={image} alt={tile.name} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
                       ) : (
                         <span className="absolute inset-0 flex items-center justify-center text-xs text-slate-500">{tp('noPhoto')}</span>
                       )}
                     </button>
+                    {canAdd && group && (
+                      <button
+                        type="button"
+                        aria-label={tb('addItem', { name: tile.name })}
+                        onClick={() => setOpened(tile.product)}
+                        data-testid="card-add"
+                        className="absolute bottom-2 right-2 flex h-9 w-9 items-center justify-center rounded-full bg-blue-700 text-white shadow"
+                      >
+                        <Plus className="h-5 w-5" />
+                        {qty > 0 && (
+                          <b className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border border-white bg-slate-900 px-1 text-[11px]" data-testid="card-group-qty">
+                            {qty}
+                          </b>
+                        )}
+                      </button>
+                    )}
                     {canAdd &&
+                      !group &&
                       (qty > 0 ? (
                         <span className="absolute bottom-2 right-2 inline-flex h-9 items-center rounded-full border-[1.5px] border-blue-700 bg-white text-blue-700 shadow" data-testid="card-stepper">
                           <button type="button" aria-label={tb('lessItem', { name: product.name })} onClick={() => updateDraft(setItemQuantity(draft, product.id, qty - 1))} className="flex h-9 w-9 items-center justify-center">
@@ -402,8 +441,13 @@ export function PublicProductGrid({
                         </button>
                       ))}
                   </div>
-                  <button type="button" tabIndex={-1} onClick={() => setOpened(product)} className="flex flex-1 flex-col gap-1 px-2.5 pb-3 pt-2.5 text-left sm:px-3.5 sm:pb-3.5 sm:pt-3">
-                    <div className="text-sm font-bold leading-snug text-slate-900 sm:text-[15px]">{product.name}</div>
+                  <button type="button" tabIndex={-1} onClick={() => setOpened(tile.product)} className="flex flex-1 flex-col gap-1 px-2.5 pb-3 pt-2.5 text-left sm:px-3.5 sm:pb-3.5 sm:pt-3">
+                    <div className="text-sm font-bold leading-snug text-slate-900 sm:text-[15px]">{tile.name}</div>
+                    {lowest?.differs && showPrices && (
+                      <div className="-mb-0.5 text-[12px] font-semibold text-slate-500" data-testid="card-from">
+                        {tp('fromLabel')}
+                      </div>
+                    )}
                     {canAdd && range ? (
                       <div className="text-[15px] font-extrabold leading-tight text-blue-700 sm:text-[17px]" data-testid="card-days-price">
                         {!showPrices || !forDays ? tp('priceHidden') : money(forDays.amount)}
@@ -508,6 +552,10 @@ export function PublicProductGrid({
       {opened && (
         <PublicProductSheet
           product={opened}
+          group={(() => {
+            const tile = tileOf(tiles, opened.id);
+            return tile?.variants ? { name: tile.name, variants: tile.variants } : null;
+          })()}
           categoryName={categoryName(opened)}
           currency={currency}
           phone={phone}
@@ -528,9 +576,11 @@ export function PublicProductGrid({
                   cart: range && cartOutlet ? { outletId: cartOutlet.id, pickup: range.pickup, return: range.return } : null,
                   inCart: quantityOf(draft, opened.id),
                   stock: stockMap?.get(opened.id) ?? null,
+                  // #1305 the size picked in the sheet changes the product: its own count in the cart and units left
+                  byProduct: (id: number) => ({ inCart: quantityOf(draft, id), stock: stockMap?.get(id) ?? null }),
                   onChangeDates: () => setPanel({}),
-                  onAdd: (where, quantity) => {
-                    updateDraft(addItem(draft, opened, quantity, where));
+                  onAdd: (where, quantity, chosen) => {
+                    updateDraft(addItem(draft, (chosen as Product | undefined) ?? opened, quantity, where));
                     if (where.outletId !== selectedOutletId) onSelectOutlet?.(where.outletId);
                   },
                 }

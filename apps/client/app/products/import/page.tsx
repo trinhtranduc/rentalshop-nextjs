@@ -15,6 +15,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useToast } from '@rentalshop/ui';
 import { useAuth, usePermissions } from '@rentalshop/hooks';
+import { useOutletChoice, useWorkingUser } from '../../components/shell/use-outlet-choice';
 import { isOutletRole } from '@rentalshop/constants';
 import { categoriesApi, outletsApi, productsApi } from '@rentalshop/utils';
 import { ICONS, ShellIcon } from '../../components/shell/Icon';
@@ -105,7 +106,7 @@ export default function ImportProductsPage() {
   const { canManageProducts } = usePermissions();
 
   // #1533 branches: the owner picks from the shop's active branches; a branch role imports into its own branch only
-  const typedUser = user as unknown as {
+  const typedUser = useWorkingUser(user) as unknown as {
     role?: string;
     merchantId?: number;
     merchant?: { id?: number };
@@ -115,7 +116,8 @@ export default function ImportProductsPage() {
   const merchantId = Number(typedUser?.merchant?.id || typedUser?.merchantId) || null;
   const branchRole = isOutletRole(typedUser?.role);
   const ownOutletId = Number(typedUser?.outlet?.id || typedUser?.outletId) || null;
-  const ownOutletName = typedUser?.outlet?.name || '';
+  const outletChoice = useOutletChoice();
+  const ownOutletName = typedUser?.outlet?.name || outletChoice.options.find((o) => o.id === ownOutletId)?.name || '';
   const [outlets, setOutlets] = useState<ImportOutlet[] | null>(null);
   useEffect(() => {
     if (branchRole || !merchantId) return;

@@ -585,7 +585,11 @@
   "PICKUP_DATE_IN_PAST": "Wählen Sie ein Abholdatum ab heute. Bestellungen für vergangene Tage können nicht angelegt werden.",
   "RETURN_NOTE_REQUIRED": "Notieren Sie, was fehlt, um die Artikel vor der Abrechnung zurückzunehmen.",
   "MANAGED_OUTLETS_INVALID": "Die verwalteten Filialen sind ungültig. Wählen Sie die Filialen dieses Händlers erneut.",
+  "OUTLET_OUTSIDE_GRANT": "Sie sind dieser Filiale nicht zugeordnet. Wählen Sie erneut eine Ihrer Filialen.",
   "PRODUCT_VARIANT_NAME_REQUIRED": "Gib einen Namen für die Variante ein (höchstens 40 Zeichen).",
   "PRODUCT_VARIANT_NAME_DUPLICATE": "Dieser Variantenname wird im Produkt schon verwendet.",
-  "PRODUCT_VARIANT_LIMIT": "Ein Produkt hat höchstens 50 Varianten."
+  "PRODUCT_VARIANT_LIMIT": "Ein Produkt hat höchstens 50 Varianten.",
+  "STOCK_TRANSFER_INVALID": "Die Umbuchung ist ungültig. Wählen Sie 1 bis 200 Produkte, jeweils mit einer Menge ab 1.",
+  "STOCK_TRANSFER_SAME_OUTLET": "Absender- und Empfängerfiliale müssen verschieden sein.",
+  "STOCK_TRANSFER_INSUFFICIENT": "„{name}“ kann höchstens {count} umgebucht werden. Vermietete Stücke können nicht umgebucht werden."
 }

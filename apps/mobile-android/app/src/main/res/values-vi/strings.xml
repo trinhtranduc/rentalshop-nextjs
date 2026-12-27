@@ -541,6 +541,9 @@
     <string name="api_error_plan_limit_exceeded">Vượt quá giới hạn gói</string>
     <string name="api_error_product_name_exists">Sản phẩm với tên này đã tồn tại. Vui lòng chọn tên khác.</string>
     <string name="api_error_product_has_open_orders">Sản phẩm đang có trong đơn đã đặt hoặc đang thuê. Hãy hoàn tất hoặc huỷ các đơn đó trước khi xoá.</string>
+    <string name="api_error_product_variant_name_required">Nhập tên loại (tối đa 40 ký tự).</string>
+    <string name="api_error_product_variant_name_duplicate">Tên loại này đã có trong sản phẩm.</string>
+    <string name="api_error_product_variant_limit">Một sản phẩm có tối đa 50 loại.</string>
     <!-- #859: branch error codes of #823 (texts of iOS / locales/*/errors.json) -->
     <string name="api_error_outlet_deactivated">Chi nhánh đã ngừng hoạt động, liên hệ chủ shop.</string>
     <string name="api_error_product_shared_fields_merchant_only">Nhân viên không sửa được tên, giá, ảnh, danh mục và thông tin chung của sản phẩm; hãy nhờ chủ shop, quản lý chi nhánh hoặc nhân viên kho. Bạn chỉ sửa được tồn kho của chi nhánh mình.</string>
@@ -2718,4 +2721,35 @@
     <string name="detail_rent_change">Tiền thuê thay đổi</string>
     <!-- #1762 Nhận trả: link to Sửa đơn -->
     <string name="detail_return_edit_link">Cần giảm giá, đổi ngày hay bớt món? Sửa đơn ›</string>
+
+    <!-- #1305 child products (variants) -->
+    <string name="variants_title">Sản phẩm con</string>
+    <string name="variants_title_count">Sản phẩm con (%1$d)</string>
+    <string name="variants_add">+ Thêm loại</string>
+    <string name="variants_count">%1$d loại</string>
+    <string name="variants_free_today">Còn %1$d/%2$d hôm nay</string>
+    <string name="variants_own_price">Giá riêng cho loại này</string>
+    <string name="variants_delete">Xoá loại</string>
+    <string name="variants_choose">Chọn loại</string>
+    <string name="variants_add_to_cart">Thêm vào giỏ · %1$d món</string>
+    <string name="variants_first_note">Loại đầu tiên = sản phẩm đang có</string>
+    <string name="variants_name_label">Tên loại</string>
+    <string name="variants_name_placeholder">Tên loại, ví dụ: Size M</string>
+    <string name="variants_free">Còn %1$d</string>
+    <string name="variants_out">Hết</string>
+    <string name="variants_main_locked">= tổng các loại</string>
+    <string name="variants_all">Tất cả</string>
+    <string name="variants_row_meta">Tồn %1$d · Đang thuê %2$d</string>
+    <string name="variants_remove_row">Bỏ loại này</string>
+    <string name="variants_open_row">Mở loại %1$s</string>
+    <string name="variants_delete_confirm_title">Xoá loại %1$s?</string>
+    <string name="variants_delete_confirm_message">Loại này sẽ bị xoá khỏi sản phẩm. Không xoá được khi loại còn đơn chưa xong.</string>
+    <string name="variants_error_name_required">Nhập tên loại</string>
+    <string name="variants_error_name_too_long">Tên loại tối đa 40 ký tự</string>
+    <string name="variants_error_name_duplicate">Tên loại này đã có</string>
+    <string name="variants_new">Loại mới</string>
+    <string name="variants_done">Xong</string>
+    <string name="variants_price_from">từ %1$s</string>
+    <string name="variants_price_hint">Giá thuê của loại này</string>
+    <string name="variants_added_to_cart">Đã thêm %1$s vào giỏ</string>
 </resources>

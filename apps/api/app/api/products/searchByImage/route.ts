@@ -9,10 +9,12 @@ import { pricingOptionsForClient } from '../../../../lib/block-pricing-legacy';
 import { salePriceForClient } from '../../../../lib/legacy-sale-price';
 import { NextRequest, NextResponse } from 'next/server';
 import { withPermissions, hasPermission } from '@rentalshop/auth/server';
-import { db } from '@rentalshop/database';
+import { db, prisma } from '@rentalshop/database';
 import { ResponseBuilder, handleApiError, parseProductImages } from '@rentalshop/utils';
 import { VALIDATION, isSystemLevelUserRole } from '@rentalshop/constants';
 import { compressImageForEmbedding } from '../../../../lib/image-compression';
+import { branchNumbers, listedAtBranch } from '../../../../lib/image-search-branch';
+import { shopHasSingleActiveOutlet } from '../../../../lib/product-listing';
 import {
   generateImageHash,
   getCachedSearchHits,
@@ -229,21 +231,30 @@ export const POST = withPermissions(['products.view'], { requireActiveSubscripti
       const rawProducts = await db.products.findByIds(hits.map((hit) => hit.productId));
       const productById = new Map(rawProducts.map((product: any) => [product.id, product]));
 
+      // #1825 a branch role gets what its branch lists, with its own numbers (the list does the same with `listed=true`);
+      // a shop with one open branch is not narrowed (as `GET /api/products`). The owner and ADMIN see the whole shop.
+      const branchId = userScope.outletId;
+      let narrowToBranch = false;
+      if (branchId && userScope.merchantId) {
+        const openOutlets = await prisma.outlet.count({ where: { merchantId: userScope.merchantId, isActive: true } });
+        narrowToBranch = !shopHasSingleActiveOutlet(openOutlets);
+      }
+
       let products = hits
         .map((hit) => {
           const product = productById.get(hit.productId);
           if (!product || product.isActive === false) return null;
-          return mapProductForSearch(product, hit.similarity, canViewCostPrice, request);
+          if (branchId && !(product.outletStock || []).some((stock: any) => stock?.outlet?.id === branchId)) return null;
+          if (narrowToBranch && branchId && !listedAtBranch(product, branchId)) return null;
+          const mapped = mapProductForSearch(product, hit.similarity, canViewCostPrice, request);
+          if (!narrowToBranch || !branchId) return mapped;
+          return {
+            ...mapped,
+            ...branchNumbers(product, branchId),
+            outletStock: mapped.outletStock.filter((stock: any) => stock?.outlet?.id === branchId),
+          };
         })
         .filter(Boolean) as ReturnType<typeof mapProductForSearch>[];
-
-      if (userScope.outletId) {
-        products = products.filter((product) =>
-          (product.outletStock || []).some(
-            (stock: any) => stock?.outlet?.id === userScope.outletId
-          )
-        );
-      }
 
       products = products.slice(0, limit);
       const fetchDuration = Date.now() - fetchStart;

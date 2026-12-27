@@ -4,6 +4,7 @@ import type { ApiResponse, ErrorCode } from './errors';
 import { analyzeError } from './errors'; // Import analyzeError for handleApiErrorForUI
 import { getApiBaseUrl } from '../config/api';
 import { clientCapabilitiesHeader } from './client-capabilities';
+import { ACTIVE_OUTLET_HEADER, OUTLET_OUTSIDE_GRANT_CODE, activeOutletHeaderFor, clearActiveOutlet, readActiveOutlet } from './active-outlet';
 
 const API = CONSTANTS.API;
 
@@ -262,6 +263,8 @@ export const authenticatedFetch = async (
     'X-Device-Type': 'browser',
     // #1200: empty until a capability ships, so no header is sent today
     ...clientCapabilitiesHeader(),
+    // #1829 the outlet a staff / kho user picked; `{}` for everyone else
+    ...activeOutletHeaderFor(getStoredUser(), readActiveOutlet()),
     ...optionsHeaders,  // User-provided headers (merged before Authorization)
     'Accept-Language': appAcceptLanguage(),
   };
@@ -282,7 +285,17 @@ export const authenticatedFetch = async (
   try {
     // Create full URL using createApiUrl helper
     const fullUrl = createApiUrl(url);
-    const response = await fetch(fullUrl, defaultOptions);
+    let response = await fetch(fullUrl, defaultOptions);
+
+    // #1829 The merchant took the outlet away since it was picked: forget it and ask again for the home outlet
+    if (response.status === API.STATUS.FORBIDDEN && ACTIVE_OUTLET_HEADER in mergedHeaders) {
+      const body = await response.clone().json().catch(() => null);
+      if (body && body.code === OUTLET_OUTSIDE_GRANT_CODE) {
+        clearActiveOutlet();
+        const { [ACTIVE_OUTLET_HEADER]: _dropped, ...withoutOutlet } = mergedHeaders;
+        response = await fetch(fullUrl, { ...defaultOptions, headers: withoutOutlet });
+      }
+    }
     
     // Handle subscription errors (402) - return response for parseApiResponse
     if (response.status === API.STATUS.PAYMENT_REQUIRED) {

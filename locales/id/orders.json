@@ -807,7 +807,19 @@
       "notListed": "Cabang ini belum menampilkan item ini",
       "collectAtReturn": "Tagih tambahan saat kembali",
       "refundAtReturn": "Kembalikan ke pelanggan saat kembali",
-      "atReturnNothing": "Saat kembali"
+      "atReturnNothing": "Saat kembali",
+      "variants": {
+        "title": "Pilih jenis",
+        "close": "Tutup",
+        "cancel": "Batal",
+        "addToCart": "Tambah ke keranjang · {count} item",
+        "pickDays": "Pilih hari sewa untuk melihat sisa tiap jenis.",
+        "free": "Sisa {free}",
+        "out": "Habis",
+        "less": "Kurangi satu {name}",
+        "more": "Tambah satu {name}",
+        "count": "{count} jenis"
+      }
     },
     "tabs": {
       "label": "Daftar pesanan",

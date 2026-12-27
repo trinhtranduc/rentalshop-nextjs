@@ -36,18 +36,25 @@ enum MobileFeature: String, CaseIterable, Codable {
     case newOrders, newOrderDetail, newProducts, newCalendar, newOverview, newSettings, newAuth, newCustomers
     /// #1124 "Đặt online" chip, list and confirm flow
     case onlineBooking
+    /// #1305 child products (loại). Unlike the screens above it is OFF until the API says `true` (a missing key is false),
+    /// so an API without the feature, or a first launch, shows today's product screens.
+    case productVariants
+
+    /// What a missing key (or a missing config) means: every screen on, except a feature that starts off
+    static let defaultOn: Set<MobileFeature> = Set(MobileFeature.allCases).subtracting([.productVariants])
+    var isOnWhenMissing: Bool { MobileFeature.defaultOn.contains(self) }
 }
 
 struct AppConfig: Codable, Equatable {
     var ios = PlatformConfig()
     var android = PlatformConfig()
-    var features: Set<MobileFeature> = Set(MobileFeature.allCases)
+    var features: Set<MobileFeature> = MobileFeature.defaultOn
     /// #682: Nhân viên kho can be given in the user form (off until the API says `true`)
     var inventoryRole = false
 
     enum CodingKeys: String, CodingKey { case ios, android, features, inventoryRole }
 
-    init(ios: PlatformConfig = PlatformConfig(), android: PlatformConfig = PlatformConfig(), features: Set<MobileFeature> = Set(MobileFeature.allCases)) {
+    init(ios: PlatformConfig = PlatformConfig(), android: PlatformConfig = PlatformConfig(), features: Set<MobileFeature> = MobileFeature.defaultOn) {
         self.ios = ios
         self.android = android
         self.features = features
@@ -58,9 +65,10 @@ struct AppConfig: Codable, Equatable {
         ios = try container.decodeIfPresent(PlatformConfig.self, forKey: .ios) ?? PlatformConfig()
         android = try container.decodeIfPresent(PlatformConfig.self, forKey: .android) ?? PlatformConfig()
         // `features` is a map of flag → Bool; unknown flags are ignored. #456: only an explicit `false` turns a
-        // screen off, so a missing map (an API without flags) or a missing key keeps it on
+        // screen off, so a missing map (an API without flags) or a missing key keeps it on; #1305 `productVariants` is the
+        // other way round: only an explicit `true` turns it on
         let flags = (try? container.decodeIfPresent([String: Bool].self, forKey: .features)) ?? nil
-        features = Set(MobileFeature.allCases.filter { flags?[$0.rawValue] ?? true })
+        features = Set(MobileFeature.allCases.filter { flags?[$0.rawValue] ?? $0.isOnWhenMissing })
         inventoryRole = ((try? container.decodeIfPresent(Bool.self, forKey: .inventoryRole)) ?? nil) ?? false
     }
 

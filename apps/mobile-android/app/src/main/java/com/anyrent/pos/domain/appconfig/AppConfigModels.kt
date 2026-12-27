@@ -14,7 +14,7 @@ data class AppConfig(
     val ios: PlatformConfig = PlatformConfig(),
     val android: PlatformConfig = PlatformConfig(),
     /** #456: every new screen is on unless a config says `false` for it */
-    val features: Set<MobileFeature> = MobileFeature.entries.toSet(),
+    val features: Set<MobileFeature> = MobileFeature.defaults,
     /** #682: Nhân viên kho can be given in the user form (off until the API says `true`) */
     val inventoryRole: Boolean = false,
 ) {
@@ -27,7 +27,7 @@ data class AppConfig(
  * New screens switched by the server (`MOBILE_FEATURES` on the API). On by default (#456); a config that says
  * `false` for a screen turns it off and shows the old one.
  */
-enum class MobileFeature(val key: String) {
+enum class MobileFeature(val key: String, val defaultOn: Boolean = true) {
     NEW_ORDERS("newOrders"),
     NEW_ORDER_DETAIL("newOrderDetail"),
     NEW_PRODUCTS("newProducts"),
@@ -38,6 +38,14 @@ enum class MobileFeature(val key: String) {
     NEW_CUSTOMERS("newCustomers"),
     /** #1124 "Đặt online" chip, list and confirm flow */
     ONLINE_BOOKING("onlineBooking"),
+    /** #1305 sản phẩm con (loại): off until the API says `true`; a missing key is off, so an older API shows today's screens */
+    PRODUCT_VARIANTS("productVariants", defaultOn = false),
+    ;
+
+    companion object {
+        /** The screens that are on before any config is known (#456) */
+        val defaults: Set<MobileFeature> = entries.filter { it.defaultOn }.toSet()
+    }
 }
 
 object AppVersion {

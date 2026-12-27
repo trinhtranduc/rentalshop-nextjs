@@ -1,5 +1,5 @@
 /**
- * BF-VAR-01..09: child products (loại) on the real API and database (#1305).
+ * BF-VAR-01..11: child products (loại) on the real API and database (#1305).
  * A variant is a Product row with groupId: stock, availability and orders stay per variant, an old app sees each
  * variant as an ordinary product, and the shared part (deposit, images, category, description) never drifts.
  */
@@ -146,5 +146,51 @@ describeE2E('BF-VAR child products', () => {
     expect((await s.getProduct(variants[1].id)).deposit).toBe(650000);
     const plain = await s.createProduct({ kind: 'FIXED', stock: 1 });
     expect((await s.getProduct(plain.id)).groupId ?? null).toBeNull();
+  });
+
+  async function listGrouped(search, extra = '') {
+    const data = await must(s.get(`/api/products?grouped=1&search=${encodeURIComponent(search)}&limit=50${extra}`), 'list grouped');
+    return data;
+  }
+
+  test('BF-VAR-10 grouped=1: one row per main product (its first variant) with group.variants; a plain product is one row', async () => {
+    const { name, group, variants } = await createGroup();
+    const plainName = uniqueName(`${name} thuong`);
+    await s.createProduct({ name: plainName, kind: 'FIXED', stock: 1 });
+    const data = await listGrouped(name);
+    const rows = data.products.filter((p) => p.name.startsWith(name));
+    // 1 row for the group + 1 for the plain product (its name starts with the same words)
+    const groupRow = rows.find((p) => p.groupId === group.id);
+    expect(groupRow.id).toBe(variants[0].id);
+    expect(rows.filter((p) => p.groupId === group.id)).toHaveLength(1);
+    expect(groupRow.group.id).toBe(group.id);
+    expect(groupRow.group.name).toBe(name);
+    expect(groupRow.group.variants.map((v) => v.variantName)).toEqual(['S', 'M', 'L']);
+    expect(groupRow.group.variants.map((v) => v.id)).toEqual(variants.map((v) => v.id));
+    for (const v of groupRow.group.variants) {
+      expect(typeof v.barcode).toBe('string');
+      expect(v.ownPrice).toBe(false);
+      expect(Array.isArray(v.outletStock)).toBe(true);
+      expect(typeof v.available).toBe('number');
+    }
+    expect(rows.find((p) => p.name === plainName).group).toBeUndefined();
+    // the same list without grouped=1 is unchanged: every variant is a row, no `group` key
+    const old = (await listAll(name)).filter((p) => p.name.startsWith(name) && p.groupId === group.id);
+    expect(old).toHaveLength(3);
+    expect(old.every((p) => p.group === undefined)).toBe(true);
+  });
+
+  test('BF-VAR-11 grouped=1: a barcode of the last variant finds the main product row; pages count rows', async () => {
+    const { name, group, variants } = await createGroup();
+    const byBarcode = await listGrouped(variants[2].barcode);
+    const row = byBarcode.products.find((p) => p.groupId === group.id);
+    expect(row).toBeTruthy();
+    expect(row.id).toBe(variants[0].id);
+    expect(row.group.variants).toHaveLength(3);
+    const first = await listGrouped(name, '&page=1');
+    expect(first.total).toBe(first.products.length);
+    const paged = await must(s.get(`/api/products?grouped=1&search=${encodeURIComponent(name)}&limit=1&page=1`), 'page 1');
+    expect(paged.total).toBe(first.total);
+    expect(paged.products).toHaveLength(1);
   });
 });

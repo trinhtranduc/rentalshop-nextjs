@@ -242,6 +242,8 @@
     "allOutlets": "Tous les points de location",
     "mainMenu": "Menu principal",
     "openMenu": "Ouvrir le menu",
+    "outletSwitch": "Point de location actif",
+    "outletSwitchConfirm": "Changer de point de location efface les commandes en cours de saisie. Continuer ?",
     "closeMenu": "Fermer le menu",
     "search": "Rechercher",
     "searchPlaceholder": "Nom, téléphone ou n° de commande",

@@ -242,6 +242,8 @@
     "allOutlets": "全部门店",
     "mainMenu": "主菜单",
     "openMenu": "打开菜单",
+    "outletSwitch": "当前工作分店",
+    "outletSwitchConfirm": "切换分店会清除正在创建的订单草稿。要继续吗？",
     "closeMenu": "关闭菜单",
     "search": "搜索",
     "searchPlaceholder": "搜索姓名、电话或订单号",

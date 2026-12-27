@@ -14,6 +14,7 @@
     "downloadApp": "Télécharger l'app",
     "tryWebPortal": "Essayer la version web",
     "tagline": "Commandes de location, calendrier et produits dans une seule app — essai gratuit.",
+    "lead": "<b>AnyRent</b> est un logiciel de gestion pour boutiques de location sur iOS, Android et le web, destiné aux gérants qui louent des áo dài, des robes de mariée, du matériel, des véhicules, des costumes de spectacle et des imprimantes. Ses deux fonctions phares sont la recherche par image avec IA et la détection automatique des chevauchements, pour gérer commandes de location, calendrier et produits, de la réservation au retour, dans une seule app.",
     "trustStores": "Plus de 500 boutiques actives",
     "trustRating": "Note de 4,9/5",
     "trustSecure": "Sûr et fiable",
@@ -190,6 +191,41 @@
     "subtitle": "Idées et conseils pour votre activité de location",
     "badge": "Blog"
   },
+  "chooseGuide": {
+    "title": "Comment choisir un logiciel de gestion de location",
+    "intro": "Avant de choisir un logiciel, comparez-le à ces critères :",
+    "items": {
+      "overlap": {
+        "label": "Contrôle des chevauchements :",
+        "text": "le logiciel vérifie-t-il le calendrier avant de créer la commande, pour qu'un produit ne soit pas réservé deux fois le même jour ? Voir aussi comment <overlap>vérifier le calendrier de location d'un produit</overlap>."
+      },
+      "lifecycle": {
+        "label": "Cycle de la commande de location :",
+        "text": "suit-il clairement chaque étape, de la réservation au retrait puis au retour, avec l'historique des paiements et des notes sur chaque commande ?"
+      },
+      "stock": {
+        "label": "Gestion du stock :",
+        "text": "permet-il de suivre la taille, la couleur et l'état de chaque produit ?"
+      },
+      "search": {
+        "label": "Recherche rapide de produits :",
+        "text": "vos clients peuvent-ils chercher par image au lieu de retenir le nom du modèle ?"
+      },
+      "platform": {
+        "label": "Multiplateforme :",
+        "text": "fonctionne-t-il sur iOS, Android et le web pour gérer votre boutique où que vous soyez ?"
+      },
+      "fit": {
+        "label": "Adapté à votre métier :",
+        "text": "répond-il à votre activité, qu'il s'agisse d'áo dài, de robes de mariée, de matériel, de véhicules ou de costumes de spectacle ?"
+      },
+      "reports": {
+        "label": "Rapports et assistance :",
+        "text": "propose-t-il des rapports de chiffre d'affaires et une équipe d'assistance en cas de besoin ?"
+      }
+    },
+    "outro": "Pour aller plus loin, lisez le <guide>guide pour choisir un logiciel de gestion de location selon vos besoins réels</guide> ou découvrez les <features>fonctionnalités d'AnyRent</features>."
+  },
   "faq": {
     "title": "Questions fréquentes sur le logiciel de gestion de location",
     "description": "Tout ce qu'il faut savoir sur AnyRent, le système de gestion de location",
@@ -360,6 +396,7 @@
     "stats": "Chiffres clés",
     "testimonials": "Témoignages",
     "cta": "Commencer",
+    "chooseGuide": "Comment choisir un logiciel de gestion de location",
     "faq": "Questions fréquentes",
     "pricing": "Formules",
     "blog": "Articles"

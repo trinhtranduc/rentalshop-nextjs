@@ -37,6 +37,16 @@ export function orderOutlets<T extends PickerOutlet>(outlets: T[]): T[] {
   return [...outlets].sort((a, b) => Number(b.isDefault === true) - Number(a.isDefault === true));
 }
 
+/**
+ * #1833 The branch choice of the booking panel / product sheet. `acceptingCount` = branches that take online requests;
+ * `pageOutletId` = the page's branch when it takes requests, else null. With one other branch the panel used to pick it
+ * unseen and the request went there: show it (and the note) whenever the page's own branch does not take requests.
+ */
+export function showsBranchChoice(pageOutletId: number | null | undefined, acceptingCount: number): boolean {
+  if (acceptingCount <= 0) return false;
+  return acceptingCount > 1 || pageOutletId == null;
+}
+
 /** The picker appears from 2 branches (the API sends only active ones) */
 export const showsOutletPicker = (outlets: PickerOutlet[]): boolean => outlets.length >= 2;
 

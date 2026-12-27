@@ -573,3 +573,26 @@ class OrderDetailLogicTest {
         assertEquals(950.35, lines.cash, 0.0001)
     }
 }
+
+/** #1814: an item line of the order detail opens the product detail */
+class OrderItemOpenLogicTest {
+    @Test
+    fun lineWithProductIdOpensThatProduct() {
+        assertEquals(OrderItemOpenLogic.Decision.Open(25), OrderItemOpenLogic.decide(25))
+    }
+
+    @Test
+    fun oldLineWithoutProductIdIsNotOpenable() {
+        assertEquals(OrderItemOpenLogic.Decision.Unavailable, OrderItemOpenLogic.decide(null))
+        assertEquals(OrderItemOpenLogic.Decision.Unavailable, OrderItemOpenLogic.decide(0))
+        assertEquals(OrderItemOpenLogic.Decision.Unavailable, OrderItemOpenLogic.decide(-3))
+    }
+
+    @Test
+    fun secondTapWhileLoadingIsIgnored() {
+        val running = OrderItemOpenLogic.LoadGuard().begin()
+        assertNotNull(running)
+        assertNull(running!!.begin())
+        assertNotNull(running.finish().begin())
+    }
+}

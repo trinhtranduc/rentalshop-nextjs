@@ -807,7 +807,19 @@
       "notListed": "Esta sucursal todavía no muestra este producto",
       "collectAtReturn": "Cobrar adicional en la devolución",
       "refundAtReturn": "Devolver al cliente en la devolución",
-      "atReturnNothing": "En la devolución"
+      "atReturnNothing": "En la devolución",
+      "variants": {
+        "title": "Elegir tipo",
+        "close": "Cerrar",
+        "cancel": "Cancelar",
+        "addToCart": "Añadir al carrito · {count, plural, one {# artículo} other {# artículos}}",
+        "pickDays": "Elige los días de alquiler para ver cuántos quedan de cada tipo.",
+        "free": "{free} libres",
+        "out": "Ninguno libre",
+        "less": "Una {name} menos",
+        "more": "Una {name} más",
+        "count": "{count, plural, one {# tipo} other {# tipos}}"
+      }
     },
     "tabs": {
       "label": "Listas de pedidos",

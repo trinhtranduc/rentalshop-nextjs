@@ -17,6 +17,7 @@ import {
   type DateRange,
 } from '../lib/booking';
 import type { BookingOutlet } from './BookingPicker';
+import { showsBranchChoice } from '../lib/outlet-picker';
 
 interface RentalDatesPanelProps {
   /** Branches that take online requests */
@@ -117,10 +118,10 @@ export function RentalDatesPanel({ outlets, outletId, range: initial, todayKey, 
         </button>
       </div>
 
-      {outlets.length > 1 && (
+      {showsBranchChoice(outletId, outlets.length) && (
         <div className="mb-2">
           <div className="mb-1.5 text-[13px] font-semibold text-slate-600">{t('pickAt')}</div>
-          {outletId == null && branch == null && <p className="mb-1.5 text-[12.5px] text-amber-800">{t('outletOffline')}</p>}
+          {outletId == null && <p className="mb-1.5 text-[12.5px] text-amber-800">{t('outletOffline')}</p>}
           <div className="flex flex-wrap gap-2">
             {outlets.map((o) => (
               <button

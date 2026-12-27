@@ -28,6 +28,8 @@ struct LiveProductsHomeDataSource: ProductsHomeDataSource {
         var params: [String: Any] = ["page": page, "limit": limit, "sortBy": "createdAt", "sortOrder": "desc"]
         if let query, !query.isEmpty { params["q"] = query }
         if let outletId = CurrentOutlet.shared.id { params["outletId"] = outletId }
+        // #1305: one row per main product with its loại (`group`); without the flag every loại is a product, as before
+        if ProductVariants.isOn { params["grouped"] = 1 }
         if applyBranchListing {
             params = BranchListing.listParams(params, role: ProductAccess.currentRole, activeOutletCount: CurrentOutlet.shared.outlets.count)
         }

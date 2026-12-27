@@ -807,7 +807,19 @@
       "notListed": "สาขานี้ยังไม่แสดงสินค้านี้",
       "collectAtReturn": "เก็บเพิ่มตอนรับคืน",
       "refundAtReturn": "คืนเงินลูกค้าตอนรับคืน",
-      "atReturnNothing": "ตอนรับคืน"
+      "atReturnNothing": "ตอนรับคืน",
+      "variants": {
+        "title": "เลือกประเภท",
+        "close": "ปิด",
+        "cancel": "ยกเลิก",
+        "addToCart": "เพิ่มลงตะกร้า · {count} ชิ้น",
+        "pickDays": "เลือกวันเช่าเพื่อดูจำนวนที่ว่างของแต่ละประเภท",
+        "free": "ว่าง {free}",
+        "out": "ไม่ว่าง",
+        "less": "ลด {name} หนึ่งชิ้น",
+        "more": "เพิ่ม {name} หนึ่งชิ้น",
+        "count": "{count} ประเภท"
+      }
     },
     "tabs": {
       "label": "รายการคำสั่งซื้อ",

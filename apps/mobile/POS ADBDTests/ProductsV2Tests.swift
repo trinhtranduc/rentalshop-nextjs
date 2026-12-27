@@ -2454,3 +2454,233 @@ final class OtherBranchesHintTests: XCTestCase {
         XCTAssertEqual(OtherBranchesHint.hints(from: answer)[5]?.map { $0.outletId }, [9])
     }
 }
+
+/// #1305 child products (sản phẩm con / loại): tolerant decoding, grouped list rules, picker, form block, request bodies
+final class ProductVariantsTests: XCTestCase {
+    private func product(_ json: String) throws -> Product {
+        try JSONDecoder.shared.decode(Product.self, from: json.data(using: .utf8)!)
+    }
+
+    private func variantJSON(id: Int, name: String, stock: Int = 4, renting: Int = 1, own: Bool = false, rent: Int = 100_000, barcode: String? = nil) -> String {
+        let code = barcode.map { #","barcode":"\#($0)""# } ?? ""
+        return #"{"id":\#(id),"name":"Áo · \#(name)","variantName":"\#(name)","groupId":7,"ownPrice":\#(own),"rentPrice":\#(rent),"totalStock":\#(stock),"renting":\#(renting),"available":\#(stock - renting)\#(code)}"#
+    }
+
+    private func main(own: [Bool] = [false, false, false]) throws -> Product {
+        let names = ["S", "M", "L"]
+        let rows = names.indices.map { variantJSON(id: 10 + $0, name: names[$0], own: own[$0], rent: 100_000 + $0 * 10_000, barcode: "BC\($0)") }
+        let first = rows[0].dropLast()
+        return try product(#"\#(first),"group":{"id":7,"name":"Áo","variants":[\#(rows.joined(separator: ","))]}}"#)
+    }
+
+    // MARK: Decoding
+
+    func testAnOldProductWithoutGroupFieldsDecodesAsPlain() throws {
+        let plain = try product(#"{"id":1,"name":"Áo dài","rentPrice":300000}"#)
+        XCTAssertNil(plain.group)
+        XCTAssertNil(plain.groupId)
+        XCTAssertNil(plain.variantName)
+        XCTAssertFalse(ProductVariants.isMain(plain))
+        XCTAssertEqual(ProductVariants.displayName(plain), "Áo dài")
+        XCTAssertEqual(ProductVariants.ids(of: plain), [1])
+    }
+
+    func testAMainProductDecodesItsGroupAndLoai() throws {
+        let m = try main()
+        XCTAssertTrue(ProductVariants.isMain(m))
+        XCTAssertEqual(m.group?.id, 7)
+        XCTAssertEqual(ProductVariants.displayName(m), "Áo")
+        XCTAssertEqual(ProductVariants.ids(of: m), [10, 11, 12])
+        XCTAssertEqual(ProductVariants.variants(of: m).map { ProductVariants.variantLabel($0) }, ["S", "M", "L"])
+    }
+
+    func testARetypedGroupKeyNeverDropsTheProduct() throws {
+        let odd = try product(#"{"id":3,"name":"Áo","groupId":"x","ownPrice":"yes","group":{"id":1,"name":5,"variants":"bad"}}"#)
+        XCTAssertEqual(odd.name, "Áo")
+        XCTAssertNil(odd.groupId)
+        XCTAssertNil(odd.ownPrice)
+        XCTAssertEqual(ProductVariants.variants(of: odd).count, 0)
+    }
+
+    // MARK: List row
+
+    func testTodayTotalsSumEveryLoai() throws {
+        let totals = ProductVariants.todayTotals(try main())
+        XCTAssertEqual(totals.total, 12)
+        XCTAssertEqual(totals.free, 9)
+        XCTAssertTrue(ProductVariants.countLabel(3).contains("3"))
+        XCTAssertTrue(ProductVariants.todayLabel(free: 9, total: 12).contains("9"))
+    }
+
+    func testCartCountCountsEveryLoaiOfTheMainProduct() throws {
+        let m = try main()
+        func line(_ id: Int, _ quantity: Int) -> CartItem {
+            CartItem(productId: id, productName: "Áo", barcode: nil, quantity: quantity, price: 1, deposit: 0, originalRentPrice: 1, originalSalePrice: 0)
+        }
+        let a = line(10, 2), b = line(12, 1), other = line(99, 4)
+        XCTAssertEqual(ProductVariants.cartCount(of: m, in: [a, b, other]), 3)
+    }
+
+    func testPriceComesFromALoaiWithoutItsOwnPriceElseTheLowestWithFrom() throws {
+        let shared = ProductVariants.priceSource(try main(own: [true, false, true]))
+        XCTAssertFalse(shared.isFrom)
+        XCTAssertEqual(ProductVariants.id(shared.product), 11)
+        let allOwn = ProductVariants.priceSource(try main(own: [true, true, true]))
+        XCTAssertTrue(allOwn.isFrom)
+        XCTAssertEqual(ProductVariants.id(allOwn.product), 10)
+    }
+
+    // MARK: Barcode
+
+    func testScanFindsAExactBarcodeInsideAGroup() throws {
+        let m = try main()
+        XCTAssertEqual(ProductVariants.exactBarcode("BC1", in: [m]).map(ProductVariants.id), 11)
+        XCTAssertNil(ProductVariants.exactBarcode("BC", in: [m]))
+        XCTAssertNil(ProductVariants.exactBarcode("  ", in: [m]))
+    }
+
+    // MARK: Picker
+
+    func testPickerLimitsDimsAndCounts() {
+        XCTAssertEqual(VariantPickLogic.maximum(free: 3, overlapAllowed: false), 3)
+        XCTAssertEqual(VariantPickLogic.maximum(free: 0, overlapAllowed: false), 0)
+        XCTAssertEqual(VariantPickLogic.maximum(free: 0, overlapAllowed: true), VariantPickLogic.looseMaximum)
+        XCTAssertEqual(VariantPickLogic.maximum(free: nil, overlapAllowed: false), VariantPickLogic.looseMaximum)
+        XCTAssertTrue(VariantPickLogic.isDimmed(free: 0, overlapAllowed: false))
+        XCTAssertFalse(VariantPickLogic.isDimmed(free: 0, overlapAllowed: true))
+        XCTAssertFalse(VariantPickLogic.isDimmed(free: nil, overlapAllowed: false))
+        XCTAssertEqual(VariantPickLogic.total([10: 2, 11: 0, 12: 3]), 5)
+        XCTAssertTrue(VariantPickLogic.buttonTitle(total: 5).contains("5"))
+    }
+
+    func testPickerReadsFreeUnitsFromTheBatchAnswer() throws {
+        let json = #"{"productId":10,"requestedQuantity":1,"isAvailable":true,"stockAvailable":true,"hasNoConflicts":true,"totalAvailableStock":4}"#
+        let result = try JSONDecoder.shared.decode(BatchProductAvailabilityResult.self, from: json.data(using: .utf8)!)
+        XCTAssertEqual(VariantPickLogic.free(from: [result]), [10: 4])
+    }
+
+    // MARK: Form block
+
+    func testFirstTapMakesTheProductTheFirstLoaiAndAddsOneNew() throws {
+        let plain = try product(#"{"id":1,"name":"Áo dài","totalStock":5,"renting":2}"#)
+        let drafts = VariantFormLogic.startDrafts(existing: plain, quantity: 5, renting: 2)
+        XCTAssertEqual(drafts.count, 2)
+        XCTAssertTrue(drafts[0].isExisting)
+        XCTAssertEqual(drafts[0].id, 1)
+        XCTAssertNil(drafts[1].id)
+        XCTAssertTrue(VariantFormLogic.showsFirstNote(drafts))
+        XCTAssertFalse(VariantFormLogic.canRemove(drafts[0]))
+        XCTAssertTrue(VariantFormLogic.canRemove(drafts[1]))
+        XCTAssertEqual(VariantFormLogic.quantityFloor(drafts[0]), 2)
+        XCTAssertEqual(VariantFormLogic.newRows(drafts).count, 1)
+        let new = VariantFormLogic.startDrafts(existing: nil, quantity: 1, renting: 0)
+        XCTAssertEqual(new.count, 2)
+        XCTAssertFalse(VariantFormLogic.showsFirstNote(new))
+    }
+
+    func testMainQuantityIsTheSumOfTheLoai() {
+        let drafts = [VariantDraft(name: "S", quantity: 2), VariantDraft(name: "M", quantity: 3), VariantDraft(name: "L", quantity: 4)]
+        XCTAssertEqual(VariantFormLogic.total(drafts), 9)
+        XCTAssertTrue(VariantFormLogic.isQuantityLocked(drafts))
+        XCTAssertFalse(VariantFormLogic.isQuantityLocked([]))
+    }
+
+    func testNameRules() {
+        func issue(_ names: [String]) -> VariantNameIssue? { VariantFormLogic.nameIssue(names.map { VariantDraft(name: $0) }) }
+        XCTAssertNil(issue(["S", "M"]))
+        XCTAssertEqual(issue(["S", "  "]), .required)
+        XCTAssertEqual(issue(["S", String(repeating: "x", count: 41)]), .required)
+        XCTAssertNil(issue(["S", String(repeating: "x", count: 40)]))
+        XCTAssertEqual(issue(["Size M", " size m "]), .duplicate)
+        XCTAssertEqual(issue((0...50).map { "n\($0)" }), .limit)
+        XCTAssertEqual(VariantNameIssue.required.code, "PRODUCT_VARIANT_NAME_REQUIRED")
+        XCTAssertEqual(VariantNameIssue.duplicate.code, "PRODUCT_VARIANT_NAME_DUPLICATE")
+        XCTAssertEqual(VariantNameIssue.limit.code, "PRODUCT_VARIANT_LIMIT")
+    }
+
+    func testRemovingTheOnlyNewRowLeavesNoBlock() throws {
+        var drafts = VariantFormLogic.startDrafts(existing: nil, quantity: 1, renting: 0)
+        drafts.removeLast()
+        XCTAssertTrue(VariantFormLogic.normalized(drafts).isEmpty)
+        let plain = try product(#"{"id":1,"name":"Áo"}"#)
+        var edit = VariantFormLogic.startDrafts(existing: plain, quantity: 1, renting: 0)
+        edit.removeLast()
+        // The product being edited is not "saved" as a loại yet, so one row alone is no block either
+        XCTAssertTrue(VariantFormLogic.normalized(edit).isEmpty)
+    }
+
+    // MARK: Request bodies
+
+    func testAddBodyNamesTheExistingProductAndListsNewLoai() throws {
+        let plain = try product(#"{"id":1,"name":"Áo dài","barcode":"AB"}"#)
+        var drafts = VariantFormLogic.startDrafts(existing: plain, quantity: 5, renting: 0)
+        drafts[0].name = " Size S "
+        drafts[1].name = "Size M"
+        drafts[1].quantity = 3
+        drafts[1].barcode = "  BM "
+        let body = VariantFormLogic.addBody(drafts: drafts, stockFor: { [OutletStockItem(outletId: 4, stock: $0.quantity)] }, showsPrices: true)
+        XCTAssertEqual(body["variantName"] as? String, "Size S")
+        let rows = try XCTUnwrap(body["variants"] as? [[String: Any]])
+        XCTAssertEqual(rows.count, 1)
+        XCTAssertEqual(rows[0]["variantName"] as? String, "Size M")
+        XCTAssertEqual(rows[0]["barcode"] as? String, "BM")
+        XCTAssertNil(rows[0]["ownPrice"])
+        let stock = try XCTUnwrap(rows[0]["outletStock"] as? [[String: Any]])
+        XCTAssertEqual(stock.first?["stock"] as? Int, 3)
+    }
+
+    func testOwnPriceIsNeverSentForARoleWithoutPrices() {
+        var draft = VariantDraft(name: "M", quantity: 1)
+        draft.ownPrice = true
+        draft.ownPerRental = 50_000
+        XCTAssertEqual(VariantFormLogic.body(draft, stock: [], showsPrices: true)["ownPrice"] as? Bool, true)
+        XCTAssertNil(VariantFormLogic.body(draft, stock: [], showsPrices: false)["ownPrice"])
+        XCTAssertFalse(VariantFormLogic.showsOwnPrice(showsPrices: false))
+    }
+
+    func testUpdateBodySendsOnlyWhatMoved() throws {
+        let m = try main()
+        let saved = ProductVariants.variants(of: m)[1]
+        var draft = VariantDraft(variant: saved, outletId: nil)
+        XCTAssertNil(VariantFormLogic.updateBody(draft, outletId: nil, showsPrices: true))
+        draft.barcode = "NEW"
+        let body = try XCTUnwrap(VariantFormLogic.updateBody(draft, outletId: nil, showsPrices: true))
+        XCTAssertEqual(body["barcode"] as? String, "NEW")
+        XCTAssertNil(body["ownPrice"])
+        draft.ownPrice = true
+        draft.ownPerRental = 70_000
+        let priced = try XCTUnwrap(VariantFormLogic.updateBody(draft, outletId: nil, showsPrices: true))
+        XCTAssertEqual(priced["ownPrice"] as? Bool, true)
+        XCTAssertEqual(priced["rentPrice"] as? Double, 70_000)
+        XCTAssertNil(VariantFormLogic.updateBody(draft, outletId: nil, showsPrices: false)?["ownPrice"])
+        XCTAssertNil(VariantFormLogic.updateBody(VariantDraft(name: "new"), outletId: nil, showsPrices: true))
+    }
+
+    func testGroupBodyHoldsOnlyChangedSharedFields() {
+        XCTAssertTrue(VariantFormLogic.groupBody(name: "Áo", originalName: "Áo", deposit: 0, originalDeposit: 0, categoryId: 2,
+                                                originalCategoryId: 2, price: nil).isEmpty)
+        let body = VariantFormLogic.groupBody(name: " Áo mới ", originalName: "Áo", deposit: 50_000, originalDeposit: 0, categoryId: 3,
+                                              originalCategoryId: 2, price: ["rentPrice": 1.0])
+        XCTAssertEqual(body["name"] as? String, "Áo mới")
+        XCTAssertEqual(body["deposit"] as? Double, 50_000)
+        XCTAssertEqual(body["categoryId"] as? Int, 3)
+        XCTAssertEqual(body["rentPrice"] as? Double, 1.0)
+    }
+
+    func testGroupPriceOnlyWhenABoxChanged() {
+        let same = (perRental: Double?(100_000), perDay: Double?(nil), sale: Double?(nil), cost: Double?(nil))
+        XCTAssertNil(VariantFormLogic.groupPrice(perRental: 100_000, perDay: nil, sale: nil, cost: nil, original: same))
+        let moved = VariantFormLogic.groupPrice(perRental: 120_000, perDay: 50_000, sale: nil, cost: nil, original: same)
+        XCTAssertEqual(moved?["rentPrice"] as? Double, 120_000)
+        XCTAssertEqual((moved?["pricingOptions"] as? [[String: Any]])?.count, 2)
+    }
+
+    // MARK: Detail strip
+
+    func testStripChoiceAsksAllLoaiOrOneAndSumsTheDays() throws {
+        let m = try main()
+        XCTAssertEqual(VariantStripChoice.ids(.all, in: m), [10, 11, 12])
+        XCTAssertEqual(VariantStripChoice.ids(.variant(11), in: m), [11])
+        XCTAssertEqual(VariantStripChoice.sum([["2026-12-18": 2, "2026-12-19": 1], ["2026-12-18": 3]]), ["2026-12-18": 5, "2026-12-19": 1])
+    }
+}

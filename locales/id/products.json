@@ -367,18 +367,22 @@
       "count": "{count} produk dipilih",
       "selectAll": "Pilih semua {total} produk",
       "clear": "Batal pilih",
-      "delete": "Hapus ({count})"
+      "delete": "Hapus ({count})",
+      "edit": "Ubah",
+      "editMax": "Pilih maksimal {max} produk"
     },
     "stock": {
       "left": "Sisa {available}/{total}",
       "out": "Habis",
       "renting": "{count} sedang disewa",
-      "otherOutlets": "Cabang lain masih punya {count}"
+      "otherOutlets": "Cabang lain masih punya {count}",
+      "leftToday": "Hari ini sisa {available}/{total}"
     },
     "price": {
       "perHour": "{price}/jam",
       "blockFrom": "mulai {price}/hari · per blok",
-      "blockTag": "per blok"
+      "blockTag": "per blok",
+      "from": "mulai {price}"
     },
     "row": {
       "edit": "Ubah",
@@ -799,6 +803,67 @@
       "earned": "Pendapatan sewa",
       "earnedNote": "Tanpa uang muka, jaminan, dan biaya",
       "noCostTitle": "Belum ada produk dengan harga modal"
+    },
+    "transfer": {
+      "title": "Pindah stok",
+      "from": "Dari cabang",
+      "to": "Ke cabang",
+      "pick": "Pilih cabang",
+      "product": "Produk",
+      "transferable": "Bisa dipindah",
+      "stockLine": "Stok {stock} · disewa {renting}",
+      "fillAll": "Pindah semua",
+      "quantity": "Jumlah",
+      "total": "{products} produk, {units} unit",
+      "submit": "Pindahkan",
+      "submitting": "Memindahkan...",
+      "cancel": "Batal",
+      "done": "Stok {count} produk dipindahkan",
+      "loading": "Memuat...",
+      "loadFailed": "Produk tidak bisa dimuat"
+    },
+    "variants": {
+      "count": "{count} jenis",
+      "expand": "Lihat jenis {name}",
+      "collapse": "Sembunyikan jenis {name}",
+      "section": "Produk turunan",
+      "sectionCount": "Produk turunan ({count})",
+      "hint": "Satu produk dengan beberapa jenis (ukuran, warna…). Tiap jenis punya jumlah dan barcode sendiri.",
+      "add": "+ Tambah jenis",
+      "firstNote": "Jenis pertama = produk yang sudah ada",
+      "name": "Nama jenis",
+      "namePlaceholder": "mis. S, M, L",
+      "nameOf": "Nama jenis {n}",
+      "quantity": "Jumlah",
+      "quantityOf": "Jumlah jenis {name}",
+      "quantityAt": "Jumlah jenis {name} di {outlet}",
+      "renting": "Disewa",
+      "barcode": "Barcode",
+      "barcodeAuto": "Otomatis",
+      "barcodeOf": "Barcode jenis {n}",
+      "ownPriceShort": "Harga sendiri",
+      "ownPrice": "Harga sendiri untuk jenis ini",
+      "priceOf": "Harga sendiri jenis {n}",
+      "remove": "Hapus jenis",
+      "removeUnsaved": "Buang jenis ini",
+      "removeTitle": "Hapus jenis",
+      "removeText": "Hapus jenis “{name}”? Jenis dihapus saat Anda menekan Simpan. Jenis dengan pesanan yang belum selesai tidak bisa dihapus.",
+      "removeCancel": "Jangan hapus",
+      "removeConfirm": "Hapus jenis",
+      "mainLocked": "Jumlah utama = total semua jenis",
+      "sumNote": "Harga, deposit, foto, dan kategori dipakai bersama. Aktifkan “Harga sendiri” untuk jenis dengan harga lain.",
+      "errors": {
+        "nameRequired": "Isi nama jenis",
+        "nameTooLong": "Nama jenis maksimal 40 karakter",
+        "nameDuplicate": "Dua jenis tidak boleh bernama sama",
+        "priceNegative": "Harga tidak boleh negatif"
+      },
+      "calendarTitle": "Tersedia 7 hari ke depan",
+      "calendarChoose": "Pilih jenis",
+      "calendarBranch": "Cabang",
+      "calendarFailed": "Kalender beberapa jenis gagal dimuat. Angka yang tampil bisa lebih rendah dari sebenarnya.",
+      "all": "Semua",
+      "today": "Hari ini"
     }
   },
   "public": {
@@ -957,6 +1022,8 @@
       "askBooking": "Lihat contoh, pilih tanggal sewa, dan kirim permintaan pemesanan.",
       "askContact": "Lihat contoh dan hubungi toko.",
       "cta": "Lihat dan pesan"
-    }
+    },
+    "fromLabel": "Mulai",
+    "chooseSize": "Pilih jenis"
   }
 }

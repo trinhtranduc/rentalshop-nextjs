@@ -13,6 +13,7 @@ import {
   calculateSubscriptionPrice,
   calculateExtensionTotal,
   addonRenewalLines,
+  addonExtensionLines,
   civilDaysBetween,
 } from '@rentalshop/utils';
 import { API } from '@rentalshop/constants';
@@ -143,6 +144,20 @@ async function handleCalculateExtensionPrice(
       selectedInterval: billingInterval,
     });
 
+    // #1841 (additive): each add-on with its price for this extension, or why and when it ends, for the Extend dialog.
+    // Same renewal rule as the price above; also lists an item that ended in the current period.
+    const shopAddonItems = await db.planLimitAddons.findByMerchant(subscription.merchantId);
+    const addonLines = addonExtensionLines({
+      items: shopAddonItems,
+      catalog: addonCatalog,
+      now,
+      periodStart: subscription.currentPeriodStart,
+      oldPeriodEnd: storedEnd,
+      extensionDays: extensionCalc.extensionDays,
+      selectedIntervalDays: extensionCalc.selectedIntervalDays,
+      interval: billingInterval,
+    });
+
     const periodPrice = extensionCalc.selectedIntervalPrice;
     const selectedPeriodDays = extensionCalc.selectedIntervalDays;
     const dailyPrice = periodPrice / selectedPeriodDays;
@@ -190,6 +205,8 @@ async function handleCalculateExtensionPrice(
         // #870 (additive): the add-on part and the add-ons' monthly total
         addonMonthlyTotal: addonRenewal.monthlyTotal,
         addonPrice: Math.round(addonPrice * 100) / 100,
+        // #1841 (additive): per add-on price and renew / end (reason, date)
+        addonLines,
         totalPrice: Math.round(totalPrice * 100) / 100,
         currency: plan.currency || 'VND',
         breakdown: {

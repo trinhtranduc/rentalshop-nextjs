@@ -659,3 +659,32 @@ enum ItemsReceivedLogic {
         return name.isEmpty ? time : "\(name) · \(time)"
     }
 }
+
+/// #1814: a tap on an item line of the order detail opens the product detail of that line's `productId`
+enum OrderItemOpenLogic {
+    enum Decision: Equatable {
+        /// Load this product, then push its detail
+        case open(productId: Int)
+        /// An old order line without a product id: one catalog sentence, the order stays
+        case unavailable
+    }
+
+    static func decide(productId: Int?) -> Decision {
+        guard let productId, productId > 0 else { return .unavailable }
+        return .open(productId: productId)
+    }
+
+    /// While the product loads a second tap is ignored, so two screens are never pushed
+    struct LoadGuard {
+        private(set) var isLoading = false
+
+        /// true when the caller may start loading
+        mutating func begin() -> Bool {
+            guard !isLoading else { return false }
+            isLoading = true
+            return true
+        }
+
+        mutating func finish() { isLoading = false }
+    }
+}

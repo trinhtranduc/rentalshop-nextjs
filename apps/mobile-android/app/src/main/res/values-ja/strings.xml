@@ -2647,4 +2647,38 @@
     <string name="detail_rent_change">レンタル料の変更</string>
     <!-- #1762 Nhận trả: link to Sửa đơn -->
     <string name="detail_return_edit_link">割引、日付変更、品数の変更は？ 注文を編集 ›</string>
+
+    <!-- #1305 child products (variants) -->
+    <string name="variants_title">バリエーション</string>
+    <string name="variants_title_count">バリエーション（%1$d）</string>
+    <string name="variants_add">+ バリエーションを追加</string>
+    <string name="variants_count">%1$d バリエーション</string>
+    <string name="variants_free_today">本日 %1$d/%2$d 点空き</string>
+    <string name="variants_own_price">このバリエーション専用の価格</string>
+    <string name="variants_delete">バリエーションを削除</string>
+    <string name="variants_choose">バリエーションを選択</string>
+    <string name="variants_add_to_cart">カートに追加 · %1$d 点</string>
+    <string name="variants_first_note">最初のバリエーション = 現在の商品</string>
+    <string name="variants_name_label">バリエーション名</string>
+    <string name="variants_name_placeholder">例：S、M、L</string>
+    <string name="variants_free">空き %1$d</string>
+    <string name="variants_out">なし</string>
+    <string name="variants_main_locked">全バリエーションの合計数量</string>
+    <string name="variants_all">すべて</string>
+    <string name="variants_row_meta">在庫 %1$d · レンタル中 %2$d</string>
+    <string name="variants_remove_row">このバリエーションを外す</string>
+    <string name="variants_open_row">バリエーション %1$s を開く</string>
+    <string name="variants_delete_confirm_title">バリエーション %1$s を削除しますか？</string>
+    <string name="variants_delete_confirm_message">このバリエーションは商品から削除されます。未完了の注文がある間は削除できません。</string>
+    <string name="variants_error_name_required">バリエーション名を入力してください</string>
+    <string name="variants_error_name_too_long">バリエーション名は40文字までです</string>
+    <string name="variants_error_name_duplicate">このバリエーション名は既にあります</string>
+    <string name="variants_new">新しいバリエーション</string>
+    <string name="variants_done">完了</string>
+    <string name="variants_price_from">%1$sから</string>
+    <string name="variants_price_hint">このバリエーションのレンタル料金</string>
+    <string name="variants_added_to_cart">%1$s をカートに追加しました</string>
+    <string name="api_error_product_variant_name_required">バリエーション名を入力してください（40文字まで）。</string>
+    <string name="api_error_product_variant_name_duplicate">このバリエーション名は既に商品内で使われています。</string>
+    <string name="api_error_product_variant_limit">1つの商品に登録できるバリエーションは最大50個です。</string>
 </resources>

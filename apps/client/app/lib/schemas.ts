@@ -79,7 +79,7 @@ export const createSchemas = (t: any, baseUrl: string) => {
           '@type': 'ListItem',
           position: 6,
           name: 'Blog',
-          item: `${baseUrl}/blog`,
+          item: `${baseUrl}/post`,
         },
       ],
     },

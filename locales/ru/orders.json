@@ -807,7 +807,19 @@
       "notListed": "В этом филиале этот товар не показывается",
       "collectAtReturn": "Доплата при возврате",
       "refundAtReturn": "Вернуть клиенту при возврате",
-      "atReturnNothing": "При возврате"
+      "atReturnNothing": "При возврате",
+      "variants": {
+        "title": "Выберите вид",
+        "close": "Закрыть",
+        "cancel": "Отмена",
+        "addToCart": "В корзину · {count, plural, one {# шт.} other {# шт.}}",
+        "pickDays": "Выберите дни аренды, чтобы увидеть свободное количество каждого вида.",
+        "free": "Свободно {free}",
+        "out": "Нет свободных",
+        "less": "Убрать один: {name}",
+        "more": "Добавить один: {name}",
+        "count": "{count, plural, one {# вид} few {# вида} many {# видов} other {# вида}}"
+      }
     },
     "tabs": {
       "label": "Списки заказов",

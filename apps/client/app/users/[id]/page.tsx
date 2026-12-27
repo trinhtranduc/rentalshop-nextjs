@@ -24,6 +24,7 @@ import {
   passwordResetProblem,
   readOutlets,
   showsGrant,
+  grantKind,
   toggleGrant,
   validateStaffForm,
   type OutletOption,
@@ -209,7 +210,7 @@ function EditDialog({
           {errors.outletId && <span className="text-sm text-ar-danger">{err('outletId')}</span>}
         </div>
         {showsGrant(viewerRole, staff.role) && (
-          <GrantChips outlets={outlets} value={grant} home={form.outletId} onToggle={(id) => setGrant((g) => toggleGrant(g, id, form.outletId))} t={t} />
+          <GrantChips outlets={outlets} value={grant} home={form.outletId} kind={grantKind(staff.role)} onToggle={(id) => setGrant((g) => toggleGrant(g, id, form.outletId))} t={t} />
         )}
         <button type="submit" hidden aria-hidden="true" tabIndex={-1} />
       </form>

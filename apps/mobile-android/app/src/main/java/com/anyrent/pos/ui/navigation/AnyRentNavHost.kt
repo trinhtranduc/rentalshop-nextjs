@@ -376,6 +376,7 @@ fun AnyRentNavHost(
                 OrderDetailV2Screen(
                     orderId = id,
                     startAction = start?.primary,
+                    onOpenProduct = { productId -> rootNavController.navigate(Routes.productDetailV2(productId)) },
                     // #1740: only while this detail is on top. The row's sheet already goes back to the list; a second tap on
                     // ← while the screen slides out must not pop the list too (blank screen)
                     onBack = { if (rootNavController.currentBackStackEntry?.id == entry.id) rootNavController.popBackStack() },

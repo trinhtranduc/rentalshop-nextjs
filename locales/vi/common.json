@@ -242,6 +242,8 @@
     "allOutlets": "Tất cả chi nhánh",
     "mainMenu": "Menu chính",
     "openMenu": "Mở menu",
+    "outletSwitch": "Chi nhánh đang làm",
+    "outletSwitchConfirm": "Đổi chi nhánh sẽ xóa các đơn đang soạn. Tiếp tục?",
     "closeMenu": "Đóng menu",
     "search": "Tìm kiếm",
     "searchPlaceholder": "Tìm tên, SĐT hoặc mã đơn",

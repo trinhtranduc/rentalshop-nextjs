@@ -807,7 +807,19 @@
       "notListed": "이 매장에서는 이 상품을 표시하지 않습니다",
       "collectAtReturn": "반납 시 추가 수금",
       "refundAtReturn": "반납 시 고객에게 환불",
-      "atReturnNothing": "반납 시"
+      "atReturnNothing": "반납 시",
+      "variants": {
+        "title": "종류 선택",
+        "close": "닫기",
+        "cancel": "취소",
+        "addToCart": "장바구니에 담기 · {count}개",
+        "pickDays": "대여일을 선택하면 종류별 여유 수량이 표시됩니다.",
+        "free": "{free}개 남음",
+        "out": "여유 없음",
+        "less": "{name} 하나 빼기",
+        "more": "{name} 하나 더",
+        "count": "{count}종류"
+      }
     },
     "tabs": {
       "label": "주문 목록",

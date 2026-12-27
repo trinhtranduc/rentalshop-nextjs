@@ -409,6 +409,8 @@
       "noOutlets": "아직 지점이 없습니다",
       "managedOutlets": "관리하는 지점",
       "managedOutletsHint": "이 지점들의 직원을 추가하고 수정합니다. 주문과 상품은 위 지점 기준입니다.",
+      "workOutlets": "근무 지점",
+      "workOutletsHint": "웹 상단 바에서 현재 근무하는 지점을 선택합니다. 주문과 상품은 선택한 지점 기준입니다. 모바일 앱은 위에서 정한 지점에 그대로 머뭅니다.",
       "homeOutlet": "소속 지점(항상 포함)",
       "passwordTitle": "로그인 비밀번호",
       "password": "비밀번호",

@@ -6,7 +6,7 @@ import { listOutletId, parseOutletParam } from './lib/outlet-picker';
 import { PublicShopFooter } from './components/PublicShopFooter';
 import { parseApiResponse } from '@rentalshop/utils';
 import { publicPriceModeOf } from './lib/public-price';
-import { publicApiBase } from './lib/public-api';
+import { publicApiBase, readVariantsFlag } from './lib/public-api';
 import { shareCard } from './lib/share-card';
 import type { Product, Category } from '@rentalshop/types';
 
@@ -143,6 +143,8 @@ export default async function PublicProductsPage({
   console.log('✅ Found merchant:', data.merchant.name, 'with', data.products?.length || 0, 'products');
 
   const { merchant, products = [], categories = [], outlets = [], pagination } = data;
+  // #1305 the `productVariants` flag (off or unreachable = the page as before)
+  const variantsOn = await readVariantsFlag();
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50">
@@ -161,6 +163,7 @@ export default async function PublicProductsPage({
           showPublicPrice: merchant.showPublicPrice !== false,
           publicPriceMode: publicPriceModeOf(merchant.publicPriceMode),
           showPublicStock: merchant.showPublicStock === true,
+          variantsOn,
         }}
       />
       <PublicShopFooter />

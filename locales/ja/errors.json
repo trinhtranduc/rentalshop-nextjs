@@ -585,7 +585,11 @@
   "PICKUP_DATE_IN_PAST": "受け取り日は今日以降を選んでください。過去の日付の注文は作成できません。",
   "RETURN_NOTE_REQUIRED": "清算の前に品物を受け取るには、不足している物を記入してください。",
   "MANAGED_OUTLETS_INVALID": "管理する店舗が正しくありません。この事業者の店舗を選び直してください。",
+  "OUTLET_OUTSIDE_GRANT": "この店舗には割り当てられていません。ご自身の店舗を選び直してください。",
   "PRODUCT_VARIANT_NAME_REQUIRED": "バリエーション名を入力してください（40文字まで）。",
   "PRODUCT_VARIANT_NAME_DUPLICATE": "このバリエーション名は既に商品内で使われています。",
-  "PRODUCT_VARIANT_LIMIT": "1つの商品に登録できるバリエーションは最大50個です。"
+  "PRODUCT_VARIANT_LIMIT": "1つの商品に登録できるバリエーションは最大50個です。",
+  "STOCK_TRANSFER_INVALID": "在庫移動の内容が正しくありません。1〜200件の商品を選び、数量は1以上にしてください。",
+  "STOCK_TRANSFER_SAME_OUTLET": "移動元と移動先の店舗は別にしてください。",
+  "STOCK_TRANSFER_INSUFFICIENT": "「{name}」は最大{count}点まで移動できます。貸出中の分は移動できません。"
 }

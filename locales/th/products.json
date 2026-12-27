@@ -367,18 +367,22 @@
       "count": "เลือกแล้ว {count} สินค้า",
       "selectAll": "เลือกทั้ง {total} สินค้า",
       "clear": "ยกเลิกการเลือก",
-      "delete": "ลบ ({count})"
+      "delete": "ลบ ({count})",
+      "edit": "แก้ไข",
+      "editMax": "เลือกได้สูงสุด {max} สินค้า"
     },
     "stock": {
       "left": "ว่าง {available}/{total}",
       "out": "หมด",
       "renting": "ให้เช่าแล้ว {count}",
-      "otherOutlets": "สาขาอื่นว่าง {count}"
+      "otherOutlets": "สาขาอื่นว่าง {count}",
+      "leftToday": "วันนี้ว่าง {available}/{total}"
     },
     "price": {
       "perHour": "{price}/ชั่วโมง",
       "blockFrom": "เริ่มต้น {price}/วัน · แบบเป็นช่วงวัน",
-      "blockTag": "แบบเป็นช่วงวัน"
+      "blockTag": "แบบเป็นช่วงวัน",
+      "from": "เริ่ม {price}"
     },
     "row": {
       "edit": "แก้ไข",
@@ -799,6 +803,67 @@
       "earned": "รายได้จากการเช่า",
       "earnedNote": "ไม่รวมมัดจำ ของค้ำประกัน และค่าธรรมเนียม",
       "noCostTitle": "ยังไม่มีสินค้าที่ใส่ราคาทุน"
+    },
+    "transfer": {
+      "title": "ย้ายสต็อก",
+      "from": "จากสาขา",
+      "to": "ไปสาขา",
+      "pick": "เลือกสาขา",
+      "product": "สินค้า",
+      "transferable": "ย้ายได้",
+      "stockLine": "สต็อก {stock} · กำลังเช่า {renting}",
+      "fillAll": "ย้ายทั้งหมด",
+      "quantity": "จำนวน",
+      "total": "{products} สินค้า, {units} ชิ้น",
+      "submit": "ย้าย",
+      "submitting": "กำลังย้าย...",
+      "cancel": "ยกเลิก",
+      "done": "ย้ายสต็อกแล้ว {count} สินค้า",
+      "loading": "กำลังโหลด...",
+      "loadFailed": "โหลดสินค้าไม่สำเร็จ"
+    },
+    "variants": {
+      "count": "{count} ประเภท",
+      "expand": "ดูประเภทของ {name}",
+      "collapse": "ซ่อนประเภทของ {name}",
+      "section": "สินค้าย่อย",
+      "sectionCount": "สินค้าย่อย ({count})",
+      "hint": "สินค้าหนึ่งชิ้นมีหลายประเภท (ไซซ์ สี…) แต่ละประเภทมีจำนวนและบาร์โค้ดของตัวเอง",
+      "add": "+ เพิ่มประเภท",
+      "firstNote": "ประเภทแรก = สินค้าที่มีอยู่",
+      "name": "ชื่อประเภท",
+      "namePlaceholder": "เช่น S, M, L",
+      "nameOf": "ชื่อประเภท {n}",
+      "quantity": "จำนวน",
+      "quantityOf": "จำนวนประเภท {name}",
+      "quantityAt": "จำนวนประเภท {name} ที่ {outlet}",
+      "renting": "กำลังเช่า",
+      "barcode": "บาร์โค้ด",
+      "barcodeAuto": "สร้างอัตโนมัติ",
+      "barcodeOf": "บาร์โค้ดประเภท {n}",
+      "ownPriceShort": "ราคาเฉพาะ",
+      "ownPrice": "ราคาเฉพาะประเภทนี้",
+      "priceOf": "ราคาเฉพาะประเภท {n}",
+      "remove": "ลบประเภท",
+      "removeUnsaved": "เอาประเภทนี้ออก",
+      "removeTitle": "ลบประเภท",
+      "removeText": "ลบประเภท “{name}” หรือไม่ ระบบจะลบเมื่อกดบันทึก ประเภทที่มีออเดอร์ค้างอยู่จะลบไม่ได้",
+      "removeCancel": "ไม่ลบ",
+      "removeConfirm": "ลบประเภท",
+      "mainLocked": "จำนวนหลัก = ผลรวมของทุกประเภท",
+      "sumNote": "ราคา เงินมัดจำ รูป และหมวดหมู่ใช้ร่วมกัน ถ้าประเภทไหนราคาต่างให้เปิด “ราคาเฉพาะ”",
+      "errors": {
+        "nameRequired": "กรอกชื่อประเภท",
+        "nameTooLong": "ชื่อประเภทยาวได้ไม่เกิน 40 ตัวอักษร",
+        "nameDuplicate": "ประเภทสองอันห้ามชื่อซ้ำกัน",
+        "priceNegative": "ราคาต้องไม่ติดลบ"
+      },
+      "calendarTitle": "ว่างใน 7 วันข้างหน้า",
+      "calendarChoose": "เลือกประเภทที่จะดู",
+      "calendarBranch": "สาขา",
+      "calendarFailed": "โหลดปฏิทินของบางประเภทไม่ได้ ตัวเลขที่แสดงอาจต่ำกว่าความจริง",
+      "all": "ทั้งหมด",
+      "today": "วันนี้"
     }
   },
   "public": {
@@ -957,6 +1022,8 @@
       "askBooking": "ดูแบบ เลือกวันเช่า แล้วส่งคำขอจองถึงร้าน",
       "askContact": "ดูแบบและติดต่อร้าน",
       "cta": "ดูและจอง"
-    }
+    },
+    "fromLabel": "เริ่มต้น",
+    "chooseSize": "เลือกประเภท"
   }
 }

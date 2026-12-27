@@ -409,6 +409,8 @@
       "noOutlets": "Aún no hay sucursales",
       "managedOutlets": "Sucursales que gestiona",
       "managedOutletsHint": "Añade y edita personal en estas sucursales. Los pedidos y productos siguen en la sucursal de arriba.",
+      "workOutlets": "Sucursales donde trabaja",
+      "workOutletsHint": "Elige la sucursal en la que trabaja en la barra superior de la web. Los pedidos y productos siguen la sucursal elegida. Las apps móviles se quedan en la sucursal de arriba.",
       "homeOutlet": "Sucursal principal, siempre incluida",
       "passwordTitle": "Contraseña de inicio de sesión",
       "password": "Contraseña",

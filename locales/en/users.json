@@ -409,6 +409,8 @@
       "noOutlets": "No outlets yet",
       "managedOutlets": "Outlets they manage",
       "managedOutletsHint": "Adds and edits staff at these outlets. Orders and products stay on the outlet above.",
+      "workOutlets": "Outlets they work at",
+      "workOutletsHint": "They pick the outlet they are working at in the top bar of the web app. Orders and products follow the picked outlet. The phone apps stay on the outlet above.",
       "homeOutlet": "Main outlet, always included",
       "passwordTitle": "Sign-in password",
       "password": "Password",

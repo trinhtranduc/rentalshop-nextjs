@@ -14,6 +14,7 @@
     "downloadApp": "Download App",
     "tryWebPortal": "Try Web Portal",
     "tagline": "Manage rental orders, calendar & products in one app — free trial.",
+    "lead": "<b>AnyRent</b> is rental shop management software for iOS, Android and the web, built for owners of shops that rent out ao dai, wedding dresses, equipment, vehicles, performance costumes and printers. Its two main features are AI image search and automatic checks for overlapping bookings, which help you manage rental orders, the calendar and products from booking to return in one app.",
     "trustStores": "500+ Active Stores",
     "trustRating": "4.9/5 Rating",
     "trustSecure": "Secure & Reliable",
@@ -190,6 +191,41 @@
     "subtitle": "Discover insights and tips for your rental business",
     "badge": "Blog"
   },
+  "chooseGuide": {
+    "title": "How to choose rental management software",
+    "intro": "Before you pick software, check it against these criteria:",
+    "items": {
+      "overlap": {
+        "label": "Overlap check:",
+        "text": "does the software check the calendar before creating an order, so one product is never booked twice for the same day? See also how to <overlap>check a rental product's calendar</overlap>."
+      },
+      "lifecycle": {
+        "label": "Rental order lifecycle:",
+        "text": "does it track every step clearly, from reservation to pickup to return, with payment history and notes on each order?"
+      },
+      "stock": {
+        "label": "Inventory management:",
+        "text": "can it track the size, color and condition of each product?"
+      },
+      "search": {
+        "label": "Fast product search:",
+        "text": "can customers search by image instead of having to remember a model name?"
+      },
+      "platform": {
+        "label": "Multi-platform:",
+        "text": "does it work on iOS, Android and the web, so you can run your shop from anywhere?"
+      },
+      "fit": {
+        "label": "Fit for your business:",
+        "text": "does it match how your business actually works, whether you rent ao dai, wedding dresses, equipment, vehicles or performance costumes?"
+      },
+      "reports": {
+        "label": "Reports and support:",
+        "text": "does it offer revenue reports and a support team when you need one?"
+      }
+    },
+    "outro": "To go deeper, read <guide>how to choose rental management software for real-world operations</guide> or see <features>AnyRent features</features>."
+  },
   "faq": {
     "title": "Frequently Asked Questions about Rental Shop Management Software",
     "description": "Everything you need to know about AnyRent rental management system - leading rental shop management software",
@@ -360,6 +396,7 @@
     "stats": "Statistics section",
     "testimonials": "Testimonials section",
     "cta": "Call to action section",
+    "chooseGuide": "How to choose rental management software",
     "faq": "Frequently asked questions",
     "pricing": "Pricing plans",
     "blog": "Blog section"

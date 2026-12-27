@@ -25,6 +25,9 @@ export interface PublicProductSource {
   }[];
   categoryId?: number | null;
   category?: Named | null;
+  /** #1305 loại of a main product: the group's public id and the loại name (null on a plain product) */
+  groupId?: number | null;
+  variantName?: string | null;
   totalStock?: number;
   stock?: number;
   available?: number;
@@ -78,6 +81,9 @@ export function toPublicProduct(product: PublicProductSource, opts?: { hidePrice
       isDefault: Boolean(option.isDefault),
     })),
     categoryId: product.categoryId || product.category?.id,
+    // #1305 additive: a stale tab ignores them and shows each loại as a product; the new page groups by groupId
+    groupId: product.groupId ?? null,
+    variantName: product.variantName ?? null,
     category: product.category ? { id: product.category.id, name: product.category.name } : null,
     totalStock: product.totalStock,
     stock: product.stock,

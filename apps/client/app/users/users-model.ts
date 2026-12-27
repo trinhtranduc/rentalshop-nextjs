@@ -18,9 +18,28 @@ export interface StaffLike {
   lastLoginAt?: string | Date | null;
   outlet?: { id?: number | null; name?: string | null } | null;
   outletId?: number | null;
+  /** #1829 every branch the user works in (home included); the API adds it for admin, staff and kho users */
+  managedOutletIds?: number[] | null;
 }
 
 export const STAFF_PAGE_SIZES = PAGE_SIZE_PRESETS;
+
+/**
+ * #1831 The branches of a row: the home branch first, then the other granted ones, by name. An id without a known name is
+ * left out; one branch (or no grant list) is the home name as before; nothing known is a dash.
+ */
+export function staffOutletList(row: StaffLike, names: Map<number, string>): string[] {
+  const home = row.outletId ?? row.outlet?.id ?? null;
+  const homeName = row.outlet?.name || (home != null ? names.get(home) : undefined) || '';
+  const ids = Array.isArray(row.managedOutletIds) ? row.managedOutletIds : [];
+  const others = ids.filter((id) => id !== home).map((id) => names.get(id)).filter((n): n is string => !!n);
+  return [homeName, ...others].filter(Boolean);
+}
+
+export function staffOutletsText(row: StaffLike, names: Map<number, string>): string {
+  const list = staffOutletList(row, names);
+  return list.length > 0 ? list.join(', ') : '—';
+}
 
 /** OUTLET_STAFF and Nhân viên kho (#682) have no `users.view`: the page is not for them (same as the hidden nav item). */
 export function canSeeStaffPage(role?: string | null): boolean {

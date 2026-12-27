@@ -807,7 +807,19 @@
       "notListed": "此分店尚未上架這件商品",
       "collectAtReturn": "歸還時補收",
       "refundAtReturn": "歸還時退還客人",
-      "atReturnNothing": "歸還時"
+      "atReturnNothing": "歸還時",
+      "variants": {
+        "title": "選擇種類",
+        "close": "關閉",
+        "cancel": "取消",
+        "addToCart": "加入購物車 · {count} 件",
+        "pickDays": "請先選擇租用日期，才能看到每個種類的空閒數量。",
+        "free": "剩餘 {free}",
+        "out": "已無空閒",
+        "less": "{name} 減少一件",
+        "more": "{name} 增加一件",
+        "count": "{count} 種"
+      }
     },
     "tabs": {
       "label": "訂單列表",

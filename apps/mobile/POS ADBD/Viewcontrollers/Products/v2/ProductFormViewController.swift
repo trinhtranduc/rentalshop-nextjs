@@ -75,6 +75,23 @@ final class ProductFormViewController: BaseViewControler {
 
     private var outletsLoadError: String?
 
+    // MARK: Child products (#1305)
+    /// The "Sản phẩm con" block: one draft per loại. Empty = a plain product, saved as before.
+    private var variantDrafts: [VariantDraft] = []
+    private let variantsBlock = UIStackView()
+    private var barcodeRows: [UIView] = []
+    /// The photos and the main name as the form opened (a main product saves only what changed)
+    private var originalPhotoUrls: [String] = []
+    private var originalPriceDraft = ProductPriceDraft()
+    private var originalSale: Double?
+    private var originalCost: Double?
+    private var originalDeposit: Double?
+    /// The flag is on and the form may add loại (the roles that create or edit products)
+    private var variantsOn: Bool { ProductVariants.isOn }
+    private var hasVariants: Bool { variantsOn && !variantDrafts.isEmpty }
+    /// Editing a main product (its first loại with `group`)
+    private var isMainEdit: Bool { variantsOn && product?.group != nil }
+
     /// #1346 "Hiện ở chi nhánh": the owner's tick per branch, or the branch role's own dimmed row
     private var tickRows: [BranchTickRow] = []
     private var tickOriginal: [BranchTickRow] = []
@@ -242,9 +259,13 @@ final class ProductFormViewController: BaseViewControler {
         let tools = UIStackView(arrangedSubviews: [regenerate, scan])
         tools.axis = .horizontal
         tools.alignment = .center
-        form.addArrangedSubview(field(title: "products.form.barcode".localized(), required: false, input: barcodeField, accessory: tools))
+        let barcodeRow = field(title: "products.form.barcode".localized(), required: false, input: barcodeField, accessory: tools)
+        form.addArrangedSubview(barcodeRow)
         barcodeWarning.isHidden = true
-        form.addArrangedSubview(padded(barcodeWarning, top: 0, bottom: 4))
+        let barcodeWarningRow = padded(barcodeWarning, top: 0, bottom: 4)
+        form.addArrangedSubview(barcodeWarningRow)
+        // #1305: a main product has no barcode of its own; each loại has one (its screen)
+        barcodeRows = [barcodeRow, barcodeWarningRow]
 
         // Prices (not for OUTLET_STAFF)
         if showsPrices {
@@ -275,6 +296,12 @@ final class ProductFormViewController: BaseViewControler {
         // Stock: #1607 one box "Tồn và hiện ở chi nhánh", or the single quantity (renderStockSection)
         stockSection.axis = .vertical
         form.addArrangedSubview(stockSection)
+        // #1305: "Sản phẩm con" under the quantity (flag on only)
+        if variantsOn {
+            variantsBlock.axis = .vertical
+            variantsBlock.accessibilityIdentifier = "product.form.variants"
+            form.addArrangedSubview(variantsBlock)
+        }
         form.addArrangedSubview(UIView())
     }
 
@@ -305,6 +332,18 @@ final class ProductFormViewController: BaseViewControler {
     /// product held at 2+ branches), else the single "Số lượng" as before
     private func renderStockSection() {
         stockSection.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        // #1305 (rule 21): with loại the quantity is the sum of the loại and cannot be typed
+        if hasVariants && tickRows.isEmpty {
+            stockSection.addArrangedSubview(V2.sectionHeader("products.form.stock".localized()))
+            let title = V2.label("products.form.quantity".localized(), size: DS.TextSize.body)
+            let note = V2.label("products.variants.sumNote".localized(), size: DS.TextSize.secondary, color: DS.Color.textMuted)
+            let texts = UIStackView(arrangedSubviews: [title, note])
+            texts.axis = .vertical
+            let total = V2.label("\(VariantFormLogic.total(variantDrafts))", size: DS.TextSize.name, weight: .bold)
+            total.accessibilityIdentifier = "product.form.quantity.locked"
+            stockSection.addArrangedSubview(padded(UIStackView(arrangedSubviews: [texts, UIView(), total]), top: 8, bottom: 8))
+            return
+        }
         guard !tickRows.isEmpty else {
             stockSection.addArrangedSubview(V2.sectionHeader("products.form.stock".localized()))
             let quantityTitle = V2.label("products.form.quantity".localized(), size: DS.TextSize.body)
@@ -315,11 +354,11 @@ final class ProductFormViewController: BaseViewControler {
             stockSection.addArrangedSubview(padded(quantityRow, top: 8, bottom: 8))
             return
         }
-        stockTotal.text = String(format: "products.listing.total".localized(), BranchListing.total(tickRows))
+        stockTotal.text = String(format: "products.listing.total".localized(), hasVariants ? VariantFormLogic.total(variantDrafts) : BranchListing.total(tickRows))
         stockTotal.accessibilityIdentifier = "product.form.stock.total"
         stockSection.addArrangedSubview(V2.sectionHeader("products.listing.boxTitle".localized(), trailing: stockTotal))
         if isOwner {
-            let tip = V2.label("products.listing.tip".localized(), size: DS.TextSize.secondary, color: DS.Color.textMuted, lines: 0)
+            let tip = V2.label((hasVariants ? "products.variants.sumNote" : "products.listing.tip").localized(), size: DS.TextSize.secondary, color: DS.Color.textMuted, lines: 0)
             stockSection.addArrangedSubview(padded(tip, top: 8, bottom: 2))
         }
         if showsBranchError {
@@ -400,6 +439,8 @@ final class ProductFormViewController: BaseViewControler {
             self.tickRows[index].stock = value
             self.renderStockSection()
         }
+        // #1305: with loại the quantities are the loại's (their screens); the box keeps only the tick
+        stepper.isHidden = hasVariants
         let line = UIStackView(arrangedSubviews: [tick, stepper])
         line.alignment = .center
         line.spacing = 10
@@ -487,12 +528,20 @@ final class ProductFormViewController: BaseViewControler {
             stockNote.isHidden = true
             renderPhotos()
             renderCategory()
+            renderVariantsBlock()
             return
         }
-        nameField.text = product.name
+        // #1305: a main product edits the main name and the shared price; its loại are the block below
+        let priceSource = isMainEdit ? ProductVariants.priceSource(product).product : product
+        nameField.text = isMainEdit ? ProductVariants.displayName(product) : product.name
         barcodeField.text = product.barcode
+        barcodeRows.forEach { $0.isHidden = isMainEdit }
         categoryId = product.categoryId ?? product.category?.id
-        priceDraft = ProductPriceDraft(product: product)
+        priceDraft = ProductPriceDraft(product: priceSource)
+        originalPriceDraft = priceDraft
+        originalSale = ProductPricing.sale(priceSource)
+        originalCost = priceSource.costPrice.flatMap { $0 > 0 ? $0 : nil }
+        originalDeposit = product.deposit
         perRentalField.text = MoneyInput.display(priceDraft.perRental)
         perDayField.text = MoneyInput.display(priceDraft.perDay)
         saleField.text = MoneyInput.display(ProductPricing.sale(product))
@@ -501,13 +550,19 @@ final class ProductFormViewController: BaseViewControler {
         renderBlock()
         photos = (product.images?.isEmpty == false ? product.images! : [product.image_url].compactMap { $0 })
             .filter { !$0.isEmpty }.map { .remote($0) }
+        originalPhotoUrls = photos.compactMap { if case .remote(let url) = $0 { return url }; return nil }
+        if isMainEdit {
+            let outlet = ProductOutletChoice.outletId(userOutletId: userOutletId, product: product, merchantOutlets: merchantOutlets)
+            variantDrafts = ProductVariants.variants(of: product).map { VariantDraft(variant: $0, outletId: outlet) }
+        }
         renderStock()
         renderPhotos()
         renderCategory()
+        renderVariantsBlock()
     }
 
     private func renderStock() {
-        guard let counts = stockCounts else { return }
+        guard !hasVariants, let counts = stockCounts else { return }
         quantityStepper.value = counts.total
         stockNote.isHidden = false
         stockNote.text = String(format: "products.form.stockNote".localized(), counts.rented, counts.free)
@@ -798,7 +853,7 @@ final class ProductFormViewController: BaseViewControler {
         LiveProductsHomeDataSource(applyBranchListing: false).loadProducts(query: code, page: 1, limit: 20) { [weak self] page, _ in
             DispatchQueue.main.async {
                 guard let self, self.barcodeField.text == code else { return }
-                if let match = BarcodeMatch.exact(code, in: page?.products ?? []), (match.id ?? match.product_id) != ownId {
+                if let match = ProductVariants.exactBarcode(code, in: page?.products ?? []), (match.id ?? match.product_id) != ownId {
                     self.barcodeWarning.text = String(format: "products.form.barcodeUsed".localized(), match.name ?? "")
                     self.barcodeWarning.isHidden = false
                 }
@@ -820,16 +875,22 @@ final class ProductFormViewController: BaseViewControler {
             block: priceDraft.block,
             salePrice: MoneyInput.parse(saleField.text),
             deposit: MoneyInput.parse(depositField.text),
-            quantity: boxed ? BranchListing.total(tickRows) : quantityStepper.value,
-            rented: boxed ? 0 : (isEdit ? rented : 0),
+            // #1305: with loại the quantity is the sum of the loại, and each loại checks its own units on rent
+            quantity: hasVariants ? VariantFormLogic.total(variantDrafts) : (boxed ? BranchListing.total(tickRows) : quantityStepper.value),
+            rented: (boxed || hasVariants) ? 0 : (isEdit ? rented : 0),
             photoCount: photos.count,
             showsPrices: showsPrices,
-            savedQuantity: isEdit ? stockCounts?.total : nil
+            savedQuantity: (isEdit && !hasVariants) ? stockCounts?.total : nil
         )
         var issues = ProductFormValidator.validate(input)
-        if boxed, let low = BranchListing.belowRented(tickRows, original: tickOriginal) { issues.append(.quantityBelowRented(low.renting)) }
+        if boxed, !hasVariants, let low = BranchListing.belowRented(tickRows, original: tickOriginal) { issues.append(.quantityBelowRented(low.renting)) }
         guard issues.isEmpty else {
             UIAlertController.alert(parent: self, title: "Error".localized(), message: issues.map { $0.message }.joined(separator: "\n"))
+            return
+        }
+        // #1305 (rule 6): a name for every loại, not used twice
+        if hasVariants, let issue = VariantFormLogic.nameIssue(variantDrafts) {
+            UIAlertController.alert(parent: self, title: "Error".localized(), message: issue.message)
             return
         }
         // #1607 (#1603): the owner keeps one branch ticked; the box says so and nothing is sent
@@ -901,23 +962,16 @@ final class ProductFormViewController: BaseViewControler {
                     return
                 }
                 guard let saved else { self.hideProgress(); return }
-                // #1607: the quantities are saved; a retry after a tick failure does not send them again
-                for index in self.tickOriginal.indices where index < self.tickRows.count {
-                    self.tickOriginal[index].stock = self.tickRows[index].stock
-                }
-                // #1346: the owner's moved ticks go to PUT /api/products/listing after the product is saved
-                let moved = (self.isEdit && self.isOwner) ? BranchListing.changes(from: self.tickOriginal, to: self.tickRows) : []
-                if moved.isEmpty {
-                    self.hideProgress()
-                    self.onSaved?(saved)
-                    self.dismiss(animated: true)
-                } else {
-                    self.applyTicks(moved, productId: saved.id ?? saved.product_id, saved: saved)
-                }
+                self.finishSave(saved)
             }
         }
 
         showProgressText(text: "Loading...".localized())
+        // #1305: a main product saves its shared part and its loại through the group routes
+        if variantsOn, let product, isMainEdit {
+            saveMain(product, input: input, outletId: outletId, name: name, keptUrls: keptUrls, newImages: newImages)
+            return
+        }
         if let product {
             // Prices only when the user may set them (the API also strips them without products.manage)
             let request = UpdateProductRequest(
@@ -933,8 +987,9 @@ final class ProductFormViewController: BaseViewControler {
                 categoryId: categoryId,
                 merchantId: nil,
                 // #1607: the box sends only the branches whose quantity changed (nil: none); else the one quantity as before
-                outletStock: tickRows.isEmpty ? [OutletStockItem(outletId: outletId, stock: input.quantity)]
-                    : { let writes = BranchListing.stockWrites(from: tickOriginal, to: tickRows); return writes.isEmpty ? nil : writes }(),
+                // #1305: a plain product that gets loại keeps its own stock (it is the first loại)
+                outletStock: hasVariants ? nil : (tickRows.isEmpty ? [OutletStockItem(outletId: outletId, stock: input.quantity)]
+                    : { let writes = BranchListing.stockWrites(from: tickOriginal, to: tickRows); return writes.isEmpty ? nil : writes }()),
                 images: keptUrls,
                 isActive: nil,
                 pricingType: nil,
@@ -943,7 +998,21 @@ final class ProductFormViewController: BaseViewControler {
                 // #1189: this form sends every option, BLOCK included, so the API replaces the stored table with ours
                 pricingSchemaVersion: showsPrices ? ProductPricingSchema.version : nil
             )
-            ProductService.shared.updateProduct(productId: product.id ?? product.product_id, request: request, images: newImages, completion: completion)
+            let productId = product.id ?? product.product_id
+            if hasVariants {
+                // #1305 (rule 10): the plain product is saved as before, then it becomes the first loại and the new ones follow
+                ProductService.shared.updateProduct(productId: productId, request: request, images: newImages) { [weak self] saved, error in
+                    guard let self, error == nil, saved != nil else { completion(saved, error); return }
+                    let body = VariantFormLogic.addBody(drafts: self.variantDrafts, stockFor: { self.stock(for: $0, outletId: outletId) },
+                                                        showsPrices: self.showsPrices)
+                    ProductService.shared.addVariants(productId: productId, body: body) { addError in
+                        if let addError { completion(nil, addError); return }
+                        ProductService.shared.loadMainProduct(productId: productId) { main, _ in completion(main ?? saved, nil) }
+                    }
+                }
+            } else {
+                ProductService.shared.updateProduct(productId: productId, request: request, images: newImages, completion: completion)
+            }
         } else {
             let request = CreateProductRequest.create(
                 name: name,
@@ -962,8 +1031,284 @@ final class ProductFormViewController: BaseViewControler {
                 // #1607: the owner's box sends every branch with its own quantity and tick; a branch role sends one row
                 outletStock: (isOwner && !tickRows.isEmpty) ? BranchListing.createStock(rows: tickRows) : nil
             )
-            ProductService.shared.createProduct(request: request, images: newImages, completion: completion)
+            if hasVariants {
+                // #1305: a main product with its loại in one create; the first loại's row comes back with `group`
+                var data = request.toFormData()
+                data["variants"] = variantDrafts.map { VariantFormLogic.body($0, stock: stock(for: $0, outletId: outletId), showsPrices: showsPrices) }
+                ProductService.shared.createProduct(withValues: data, images: newImages) { saved, error in
+                    guard error == nil, let saved else { completion(saved, error); return }
+                    ProductService.shared.loadMainProduct(productId: saved.id ?? saved.product_id) { main, _ in completion(main ?? saved, nil) }
+                }
+            } else {
+                ProductService.shared.createProduct(request: request, images: newImages, completion: completion)
+            }
         }
+    }
+}
+
+// MARK: - Save tail and "Sản phẩm con" (#1305)
+
+extension ProductFormViewController {
+    /// What happens after a save went through: the quantities are saved, then the owner's moved ticks, then the form closes
+    fileprivate func finishSave(_ saved: Product) {
+        // #1607: the quantities are saved; a retry after a tick failure does not send them again
+        for index in tickOriginal.indices where index < tickRows.count {
+            tickOriginal[index].stock = tickRows[index].stock
+        }
+        // #1346: the owner's moved ticks go to PUT /api/products/listing after the product is saved
+        let moved = (isEdit && isOwner) ? BranchListing.changes(from: tickOriginal, to: tickRows) : []
+        if moved.isEmpty {
+            hideProgress()
+            onSaved?(saved)
+            dismiss(animated: true)
+        } else {
+            applyTicks(moved, productId: saved.id ?? saved.product_id, saved: saved)
+        }
+    }
+
+    /// Stock rows of a new loại: its quantity at the branch in use (an owner of several branches also sends every branch's tick)
+    fileprivate func stock(for draft: VariantDraft, outletId: Int) -> [OutletStockItem] {
+        if let rows = draft.branchStock { return rows }
+        if isOwner, !tickRows.isEmpty {
+            return tickRows.map { OutletStockItem(outletId: $0.outletId, stock: $0.outletId == outletId ? draft.quantity : 0, isListed: $0.listed) }
+        }
+        return [OutletStockItem(outletId: outletId, stock: draft.quantity)]
+    }
+
+    /// A main product: the photos (the loại's route takes the uploads), the shared part and the group price in one group call,
+    /// each changed loại, then the new loại; the first failure stops with its message (what went through stays saved)
+    fileprivate func saveMain(_ product: Product, input: ProductFormInput, outletId: Int, name: String, keptUrls: [String], newImages: [UIImage]) {
+        guard let group = product.group else { return }
+        let firstId = ProductVariants.id(product)
+        typealias Step = (@escaping (NSError?) -> Void) -> Void
+        var steps: [Step] = []
+
+        if !newImages.isEmpty || keptUrls != originalPhotoUrls {
+            let request = UpdateProductRequest(name: nil, description: nil, barcode: nil, rentPrice: nil, salePrice: nil, costPrice: nil,
+                                               deposit: nil, totalStock: nil, categoryId: nil, merchantId: nil, outletStock: nil,
+                                               images: keptUrls, isActive: nil)
+            steps.append { done in
+                ProductService.shared.updateProduct(productId: firstId, request: request, images: newImages) { _, error in done(error) }
+            }
+        }
+        let price: [String: Any]? = showsPrices
+            ? VariantFormLogic.groupPrice(perRental: priceDraft.perRental, perDay: priceDraft.perDay, sale: input.salePrice,
+                                          cost: MoneyInput.parse(costField.text),
+                                          original: (originalPriceDraft.perRental, originalPriceDraft.perDay, originalSale, originalCost))
+            : nil
+        let body = VariantFormLogic.groupBody(name: name, originalName: group.name, deposit: showsPrices ? input.deposit : nil,
+                                              originalDeposit: originalDeposit, categoryId: categoryId,
+                                              originalCategoryId: product.categoryId ?? product.category?.id, price: price)
+        if !body.isEmpty {
+            steps.append { done in ProductService.shared.updateGroup(groupId: group.id, body: body, completion: done) }
+        }
+        let touched = Set(VariantFormLogic.stockChanged(variantDrafts, outletId: outletId).compactMap { $0.id })
+            .union(VariantFormLogic.detailsChanged(variantDrafts).compactMap { $0.id })
+        for draft in variantDrafts where draft.id.map(touched.contains) == true {
+            guard let id = draft.id, let update = VariantFormLogic.updateBody(draft, outletId: outletId, showsPrices: showsPrices) else { continue }
+            steps.append { done in ProductService.shared.updateVariant(productId: id, body: update, completion: done) }
+        }
+        if !VariantFormLogic.newRows(variantDrafts).isEmpty {
+            let add = VariantFormLogic.addBody(drafts: variantDrafts, stockFor: { self.stock(for: $0, outletId: outletId) }, showsPrices: showsPrices)
+            steps.append { done in ProductService.shared.addVariants(productId: firstId, body: add, completion: done) }
+        }
+
+        func run(_ index: Int) {
+            guard index < steps.count else {
+                ProductService.shared.loadMainProduct(productId: firstId) { [weak self] main, _ in
+                    DispatchQueue.main.async { self?.finishSave(main ?? product) }
+                }
+                return
+            }
+            let step = steps[index]
+            step { [weak self] error in
+                DispatchQueue.main.async {
+                    guard let self else { return }
+                    if let error {
+                        self.hideProgress()
+                        UIAlertController.errorAlert(parent: self, error: error)
+                        return
+                    }
+                    run(index + 1)
+                }
+            }
+        }
+        run(0)
+    }
+
+    // MARK: Block
+
+    /// "SẢN PHẨM CON": a row per loại, the note on the first one, "+ Thêm loại"
+    fileprivate func renderVariantsBlock() {
+        guard variantsOn else { return }
+        variantsBlock.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        variantsBlock.addArrangedSubview(V2.sectionHeader("products.variants.title".localized()))
+        for (index, draft) in variantDrafts.enumerated() {
+            variantsBlock.addArrangedSubview(variantRow(draft, index: index))
+        }
+        if VariantFormLogic.showsFirstNote(variantDrafts) {
+            let note = V2.label("products.variants.firstNote".localized(), size: DS.TextSize.secondary, color: DS.Color.primary, lines: 0)
+            note.accessibilityIdentifier = "product.form.variants.firstNote"
+            let band = UIView()
+            band.backgroundColor = UIColor(hexString: "EFF4FF")
+            band.layer.cornerRadius = 8
+            band.addSubview(note)
+            note.snp.makeConstraints { make in make.edges.equalToSuperview().inset(UIEdgeInsets(top: 8, left: 10, bottom: 8, right: 10)) }
+            variantsBlock.addArrangedSubview(padded(band, top: 4, bottom: 4))
+        }
+        if variantDrafts.count < ProductVariants.maxVariants {
+            let add = UIButton(type: .system)
+            add.setTitle("products.variants.add".localized(), for: .normal)
+            add.titleLabel?.font = Utils.boldFont(size: DS.TextSize.input)
+            add.setTitleColor(DS.Color.primary, for: .normal)
+            add.contentHorizontalAlignment = .leading
+            add.accessibilityIdentifier = "product.form.variants.add"
+            add.addTarget(self, action: #selector(addVariantTapped), for: .touchUpInside)
+            add.snp.makeConstraints { make in make.height.equalTo(DS.touchTarget) }
+            variantsBlock.addArrangedSubview(padded(add, top: 4, bottom: 8))
+        }
+    }
+
+    /// name, − n +, ✕ (not saved yet) or › (saved: its screen). The product being edited is the first loại: its name is
+    /// typed, its quantity stays what it is.
+    private func variantRow(_ draft: VariantDraft, index: Int) -> UIView {
+        let nameView: UIView
+        if draft.isSaved {
+            let label = V2.label(draft.name, size: DS.TextSize.body, weight: .bold, lines: 2)
+            label.accessibilityIdentifier = "product.form.variant.name.\(index)"
+            nameView = label
+        } else {
+            let field = UITextField()
+            field.placeholder = "products.variants.namePlaceholder".localized()
+            field.font = Utils.regularFont(size: DS.TextSize.input)
+            field.textColor = DS.Color.text
+            field.autocorrectionType = .no
+            field.tag = index
+            field.text = draft.name
+            field.delegate = self
+            field.accessibilityLabel = "products.variants.name".localized()
+            field.accessibilityIdentifier = "product.form.variant.name.\(index)"
+            field.addTarget(self, action: #selector(variantNameEdited(_:)), for: .editingChanged)
+            let box = UIView()
+            box.layer.cornerRadius = 12
+            box.layer.borderWidth = 1
+            box.layer.borderColor = V2.border.cgColor
+            box.addSubview(field)
+            field.snp.makeConstraints { make in
+                make.leading.trailing.equalToSuperview().inset(12)
+                make.top.bottom.equalToSuperview()
+            }
+            box.snp.makeConstraints { make in make.height.equalTo(48) }
+            nameView = box
+        }
+        let caption = VariantFormLogic.rowCaption(draft).map { V2.label($0, size: DS.TextSize.secondary, color: DS.Color.textMuted) }
+        let left = UIStackView(arrangedSubviews: [nameView] + (caption.map { [$0] } ?? []))
+        left.axis = .vertical
+        left.spacing = 4
+        left.setContentHuggingPriority(UILayoutPriority(1), for: .horizontal)
+
+        let quantity: UIView
+        // A saved loại of a shop with several branches, and the product being edited, show their units; the loại screen edits them
+        if draft.isExisting || (draft.isSaved && !tickRows.isEmpty) {
+            let count = V2.label("\(draft.quantity)", size: DS.TextSize.name, weight: .bold)
+            count.textAlignment = .right
+            count.accessibilityIdentifier = "product.form.variant.quantity.\(index)"
+            quantity = count
+            count.snp.makeConstraints { make in make.width.equalTo(48) }
+        } else {
+            let stepper = V2Stepper(compact: true)
+            stepper.minimum = VariantFormLogic.quantityFloor(draft)
+            stepper.value = draft.quantity
+            stepper.accessibilityIdentifier = "product.form.variant.stepper.\(index)"
+            stepper.setContentHuggingPriority(.required, for: .horizontal)
+            stepper.setContentCompressionResistancePriority(.required, for: .horizontal)
+            stepper.snp.makeConstraints { make in make.width.equalTo(132) }
+            stepper.onChange = { [weak self] value in
+                guard let self, index < self.variantDrafts.count else { return }
+                self.variantDrafts[index].quantity = value
+                self.renderStockSection()
+            }
+            quantity = stepper
+        }
+
+        let accessory = UIButton(type: .system)
+        accessory.tag = index
+        accessory.tintColor = DS.Color.textMuted
+        accessory.snp.makeConstraints { make in make.width.height.equalTo(DS.touchTarget) }
+        if VariantFormLogic.canRemove(draft) {
+            accessory.setImage(DS.symbol("xmark", DS.Icon.md, weight: .semibold), for: .normal)
+            accessory.accessibilityLabel = "products.variants.remove".localized()
+            accessory.accessibilityIdentifier = "product.form.variant.remove.\(index)"
+            accessory.addTarget(self, action: #selector(removeVariantTapped(_:)), for: .touchUpInside)
+        } else if draft.isSaved {
+            accessory.setImage(DS.symbol("chevron.right", 16, weight: .semibold), for: .normal)
+            accessory.accessibilityLabel = draft.name
+            accessory.accessibilityIdentifier = "product.form.variant.open.\(index)"
+            accessory.addTarget(self, action: #selector(openVariantTapped(_:)), for: .touchUpInside)
+        } else {
+            accessory.isEnabled = false
+        }
+        let row = UIStackView(arrangedSubviews: [left, quantity, accessory])
+        row.alignment = .center
+        row.spacing = 6
+        return padded(row, top: 6, bottom: 6)
+    }
+
+    fileprivate func variantsDidChange(focus index: Int? = nil) {
+        renderStockSection()
+        renderVariantsBlock()
+        guard let index else { return }
+        view.layoutIfNeeded()
+        let field = variantsBlock.allSubviews.compactMap { $0 as? UITextField }.first { $0.tag == index }
+        field?.becomeFirstResponder()
+    }
+
+    @objc fileprivate func addVariantTapped() {
+        view.endEditing(true)
+        if variantDrafts.isEmpty {
+            // The first tap: the product being edited becomes the first loại, one new loại follows (rule 10)
+            let counts = stockCounts
+            let quantity = tickRows.isEmpty ? (isEdit ? (counts?.total ?? 0) : quantityStepper.value) : BranchListing.total(tickRows)
+            variantDrafts = VariantFormLogic.startDrafts(existing: product, quantity: quantity, renting: tickRows.isEmpty ? (counts?.rented ?? 0) : tickRows.reduce(0) { $0 + $1.renting })
+            variantsDidChange(focus: 0)
+        } else {
+            variantDrafts.append(VariantDraft())
+            variantsDidChange(focus: variantDrafts.count - 1)
+        }
+    }
+
+    @objc fileprivate func variantNameEdited(_ field: UITextField) {
+        guard field.tag < variantDrafts.count else { return }
+        variantDrafts[field.tag].name = field.text ?? ""
+    }
+
+    @objc fileprivate func removeVariantTapped(_ sender: UIButton) {
+        guard sender.tag < variantDrafts.count, VariantFormLogic.canRemove(variantDrafts[sender.tag]) else { return }
+        view.endEditing(true)
+        variantDrafts.remove(at: sender.tag)
+        variantDrafts = VariantFormLogic.normalized(variantDrafts)
+        variantsDidChange()
+        if variantDrafts.isEmpty { renderStock() }
+    }
+
+    /// › on a saved loại: its screen. "Xong" brings the draft back; "Xoá loại" deletes it and closes the form (the list reloads)
+    @objc fileprivate func openVariantTapped(_ sender: UIButton) {
+        guard sender.tag < variantDrafts.count, let nav = navigationController else { return }
+        view.endEditing(true)
+        let index = sender.tag
+        let outlet = ProductOutletChoice.outletId(userOutletId: userOutletId, product: product, merchantOutlets: merchantOutlets)
+        let screen = ProductVariantViewController(draft: variantDrafts[index], mainName: nameField.text ?? "", perBranch: !tickRows.isEmpty,
+                                                  showsPrices: showsPrices, outletId: outlet)
+        screen.onDone = { [weak self] draft in
+            guard let self, index < self.variantDrafts.count else { return }
+            self.variantDrafts[index] = draft
+            self.variantsDidChange()
+        }
+        screen.onDeleted = { [weak self] _ in
+            NotificationCenter.default.post(name: .productVariantsDidChange, object: nil)
+            self?.dismiss(animated: true)
+        }
+        nav.pushViewController(screen, animated: true)
     }
 }
 
@@ -1064,4 +1409,8 @@ extension ProductFormViewController: QRCodeReaderViewControllerDelegate {
             if code != self.product?.barcode { self.checkBarcode(code) }
         }
     }
+}
+
+private extension UIView {
+    var allSubviews: [UIView] { subviews + subviews.flatMap { $0.allSubviews } }
 }

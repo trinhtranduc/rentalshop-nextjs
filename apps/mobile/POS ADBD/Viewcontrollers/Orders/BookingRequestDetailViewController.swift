@@ -32,6 +32,7 @@ final class BookingRequestDetailViewController: BaseViewControler {
         super.viewDidLoad()
         title = "booking.detail.title".localized()
         navigationItem.titleView = BookingNavTitle.label(title)
+        BookingNavTitle.styleBar(of: navigationItem)
         view.backgroundColor = DS.Color.surface
         setupUI()
     }

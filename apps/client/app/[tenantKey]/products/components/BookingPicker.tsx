@@ -24,6 +24,7 @@ import {
   type BookingRequestDraft,
   type DateRange,
 } from '../lib/booking';
+import { showsBranchChoice } from '../lib/outlet-picker';
 
 export interface BookingOutlet {
   id: number;
@@ -130,9 +131,10 @@ export function BookingPicker({
 
   return (
     <div className="flex flex-col gap-3" data-testid="booking-picker">
-      {accepting.length > 1 && (
+      {showsBranchChoice(accepting.some((o) => o.id === draft.outletId) ? draft.outletId : null, accepting.length) && (
         <div>
           <div className="mb-1.5 text-[13px] font-semibold text-slate-600">{t('outlet')}</div>
+          {!accepting.some((o) => o.id === draft.outletId) && <p className="mb-1.5 text-[12.5px] text-amber-800">{t('outletOffline')}</p>}
           <div className="flex flex-wrap gap-2">
             {accepting.map((o) => (
               <button

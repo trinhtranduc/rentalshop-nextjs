@@ -78,6 +78,21 @@ data class Product(
     val effectiveAvailableToday: Int? = null,
     /** Giá vốn (#887); the API sends it only with `products.manage`, null otherwise */
     val costPrice: Double? = null,
+    /** #1305 sản phẩm con: the main product this loại belongs to; null on a plain product and on an API without loại */
+    val groupId: Int? = null,
+    /** #1305 the loại's own name ("S"); the full name is "<main> · <loại>" */
+    val variantName: String? = null,
+    /** #1305 "Giá riêng": the loại keeps its own price instead of the main product's */
+    val ownPrice: Boolean = false,
+    /** #1305 `GET /api/products?grouped=1` only: the main product with every loại; null elsewhere */
+    val group: ProductGroup? = null,
+)
+
+/** #1305 a main product (sản phẩm chính) and its loại, as `group { id, name, variants[] }` carries them */
+data class ProductGroup(
+    val id: Int,
+    val name: String,
+    val variants: List<Product>,
 )
 
 /** Stock of a product at one outlet */

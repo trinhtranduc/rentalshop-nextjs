@@ -608,7 +608,11 @@
   "PICKUP_DATE_IN_PAST": "Ngày lấy hàng phải từ hôm nay trở đi. Không tạo được đơn ở ngày đã qua.",
   "RETURN_NOTE_REQUIRED": "Ghi thiếu gì để nhận đồ trước, trả tiền sau.",
   "MANAGED_OUTLETS_INVALID": "Chi nhánh được quản lý không hợp lệ. Chọn lại chi nhánh của cửa hàng.",
+  "OUTLET_OUTSIDE_GRANT": "Bạn không được phân công ở chi nhánh này. Hãy chọn lại một chi nhánh của bạn.",
   "PRODUCT_VARIANT_NAME_REQUIRED": "Nhập tên loại (tối đa 40 ký tự).",
   "PRODUCT_VARIANT_NAME_DUPLICATE": "Tên loại này đã có trong sản phẩm.",
-  "PRODUCT_VARIANT_LIMIT": "Một sản phẩm có tối đa 50 loại."
+  "PRODUCT_VARIANT_LIMIT": "Một sản phẩm có tối đa 50 loại.",
+  "STOCK_TRANSFER_INVALID": "Dữ liệu chuyển kho không hợp lệ. Chọn từ 1 đến 200 sản phẩm, mỗi sản phẩm số lượng từ 1 trở lên.",
+  "STOCK_TRANSFER_SAME_OUTLET": "Chi nhánh gửi và chi nhánh nhận phải khác nhau.",
+  "STOCK_TRANSFER_INSUFFICIENT": "“{name}” chỉ chuyển được tối đa {count}. Đồ đang cho thuê không chuyển được."
 }

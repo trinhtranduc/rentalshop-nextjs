@@ -409,6 +409,8 @@
       "noOutlets": "暂无分店",
       "managedOutlets": "管理的分店",
       "managedOutletsHint": "可在这些分店添加和编辑员工。订单和商品仍按上方的分店。",
+      "workOutlets": "工作分店",
+      "workOutletsHint": "员工可在网页顶部栏选择当前工作的分店。订单和商品按所选分店显示。手机 App 仍停留在上方的分店。",
       "homeOutlet": "所属分店（始终包含）",
       "passwordTitle": "登录密码",
       "password": "密码",

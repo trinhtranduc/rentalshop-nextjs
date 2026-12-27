@@ -13,6 +13,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useFormatCurrency } from '@rentalshop/ui';
 import { useAuth } from '@rentalshop/hooks';
+import { useWorkingOutletId } from '../components/shell/use-outlet-choice';
 import { getLocalDateKey, ordersApi, outletsApi, productsApi, SHOP_TIMEZONE } from '@rentalshop/utils';
 import { useShopToday } from '../hooks/useShopToday';
 import { DateRangeField } from '../components/date-range/RangeCalendar';
@@ -378,9 +379,11 @@ function AvailabilityContent() {
   const productParam = Number(searchParams.get('productId')) || null;
 
   const { outlets, loading: outletsLoading } = useOutlets(user, authLoading);
+  // #1831 a branch role that picked another outlet checks that outlet
+  const workOutletId = useWorkingOutletId(user);
   const showOutletSelect = !user?.outletId && outlets.length > 1;
   const [pickedOutlet, setPickedOutlet] = useState<number | null>(Number(searchParams.get('outletId')) || null);
-  const outletId: number | null = user?.outletId ?? (outlets.some((o) => o.id === pickedOutlet) ? pickedOutlet : outlets[0]?.id ?? null);
+  const outletId: number | null = (user?.outletId ? workOutletId ?? user.outletId : null) ?? (outlets.some((o) => o.id === pickedOutlet) ? pickedOutlet : outlets[0]?.id ?? null);
 
   const [product, setProduct] = useState<ProductRow | null>(null);
   // Deep link (?productId=, product page button): the id stays in the URL until the product has loaded, so the URL

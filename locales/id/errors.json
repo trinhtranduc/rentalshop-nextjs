@@ -585,7 +585,11 @@
   "PICKUP_DATE_IN_PAST": "Pilih tanggal pengambilan mulai hari ini. Pesanan untuk hari yang sudah lewat tidak dapat dibuat.",
   "RETURN_NOTE_REQUIRED": "Tulis apa yang kurang untuk menerima barang sebelum pelunasan.",
   "MANAGED_OUTLETS_INVALID": "Cabang yang dikelola tidak valid. Pilih lagi cabang bisnis ini.",
+  "OUTLET_OUTSIDE_GRANT": "Anda tidak ditugaskan di cabang ini. Pilih lagi salah satu cabang Anda.",
   "PRODUCT_VARIANT_NAME_REQUIRED": "Masukkan nama varian (maksimal 40 karakter).",
   "PRODUCT_VARIANT_NAME_DUPLICATE": "Nama varian ini sudah dipakai di produk.",
-  "PRODUCT_VARIANT_LIMIT": "Satu produk memiliki maksimal 50 varian."
+  "PRODUCT_VARIANT_LIMIT": "Satu produk memiliki maksimal 50 varian.",
+  "STOCK_TRANSFER_INVALID": "Pemindahan stok tidak valid. Pilih 1 sampai 200 produk, masing-masing dengan jumlah minimal 1.",
+  "STOCK_TRANSFER_SAME_OUTLET": "Cabang pengirim dan cabang penerima harus berbeda.",
+  "STOCK_TRANSFER_INSUFFICIENT": "“{name}” hanya bisa dipindah maksimal {count}. Unit yang sedang disewa tidak bisa dipindah."
 }

@@ -242,6 +242,8 @@
     "allOutlets": "All outlets",
     "mainMenu": "Main menu",
     "openMenu": "Open menu",
+    "outletSwitch": "Working outlet",
+    "outletSwitchConfirm": "Switching outlet clears the orders you are drafting. Continue?",
     "closeMenu": "Close menu",
     "search": "Search",
     "searchPlaceholder": "Search name, phone, or order number",

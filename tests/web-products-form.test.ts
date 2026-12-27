@@ -371,3 +371,24 @@ describe('0đ prices (#951)', () => {
     expect(edit).not.toHaveProperty('salePrice');
   });
 });
+
+// #1849: a sold-out product (0 units) can be saved on edit, as the API (totalStock min 0), iOS and Android allow
+describe('#1849 sold-out product saves on edit', () => {
+  const soldOut = (): FormState => ({ ...formFromProduct({ ...product, outletStock: [{ outletId: 1, stock: 0 }] } as ProductSource, [outlets[0]], categories), name: 'Moonboot' });
+
+  it('edit with 0 units: no stock error', () => {
+    const f = soldOut();
+    expect(f.totalStock).toBe(0);
+    expect(validateForm(f, { canEditPricing: true, isEdit: true }).totalStock).toBeUndefined();
+  });
+
+  it('create with 0 units still asks for a quantity (unchanged)', () => {
+    expect(validateForm(soldOut(), { canEditPricing: true }).totalStock).toBe('stockRequired');
+  });
+
+  it('edit still refuses a negative branch quantity', () => {
+    const base = soldOut();
+    const f: FormState = { ...base, outletStock: base.outletStock.map((r) => ({ ...r, stock: -1 })) };
+    expect(validateForm(f, { canEditPricing: true, isEdit: true }).outletStock).toBe('outletStockNegative');
+  });
+});

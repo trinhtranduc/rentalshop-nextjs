@@ -16,6 +16,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useFormatCurrency } from '@rentalshop/ui';
 import { useAuth } from '@rentalshop/hooks';
+import { useWorkingOutletId } from '../components/shell/use-outlet-choice';
 import {
   analyticsApi,
   apiUrls,
@@ -160,10 +161,12 @@ export function CalendarContent({ embedded = false }: { embedded?: boolean }) {
   const to = useTranslations('orders.web') as unknown as T;
   // #852: owner with 2+ branches: one branch (`?outlet=`) or all; outlet roles stay on their outlet
   const isMerchant = user?.role === 'MERCHANT';
+  // #1831 a branch role that picked another outlet sees that outlet's calendar
+  const workOutletId = useWorkingOutletId(user);
   const branchOptions = useBranchOptions(!authLoading && isMerchant);
   const options = useMemo(() => branchOptions ?? [], [branchOptions]);
   const picker = showsBranchPicker(user?.role, options);
-  const outletId = isMerchant ? calendarOutletId(searchParams.get('outlet'), options, picker) : (user?.outletId ?? undefined);
+  const outletId = isMerchant ? calendarOutletId(searchParams.get('outlet'), options, picker) : (workOutletId ?? undefined);
   const branchesReady = !isMerchant || branchOptions !== null;
 
   const todayKey = useShopToday();

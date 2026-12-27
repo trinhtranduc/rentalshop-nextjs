@@ -137,7 +137,7 @@ export function productsListHref(saved: string | null | undefined): string {
  * Filters for `productsApi.searchProducts` (the client sends `search` as `q`).
  * #1341 `listed: true` keeps only the products listed at the branch ("Hiện ở chi nhánh"); without it the call is as before.
  */
-export function toApiFilters(query: ListQuery, opts?: { listed?: boolean }) {
+export function toApiFilters(query: ListQuery, opts?: { listed?: boolean; grouped?: boolean }) {
   return {
     search: query.q || undefined,
     // #1536 one category stays `categoryId` (an older API understands it); several go as `categoryIds`
@@ -148,6 +148,8 @@ export function toApiFilters(query: ListQuery, opts?: { listed?: boolean }) {
     limit: query.limit,
     ...SORTS[query.sort],
     ...(opts?.listed ? { listed: true } : {}),
+    // #1305 flag on: one row per main product, its loại in `group.variants`; flag off: the call is as before
+    ...(opts?.grouped ? { grouped: true } : {}),
   };
 }
 
@@ -234,6 +236,12 @@ export interface ProductLike {
   outletStock?: OutletStockLike[] | null;
   otherOutlets?: OtherOutletLike[] | null;
   isActive?: boolean | null;
+  /** #1305 loại: a row of the ungrouped list carries these (null for a plain product) */
+  groupId?: number | null;
+  variantName?: string | null;
+  ownPrice?: boolean | null;
+  /** #1305 `grouped=1`: on the first loại of a main product, the main product and every loại as a list row */
+  group?: { id: number; name?: string | null; variants?: ProductLike[] | null } | null;
 }
 
 export interface ProductPrices {
@@ -327,6 +335,22 @@ export interface ProductRow {
   otherAvailable: number | null;
   /** #1341: one cell per branch column of "Tất cả chi nhánh" (owner); null in a one-branch view */
   branches: BranchCell[] | null;
+  /**
+   * #1305 a main product (flag on, `grouped=1`): `id` is its first loại, `name` the main name, `prices` the lowest price
+   * of each kind, `stock` the sum of its loại. Its loại are rows of their own. Absent for a plain product.
+   */
+  group?: MainGroup | null;
+  /** #1305 main product: which prices differ between its loại, shown "từ …" */
+  priceFrom?: { once: boolean; day: boolean; sale: boolean; block: boolean };
+  /** #1305 a loại shown under its main product: the part after "main · " */
+  variantName?: string | null;
+}
+
+export interface MainGroup {
+  id: number;
+  /** number of loại */
+  count: number;
+  variants: ProductRow[];
 }
 
 /** Sum of `available` over `otherOutlets`, or null when the field is missing or empty. */
@@ -374,7 +398,7 @@ export function branchCells(p: ProductLike, columns: BranchColumn[]): BranchCell
   });
 }
 
-export function buildRow(p: ProductLike, scopedOutletId?: number, columns?: BranchColumn[] | null): ProductRow {
+function buildPlainRow(p: ProductLike, scopedOutletId?: number, columns?: BranchColumn[] | null): ProductRow {
   return {
     id: p.id,
     name: (p.name || '').trim(),
@@ -385,7 +409,79 @@ export function buildRow(p: ProductLike, scopedOutletId?: number, columns?: Bran
     stock: stockView(p, scopedOutletId),
     otherAvailable: otherOutletsAvailable(p),
     branches: columns ? branchCells(p, columns) : null,
+    ...(p.variantName ? { variantName: p.variantName } : {}),
   };
+}
+
+const PRICE_KINDS = ['once', 'day', 'hour', 'block', 'sale'] as const;
+
+/** #1305 the lowest price of each kind over the loại; `from` marks the kinds whose prices differ ("từ …"). */
+export function lowestPrices(list: ProductPrices[]): { prices: ProductPrices; from: { once: boolean; day: boolean; sale: boolean; block: boolean } } {
+  const prices: ProductPrices = { once: null, day: null, hour: null, block: null, sale: null };
+  const from = { once: false, day: false, sale: false, block: false };
+  for (const kind of PRICE_KINDS) {
+    const values = list.map((x) => x[kind]).filter((v): v is number => v != null);
+    if (values.length === 0) continue;
+    prices[kind] = Math.min(...values);
+    if (kind !== 'hour' && (values.length !== list.length || values.some((v) => v !== values[0]))) from[kind] = true;
+  }
+  return { prices, from };
+}
+
+/** #1305 today's stock of a main product: the loại added up ("Còn x/y hôm nay"). */
+export function sumStock(list: StockView[]): StockView {
+  const total = list.reduce((n, s) => n + s.total, 0);
+  const available = list.reduce((n, s) => n + s.available, 0);
+  const renting = list.reduce((n, s) => n + s.renting, 0);
+  return { total, available, renting, out: available <= 0 };
+}
+
+function sumBranches(list: Array<BranchCell[] | null>): BranchCell[] | null {
+  const cols = list.filter((c): c is BranchCell[] => c != null);
+  if (cols.length === 0) return null;
+  return cols[0].map((cell, i) => {
+    const cells = cols.map((c) => c[i]);
+    const total = cells.reduce((n, c) => n + c.total, 0);
+    const available = cells.reduce((n, c) => n + c.available, 0);
+    return { outletId: cell.outletId, listed: cells.some((c) => c.listed), total, available, out: available <= 0 };
+  });
+}
+
+export function buildRow(p: ProductLike, scopedOutletId?: number, columns?: BranchColumn[] | null): ProductRow {
+  const variants = p.group?.variants;
+  if (!p.group || !Array.isArray(variants) || variants.length === 0) return buildPlainRow(p, scopedOutletId, columns);
+  // #1305 main product: one row, its loại under it
+  const rows = variants.map((v) => buildPlainRow(v, scopedOutletId, columns));
+  const { prices, from } = lowestPrices(rows.map((r) => r.prices));
+  const others = rows.map((r) => r.otherAvailable).filter((n): n is number => n != null);
+  return {
+    id: p.id,
+    name: (p.group.name || p.name || '').trim(),
+    code: '',
+    category: (p.category?.name || '').trim(),
+    image: firstImage(p.images),
+    prices,
+    priceFrom: from,
+    stock: sumStock(rows.map((r) => r.stock)),
+    otherAvailable: others.length ? others.reduce((n, x) => n + x, 0) : null,
+    branches: columns ? sumBranches(rows.map((r) => r.branches)) : null,
+    group: { id: p.group.id, count: rows.length, variants: rows },
+  };
+}
+
+/** #1305 the product ids a row stands for: a main product = all its loại. */
+export function rowProductIds(row: Pick<ProductRow, 'id' | 'group'>): number[] {
+  return row.group ? row.group.variants.map((v) => v.id) : [row.id];
+}
+
+/**
+ * #1305 the ids to export / delete / label for the picked rows: a picked main product brings every loại. `known` maps a
+ * picked row id to its loại ids (kept from the pages already seen, so a pick on page 1 still expands from page 3).
+ */
+export function expandPickedIds(picked: number[], known: ReadonlyMap<number, number[]>): number[] {
+  const out: number[] = [];
+  for (const id of picked) for (const x of known.get(id) ?? [id]) if (!out.includes(x)) out.push(x);
+  return out;
 }
 
 // ----------------------------------------------------------------------------

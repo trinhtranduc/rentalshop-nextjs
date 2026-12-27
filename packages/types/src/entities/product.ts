@@ -378,6 +378,8 @@ export interface ProductSearchFilter {
   listed?: boolean;     // #1341 (web client) only products listed at the branch (outletId); the API reads the query value
   /** #1341 (database layer) branch whose "Hiện ở chi nhánh" list is wanted; set by GET /api/products */
   listedOutletId?: number;
+  /** #1305 (web client, flag on) one row per main product with its loại in `group.variants`; only `true` is sent */
+  grouped?: boolean;
   status?: string;      // Add status filter
   minPrice?: number;    // Add price range filters
   maxPrice?: number;    // Add price range filters

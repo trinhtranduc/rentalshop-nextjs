@@ -89,6 +89,12 @@ final class ProductsHomeViewController: BaseViewControler {
         // #1145: the owner changed the shop currency: money is redrawn
         NotificationCenter.default.addObserver(self, selector: #selector(currencyChanged), name: .shopCurrencyDidChange, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(planChanged), name: SubscriptionGate.planDidChange, object: nil)
+        // #1305: a loại was deleted on its screen; the main row may have changed
+        NotificationCenter.default.addObserver(self, selector: #selector(variantsChanged), name: .productVariantsDidChange, object: nil)
+        viewModel.reload()
+    }
+
+    @objc private func variantsChanged() {
         viewModel.reload()
     }
 
@@ -527,8 +533,15 @@ final class ProductsHomeViewController: BaseViewControler {
                 self.hideProgress()
                 if let error {
                     UIAlertController.errorAlert(parent: self, error: error)
-                } else if let product = BarcodeMatch.exact(code, in: page?.products ?? []) {
-                    self.openDetail(product)
+                } else if let product = ProductVariants.exactBarcode(code, in: page?.products ?? []) {
+                    // #1305 (rule 19): a loại's barcode adds that loại straight away, no sheet
+                    if ProductVariants.isVariant(product) {
+                        ProductsCartBridge.add(product)
+                        HapticFeedback.light()
+                        self.showToast(message: "Added to cart".localized(), icon: UIImage(systemName: "checkmark.circle.fill"))
+                    } else {
+                        self.openDetail(product)
+                    }
                 } else {
                     self.reportMissingBarcode(code)
                 }
@@ -549,7 +562,7 @@ final class ProductsHomeViewController: BaseViewControler {
         }
         LiveProductsHomeDataSource(applyBranchListing: false).loadProducts(query: code, page: 1, limit: 20) { [weak self] page, _ in
             DispatchQueue.main.async {
-                if BarcodeMatch.exact(code, in: page?.products ?? []) != nil {
+                if ProductVariants.exactBarcode(code, in: page?.products ?? []) != nil {
                     self?.showToast(message: "products.scan.notListed".localized(), icon: UIImage(systemName: "exclamationmark.triangle"))
                 } else {
                     notFound()
@@ -582,12 +595,27 @@ final class ProductsHomeViewController: BaseViewControler {
                                    outletId: CurrentOutlet.shared.id)
     }
 
+    /// Units of the product in the cart; a main product (#1305) counts all its loại
+    fileprivate func inCartCount(_ product: Product) -> Int {
+        if ProductVariants.isMain(product) { return ProductVariants.cartCount(of: product, in: CartStore.shared.cart.items) }
+        return ProductRowLogic.cartCount(productId: ProductRowLogic.cartId(product), in: CartStore.shared.cart.items)
+    }
+
     fileprivate func removeFromCart(_ product: Product) {
-        ProductsCartBridge.removeOne(productId: ProductRowLogic.cartId(product))
+        if ProductVariants.isMain(product) {
+            ProductsCartBridge.removeOne(ofAny: ProductVariants.ids(of: product))
+        } else {
+            ProductsCartBridge.removeOne(productId: ProductRowLogic.cartId(product))
+        }
         HapticFeedback.light()
     }
 
     fileprivate func addToCart(_ product: Product) {
+        // #1305: the + of a main product asks which loại ("Chọn loại"); a plain product is added as before
+        if ProductVariants.isMain(product) {
+            present(VariantPickerSheet(main: product), animated: true)
+            return
+        }
         ProductsCartBridge.add(product)
         HapticFeedback.light()
         // #893 (owner): no "added to cart" toast; the + button's count already says it (errors still toast)
@@ -627,10 +655,18 @@ enum ProductsCartBridge {
         }
     }
 
-    static func add(_ product: Product) {
+    /// #1305: the main product's − : one unit less on the last cart line of any of its loại
+    static func removeOne(ofAny productIds: [Int]) {
+        let wanted = Set(productIds)
+        let items = CartStore.shared.cart.items
+        guard let index = items.lastIndex(where: { wanted.contains($0.productId) }) else { return }
+        removeOne(productId: items[index].productId)
+    }
+
+    static func add(_ product: Product, quantity: Int = 1) {
         let cart = CartStore.shared.cart
         let price = cart.orderType == .rent ? (product.rentPrice ?? product.rent) : (product.salePrice ?? product.sale)
-        CartStore.shared.addItem(CartItem(from: product, quantity: 1, price: price))
+        CartStore.shared.addItem(CartItem(from: product, quantity: quantity, price: price))
         if cart.orderType == .sale {
             CartStore.shared.syncPricesWithOrderType()
         }
@@ -648,8 +684,7 @@ extension ProductsHomeViewController: UITableViewDataSource, UITableViewDelegate
         if gridColumns > 1 { return gridCell(tableView, row: indexPath.row) }
         let cell = tableView.dequeueReusableCell(withIdentifier: ProductRowV2Cell.reuseId, for: indexPath) as! ProductRowV2Cell
         let product = viewModel.products[indexPath.row]
-        let inCart = ProductRowLogic.cartCount(productId: ProductRowLogic.cartId(product), in: CartStore.shared.cart.items)
-        cell.bind(product, inCart: inCart, listed: listedHere(product))
+        cell.bind(product, inCart: inCartCount(product), listed: listedHere(product))
         cell.onAdd = { [weak self] in self?.addToCart(product) }
         cell.onRemove = { [weak self] in self?.removeFromCart(product) }
         // #472: the thumbnail opens the photo full screen; without a photo it opens detail like the row
@@ -683,8 +718,7 @@ extension ProductsHomeViewController: UITableViewDataSource, UITableViewDelegate
         cell.configure(columns: gridColumns, count: products.count) { [weak self] tile, index in
             guard let self else { return }
             let product = products[index]
-            let inCart = ProductRowLogic.cartCount(productId: ProductRowLogic.cartId(product), in: CartStore.shared.cart.items)
-            tile.bind(product, inCart: inCart, listed: listedHere(product))
+            tile.bind(product, inCart: inCartCount(product), listed: listedHere(product))
             tile.onAdd = { [weak self] in self?.addToCart(product) }
             tile.onRemove = { [weak self] in self?.removeFromCart(product) }
             tile.onImage = { [weak self] in
@@ -823,7 +857,9 @@ final class ProductRowV2Cell: UITableViewCell {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     func bind(_ product: Product, inCart: Int, listed: Bool = true) {
-        nameLabel.text = product.name
+        // #1305: a main product (grouped list) shows its main name; the row's numbers are the sum of its loại
+        let isMain = ProductVariants.isMain(product)
+        nameLabel.text = ProductVariants.displayName(product)
         photo.image = V2.placeholder
         photo.contentMode = .center
         // #472: with a photo the thumbnail is its own button; the placeholder leaves the tap to the row
@@ -837,11 +873,20 @@ final class ProductRowV2Cell: UITableViewCell {
                 if case .success = result { photo?.contentMode = .scaleAspectFill }
             }
         }
-        let free = ProductRowLogic.subtitle(product).free
+        let totals = isMain ? ProductVariants.todayTotals(product, outletId: CurrentOutlet.shared.id) : nil
+        let free = totals?.free ?? ProductRowLogic.subtitle(product).free
         if !listed {
             // #1346: the owner sees it, the branch in use does not list it (only the owner ticks it back, in the form)
             stockLabel.text = "● " + "products.listing.notShown".localized()
             stockLabel.textColor = DS.Color.textMuted
+        } else if let totals {
+            // #1305 "Còn 5/8 hôm nay · 3 loại": the colour is the sum's, the count of loại is muted
+            let tone = free <= 0 ? V2.danger : (free == 1 ? V2.warn : V2.ok)
+            let text = NSMutableAttributedString(string: "● " + ProductVariants.todayLabel(free: totals.free, total: totals.total),
+                                                 attributes: [.font: Utils.regularFont(size: 13), .foregroundColor: tone])
+            text.append(NSAttributedString(string: " · " + ProductVariants.countLabel(ProductVariants.variants(of: product).count),
+                                           attributes: [.font: Utils.regularFont(size: 13), .foregroundColor: DS.Color.textMuted]))
+            stockLabel.attributedText = text
         } else if free > 0 {
             stockLabel.text = "● " + String(format: "products.stock.free".localized(), free)
             stockLabel.textColor = free == 1 ? V2.warn : V2.ok
@@ -860,9 +905,12 @@ final class ProductRowV2Cell: UITableViewCell {
             case .perRental: return "products.unit.perRental".localized()
             }
         }
-        if let price = ProductRowLogic.price(product) {
+        // #1305: the shared price of a main product; "từ" when every loại has its own price (spec rule 5)
+        let source = ProductVariants.priceSource(product)
+        if let price = ProductRowLogic.price(source.product) {
             if let mode = price.mainMode {
-                text.append(NSAttributedString(string: MoneyFormatter.format(price.main), attributes: strong))
+                let amount = MoneyFormatter.format(price.main)
+                text.append(NSAttributedString(string: source.isFrom ? String(format: "products.variants.priceFrom".localized(), amount) : amount, attributes: strong))
                 text.append(NSAttributedString(string: unit(mode), attributes: muted))
                 if let second = price.second, let secondMode = price.secondMode {
                     text.append(NSAttributedString(string: " · " + MoneyFormatter.format(second) + unit(secondMode), attributes: muted))
@@ -877,7 +925,7 @@ final class ProductRowV2Cell: UITableViewCell {
         }
         priceLabel.attributedText = text
 
-        let name = product.name ?? ""
+        let name = ProductVariants.displayName(product)
         addButton.layer.borderColor = UIColor(hexString: "E2E8F0").cgColor
         switch ProductRowLogic.addState(free: free, inCart: inCart, listed: listed) {
         case .notListed:

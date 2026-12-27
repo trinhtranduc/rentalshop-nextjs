@@ -807,7 +807,19 @@
       "notListed": "Chi nhánh này chưa hiện món này",
       "collectAtReturn": "Thu thêm khi nhận trả",
       "refundAtReturn": "Trả khách khi nhận trả",
-      "atReturnNothing": "Khi nhận trả"
+      "atReturnNothing": "Khi nhận trả",
+      "variants": {
+        "title": "Chọn loại",
+        "close": "Đóng",
+        "cancel": "Huỷ",
+        "addToCart": "Thêm vào giỏ · {count} món",
+        "pickDays": "Chọn ngày thuê để xem số còn trống của từng loại.",
+        "free": "Còn {free}",
+        "out": "Hết",
+        "less": "Bớt một {name}",
+        "more": "Thêm một {name}",
+        "count": "{count} loại"
+      }
     },
     "tabs": {
       "label": "Danh sách đơn",

@@ -368,10 +368,11 @@ export const FIELD_ORDER: FieldKey[] = ['name', 'perRental', 'salePrice', 'depos
 /**
  * `requireBranchAmong` (#1603): the open branches of the shop when the owner sees the ticks; one of them must be ticked.
  * Absent (a branch role, a shop with one branch) = no check.
+ * `isEdit` (#1849): 0 units is a sold-out product and saves, as the API (`totalStock` min 0) and both apps allow.
  */
 export function validateForm(
   form: FormState,
-  opts: { canEditPricing: boolean; requireBranchAmong?: number[] }
+  opts: { canEditPricing: boolean; requireBranchAmong?: number[]; isEdit?: boolean }
 ): Partial<Record<FieldKey, ErrorCode>> {
   const errors: Partial<Record<FieldKey, ErrorCode>> = {};
   if (!form.name.trim()) errors.name = 'nameRequired';
@@ -382,7 +383,7 @@ export function validateForm(
     // #741: the sale price is optional (a rent-only product has 0, as the apps and the API create it)
   }
   if (form.deposit < 0) errors.deposit = 'depositNegative';
-  if (!(form.totalStock > 0)) errors.totalStock = 'stockRequired';
+  if (!opts.isEdit && !(form.totalStock > 0)) errors.totalStock = 'stockRequired';
   if (form.outletStock.some((r) => r.stock < 0)) errors.outletStock = 'outletStockNegative';
   if (opts.requireBranchAmong && !opts.requireBranchAmong.some((id) => form.listed[id] === true)) errors.listed = 'branchRequired';
   return errors;

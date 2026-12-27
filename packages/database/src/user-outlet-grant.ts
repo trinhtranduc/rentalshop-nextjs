@@ -23,11 +23,29 @@ export const userOutletGrants = {
     return map;
   },
 
-  /** `{ id, name }` of the given outlets, sorted by id (for the signed-in OUTLET_ADMIN's profile) */
-  async outletNames(outletIds: number[]): Promise<Array<{ id: number; name: string }>> {
+  /**
+   * `{ id, name }` of the given outlets, sorted by id (for the signed-in OUTLET_ADMIN's profile).
+   * `activeOnly` (#1829, a staff / kho user's switcher) leaves out a disabled outlet.
+   */
+  async outletNames(outletIds: number[], options?: { activeOnly?: boolean }): Promise<Array<{ id: number; name: string }>> {
     const ids = Array.from(new Set(outletIds.filter((id) => Number.isInteger(id) && id > 0)));
     if (ids.length === 0) return [];
-    return prisma.outlet.findMany({ where: { id: { in: ids } }, select: { id: true, name: true }, orderBy: { id: 'asc' } });
+    return prisma.outlet.findMany({
+      where: { id: { in: ids }, ...(options?.activeOnly ? { isActive: true } : {}) },
+      select: { id: true, name: true },
+      orderBy: { id: 'asc' },
+    });
+  },
+
+  /** #1829 Extra outlets of one user that are still enabled: the ones a staff / kho user may work in besides home */
+  async workOutletIds(userId: number): Promise<number[]> {
+    if (!Number.isInteger(userId) || userId <= 0) return [];
+    const rows = await prisma.userOutletGrant.findMany({
+      where: { userId, outlet: { isActive: true } },
+      select: { outletId: true },
+      orderBy: { outletId: 'asc' },
+    });
+    return rows.map((r) => r.outletId);
   },
 
   /** The user's extra outlets become exactly `outletIds` (an empty list removes them all) */

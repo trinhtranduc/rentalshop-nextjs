@@ -1,5 +1,6 @@
 'use client';
 
+import { useOutletChoice } from './use-outlet-choice';
 import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -18,7 +19,7 @@ export interface ShopSidebarUser {
   role?: string;
   merchant?: { id?: number; name?: string } | null;
   merchantId?: number | null;
-  outlet?: { name?: string } | null;
+  outlet?: { id?: number; name?: string } | null;
 }
 
 interface ShopSidebarProps {
@@ -81,7 +82,11 @@ export function ShopSidebar({ user, pathname, settingsOpen = false, onNavigate, 
       : branch.kind === 'one'
         ? branch.name
         : t('shell.someOutlets', { count: branch.count });
-  const outletName = user?.outlet?.name || branchText;
+  // #1831 a picked branch (staff, kho, outlet admin) is the name shown, not the stored one
+  const outletChoice = useOutletChoice();
+  const pickedName = outletChoice.selected != null && outletChoice.selected !== user?.outlet?.id ? outletChoice.options.find((o) => o.id === outletChoice.selected)?.name : undefined;
+  const outletName = pickedName || user?.outlet?.name || branchText;
+  const canPick = outletChoice.options.length >= 2;
 
   const itemClass = (active: boolean) =>
     `flex min-h-[40px] w-full items-center gap-2.5 rounded-[10px] px-2.5 text-left text-[15px] no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-ar-primary ${navItemTone(active)}`;
@@ -141,9 +146,30 @@ export function ShopSidebar({ user, pathname, settingsOpen = false, onNavigate, 
         <span className="text-lg font-bold tracking-[-0.01em] text-ar-ink">AnyRent</span>
       </div>
 
-      <div className="flex min-h-[52px] flex-col justify-center rounded-xl border border-ar-line px-2.5 py-1.5">
-        <span className="truncate text-[15px] font-semibold text-ar-ink">{shopName}</span>
-        <span className="truncate text-xs text-ar-muted">{outletName}</span>
+      {/* #1831 two or more branches: the whole card is the branch picker (the select sits invisible over it) */}
+      <div className="relative flex min-h-[52px] flex-col justify-center rounded-xl border border-ar-line px-2.5 py-1.5 focus-within:outline focus-within:outline-2 focus-within:outline-ar-primary">
+        <span className={`truncate text-[15px] font-semibold text-ar-ink ${canPick ? 'pr-6' : ''}`}>{shopName}</span>
+        <span className={`truncate text-xs text-ar-muted ${canPick ? 'pr-6' : ''}`}>{outletName}</span>
+        {canPick && (
+          <>
+            <ShellIcon d={ICONS.chevronDown} size={16} className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-ar-faint" />
+            <select
+              value={outletChoice.selected ?? ''}
+              onChange={(e) => {
+                if (!outletChoice.change(Number(e.target.value))) e.target.value = String(outletChoice.selected ?? '');
+              }}
+              aria-label={t('shell.outletSwitch')}
+              title={t('shell.outletSwitch')}
+              className="absolute inset-0 h-full w-full cursor-pointer rounded-xl opacity-0"
+            >
+              {outletChoice.options.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.name}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
       </div>
 
       <Link

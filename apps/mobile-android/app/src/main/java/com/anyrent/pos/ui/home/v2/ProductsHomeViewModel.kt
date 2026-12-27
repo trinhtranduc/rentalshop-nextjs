@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.anyrent.pos.data.ApiClient
+import com.anyrent.pos.data.FeatureFlags
+import com.anyrent.pos.domain.appconfig.MobileFeature
 import com.anyrent.pos.data.ProductsV2Api
 import com.anyrent.pos.data.model.Product
 import com.anyrent.pos.ui.navigation.OrdersChanged
@@ -64,7 +66,8 @@ fun interface ProductsPageSource {
 class ProductsHomeViewModel(
     private val source: ProductsPageSource = ProductsPageSource { page, query ->
         withContext(Dispatchers.IO) {
-            ProductsV2Api.listProducts(page, PAGE_SIZE, query).getOrThrow()
+            // #1305: with sản phẩm con on, one row per main product (its loại in `group`)
+            ProductsV2Api.listProducts(page, PAGE_SIZE, query, grouped = FeatureFlags.isOn(MobileFeature.PRODUCT_VARIANTS)).getOrThrow()
         }
     },
     /** #677: the orders-changed version (#674 `OrdersChanged`) */

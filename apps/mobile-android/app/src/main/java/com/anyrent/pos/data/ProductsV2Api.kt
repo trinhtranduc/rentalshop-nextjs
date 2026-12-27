@@ -1,6 +1,7 @@
 package com.anyrent.pos.data
 
 import com.anyrent.pos.data.model.Product
+import com.anyrent.pos.data.model.ProductGroup
 import com.anyrent.pos.domain.products.BlockPricing
 import com.anyrent.pos.domain.products.BranchListing
 import com.anyrent.pos.domain.products.BranchOutletStockItem
@@ -30,7 +31,14 @@ object ProductsV2Api {
      * `listed=true` (only the products ticked at its branch); [applyBranchListing] = false is for lookups that must see
      * every product (barcode already used, copying a price table).
      */
-    fun listProducts(page: Int, limit: Int, q: String?, applyBranchListing: Boolean = true): Result<ApiClient.PageResult<Product>> = runCatching {
+    fun listProducts(
+        page: Int,
+        limit: Int,
+        q: String?,
+        applyBranchListing: Boolean = true,
+        /** #1305: one row per main product with `group.variants` (the Home list and a scan, flag `productVariants` on) */
+        grouped: Boolean = false,
+    ): Result<ApiClient.PageResult<Product>> = runCatching {
         val base = buildList {
             add("page=$page")
             add("limit=$limit")
@@ -39,6 +47,7 @@ object ProductsV2Api {
             if (!q.isNullOrBlank()) add("q=" + URLEncoder.encode(q, "UTF-8"))
             // #828: the branch in use (a merchant's chosen one) so the list gets that branch's stock
             CurrentOutlet.id?.let { add("outletId=$it") }
+            if (grouped) add("grouped=1")
         }
         val query = (if (applyBranchListing) BranchListing.listQuery(base, PermissionManager.role, CurrentOutlet.outlets.size) else base)
             .joinToString("&")
@@ -99,6 +108,8 @@ object ProductsV2Api {
         val createStock: List<BranchOutletStockItem>? = null,
         /** #1607: the box on an EDIT: only the branches whose quantity changed (empty = no stock sent); null = one row as before */
         val editStock: List<BranchOutletStockItem>? = null,
+        /** #1305: the loại of a NEW main product (`variants[]`); null = a plain product, as before */
+        val variants: JSONArray? = null,
     )
 
     data class Prices(
@@ -131,6 +142,7 @@ object ProductsV2Api {
             // Create requires `rentPrice`; without price rights it is 0 (as iOS sends)
             data.put("rentPrice", 0.0)
         }
+        fields.variants?.takeIf { id == null && it.length() > 0 }?.let { data.put("variants", it) }
         fields.barcode?.takeIf { it.isNotBlank() }?.let { data.put("barcode", it) }
         fields.categoryId?.let { data.put("categoryId", it) }
         fields.prices?.let { prices ->
@@ -179,4 +191,41 @@ object ProductsV2Api {
         runCatching {
             ApiClient.get().authedPost(OtherBranchesHint.PATH, body.toString().toRequestBody("application/json".toMediaType()))
         }.map { OtherBranchesHint.parse(it) }.getOrDefault(emptyMap())
+
+    // ---- #1305 sản phẩm con (loại) ----
+
+    /** `GET /api/product-groups/{id}`: the main product with every loại (stock per branch, barcode, own price) */
+    fun getGroup(groupId: Int): Result<ProductGroup> = runCatching {
+        val json = ApiClient.get().authedGet("/api/product-groups/$groupId")
+        val data = json.optJSONObject("data") ?: JSONObject()
+        ApiClient.get().parseProductGroup(data) ?: error("Group not found")
+    }
+
+    /** `PUT /api/product-groups/{id}` (JSON): the main part, name, deposit, category, prices (FIXED / DAILY), photos kept */
+    fun updateGroup(groupId: Int, body: JSONObject): Result<Unit> = runCatching {
+        ApiClient.get().authedPut("/api/product-groups/$groupId", body.toString().toRequestBody("application/json".toMediaType()))
+        Unit
+    }
+
+    /**
+     * `PUT /api/products/{id}` for one loại's own data (stock per branch, barcode, "Giá riêng"). The product routes read
+     * multipart form data only, so the JSON goes in the `data` part, as [saveProduct] sends it.
+     */
+    fun updateVariant(variantId: Int, body: JSONObject): Result<Unit> = runCatching {
+        val multipart = MultipartBody.Builder().setType(MultipartBody.FORM).addFormDataPart("data", body.toString()).build()
+        ApiClient.get().authedMultipartPut("/api/products/$variantId", multipart)
+        Unit
+    }
+
+    /**
+     * `POST /api/products/{id}/variants`: more loại for a product. A plain product becomes the first loại of a new main
+     * product ([firstVariantName] names it, spec rule 10); the other rows are created.
+     */
+    fun addVariants(productId: Int, firstVariantName: String?, variants: JSONArray): Result<Unit> = runCatching {
+        val body = JSONObject().put("variants", variants).apply {
+            firstVariantName?.trim()?.takeIf { it.isNotEmpty() }?.let { put("variantName", it) }
+        }
+        ApiClient.get().authedPost("/api/products/$productId/variants", body.toString().toRequestBody("application/json".toMediaType()))
+        Unit
+    }
 }

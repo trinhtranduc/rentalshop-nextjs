@@ -30,7 +30,9 @@ const mockDb: any = {
     ),
   },
 };
-jest.mock('@rentalshop/database', () => ({ db: mockDb }));
+// #1825: shops with one open branch keep the old behaviour (`GET /api/products` does the same)
+const mockActiveOutlets = jest.fn(async () => 2);
+jest.mock('@rentalshop/database', () => ({ db: mockDb, prisma: { outlet: { count: (...a: any[]) => (mockActiveOutlets as any)(...a) } } }));
 
 const mockEmbed = jest.fn();
 const mockVectorSearch = jest.fn();
@@ -243,6 +245,65 @@ describe('image search scope (#653)', () => {
       expect(second.debug.cacheHit).toBe(false);
       expect(mockVectorSearch).toHaveBeenCalledTimes(2);
       expect(mockVectorSearch.mock.calls[1][1]).toMatchObject({ merchantId: 2, minSimilarity: 0.8 });
+    });
+  });
+
+  describe('(e) branch roles see what their branch lists, with their branch numbers (#1825)', () => {
+    const listedRow = (outletId: number, stock: number, renting: number, isListed?: boolean) => ({
+      id: 9000 + outletId,
+      stock,
+      renting,
+      ...(isListed === undefined ? {} : { isListed }),
+      outlet: { id: outletId, name: `O${outletId}`, address: `addr${outletId}` },
+    });
+
+    beforeEach(() => {
+      mockActiveOutlets.mockResolvedValue(2);
+      // 6: only B sells it (A holds the 0 row the server adds, not listed). 7: both sell it.
+      productTable.set(6, makeProduct(6, [], { outletStock: [listedRow(OUTLET_A, 0, 0, false), listedRow(OUTLET_B, 5, 0, true)] }));
+      productTable.set(7, makeProduct(7, [], { totalStock: 8, outletStock: [listedRow(OUTLET_A, 3, 1, true), listedRow(OUTLET_B, 5, 2, true)] }));
+      mockVectorSearch.mockImplementation(async () =>
+        [6, 7].map((id) => ({ productId: String(id), similarity: 1 - id / 10 }))
+      );
+    });
+
+    it('1. staff of A does not get a product only B lists; staff of B does', async () => {
+      expect((await search(staffA)).products.map((p) => p.id)).toEqual([7]);
+      expect((await search(staffB)).products.map((p) => p.id)).toEqual([6, 7]);
+    });
+
+    it('2. stock, renting, available and outletStock are the branch\'s own; totalStock stays', async () => {
+      const p7 = (await search(staffA)).products[0];
+      expect(p7).toMatchObject({ id: 7, stock: 3, renting: 1, available: 2, totalStock: 8 });
+      expect(p7.outletStock.map((o: any) => o.outlet.id)).toEqual([OUTLET_A]);
+    });
+
+    it('3. a shop with one open branch is not narrowed', async () => {
+      mockActiveOutlets.mockResolvedValue(1);
+      expect((await search(staffA)).products.map((p) => p.id)).toEqual([6, 7]);
+    });
+
+    it('4. the owner sees both with the shop-wide numbers', async () => {
+      const data = await search(merchant);
+      expect(data.products.map((p) => p.id)).toEqual([6, 7]);
+      const p7 = data.products[1];
+      expect(p7).toMatchObject({ stock: 8, renting: 3, available: 5 });
+      expect(p7.outletStock.map((o: any) => o.outlet.id)).toEqual([OUTLET_A, OUTLET_B]);
+    });
+
+    it('5. a row without isListed (older row) reads as listed', async () => {
+      productTable.set(7, makeProduct(7, [], { outletStock: [listedRow(OUTLET_A, 3, 1), listedRow(OUTLET_B, 5, 2)] }));
+      expect((await search(staffA)).products.map((p) => p.id)).toEqual([7]);
+    });
+
+    it('6. one cached image serves each branch its own list', async () => {
+      const a = await search(staffA);
+      const b = await search(staffB);
+      expect(a.debug.cacheHit).toBe(false);
+      expect(b.debug.cacheHit).toBe(true);
+      expect(a.products.map((p) => p.id)).toEqual([7]);
+      expect(b.products.map((p) => p.id)).toEqual([6, 7]);
+      expect(mockVectorSearch).toHaveBeenCalledTimes(1);
     });
   });
 });

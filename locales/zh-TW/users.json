@@ -409,6 +409,8 @@
       "noOutlets": "尚無分店",
       "managedOutlets": "管理的分店",
       "managedOutletsHint": "可在這些分店新增和編輯員工。訂單和商品仍依上方的分店。",
+      "workOutlets": "工作分店",
+      "workOutletsHint": "員工可在網頁上方列選擇目前工作的分店。訂單和商品依所選分店顯示。手機 App 仍停留在上方的分店。",
       "homeOutlet": "所屬分店（一律包含）",
       "passwordTitle": "登入密碼",
       "password": "密碼",

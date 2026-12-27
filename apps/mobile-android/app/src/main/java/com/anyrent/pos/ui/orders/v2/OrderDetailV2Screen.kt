@@ -81,6 +81,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -113,6 +114,7 @@ import com.anyrent.pos.domain.orders.OrderActionSheet
 import com.anyrent.pos.domain.orders.RentedOrderEdit
 import com.anyrent.pos.domain.orders.OrderDetailHeader
 import com.anyrent.pos.domain.orders.OrderDetailLogic
+import com.anyrent.pos.domain.orders.OrderItemOpenLogic
 import com.anyrent.pos.domain.orders.ItemsReceivedLogic
 import com.anyrent.pos.domain.orders.SettleKind
 import com.anyrent.pos.domain.orders.OrderMoneyLine
@@ -171,6 +173,8 @@ fun OrderDetailV2Screen(
      * to the list after it (confirmed or not). Nothing happens when the order moved on meanwhile (the detail stays).
      */
     startAction: DetailPrimary? = null,
+    /** #1814: a tap on an item line opens the product detail of that line (route `product-v2/{id}`) */
+    onOpenProduct: (productId: Int) -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -377,6 +381,25 @@ fun OrderDetailV2Screen(
         null
     }
     val canReorder = remember { ReorderCart.canReorder(SessionStore.permissions, SessionStore.role) }
+    // #1814: read the line's product first (iOS `itemTapped`): a deleted product or one we may not see answers one catalog
+    // sentence and the order stays; while it loads a second tap is ignored
+    var openingItem by remember { mutableStateOf(OrderItemOpenLogic.LoadGuard()) }
+    fun openItem(item: OrderItem) {
+        val decision = OrderItemOpenLogic.decide(item.productId)
+        if (decision !is OrderItemOpenLogic.Decision.Open) {
+            toast(ApiErrorMessages.resolve(context, "PRODUCT_NOT_FOUND", ""))
+            return
+        }
+        val begun = openingItem.begin() ?: return
+        openingItem = begun
+        scope.launch {
+            val result = withContext(Dispatchers.IO) { ApiClient.get().getProduct(decision.productId) }
+            openingItem = openingItem.finish()
+            result.onSuccess { onOpenProduct(decision.productId) }
+                .onFailure { toast(it.message?.takeIf { text -> text.isNotBlank() } ?: ApiErrorMessages.resolve(context, "PRODUCT_NOT_FOUND", "")) }
+        }
+    }
+
     var reordering by remember { mutableStateOf(false) }
     // Đặt lại: the order is already here; load each product, build a cart like it at today's prices, open the cart
     fun reorder(order: OrderDetail) {
@@ -503,6 +526,7 @@ fun OrderDetailV2Screen(
                         },
                         onPreview = { previewImage = it },
                         onEditNotes = { openNotes(detail) },
+                        onOpenItem = { openItem(it) },
                         onEditCollateral = if (canEditCollateral) ({ sheet = DetailSheet.COLLATERAL }) else null,
                         pickupPhotos = if (detail.pickupNotesImages.isNotEmpty() || state.pickupWaiting.isNotEmpty()) {
                             {
@@ -1146,6 +1170,7 @@ private fun DetailBody(
     depositCard: (@Composable (OrderMoneyPlan) -> Unit)?,
     onPreview: (Any) -> Unit,
     onEditNotes: () -> Unit,
+    onOpenItem: (OrderItem) -> Unit = {},
     onEditCollateral: (() -> Unit)? = null,
     /** #1418 the hand-over photos; null while the order has none */
     pickupPhotos: (@Composable ColumnScope.() -> Unit)? = null,
@@ -1161,7 +1186,7 @@ private fun DetailBody(
         SectionBand()
         DetailSection(stringResource(R.string.detail_items_count, detail.items.size), "order.detail.itemsSection") {
             // #1435: a rental has "Tạm tính" at the top of THANH TOÁN, so its last row has no line under it
-            detail.items.forEachIndexed { index, item -> ItemRow(item, summary.orderType, divider = !isRent || index < detail.items.lastIndex) }
+            detail.items.forEachIndexed { index, item -> ItemRow(item, summary.orderType, divider = !isRent || index < detail.items.lastIndex, onOpen = { onOpenItem(item) }) }
             if (!isRent) MoneyRow(stringResource(R.string.subtotal), formatMoneyVnd(OrderDetailLogic.saleSubtotal(detail.items)))
         }
         SectionBand()
@@ -1671,11 +1696,16 @@ private fun orderItemQuantityLine(quantity: Int, unitPrice: Double, pricingType:
  * (a day block adds its sum, "120.000 (3 ngày) + 2 × 20.000"), and the item note in the yellow box (#891) as the last line
  */
 @Composable
-private fun ItemRow(item: OrderItem, orderType: String, divider: Boolean) {
+private fun ItemRow(item: OrderItem, orderType: String, divider: Boolean, onOpen: () -> Unit = {}) {
     val isRent = orderType.equals("RENT", ignoreCase = true)
     val block = if (isRent) item.blockDetailLines(LocalContext.current.resources) else null
+    // #1814: the whole line is one button (the product name is its label) that opens the product detail; no new control
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 10.dp),
+        Modifier
+            .fillMaxWidth()
+            .testTag("order.detail.item.${item.productId}")
+            .clickable(onClickLabel = item.productName, role = Role.Button, onClick = onOpen)
+            .padding(vertical = 10.dp),
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

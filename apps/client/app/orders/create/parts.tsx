@@ -405,6 +405,7 @@ export type StockView = { kind: 'stock'; stock: Stock } | { kind: 'loading' } | 
 
 export function ProductCard({
   name,
+  badge,
   image,
   prices,
   stock,
@@ -414,6 +415,8 @@ export function ProductCard({
   money,
 }: {
   name: string;
+  /** #1305 "N loại" on a main product */
+  badge?: string;
   image: string | null;
   prices: Array<{ type: string; price: number }>;
   stock: StockView;
@@ -436,6 +439,7 @@ export function ProductCard({
         )}
       </span>
       <span className="line-clamp-2 text-[15px] font-semibold leading-5 text-ar-ink">{name}</span>
+      {badge && <span className="w-fit rounded-full bg-ar-primary-soft px-2 py-0.5 text-xs font-semibold text-ar-primary-ink" data-testid="card-variants-badge">{badge}</span>}
       <span className="text-sm tabular-nums text-ar-muted">{prices.map((p) => t(`editor.per.${p.type}`, { price: money(p.price) })).join(' · ')}</span>
       <span className="mt-auto flex items-center justify-between gap-2">
         <span className={`min-w-0 text-sm ${stock.kind === 'stock' ? (out ? 'text-ar-muted' : 'font-semibold text-ar-done') : 'text-ar-faint'}`}>

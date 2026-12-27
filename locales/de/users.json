@@ -409,6 +409,8 @@
       "noOutlets": "Noch keine Filiale vorhanden",
       "managedOutlets": "Verwaltete Filialen",
       "managedOutletsHint": "Legt Mitarbeiter in diesen Filialen an und bearbeitet sie. Aufträge und Artikel bleiben bei der Filiale oben.",
+      "workOutlets": "Filialen, in denen sie arbeiten",
+      "workOutletsHint": "In der oberen Leiste der Web-App wählen sie die Filiale, in der sie gerade arbeiten. Bestellungen und Produkte folgen der gewählten Filiale. Die Handy-Apps bleiben bei der Filiale oben.",
       "homeOutlet": "Stammfiliale, immer enthalten",
       "passwordTitle": "Anmeldepasswort",
       "password": "Passwort",

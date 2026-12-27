@@ -224,12 +224,16 @@ final class V2Stepper: UIView {
     /// Kept alive: NumberPicker's delegate is weak.
     private let pickerRelay = QuantityPickerRelay()
     var minimum = 0
+    /// #1305: the "Chọn loại" sheet stops a loại at its free units
+    var maximum = QuantityEntry.maximum {
+        didSet { value = min(max(value, minimum), max(minimum, maximum)) }
+    }
     var value = 1 {
         didSet {
             valueLabel.text = "\(value)"
             valueLabel.accessibilityValue = "\(value)"
             minus.isEnabled = value > minimum
-            plus.isEnabled = value < QuantityEntry.maximum
+            plus.isEnabled = value < maximum
         }
     }
     var onChange: ((Int) -> Void)?
@@ -263,7 +267,7 @@ final class V2Stepper: UIView {
         valueLabel.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(editValue)))
         pickerRelay.onValue = { [weak self] raw in
             guard let self else { return }
-            let next = QuantityEntry.fromPad(raw, minimum: self.minimum)
+            let next = min(QuantityEntry.fromPad(raw, minimum: self.minimum), max(self.minimum, self.maximum))
             guard next != self.value else { return }
             self.value = next
             self.onChange?(next)
@@ -274,7 +278,7 @@ final class V2Stepper: UIView {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     @objc private func step(_ sender: UIButton) {
-        let next = sender === plus ? min(QuantityEntry.maximum, value + 1) : max(minimum, value - 1)
+        let next = sender === plus ? min(maximum, value + 1) : max(minimum, value - 1)
         guard next != value else { return }
         value = next
         onChange?(next)

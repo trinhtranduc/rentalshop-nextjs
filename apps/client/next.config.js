@@ -110,11 +110,11 @@ const nextConfig = {
         destination: '/:locale/image-search',
         permanent: true,
       },
-      {
-        source: '/:locale(vi|en|zh|ko|ja)/blog',
-        destination: '/blog',
-        permanent: true,
-      },
+      // #1817: /blog was filled by JavaScript (empty to bots); the list of posts is /post, rendered on the server.
+      // The query string (?q=) is kept by Next.
+      { source: '/blog', destination: '/post', permanent: true },
+      { source: '/vi/blog', destination: '/post', permanent: true },
+      { source: '/:locale(en|zh|ko|ja)/blog', destination: '/:locale/post', permanent: true },
     ];
   }, 
   // #1665: the SEO Agent Hub calls `${site}/api/seo-connector/v1/*`; only that path is passed on to the API app.

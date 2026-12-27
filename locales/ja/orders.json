@@ -807,7 +807,19 @@
       "notListed": "この店舗ではこの商品を表示していません",
       "collectAtReturn": "返却時に追加集金",
       "refundAtReturn": "返却時にお客様へ返金",
-      "atReturnNothing": "返却時"
+      "atReturnNothing": "返却時",
+      "variants": {
+        "title": "種類を選ぶ",
+        "close": "閉じる",
+        "cancel": "キャンセル",
+        "addToCart": "カートに追加 · {count}点",
+        "pickDays": "貸出日を選ぶと、種類ごとの空き数が表示されます。",
+        "free": "空き {free}",
+        "out": "空きなし",
+        "less": "{name}を1つ減らす",
+        "more": "{name}を1つ増やす",
+        "count": "{count}種類"
+      }
     },
     "tabs": {
       "label": "注文一覧",

@@ -46,3 +46,11 @@ describe('toPublicProduct hidePrices (#1174)', () => {
     ]);
   });
 });
+
+describe('toPublicProduct loại (#1305)', () => {
+  it('a loại carries groupId and variantName, a plain product null; the group name is not a CUID', () => {
+    const loai = toPublicProduct({ ...source, name: 'Áo dài · S', groupId: 7, variantName: 'S' });
+    expect(loai).toMatchObject({ groupId: 7, variantName: 'S' });
+    expect(toPublicProduct(source)).toMatchObject({ groupId: null, variantName: null });
+  });
+});

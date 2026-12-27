@@ -9,6 +9,9 @@ import { z } from 'zod';
 
 const OUTLET_ADMIN = 'OUTLET_ADMIN';
 const GRANTORS = ['MERCHANT', 'ADMIN', 'OPS'];
+/** #1829 Roles that carry a grant: an admin manages users in it, staff and kho users work in it */
+const GRANT_ROLES = [OUTLET_ADMIN, 'OUTLET_STAFF', 'OUTLET_INVENTORY'];
+const hasGrant = (role: string | null | undefined) => GRANT_ROLES.includes(upper(role));
 
 export const MANAGED_OUTLETS_INVALID = 'MANAGED_OUTLETS_INVALID' as const;
 
@@ -31,27 +34,28 @@ export function grantOf(homeOutletId: number | null | undefined, extras: number[
 
 /**
  * The caller's scope with its grant (`managedOutletIds`) when the caller is an OUTLET_ADMIN; other callers unchanged.
- * Read from the database on every request, so nothing in a token can widen it.
+ * Read from the database on every request, so nothing in a token can widen it. #1831 An admin who picked another outlet
+ * keeps the home outlet in the grant (`homeOutletId`).
  */
 export async function scopeWithGrant<S extends { outletId?: number | null }>(
-  actor: { id?: number | null; role: string },
+  actor: { id?: number | null; role: string; homeOutletId?: number | null },
   scope: S,
   store: GrantStore
 ): Promise<S & { managedOutletIds?: number[] }> {
   if (upper(actor.role) !== OUTLET_ADMIN || !actor.id) return scope;
   const extras = (await store.extraOutletIds([actor.id])).get(actor.id) ?? [];
-  return { ...scope, managedOutletIds: grantOf(scope.outletId, extras) };
+  return { ...scope, managedOutletIds: grantOf(actor.homeOutletId ?? scope.outletId, extras) };
 }
 
 type UserLike = { id?: number | null; role?: string | null; outletId?: number | null; outlet?: { id?: number | null } | null };
 
-/** OUTLET_ADMIN user objects get `managedOutletIds` (home included); others are returned as they are */
+/** OUTLET_ADMIN / OUTLET_STAFF / OUTLET_INVENTORY user objects get `managedOutletIds` (home included); others are returned as they are */
 export async function withManagedOutletIds<T extends UserLike>(users: T[], store: GrantStore): Promise<Array<T & { managedOutletIds?: number[] }>> {
-  const admins = users.filter((u) => u && upper(u.role) === OUTLET_ADMIN && Number.isInteger(u.id));
-  if (admins.length === 0) return users;
-  const extras = await store.extraOutletIds(admins.map((u) => u.id as number));
+  const granted = users.filter((u) => u && hasGrant(u.role) && Number.isInteger(u.id));
+  if (granted.length === 0) return users;
+  const extras = await store.extraOutletIds(granted.map((u) => u.id as number));
   return users.map((u) =>
-    u && upper(u.role) === OUTLET_ADMIN && Number.isInteger(u.id)
+    u && hasGrant(u.role) && Number.isInteger(u.id)
       ? { ...u, managedOutletIds: grantOf(u.outletId ?? u.outlet?.id ?? null, extras.get(u.id as number) ?? []) }
       : u
   );
@@ -86,21 +90,23 @@ export interface GrantChangeInput {
 /**
  * What a create or update does to the stored extra outlets: `extras: null` = leave them, a list = store exactly it.
  * - sent by an OUTLET_ADMIN (or any caller that is not MERCHANT / ADMIN / OPS) → 403 FORBIDDEN;
- * - sent for a user who is not OUTLET_ADMIN after the request, an empty or bad list, the home outlet missing from it,
+ * - sent for a user who is not OUTLET_ADMIN / OUTLET_STAFF / OUTLET_INVENTORY after the request, an empty or bad list, the home outlet missing from it,
  *   or an outlet of another merchant → 400 MANAGED_OUTLETS_INVALID;
- * - not sent: kept, except that a user who stops being OUTLET_ADMIN or changes merchant loses them.
+ * - not sent: kept, except that a user who changes role or merchant loses them (#1829: an admin's grant is for managing
+ *   users, a staff user's is for working, so it does not carry over).
  */
 export function planGrantChange(input: GrantChangeInput): GrantPlan {
   const finalRole = upper(input.finalRole);
   if (input.requested === undefined) {
-    const wasAdmin = upper(input.currentRole) === OUTLET_ADMIN;
-    if (wasAdmin && (finalRole !== OUTLET_ADMIN || input.merchantChanged)) return { ok: true, extras: [] };
+    // A grant means something different for an admin (manage users) and for staff (work there): a role change drops it
+    const had = hasGrant(input.currentRole);
+    if (had && (finalRole !== upper(input.currentRole) || input.merchantChanged)) return { ok: true, extras: [] };
     return { ok: true, extras: null };
   }
   if (!GRANTORS.includes(upper(input.actorRole))) return { ok: false, status: 403, code: 'FORBIDDEN' };
   const parsed = managedOutletIdsSchema.safeParse(input.requested);
   const invalid = { ok: false as const, status: 400 as const, code: MANAGED_OUTLETS_INVALID as typeof MANAGED_OUTLETS_INVALID };
-  if (!parsed.success || finalRole !== OUTLET_ADMIN) return invalid;
+  if (!parsed.success || !hasGrant(finalRole)) return invalid;
   const list = Array.from(new Set(parsed.data));
   const home = input.finalOutletId ?? null;
   if (home == null || !list.includes(home)) return invalid;

@@ -59,12 +59,12 @@ internal fun appConfigFromJson(data: JSONObject): AppConfig {
             storeUrl = block.optString("storeUrl").takeIf { it.isNotBlank() && it != "null" },
         )
     }
-    // #456: only an explicit `false` turns a screen off; a missing map (an API without flags) or key keeps it on
+    // #456: only an explicit `false` turns a screen off; a missing map (an API without flags) or key keeps it on, except #1305 `productVariants`, which a missing key turns off
     val features = data.optJSONObject("features") ?: JSONObject()
     return AppConfig(
         ios = platform("ios"),
         android = platform("android"),
-        features = MobileFeature.entries.filter { features.optBoolean(it.key, true) }.toSet(),
+        features = MobileFeature.entries.filter { features.optBoolean(it.key, it.defaultOn) }.toSet(),
         inventoryRole = data.optBoolean("inventoryRole", false),
     )
 }

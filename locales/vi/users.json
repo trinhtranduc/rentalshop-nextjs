@@ -409,6 +409,8 @@
       "noOutlets": "Chưa có chi nhánh nào",
       "managedOutlets": "Chi nhánh được quản lý",
       "managedOutletsHint": "Thêm và sửa nhân viên ở các chi nhánh này. Đơn hàng, sản phẩm vẫn theo chi nhánh ở trên.",
+      "workOutlets": "Chi nhánh làm việc",
+      "workOutletsHint": "Nhân viên chọn chi nhánh đang làm ở thanh trên cùng của web. Đơn hàng, sản phẩm theo chi nhánh đã chọn. App điện thoại vẫn ở chi nhánh chính ở trên.",
       "homeOutlet": "Chi nhánh chính, luôn được chọn",
       "passwordTitle": "Mật khẩu đăng nhập",
       "password": "Mật khẩu",

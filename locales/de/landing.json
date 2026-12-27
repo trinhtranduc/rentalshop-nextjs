@@ -14,6 +14,7 @@
     "downloadApp": "App herunterladen",
     "tryWebPortal": "Web-Version testen",
     "tagline": "Mietaufträge, Kalender und Produkte in einer App — kostenlos testen.",
+    "lead": "<b>AnyRent</b> ist eine Verwaltungssoftware für Verleihgeschäfte auf iOS, Android und im Web, gemacht für Inhaber, die Áo dài, Brautkleider, Geräte, Fahrzeuge, Bühnenkostüme und Drucker vermieten. Die beiden wichtigsten Funktionen sind die KI-Bildsuche und die automatische Prüfung auf Überschneidungen, damit Sie Mietaufträge, Kalender und Produkte von der Reservierung bis zur Rückgabe in einer App verwalten.",
     "trustStores": "Über 500 aktive Geschäfte",
     "trustRating": "Bewertung 4,9/5",
     "trustSecure": "Sicher und zuverlässig",
@@ -190,6 +191,41 @@
     "subtitle": "Ideen und Tipps für Ihr Verleihgeschäft",
     "badge": "Blog"
   },
+  "chooseGuide": {
+    "title": "So wählen Sie eine Verleihsoftware",
+    "intro": "Prüfen Sie die Software vor der Entscheidung anhand dieser Kriterien:",
+    "items": {
+      "overlap": {
+        "label": "Überschneidungsprüfung:",
+        "text": "Prüft die Software den Kalender, bevor ein Auftrag angelegt wird, damit ein Produkt nicht für denselben Tag doppelt vergeben wird? Mehr dazu, wie Sie die <overlap>Verfügbarkeit eines Mietprodukts prüfen</overlap>."
+      },
+      "lifecycle": {
+        "label": "Ablauf eines Mietauftrags:",
+        "text": "Lässt sich jeder Schritt von der Reservierung über die Abholung bis zur Rückgabe nachverfolgen, samt Zahlungsverlauf und Notizen zu jedem Auftrag?"
+      },
+      "stock": {
+        "label": "Bestandsverwaltung:",
+        "text": "Lassen sich Größe, Farbe und Zustand jedes Produkts erfassen?"
+      },
+      "search": {
+        "label": "Schnelle Produktsuche:",
+        "text": "Können Kunden per Bild suchen, statt sich den Namen des Modells merken zu müssen?"
+      },
+      "platform": {
+        "label": "Mehrere Plattformen:",
+        "text": "Läuft die Software auf iOS, Android und im Web, sodass Sie Ihr Geschäft von überall aus führen können?"
+      },
+      "fit": {
+        "label": "Passend zur Branche:",
+        "text": "Deckt sie Ihre Abläufe ab, etwa beim Verleih von Áo dài, Brautkleidern, Geräten, Fahrzeugen oder Bühnenkostümen?"
+      },
+      "reports": {
+        "label": "Berichte und Support:",
+        "text": "Gibt es Umsatzberichte und ein Support-Team, wenn Sie Hilfe brauchen?"
+      }
+    },
+    "outro": "Wer tiefer einsteigen möchte, liest den <guide>Leitfaden zur Auswahl einer Verleihsoftware nach den Anforderungen im Alltag</guide> oder sieht sich die <features>Funktionen von AnyRent</features> an."
+  },
   "faq": {
     "title": "Häufige Fragen zur Software für Verleihgeschäfte",
     "description": "Alles, was Sie über das Verleihsystem AnyRent wissen müssen",
@@ -360,6 +396,7 @@
     "stats": "Zahlen",
     "testimonials": "Kundenstimmen",
     "cta": "Loslegen",
+    "chooseGuide": "So wählen Sie eine Verleihsoftware",
     "faq": "Häufige Fragen",
     "pricing": "Tarife",
     "blog": "Beiträge"
