@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { MODULES } from '@rentalshop/constants';
 import { civilDaysBetween } from './billing-dates';
-import { storedBillingInterval } from './billing-interval';
+import { normalizeBillingInterval, storedBillingInterval } from './billing-interval';
 import { calculateSubscriptionPrice } from './pricing-calculator';
 
 /**
@@ -207,6 +207,105 @@ export function addonRenewalLines(
     monthlyTotal: lines.reduce((sum, l) => sum + l.monthlyAmount, 0),
     paidMonthlyTotal: lines.reduce((sum, l) => sum + l.paidMonthlyAmount, 0),
   };
+}
+
+/** #1841: why an add-on is not renewed by an extension. */
+export type AddonEndReason = 'removeAtPeriodEnd' | 'pricePaused' | 'ended';
+
+export interface AddonExtensionLine {
+  /** Numeric `PlanLimitAddon.id`. */
+  id: number;
+  /** The item's name, else its price row's, else null (old free add-on). */
+  name: string | null;
+  limitKind: string | null;
+  /** Pack size × packs of a limit kind for the next period; null for a feature or an old item without a kind. */
+  units: number | null;
+  /** The item's five limit columns now. */
+  limits: AddonColumns;
+  renew: boolean;
+  /** null when renewed. */
+  endReason: AddonEndReason | null;
+  /** ISO instant the item stops counting when not renewed (what `applyRenewal` writes), else null. */
+  endsAt: string | null;
+  /** Per month for the next period; 0 when not renewed. */
+  monthlyAmount: number;
+  /** Added to this extension: same formula as the extension's `addonPrice`, 2 decimals; 0 when not renewed. */
+  price: number;
+}
+
+type NamedAddonPrice = AddonPriceLike & { name?: string | null };
+type PricedPlan = Parameters<typeof calculateSubscriptionPrice>[0];
+
+/**
+ * #1841: what an extension does with each add-on of the shop, for the Extend dialog. Renewal and price come from
+ * `addonRenewalLines` (the rule the extension applies); this only adds the name, the reason and the date an item
+ * that is not renewed stops. Items switched off are left out; an item past its end is listed only when it ended
+ * inside the current period (`endsAt >= periodStart`).
+ */
+export function addonExtensionLines(params: {
+  items: Array<AddonItemLike & { name?: string | null }>;
+  catalog: Record<number, NamedAddonPrice> | Map<number, NamedAddonPrice>;
+  now?: Date;
+  periodStart?: Date | string | null;
+  /** The stored period end (the date `applyRenewal` gives an item without its own end). */
+  oldPeriodEnd?: Date | string | null;
+  extensionDays: number;
+  selectedIntervalDays: number;
+  interval: string;
+}): AddonExtensionLine[] {
+  const now = params.now ?? new Date();
+  const catalog = params.catalog;
+  const lookup = (id: number) => (catalog instanceof Map ? catalog.get(id) : catalog[id]);
+  const renewal = new Map(addonRenewalLines(params.items, catalog, now).lines.map((l) => [l.id, l] as const));
+  const startMs = params.periodStart ? new Date(params.periodStart).getTime() : null;
+  const fallbackEnd = params.oldPeriodEnd ? new Date(params.oldPeriodEnd) : now;
+  const share = params.extensionDays / Math.max(1, params.selectedIntervalDays);
+  const iso = (d: Date | string) => new Date(d).toISOString();
+  const lines: AddonExtensionLine[] = [];
+
+  for (const item of params.items) {
+    if (!item || item.isActive === false) continue;
+    const row = item.addonPriceId != null ? lookup(Number(item.addonPriceId)) : undefined;
+    const limits = emptyColumns();
+    for (const key of LIMIT_KINDS) limits[key] = Number(item[key]) || 0;
+    const kind = (LIMIT_KINDS as readonly string[]).includes(String(item.limitKind)) ? (item.limitKind as LimitKind) : null;
+    const base = { id: Number(item.id), name: item.name ?? row?.name ?? null, limitKind: item.limitKind ?? null, limits };
+
+    if (isAddonEnded(item, now)) {
+      const endMs = new Date(item.endsAt as Date | string).getTime();
+      if (startMs != null && endMs < startMs) continue;
+      lines.push({
+        ...base,
+        units: kind ? limits[kind] : null,
+        renew: false,
+        endReason: 'ended',
+        endsAt: iso(item.endsAt as Date | string),
+        monthlyAmount: 0,
+        price: 0,
+      });
+      continue;
+    }
+
+    const line = renewal.get(Number(item.id));
+    if (!line) continue;
+    let units: number | null = null;
+    if (kind) units = line.renew && line.packSize != null ? line.packSize * line.packs : limits[kind];
+    const cyclePrice = line.renew && line.monthlyAmount > 0
+      ? calculateSubscriptionPrice({ basePrice: line.monthlyAmount } as PricedPlan, normalizeBillingInterval(params.interval))
+      : 0;
+    let endReason: AddonEndReason | null = null;
+    if (!line.renew) endReason = item.removeAtPeriodEnd ? 'removeAtPeriodEnd' : 'pricePaused';
+    lines.push({
+      ...base,
+      units,
+      renew: line.renew,
+      endReason,
+      endsAt: line.renew ? null : iso(item.endsAt ?? fallbackEnd),
+      monthlyAmount: line.monthlyAmount,
+      price: Math.round(share * cyclePrice * 100) / 100,
+    });
+  }
+  return lines.sort((a, b) => a.id - b.id);
 }
 
 // ============================================================================
