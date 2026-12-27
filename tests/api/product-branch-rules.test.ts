@@ -270,7 +270,7 @@ describe('PUT /api/products/:id — branch roles', () => {
   );
 
   it.each([['OUTLET_ADMIN', outletAdmin], ['OUTLET_INVENTORY', inventory]])(
-    '%s cannot change shared fields of a product its outlet only has a 0-stock row for (a row that is not listed, #1341)',
+    '%s changes shared fields of a product its outlet does not hold or list (owner 27/12, #1849)',
     async (_role, who) => {
       ctx = who;
       mockDb.products.findById.mockResolvedValue({
@@ -281,7 +281,8 @@ describe('PUT /api/products/:id — branch roles', () => {
         ],
       });
       const rename = await put({ name: 'Vest xanh' });
-      expect([rename.status, rename.body.code]).toEqual([403, 'PRODUCT_NOT_AVAILABLE_AT_OUTLET']);
+      expect(rename.status).toBe(200);
+      expect(mockDb.products.update.mock.calls[0][1]).toMatchObject({ name: 'Vest xanh' });
       // its own stock it still sets
       const stock = await put({ ...wholePayload, outletStock: [{ outletId: 1, stock: 2 }] });
       expect(stock.status).toBe(200);
