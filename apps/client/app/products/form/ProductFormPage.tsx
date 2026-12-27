@@ -30,7 +30,7 @@ import {
   defaultListedOutletId,
   isBranchRole,
   sharedFieldsLockedFor,
-  branchHoldsProduct,
+  branchMayEditShared,
   roleMayCreateProducts,
   checkPhotos,
   emptyForm,
@@ -570,7 +570,7 @@ export function ProductFormPage({ productId }: { productId: number | null }) {
     if (typeof id === 'number') rentingOf[id] = Number(row.renting) || 0;
   }
   // #825: OUTLET_ADMIN / kho change shared fields only of a product their outlet holds (the API refuses the others)
-  const locked = sharedLocked || (isEdit && branchOutletId != null && !!data.product && !branchHoldsProduct(data.product, branchOutletId));
+  const locked = sharedLocked || (isEdit && branchOutletId != null && !!data.product && !branchMayEditShared(data.product, branchOutletId));
 
   const addFiles = (list: FileList | null) => {
     if (!list || locked) return;
