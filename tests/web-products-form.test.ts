@@ -18,6 +18,7 @@ import {
   isBranchRole,
   sharedFieldsLockedFor,
   branchHoldsProduct,
+  branchMayEditShared,
   roleMayCreateProducts,
   parseCount,
   removedAllSavedPhotos,
@@ -28,6 +29,7 @@ import {
   type FormState,
   type ProductSource,
 } from '../apps/client/app/products/form/form-model';
+import { holdsOrListsAt } from '../apps/api/lib/product-branch-rules';
 
 const outlets = [
   { id: 1, name: 'Main' },
@@ -369,5 +371,23 @@ describe('0đ prices (#951)', () => {
     const edit = buildPayload(valid({ perRental: 0, salePrice: null }), { canEditPricing: true, productId: 5 });
     expect(edit.pricingOptions).toEqual([{ type: 'FIXED', price: 0, isDefault: true }]);
     expect(edit).not.toHaveProperty('salePrice');
+  });
+});
+
+// #1849: the web locks the shared fields exactly when the API refuses them (#1341 rule 15: holds OR lists)
+describe('#1849 branch admin edit lock follows the API', () => {
+  const cases: Array<[string, Array<{ outletId?: number; outlet?: { id: number }; stock?: number; renting?: number; isListed?: boolean | null }>, number | undefined, boolean]> = [
+    ['one branch, sold out, listed (the report)', [{ outletId: 1, stock: 0, renting: 0, isListed: true }], 1, true],
+    ['sold out, isListed missing counts as listed', [{ outlet: { id: 1 }, stock: 0 }], 1, true],
+    ['sold out and hidden at the branch', [{ outletId: 1, stock: 0, isListed: false }], 1, false],
+    ['stock at the branch, hidden', [{ outletId: 1, stock: 2, isListed: false }], 1, true],
+    ['on rent at the branch, hidden', [{ outletId: 1, stock: 0, renting: 1, isListed: false }], 1, true],
+    ['no row at the branch', [{ outletId: 3, stock: 2, isListed: true }], 1, false],
+    ['no branch', [{ outletId: 1, stock: 2 }], undefined, false],
+  ];
+
+  it.each(cases)('%s', (_name, rows, outletId, expected) => {
+    expect(branchMayEditShared({ outletStock: rows } as never, outletId)).toBe(expected);
+    expect(holdsOrListsAt(rows, outletId)).toBe(expected);
   });
 });
