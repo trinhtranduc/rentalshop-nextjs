@@ -662,7 +662,7 @@ export function ProductFormPage({ productId }: { productId: number | null }) {
     // #1603 the owner keeps one open branch ticked at least
     const openOutletIds = data.outlets.filter((o) => o.isActive !== false).map((o) => o.id);
     const requireBranchAmong = showTicks && canTick && branchOutletId == null ? openOutletIds : undefined;
-    const found = validateForm(form, { canEditPricing, requireBranchAmong });
+    const found = validateForm(form, { canEditPricing, requireBranchAmong, isEdit });
     setErrors(found);
     const first = firstError(found);
     if (first) {
