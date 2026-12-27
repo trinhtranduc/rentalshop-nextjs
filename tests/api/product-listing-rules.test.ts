@@ -21,7 +21,7 @@ import {
 } from '../../apps/api/lib/product-listing';
 import * as fs from 'fs';
 import * as path from 'path';
-import { holdsOrListsAt, holdsStockAt } from '../../apps/api/lib/product-branch-rules';
+import { holdsStockAt } from '../../apps/api/lib/product-branch-rules';
 
 const req = (value?: string) => ({ headers: { get: (k: string) => (k.toLowerCase() === 'x-client-capabilities' ? value ?? null : null) } });
 
@@ -175,7 +175,7 @@ describe('autoListOutletIdsForStockWrite (PUT /api/products/[id] from an old app
   });
 });
 
-describe('holdsOrListsAt (shared-field edit by OUTLET_ADMIN / kho; spec rule 15)', () => {
+describe('holdsStockAt (delete rule; #1849 removed the shared-field edit rule)', () => {
   const rows = [
     { outletId: 1, stock: 3, renting: 0, isListed: false },
     { outletId: 2, stock: 0, renting: 2, isListed: false },
@@ -183,15 +183,6 @@ describe('holdsOrListsAt (shared-field edit by OUTLET_ADMIN / kho; spec rule 15)
     { outletId: 4, stock: 0, renting: 0, isListed: false },
     { outletId: 5, stock: 0, renting: 0 }, // a row from before the column: listed
   ];
-  it('true when the branch holds stock, has units on rent, or lists the product', () => {
-    for (const id of [1, 2, 3, 5]) expect(holdsOrListsAt(rows, id)).toBe(true);
-  });
-  it('false for an unlisted empty row, a missing row, or no branch', () => {
-    expect(holdsOrListsAt(rows, 4)).toBe(false);
-    expect(holdsOrListsAt(rows, 9)).toBe(false);
-    expect(holdsOrListsAt(rows, null)).toBe(false);
-    expect(holdsOrListsAt(null, 1)).toBe(false);
-  });
   it('delete keeps its rule: holdsStockAt is unchanged (a listed empty row does not count)', () => {
     expect(holdsStockAt(rows, 3)).toBe(false);
     expect(holdsStockAt(rows, 1)).toBe(true);

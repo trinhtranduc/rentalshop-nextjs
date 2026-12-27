@@ -2,8 +2,8 @@
  * #825 — products across branches (outlets).
  *
  * Name, prices, photos, category, description and the other product fields are shared by every branch of a shop:
- * the merchant (and ADMIN), OUTLET_ADMIN and OUTLET_INVENTORY change them and delete products (the branch roles only
- * for products stocked at their outlet). OUTLET_STAFF does not (owner 2026-10-11): it creates nothing, and with a
+ * the merchant (and ADMIN), OUTLET_ADMIN and OUTLET_INVENTORY change them (any product of the shop, #1849) and delete
+ * products (the branch roles only when no other outlet holds it, #1779). OUTLET_STAFF does not (owner 2026-10-11): it creates nothing, and with a
  * customised products.update it edits its own branch stock only. Every branch role writes stock only at its own outlet.
  * Installed apps and stale web tabs send the whole product on every save, so a field counts as changed only when its
  * value differs from the stored one. Pure functions (no imports) so they are unit-tested on their own.
@@ -133,27 +133,12 @@ type OutletRowLike = { outletId?: number | null; outlet?: { id?: number; name?: 
 /**
  * Whether the product is really held at this outlet: its row there has units on the shelf or out on rent.
  * Since #825 every product has a row at every active outlet (0 where the branch never stocked it), so a row alone
- * no longer means the branch holds it. OUTLET_ADMIN / OUTLET_INVENTORY change shared fields and delete only
- * products their outlet holds.
+ * no longer means the branch holds it.
  */
 export function holdsStockAt(outletStock: OutletRowLike[] | null | undefined, outletId: number | null | undefined): boolean {
   if (!outletId) return false;
   const row = (outletStock || []).find((r) => (r.outlet?.id ?? r.outletId) === outletId);
   return !!row && ((row.stock ?? 0) > 0 || (row.renting ?? 0) > 0);
-}
-
-/**
- * #1341 rule 15: OUTLET_ADMIN / OUTLET_INVENTORY change shared fields of a product their branch holds (above) OR lists
- * ("Hiện ở chi nhánh"), so a listed product that sold out can still be edited. Delete keeps `holdsStockAt`.
- */
-export function holdsOrListsAt(
-  outletStock: Array<OutletRowLike & { isListed?: boolean | null }> | null | undefined,
-  outletId: number | null | undefined
-): boolean {
-  if (!outletId) return false;
-  if (holdsStockAt(outletStock, outletId)) return true;
-  const row = (outletStock || []).find((r) => (r.outlet?.id ?? r.outletId) === outletId);
-  return !!row && row.isListed !== false;
 }
 
 /** Another outlet that still holds a product (#825 delete rule). */
