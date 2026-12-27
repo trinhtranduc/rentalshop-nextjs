@@ -232,11 +232,11 @@ describe('PUT /api/products/[id] — isListed', () => {
     expect(res.status).toBe(200);
   });
 
-  it('OUTLET_ADMIN still cannot edit the shared fields of a product its branch neither holds nor lists', async () => {
+  it('OUTLET_ADMIN edits the shared fields of a product its branch neither holds nor lists (owner 27/12, #1849)', async () => {
     ctx = { user: { id: 8, role: 'OUTLET_ADMIN', email: 'a@x' }, userScope: { merchantId: 2, outletId: 3 } };
     mockDb.products.findById.mockResolvedValue(product);
     const res: any = await updateProduct(putRequest({ name: 'Vest xanh' }), { params: { id: '7' } });
-    expect([res.status, res.body.code]).toEqual([403, 'PRODUCT_NOT_AVAILABLE_AT_OUTLET']);
+    expect(res.status).toBe(200);
   });
 });
 

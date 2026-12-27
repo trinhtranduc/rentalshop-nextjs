@@ -556,7 +556,8 @@ describeBranch('BF-BRANCH products: staff read-only, OUTLET_ADMIN / kho for what
     }
   });
 
-  test('BF-BRANCH-26 shared fields: edited when their outlet holds the product; 403 PRODUCT_NOT_AVAILABLE_AT_OUTLET at 0 stock', async () => {
+  // #1849 (owner 2026-12-27): a branch role edits the shared fields whether or not its outlet holds the product
+  test('BF-BRANCH-26 shared fields: edited whether or not their outlet holds the product', async () => {
     for (const [role, s] of branchRoles()) {
       const mine = await product(m, [[w.outletId, 2]], { price: 50000 });
       const r = await s.updateProduct(mine.id, { name: `${mine.name} sua`, rentPrice: 60000, pricingOptions: [{ type: 'FIXED', price: 60000, isDefault: true }] });
@@ -564,8 +565,9 @@ describeBranch('BF-BRANCH products: staff read-only, OUTLET_ADMIN / kho for what
       expect(productRow(mine.id)).toEqual({ name: `${mine.name} sua`, rentPrice: 60000, deleted: false });
 
       const theirs = await product(m, [[b.id, 4]], { price: 50000 });
-      expect({ role, ...brief(await s.updateProduct(theirs.id, { name: 'hack', rentPrice: 1 })) }).toEqual({ role, status: 403, code: 'PRODUCT_NOT_AVAILABLE_AT_OUTLET' });
-      expect(productRow(theirs.id)).toEqual({ name: theirs.name, rentPrice: 50000, deleted: false });
+      const r2 = await s.updateProduct(theirs.id, { name: `${theirs.name} sua`, rentPrice: 60000, pricingOptions: [{ type: 'FIXED', price: 60000, isDefault: true }] });
+      expect({ role, status: r2.status }).toEqual({ role, status: 200 });
+      expect(productRow(theirs.id)).toEqual({ name: `${theirs.name} sua`, rentPrice: 60000, deleted: false });
     }
   });
 
