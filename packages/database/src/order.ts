@@ -33,60 +33,89 @@ export function orderListOrderBy(sortBy: string, sortOrder: 'asc' | 'desc'): Pri
  * Customer-name matching is diacritics-insensitive via PostgreSQL unaccent(),
  * so "hong ngoc" matches both "Hồng Ngọc" and "Hong Ngoc".
  * Item and product names are not searched.
+ *
+ * #1852 The matching customers come from ONE Customer query scoped to the merchant (index on merchantId), and the
+ * order query then filters `customerId IN (…)`. Before, each customer field was its own `customer` relation filter:
+ * Prisma joined Customer five times (ten full scans of every shop's customers with the count query), which held
+ * the 5-connection pool and stalled production on 28/12.
  */
+/** #1852 Above this many matching customers the order query keeps one `customer` relation filter instead of an id list */
+const ORDER_SEARCH_CUSTOMER_LIMIT = 5000;
+
 export async function buildOrderSearchConditions(searchInput: string, merchantId?: number): Promise<any[]> {
   const searchTerm = searchInput.trim();
   const normalizedTerm = removeVietnameseDiacritics(searchTerm).toLowerCase();
   const namePattern = `%${normalizedTerm}%`;
+  const plainPattern = `%${searchTerm}%`;
 
   if (!searchTerm) {
     return [];
   }
 
-  // Step 1: Resolve matching customer IDs at the DB level so name matching is both
-  // diacritics-insensitive and works across concatenated full names.
-  let matchingCustomerIds: number[] = [];
+  const orderNumberMatch = { orderNumber: { contains: searchTerm, mode: 'insensitive' } };
+  const plainNameTerms = Array.from(
+    new Set([searchTerm, normalizedTerm].map((term) => term.trim()).filter(Boolean))
+  );
+
+  // Step 1: the customers that match, in one query. Same matches as before:
+  // - accent-insensitive first / last / full name (unaccent) of a live customer;
+  // - phone, first name or last name containing the typed or the accent-free text, deleted or not
+  //   (what the old `customer` relation filters matched).
+  let matchingCustomerIds: number[] | null = null;
   try {
     const merchantFilter = merchantId != null
       ? Prisma.sql`AND "merchantId" = ${merchantId}`
       : Prisma.empty;
     const customerResults: Array<{ id: number }> = await prisma.$queryRaw`
       SELECT id FROM "Customer"
-      WHERE "deletedAt" IS NULL
+      WHERE TRUE
       ${merchantFilter}
       AND (
-        unaccent(lower(COALESCE("firstName", ''))) LIKE ${namePattern}
-        OR unaccent(lower(COALESCE("lastName", ''))) LIKE ${namePattern}
-        OR unaccent(lower(COALESCE("firstName", '') || ' ' || COALESCE("lastName", ''))) LIKE ${namePattern}
-        OR unaccent(lower(COALESCE("lastName", '') || ' ' || COALESCE("firstName", ''))) LIKE ${namePattern}
+        ("deletedAt" IS NULL AND (
+          unaccent(lower(COALESCE("firstName", ''))) LIKE ${namePattern}
+          OR unaccent(lower(COALESCE("lastName", ''))) LIKE ${namePattern}
+          OR unaccent(lower(COALESCE("firstName", '') || ' ' || COALESCE("lastName", ''))) LIKE ${namePattern}
+          OR unaccent(lower(COALESCE("lastName", '') || ' ' || COALESCE("firstName", ''))) LIKE ${namePattern}
+        ))
+        OR "phone" ILIKE ${plainPattern}
+        OR "firstName" ILIKE ${plainPattern}
+        OR "lastName" ILIKE ${plainPattern}
+        OR "firstName" ILIKE ${namePattern}
+        OR "lastName" ILIKE ${namePattern}
       )
-      LIMIT 5000
+      LIMIT 5001
     `;
     matchingCustomerIds = customerResults.map((result) => result.id);
   } catch {
-    // unaccent() unavailable — keep best-effort field-level fallback below.
+    // unaccent() unavailable — keep the field-level match below.
   }
 
-  // Step 2: Build Prisma OR conditions. Order number and phone use direct contains matching.
-  // Name fallback keeps first/last-name matching working even if the raw SQL path is unavailable.
+  // Step 2: the customers are known → no join on Customer at all.
+  if (matchingCustomerIds && matchingCustomerIds.length <= ORDER_SEARCH_CUSTOMER_LIMIT) {
+    return matchingCustomerIds.length > 0
+      ? [orderNumberMatch, { customerId: { in: matchingCustomerIds } }]
+      : [orderNumberMatch];
+  }
+
+  // Fallback (query failed, or too many customers for an id list): the old field-level match, as ONE relation
+  // filter so Prisma joins Customer once instead of five times.
   const conditions: any[] = [
-    { orderNumber: { contains: searchTerm, mode: 'insensitive' } },
-    { customer: { phone: { contains: searchTerm, mode: 'insensitive' } } },
+    orderNumberMatch,
+    {
+      customer: {
+        OR: [
+          { phone: { contains: searchTerm, mode: 'insensitive' } },
+          ...plainNameTerms.flatMap((term) => [
+            { firstName: { contains: term, mode: 'insensitive' } },
+            { lastName: { contains: term, mode: 'insensitive' } },
+          ]),
+        ],
+      },
+    },
   ];
 
-  const fallbackNameTerms = Array.from(
-    new Set([searchTerm, normalizedTerm].map((term) => term.trim()).filter(Boolean))
-  );
-
-  for (const term of fallbackNameTerms) {
-    conditions.push(
-      { customer: { firstName: { contains: term, mode: 'insensitive' } } },
-      { customer: { lastName: { contains: term, mode: 'insensitive' } } }
-    );
-  }
-
-  if (matchingCustomerIds.length > 0) {
-    conditions.push({ customerId: { in: matchingCustomerIds } });
+  if (matchingCustomerIds) {
+    conditions.push({ customerId: { in: matchingCustomerIds.slice(0, ORDER_SEARCH_CUSTOMER_LIMIT) } });
   }
 
   return conditions;
