@@ -774,7 +774,9 @@
         "lineNoOrders": "{name} : il manque {count} ensembles le {days}.",
         "createAnyway": "Créer quand même la commande",
         "saveAnyway": "Enregistrer quand même",
-        "blocked": "La boutique n'autorise pas les commandes en chevauchement. Modifiez les dates, réduisez la quantité ou retirez les articles épuisés."
+        "blocked": "La boutique n'autorise pas les commandes en chevauchement. Modifiez les dates, réduisez la quantité ou retirez les articles épuisés.",
+        "saleTag": "Réservé pour une location",
+        "saleBlocked": "Des clients ont réservé cet article en location. Vendez seulement ce qui reste ou réduisez la quantité."
       },
       "confirm": {
         "rentTitle": "Créer la commande de location ?",

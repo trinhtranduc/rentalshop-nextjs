@@ -774,7 +774,9 @@
         "lineNoOrders": "{name} 缺 {count} 組（{days}）。",
         "createAnyway": "仍要建立訂單",
         "saveAnyway": "仍要儲存變更",
-        "blocked": "分店不允許建立日期衝突的訂單。請更改日期、減少數量，或移除缺貨商品。"
+        "blocked": "分店不允許建立日期衝突的訂單。請更改日期、減少數量，或移除缺貨商品。",
+        "saleTag": "已有租賃預訂",
+        "saleBlocked": "此商品已有客戶預訂租賃。只能出售剩餘數量，或減少數量。"
       },
       "confirm": {
         "rentTitle": "建立租借訂單？",

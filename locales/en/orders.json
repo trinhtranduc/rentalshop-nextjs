@@ -774,7 +774,9 @@
         "lineNoOrders": "{name} is short {count, plural, one {# unit} other {# units}} on {days}.",
         "createAnyway": "Create anyway",
         "saveAnyway": "Save anyway",
-        "blocked": "This shop does not allow overlapping rentals. Change the dates, lower the quantity, or remove items that are fully booked."
+        "blocked": "This shop does not allow overlapping rentals. Change the dates, lower the quantity, or remove items that are fully booked.",
+        "saleTag": "Booked for rental",
+        "saleBlocked": "Customers have booked this item for rental. Sell only what is left, or lower the quantity."
       },
       "confirm": {
         "rentTitle": "Create rental order?",

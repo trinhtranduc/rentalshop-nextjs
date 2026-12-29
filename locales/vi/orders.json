@@ -774,7 +774,9 @@
         "lineNoOrders": "{name} thiếu {count} bộ ngày {days}.",
         "createAnyway": "Vẫn tạo đơn",
         "saveAnyway": "Vẫn lưu thay đổi",
-        "blocked": "Cửa hàng không cho tạo đơn trùng lịch. Đổi ngày, bớt số lượng hoặc bỏ món đã hết."
+        "blocked": "Cửa hàng không cho tạo đơn trùng lịch. Đổi ngày, bớt số lượng hoặc bỏ món đã hết.",
+        "saleTag": "Đã có khách đặt thuê",
+        "saleBlocked": "Món đã có khách đặt thuê. Chỉ bán phần còn lại hoặc bớt số lượng."
       },
       "confirm": {
         "rentTitle": "Tạo đơn thuê?",
