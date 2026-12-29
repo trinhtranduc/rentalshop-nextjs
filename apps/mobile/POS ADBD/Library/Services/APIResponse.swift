@@ -1897,6 +1897,9 @@ struct BatchProductAvailabilityResult: Codable {
     let bestOutlet: OutletInfo?
     let totalConflictsFound: Int?
     let message: String?
+    /// #1856: with `forSale`, the units a sale may take without leaving a booked rental short; nil when no rental holds
+    /// the product (or the API is older)
+    let saleAvailable: Int?
 }
 
 struct RentalPeriod: Codable {

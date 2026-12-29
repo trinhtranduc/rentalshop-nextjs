@@ -3246,3 +3246,7 @@
 "PRODUCT_VARIANT_NAME_REQUIRED" = "请输入规格名称（最多40个字符）。";
 "PRODUCT_VARIANT_NAME_DUPLICATE" = "该规格名称在此商品中已存在。";
 "PRODUCT_VARIANT_LIMIT" = "一个商品最多有50个规格。";
+
+/* #1856: a sale cannot take units a booked rental needs */
+"cart.saleReserved.tag" = "已有租赁预订";
+"cart.saleReserved.notice" = "此商品已有客户预订租赁。只能出售剩余数量，或减少数量。";

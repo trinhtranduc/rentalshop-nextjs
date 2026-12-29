@@ -450,3 +450,34 @@ enum PublicPriceSetting {
         }
     }
 }
+
+/// #1856: a sale may only take the units that rentals already booked for today or later do not need. The API answers
+/// `saleAvailable` (batch availability with `forSale`), or nothing when no rental holds the product; it refuses an
+/// over-sale with 409 `ORDER_SCHEDULE_CONFLICT`, whatever the overlap setting is.
+enum SaleReservationLogic {
+    /// The number the sale line's pill shows: `saleAvailable` when a rental holds the product, else today's stock
+    static func available(saleAvailable: Int?, todayAvailable: Int) -> Int {
+        saleAvailable ?? todayAvailable
+    }
+
+    /// Products whose units over all their sale lines exceed what is left for a sale. A rent cart is never limited.
+    static func blockedProductIds(items: [(productId: Int, quantity: Int)], limits: [Int: Int], isRent: Bool) -> Set<Int> {
+        guard !isRent else { return [] }
+        var asked: [Int: Int] = [:]
+        for item in items { asked[item.productId, default: 0] += item.quantity }
+        return Set(asked.compactMap { productId, units in
+            guard let limit = limits[productId], units > limit else { return nil }
+            return productId
+        })
+    }
+
+    /// "Tạo đơn" / "Lưu" on a sale: locked while a line takes units a rental needs
+    static func ctaState(isRent: Bool, blocked: Set<Int>) -> ScheduleConflictLogic.CtaState {
+        !isRent && !blocked.isEmpty ? .blocked : .normal
+    }
+
+    /// A refused create or save of a sale shows the sale sentence instead of the rental one
+    static func showsSaleNotice(isRent: Bool, apiCode: String?) -> Bool {
+        !isRent && apiCode == APIErrorCode.orderScheduleConflict.rawValue
+    }
+}

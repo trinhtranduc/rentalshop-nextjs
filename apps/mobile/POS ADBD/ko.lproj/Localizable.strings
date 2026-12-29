@@ -3243,3 +3243,7 @@
 "PRODUCT_VARIANT_NAME_REQUIRED" = "옵션 이름을 입력하세요(최대 40자).";
 "PRODUCT_VARIANT_NAME_DUPLICATE" = "이 옵션 이름은 이미 상품에 있습니다.";
 "PRODUCT_VARIANT_LIMIT" = "상품 하나에 옵션은 최대 50개입니다.";
+
+/* #1856: a sale cannot take units a booked rental needs */
+"cart.saleReserved.tag" = "대여 예약 있음";
+"cart.saleReserved.notice" = "이 상품은 대여 예약이 있습니다. 남은 수량만 판매하거나 수량을 줄이세요.";
