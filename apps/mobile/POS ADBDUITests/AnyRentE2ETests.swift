@@ -948,6 +948,56 @@ final class AnyRentE2ETests: XCTestCase {
                       "Sale order was not created (last alert: \(e2e.lastAlert ?? "none"))")
     }
 
+    /// #1856: a sale only takes the units rentals booked for today or later do not need. Data set up for the run (own
+    /// DB): "Áo dài đỏ 1856" with stock 3 at the main branch and a RESERVED rental of 2 on 05–07/01/2027, so 1 is left.
+    /// 1 unit: no tag and the sale goes through; 2 units: the red tag, the notice, and the button locked.
+    func test3bSaleReservedStock() throws {
+        try e2e.requireFlag("newProducts")
+        try e2e.requireRole("merchant")
+        try e2e.start()
+        let product = "Áo dài đỏ 1856"
+        e2e.emptyCart()
+        guard e2e.addToCartAndOpen(product: product) else { return XCTFail("cart with \(product)") }
+        e2e.tapIfExists(e2e.button(["Sale", "Bán"]), timeout: 5)
+        sleep(4)
+        let tag = app.staticTexts["cart.saleReserved"]
+        let notice = app.descendants(matching: .any).matching(NSPredicate(format:
+            "label CONTAINS 'Chỉ bán phần còn lại' OR label CONTAINS 'Sell only what is left'")).firstMatch
+        XCTAssertFalse(tag.exists, "1 asked, 1 left: no tag")
+        XCTAssertFalse(notice.exists, "1 asked, 1 left: no notice")
+        e2e.shot("sale-reserved-1-one")
+        let plus = app.buttons.matching(NSPredicate(format: "label IN %@", ["Thêm 1", "One more"])).firstMatch
+        XCTAssertTrue(plus.waitForExistence(timeout: 5), "stepper +")
+        plus.tap()
+        sleep(4)
+        XCTAssertTrue(tag.waitForExistence(timeout: 10), "2 asked, 1 left: the red tag")
+        XCTAssertTrue(notice.exists, "2 asked, 1 left: the notice")
+        let cta = e2e.button(["Sell & collect", "Bán & thu tiền"])
+        XCTAssertTrue(cta.waitForExistence(timeout: 5), "sale button")
+        XCTAssertFalse(cta.isEnabled, "the sale button is locked")
+        e2e.shot("sale-reserved-2-two-locked")
+        let minus = app.buttons.matching(NSPredicate(format: "label IN %@", ["Bớt 1", "One less"])).firstMatch
+        minus.tap()
+        sleep(4)
+        XCTAssertFalse(tag.exists, "back to 1: the tag is gone")
+        XCTAssertTrue(cta.isEnabled, "back to 1: the button works again")
+        // a seeded customer of merchant1, found by name (the first-row helper misses on this picker)
+        let customerRow = e2e.element(labelBeginsWith: ["Choose customer", "Chọn khách hàng"])
+        XCTAssertTrue(customerRow.waitForExistence(timeout: 5), "Chọn khách hàng")
+        customerRow.tap()
+        let customerSearch = e2e.field(["Name or phone number", "Tên hoặc số điện thoại"])
+        XCTAssertTrue(customerSearch.waitForExistence(timeout: 8), "customer search")
+        customerSearch.tap()
+        customerSearch.typeText("Emma")
+        sleep(3)
+        let emma = app.cells.containing(NSPredicate(format: "label CONTAINS 'Emma'")).firstMatch
+        XCTAssertTrue(emma.waitForExistence(timeout: 8), "Emma in the picker")
+        emma.tap()
+        sleep(2)
+        XCTAssertTrue(e2e.createOrderFromCart(cta: ["Sell & collect", "Bán & thu tiền"], shotPrefix: "sale-reserved-3"),
+                      "selling the 1 left goes through (last alert: \(e2e.lastAlert ?? "none"))")
+    }
+
     func test4OrdersTab() throws {
         try e2e.requireFlag("newOrders")
         try e2e.start()
