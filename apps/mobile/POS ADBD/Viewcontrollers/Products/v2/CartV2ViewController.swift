@@ -91,7 +91,10 @@ final class CartV2ViewController: BaseViewControler {
 
     /// #1856: sale lines that take units a booked rental needs (every shop, whatever the overlap setting is)
     private var saleBlockedIds: Set<Int> {
-        SaleReservationLogic.blockedProductIds(items: cart.items.map { ($0.productId, $0.quantity) }, limits: saleLimits, isRent: isRent)
+        let original = cart.isEditMode ? cart.editOriginal : nil
+        let saved = original.map { Dictionary($0.lines.map { ($0.productId, $0.quantity) }, uniquingKeysWith: +) }
+        return SaleReservationLogic.blockedProductIds(items: cart.items.map { ($0.productId, $0.quantity) }, limits: saleLimits,
+                                                      isRent: isRent, saved: saved, savedStatus: original?.status)
     }
 
     private var saleCtaState: ScheduleConflictLogic.CtaState {
@@ -1363,7 +1366,7 @@ final class CartV2ViewController: BaseViewControler {
                     // The sheet and the cart stay; the next tap retries
                     self.editSubmission.failed()
                     sheet?.setBusy(false)
-                    self.showSubmitError(error, parent: sheet ?? self)
+                    self.showSubmitError(error, sheet: sheet)
                     self.reloadBlockTablesIfNeeded(after: error)
                     return
                 }
@@ -1471,14 +1474,23 @@ final class CartV2ViewController: BaseViewControler {
     /// the block lines again; the lines take the new table and the next confirm sends the new price.
     /// #1856: a sale the API refused because rentals booked the units says so (old text: the rental sentence), and the
     /// cart asks for the numbers again so the lines show what is left
-    private func showSubmitError(_ error: Error, parent: UIViewController) {
+    /// The confirm sheet closes first, since a retry from it would get the same answer
+    private func showSubmitError(_ error: Error, sheet: UIViewController?) {
         let code = (error as NSError).userInfo[NSError.apiCodeKey] as? String
         guard SaleReservationLogic.showsSaleNotice(isRent: isRent, apiCode: code) else {
-            UIAlertController.errorAlert(parent: parent, error: error)
+            UIAlertController.errorAlert(parent: sheet ?? self, error: error)
             return
         }
-        UIAlertController.alert(parent: parent, title: "Error".localized(), message: "cart.saleReserved.notice".localized())
         fetchAvailability()
+        let show = { [weak self] in
+            guard let self else { return }
+            UIAlertController.alert(parent: self, title: "Error".localized(), message: "cart.saleReserved.notice".localized())
+        }
+        if let sheet, sheet.presentingViewController != nil {
+            sheet.dismiss(animated: true, completion: show)
+        } else {
+            show()
+        }
     }
 
     private func reloadBlockTablesIfNeeded(after error: Error) {
@@ -1512,7 +1524,7 @@ final class CartV2ViewController: BaseViewControler {
                     // The cart stays; the next confirm retries with the same key
                     self.submission.failed()
                     sheet?.setBusy(false)
-                    self.showSubmitError(error, parent: sheet ?? self)
+                    self.showSubmitError(error, sheet: sheet)
                     self.reloadBlockTablesIfNeeded(after: error)
                     return
                 }

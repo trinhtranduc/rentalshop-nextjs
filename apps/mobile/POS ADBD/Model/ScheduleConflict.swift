@@ -461,12 +461,17 @@ enum SaleReservationLogic {
     }
 
     /// Products whose units over all their sale lines exceed what is left for a sale. A rent cart is never limited.
-    static func blockedProductIds(items: [(productId: Int, quantity: Int)], limits: [Int: Int], isRent: Bool) -> Set<Int> {
+    /// Editing a sale (`saved` = its units by product), like the API: only a COMPLETED sale, and only a product raised
+    /// above what the saved sale has (`limits` already count the sale's own units as free).
+    static func blockedProductIds(items: [(productId: Int, quantity: Int)], limits: [Int: Int], isRent: Bool,
+                                  saved: [Int: Int]? = nil, savedStatus: OrderStatus? = nil) -> Set<Int> {
         guard !isRent else { return [] }
+        if saved != nil && savedStatus != .completed { return [] }
         var asked: [Int: Int] = [:]
         for item in items { asked[item.productId, default: 0] += item.quantity }
         return Set(asked.compactMap { productId, units in
             guard let limit = limits[productId], units > limit else { return nil }
+            if let saved, units <= saved[productId, default: 0] { return nil }
             return productId
         })
     }

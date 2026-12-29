@@ -312,6 +312,21 @@ final class ScheduleConflictTests: XCTestCase {
         XCTAssertEqual(SaleReservationLogic.blockedProductIds(items: [(7, 2)], limits: limits, isRent: true), [])
     }
 
+    func testEditingASaleChecksOnlyARaisedProductOfACompletedSale() {
+        // The saved sale has 2 of product 7; rentals leave 1 for it (its own 2 counted as free)
+        let limits = [7: 1]
+        let saved = [7: 2]
+        XCTAssertEqual(SaleReservationLogic.blockedProductIds(items: [(7, 2)], limits: limits, isRent: false,
+                                                              saved: saved, savedStatus: .completed), [])
+        XCTAssertEqual(SaleReservationLogic.blockedProductIds(items: [(7, 3)], limits: limits, isRent: false,
+                                                              saved: saved, savedStatus: .completed), [7])
+        XCTAssertEqual(SaleReservationLogic.blockedProductIds(items: [(7, 3)], limits: limits, isRent: false,
+                                                              saved: saved, savedStatus: .reserved), [])
+        // A product the saved sale did not have is checked from 0
+        XCTAssertEqual(SaleReservationLogic.blockedProductIds(items: [(7, 2), (8, 1)], limits: [8: 0], isRent: false,
+                                                              saved: saved, savedStatus: .completed), [8])
+    }
+
     func testSaleCtaIsLockedWhateverTheOverlapSetting() {
         XCTAssertEqual(SaleReservationLogic.ctaState(isRent: false, blocked: [7]), .blocked)
         XCTAssertEqual(SaleReservationLogic.ctaState(isRent: false, blocked: []), .normal)
