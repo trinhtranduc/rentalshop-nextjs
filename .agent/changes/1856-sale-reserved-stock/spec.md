@@ -42,11 +42,13 @@ Issue: #1856 · Status: accepted · Intent: ./intent.md
 
    Without `forSale`, the response is byte-for-byte what it was before.
 8. **Sale carts** (iOS, Android, web: create and edit) send `forSale: true` and then:
-   - a. The stock pill shows `saleAvailable` when it is not `null`; otherwise it shows today's stock, as before.
-   - b. With a `saleConflict`, the line gets a red tag "Có đơn thuê ngày dd/mm/yy". "Tạo đơn" / "Lưu" is locked,
-     with the notice "Món đã có khách đặt thuê. Chỉ bán phần còn lại hoặc bớt số lượng.". This holds whatever the
-     overlap setting is.
-   - c. A 409 `ORDER_SCHEDULE_CONFLICT` on a sale shows that sale notice, not the rental sentence.
+   - a. The stock pill uses `saleAvailable` when it is not `null` ("Còn N" / "Chỉ còn N" / "Hết hàng"). Otherwise
+     it shows today's stock, as before.
+   - b. When the asked units exceed `saleAvailable`, the line gets the red tag **"Đã có khách đặt thuê"**. "Tạo đơn" /
+     "Lưu" is locked, with the notice **"Món đã có khách đặt thuê. Chỉ bán phần còn lại hoặc bớt số lượng."**,
+     whatever the overlap setting is. The rental days are on the product calendar (tapping the pill on iOS and
+     Android opens it), not on the tag.
+   - c. A 409 `ORDER_SCHEDULE_CONFLICT` on a sale shows that notice instead of the rental sentence.
 9. Rentals (cart, create, edit, the #518 setting) behave exactly as before.
 
 ## Out of scope

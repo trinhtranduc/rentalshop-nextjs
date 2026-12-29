@@ -466,13 +466,16 @@ describe('PUT /api/orders?id= (legacy) (#518)', () => {
     expect(conflictQueries()).toBe(0);
   });
 
-  it('#1856: raising a COMPLETED sale past what rentals leave → 409 here too', async () => {
+  it('#1856: moving a COMPLETED sale to an outlet where a rental needs the unit → 409 (this route edits no lines)', async () => {
+    ctx = owner;
     givenShop(true);
-    mockState.stock = { 11: 0, 12: 3 };
+    mockState.stock = { 11: 1, 12: 3 };
+    mockState.holders.push({ ...mockState.holders[0], id: 3, orderNumber: 'ORD-2-0001', outletId: 2 });
     givenExisting(existingRent({ orderType: 'SALE', status: 'COMPLETED', pickupPlanAt: null, returnPlanAt: null }));
-    const res: any = await put({ orderItems: [{ productId: 11, quantity: 2, unitPrice: 1, totalPrice: 2 }] });
+    const res: any = await put({ outletId: 2 });
     expect(res.status).toBe(409);
     expect(res.body.code).toBe('ORDER_SCHEDULE_CONFLICT');
+    expect(res.body.data.conflicts[0].orderNumbers).toEqual(['ORD-2-0001']);
     expect(mockDb.orders.update).not.toHaveBeenCalled();
   });
 });
