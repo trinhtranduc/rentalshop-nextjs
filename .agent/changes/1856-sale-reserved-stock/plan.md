@@ -1,6 +1,6 @@
 # Plan: Đơn bán chỉ bán phần không bị đơn thuê sắp tới giữ
 
-Issue: #1856 · Status: in-progress · Spec: ./spec.md
+Issue: #1856 · Status: done · Spec: ./spec.md
 
 ## Steps
 
@@ -54,3 +54,13 @@ Issue: #1856 · Status: in-progress · Spec: ./spec.md
 ## Rollback
 
 Revert the PR. Nothing is stored and there is no migration.
+
+## Result (29/12)
+
+- API: commits 3e4556866 (rule, routes, batch-availability `forSale`); Jest `sale-reserved-stock` 21, `batch-availability-sale` 6, `schedule-conflict-routes` 23, order-create golden 35, TZ=UTC and TZ=Asia/Ho_Chi_Minh.
+- iOS 0e8c2ee0f, c361ad43e, 51c8a3047; Android 19db1d7ba, 0b70800db; web e208cd765.
+- Visible runs on a local API (`anyrent_1856_e2e`, stock 3, a rental of 2 on 05–07/01/2027): iOS `test3bSaleReservedStock`
+  passed (1 sells, 2 is tagged and locked); Android emulator: out of stock with 0 left, "Only 1 left" + tag + lock for 2,
+  unlocked for 1; web headed Chrome: 7/7 checks.
+- Found on the emulator only: the sale locals pushed `CartV2Screen` past the ART register limit (VerifyError when the
+  cart opens; JVM tests do not verify dex). Fixed by one `SaleReservation.CartState` local (0b70800db).

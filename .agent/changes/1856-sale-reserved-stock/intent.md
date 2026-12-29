@@ -50,3 +50,7 @@ None left (both answered by the owner on 2026-12-29).
 - 2026-12-29: applies to every shop, even when "Cho tạo đơn khi trùng lịch" is ON; that setting is about rentals (owner: "đúng")
 - 2026-12-29: units out on rent count too, overdue ones included: until "Nhận trả", an overdue rental holds today (owner: "đúng")
 - 2026-12-29: reuse the `ORDER_SCHEDULE_CONFLICT` code so installed apps show a known message (Claude, for compatibility)
+
+- 29/12 (implementation): the sale carts send `forSale: true` to batch-availability instead of reusing `orderType`
+  (the web already sends `orderType: SALE` and iOS sends none; a new flag keeps old answers identical). The web holds the
+  app-wide rental toast for a sale 409 (a capture listener in the editor) and shows the sale notice.

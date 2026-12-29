@@ -1,6 +1,6 @@
 # Spec: Đơn bán chỉ bán phần không bị đơn thuê sắp tới giữ
 
-Issue: #1856 · Status: accepted · Intent: ./intent.md
+Issue: #1856 · Status: done · Intent: ./intent.md
 
 ## Terms
 
@@ -48,7 +48,10 @@ Issue: #1856 · Status: accepted · Intent: ./intent.md
      "Lưu" is locked, with the notice **"Món đã có khách đặt thuê. Chỉ bán phần còn lại hoặc bớt số lượng."**,
      whatever the overlap setting is. The rental days are on the product calendar (tapping the pill on iOS and
      Android opens it), not on the tag.
-   - c. A 409 `ORDER_SCHEDULE_CONFLICT` on a sale shows that notice instead of the rental sentence.
+   - c. A 409 `ORDER_SCHEDULE_CONFLICT` on a sale shows that notice instead of the rental sentence (the confirm sheet
+     closes and the cart asks for the numbers again).
+   - d. Editing a sale follows rule 6: only a COMPLETED sale, and only a product raised above the saved units, is
+     locked (`saleAvailable` already counts the sale's own units as free).
 9. Rentals (cart, create, edit, the #518 setting) behave exactly as before.
 
 ## Out of scope
@@ -68,8 +71,8 @@ Issue: #1856 · Status: accepted · Intent: ./intent.md
 
 ## Acceptance
 
-- [ ] Rules 1–7: Jest tests (pure check and routes), cases a–f, TZ=UTC and TZ=Asia/Ho_Chi_Minh
-- [ ] Rule 8: iOS and Android unit tests for the cart logic, a visible run on Simulator and emulator, the web in headed Chrome
-- [ ] Rule 9: existing schedule-conflict and batch-availability tests stay green
-- [ ] New strings in all 12 languages (web, iOS, Android); `locales-complete` and `hardcoded-vietnamese` green
-- [ ] `.agent/api-changes/LOG.md` row; the PR `## API compatibility` table
+- [x] Rules 1–7: Jest tests (pure check and routes), cases a–f, TZ=UTC and TZ=Asia/Ho_Chi_Minh
+- [x] Rule 8: iOS and Android unit tests for the cart logic, a visible run on Simulator and emulator, the web in headed Chrome
+- [x] Rule 9: existing schedule-conflict and batch-availability tests stay green
+- [x] New strings in all 12 languages (web, iOS, Android); `locales-complete` and `hardcoded-vietnamese` green
+- [x] `.agent/api-changes/LOG.md` row; the PR `## API compatibility` table
