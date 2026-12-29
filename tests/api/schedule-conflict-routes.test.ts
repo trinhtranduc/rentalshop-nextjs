@@ -4,7 +4,8 @@
  * Setting OFF (Merchant.allowOverlappingOrders = false): a RENT create, a date / quantity / outlet edit,
  * or a reactivation that over-books some Vietnam civil day answers 409 ORDER_SCHEDULE_CONFLICT and
  * writes nothing. Setting ON (default, or column missing): every route behaves exactly as before and
- * runs none of the conflict queries. SALE orders are never checked.
+ * runs none of the conflict queries. SALE orders are not under this setting: #1856 checks them for every shop
+ * (a sale may only take the units rentals already on the books do not need).
  *
  * Replays the bodies installed iOS/Android builds send (POST /api/orders, PUT /api/orders/:id), so old
  * apps are covered too. Run under TZ=UTC and TZ=Asia/Ho_Chi_Minh.
@@ -50,8 +51,10 @@ const mockPrisma: any = {
         (o) =>
           o.outletId === where.outletId &&
           (!where.id || o.id !== where.id.not) &&
-          o.pickupPlanAt < where.pickupPlanAt.lt &&
-          o.returnPlanAt >= where.returnPlanAt.gte
+          (where.OR
+            ? // #1856 sale check: rentals ending today or later, or out now
+              where.OR.some((c: any) => (c.status ? o.status === c.status : o.returnPlanAt >= c.returnPlanAt.gte))
+            : o.pickupPlanAt < where.pickupPlanAt.lt && o.returnPlanAt >= where.returnPlanAt.gte)
       )
     ),
   },
@@ -289,14 +292,49 @@ describe('POST /api/orders (#518)', () => {
     expect(mockDb.orders.create).toHaveBeenCalledTimes(2);
   });
 
-  it('setting OFF: SALE orders are never checked', async () => {
-    givenShop(false);
-    const res: any = await createOrder(
-      req({ orderType: 'SALE', outletId: 1, orderItems: [{ productId: 11, quantity: 5, unitPrice: 1, totalPrice: 5 }], totalAmount: 5 })
+  const saleBody = (lines: Array<[number, number]>) => ({
+    orderType: 'SALE',
+    outletId: 1,
+    orderItems: lines.map(([productId, quantity]) => ({ productId, quantity, unitPrice: 1, totalPrice: quantity })),
+    totalAmount: 5,
+  });
+
+  it.each([
+    ['setting OFF', false],
+    ['setting ON', true],
+    ['column missing', undefined],
+  ])('#1856 %s: a SALE of a unit a future rental needs → 409 with the rental days, nothing inserted', async (_label, allow) => {
+    givenShop(allow as boolean | undefined);
+    // 1 unit of product 11; ORD-1-0001 rents it 12–13/09 (today is 01/09)
+    const res: any = await createOrder(req(saleBody([[11, 1]])));
+    expect(res.status).toBe(409);
+    expect(res.body).toEqual({
+      success: false,
+      code: 'ORDER_SCHEDULE_CONFLICT',
+      message: 'msg:ORDER_SCHEDULE_CONFLICT',
+      error: 'msg:ORDER_SCHEDULE_CONFLICT',
+      data: {
+        conflicts: [
+          { productId: 11, productName: 'Áo dài đỏ', requested: 1, available: 0, days: ['2026-09-12', '2026-09-13'], orderNumbers: ['ORD-1-0001'] },
+        ],
+      },
+    });
+    expect(mockDb.orders.create).not.toHaveBeenCalled();
+    expect(mockPrisma.merchant.findUnique).not.toHaveBeenCalled(); // every shop: the setting is not read
+    expect(mockPrisma.order.findMany.mock.calls[0][0].where).toEqual(
+      expect.objectContaining({ outletId: 1, orderType: 'RENT', status: { in: ['RESERVED', 'PICKUPED'] }, deletedAt: null })
     );
-    expect(res.status).toBe(200);
-    expect(conflictQueries()).toBe(0);
-    expect(mockDb.orders.createOnce.mock.calls[0]).toHaveLength(2);
+  });
+
+  it('#1856: a SALE within what rentals leave, or of a product no rental holds, is created', async () => {
+    givenShop(false);
+    mockState.stock = { 11: 2, 12: 3 };
+    const withinLeft: any = await createOrder(req(saleBody([[11, 1]])));
+    expect(withinLeft.status).toBe(200);
+    // Product 12: no rental holds it, so even past stock the sale goes through as before
+    const unheld: any = await createOrder(req(saleBody([[12, 5]])));
+    expect(unheld.status).toBe(200);
+    expect(mockDb.orders.create).toHaveBeenCalledTimes(2);
   });
 
   it('setting OFF: a rental without dates is not checked (nothing to place on a day)', async () => {
@@ -376,12 +414,26 @@ describe('PUT /api/orders/:id (#518) — the edit route iOS and Android use', ()
     expect(conflictQueries()).toBe(0);
   });
 
-  it('setting OFF: SALE edits are never checked', async () => {
+  it('SALE edits are not under the setting; an edit that keeps the units runs no check', async () => {
     givenShop(false);
     givenExisting(existingRent({ orderType: 'SALE', status: 'COMPLETED' }));
     const res: any = await put({ pickupPlanAt: vn('2026-09-12').toISOString(), returnPlanAt: vn('2026-09-12').toISOString() });
     expect(res.status).toBe(200);
     expect(mockPrisma.merchant.findUnique).not.toHaveBeenCalled();
+    expect(conflictQueries()).toBe(0);
+  });
+
+  it('#1856: raising a COMPLETED sale past what rentals leave → 409, no write; lowering saves', async () => {
+    givenShop(true);
+    // The sale already took the only unit of product 11 (stock now 0); ORD-1-0001 rents one 12–13/09
+    mockState.stock = { 11: 0, 12: 3 };
+    givenExisting(existingRent({ orderType: 'SALE', status: 'COMPLETED', pickupPlanAt: null, returnPlanAt: null }));
+    const raised: any = await put({ orderItems: [{ productId: 11, quantity: 2, unitPrice: 1, totalPrice: 2 }] });
+    expect(raised.status).toBe(409);
+    expect(raised.body.data.conflicts[0]).toEqual(expect.objectContaining({ productId: 11, requested: 2, available: 0 }));
+    expect(mockDb.orders.update).not.toHaveBeenCalled();
+    const lowered: any = await put({ orderItems: [{ productId: 11, quantity: 1, unitPrice: 1, totalPrice: 1 }] });
+    expect(lowered.status).toBe(200);
   });
 });
 
@@ -412,6 +464,16 @@ describe('PUT /api/orders?id= (legacy) (#518)', () => {
     expect(res.status).toBe(200);
     expect(res.body.code).toBe('ORDER_UPDATED_SUCCESS');
     expect(conflictQueries()).toBe(0);
+  });
+
+  it('#1856: raising a COMPLETED sale past what rentals leave → 409 here too', async () => {
+    givenShop(true);
+    mockState.stock = { 11: 0, 12: 3 };
+    givenExisting(existingRent({ orderType: 'SALE', status: 'COMPLETED', pickupPlanAt: null, returnPlanAt: null }));
+    const res: any = await put({ orderItems: [{ productId: 11, quantity: 2, unitPrice: 1, totalPrice: 2 }] });
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe('ORDER_SCHEDULE_CONFLICT');
+    expect(mockDb.orders.update).not.toHaveBeenCalled();
   });
 });
 
