@@ -1226,6 +1226,9 @@
     <string name="v2_order_note_hint">주문 전체에 대한 메모입니다. 상품별 메모는 해당 상품 아래에 있습니다.</string>
     <string name="v2_order_note_photos">사진 %1$d장</string>
     <string name="v2_cart_overlap_blocked">매장에서는 일정이 겹치는 주문을 허용하지 않습니다. 날짜를 바꾸거나, 수량을 줄이거나, 품절된 상품을 빼 주세요.</string>
+    <!-- #1856: a sale line asks more than the rentals already booked leave (tag), and the locked create / save notice -->
+    <string name="sale_reserved_tag">대여 예약 있음</string>
+    <string name="sale_reserved_notice">이 상품은 대여 예약이 있습니다. 남은 수량만 판매하거나 수량을 줄이세요.</string>
     <string name="v2_cart_discount_too_high">할인 금액은 주문 총액(%1$s)을 넘을 수 없습니다</string>
     <string name="v2_create_overlap_title">일정 겹침</string>
     <string name="v2_create_overlap_line">%1$s의 %3$s 재고가 %2$d세트 부족합니다 (%4$s에서 대여 중).</string>

@@ -87,6 +87,7 @@ import com.anyrent.pos.domain.ShopTime
 import com.anyrent.pos.domain.availability.AvailabilityRequest
 import com.anyrent.pos.domain.availability.OverlapWarnings
 import com.anyrent.pos.domain.availability.ProductAvailability
+import com.anyrent.pos.domain.availability.SaleReservation
 import com.anyrent.pos.data.SessionStore
 import com.anyrent.pos.domain.availability.ValidateRentalCartAvailability
 import com.anyrent.pos.domain.error.AppError
@@ -279,7 +280,9 @@ fun CartV2Screen(
     // Batch availability for the dates (rent) or today (sale), same call as the old cart's check
     // #951: a product may be on several lines; availability is asked for the units of all its lines
     val productQuantities = CartV2Logic.quantitiesByProduct(lines)
-    val availabilityKey = productQuantities to listOf(isSale, checkFrom, checkTo, datesChosen, editingOrderId)
+    // #1856: bumped when the API refuses a sale (409): the cart asks again, so the tag and the lock show
+    var availabilityRefresh by remember { mutableStateOf(0) }
+    val availabilityKey = productQuantities to listOf(isSale, checkFrom, checkTo, datesChosen, editingOrderId, availabilityRefresh)
     LaunchedEffect(availabilityKey) {
         // iOS checks a rental only once dates are picked
         if (lines.isEmpty() || (!isSale && !datesChosen)) {
@@ -295,6 +298,8 @@ fun CartV2Screen(
                 endDate = if (isSale) today else checkTo,
                 // #634: an edited order does not count against itself (iOS `excludeOrderId: cart.orderId`)
                 excludeOrderId = editingOrderId,
+                // #1856: a sale also asks what rentals booked from today on leave (saleAvailable / saleConflict)
+                forSale = isSale,
             )
         }
         result.onSuccess { map ->
@@ -347,6 +352,19 @@ fun CartV2Screen(
     )
     val createBlocked = OverlapWarnings.blocksCreate(allowOverlap, overlapConflicts)
     val overlapBlockedMessage = stringResource(R.string.v2_cart_overlap_blocked)
+    // #1856: a sale takes only the units rentals booked from today on leave: the pill counts them, a line asking more
+    // gets the red tag, and "Tạo đơn" / "Lưu" is locked with the notice, whatever the overlap setting. Rentals: unchanged.
+    val pillAvailable = SaleReservation.pillAvailable(isSale, availability)
+    // Editing a sale (API `findEditSaleConflicts`): only a COMPLETED sale, only a product raised above the saved units.
+    // An edit loaded without its original (an older draft) is left to the API.
+    val saleReservedIds = SaleReservation.reservedProductIds(
+        isSale, productQuantities, availability,
+        savedUnits = if (editingOrderId != null) SaleReservation.savedUnits(editOriginal?.lines.orEmpty()) else null,
+        savedStatus = editOriginal?.status,
+    )
+    val saleBlocked = SaleReservation.blocksCreate(isSale, saleReservedIds)
+    val saleReservedTag = stringResource(R.string.sale_reserved_tag)
+    val saleReservedNotice = stringResource(R.string.sale_reserved_notice)
 
     // #1199: the stages of the cart as they stand now (the API recomputes them), what stage 1 collects, and whether they fit
     val restLabel = stringResource(R.string.deposit_rest_label)
@@ -427,9 +445,17 @@ fun CartV2Screen(
                 // The cart and the sheet stay; the next confirm retries with the same key
                 submission.failed()
                 scope.launch(Dispatchers.IO) { CartOrderSubmit.reloadBlockTablesIfNeeded(it) } // #1189
-                error = it.message
-                    ?.takeUnless { message -> message.isBlank() || message.equals("Validation error", ignoreCase = true) }
-                    ?: validationFallbackMessage
+                // #1856: a sale refused because rentals hold its units says so (not the rental sentence); the sheet closes
+                // and the cart asks again, so the tag and the locked button show (a retry would be refused the same way)
+                if (confirm.isSale && SaleReservation.isScheduleConflict(it)) {
+                    confirmSheet = null
+                    availabilityRefresh++
+                }
+                error = SaleReservation.failureMessage(confirm.isSale, it, saleReservedNotice) {
+                    it.message
+                        ?.takeUnless { message -> message.isBlank() || message.equals("Validation error", ignoreCase = true) }
+                        ?: validationFallbackMessage
+                }
             }
         }
     }
@@ -467,7 +493,15 @@ fun CartV2Screen(
                 // The cart and the sheet stay; the next tap retries
                 editSubmission.failed()
                 scope.launch(Dispatchers.IO) { CartOrderSubmit.reloadBlockTablesIfNeeded(it) } // #1189
-                error = CartOrderSubmit.errorMessage(it, validationFallbackMessage)
+                // #1856: same as a new sale
+                val savedSale = CartStore.orderType.value == "SALE"
+                if (savedSale && SaleReservation.isScheduleConflict(it)) {
+                    editSheet = null
+                    availabilityRefresh++
+                }
+                error = SaleReservation.failureMessage(savedSale, it, saleReservedNotice) {
+                    CartOrderSubmit.errorMessage(it, validationFallbackMessage)
+                }
             }
         }
     }
@@ -612,8 +646,9 @@ fun CartV2Screen(
                 ItemRow(
                     line = line,
                     isSale = isSale,
-                    available = available[line.product.id],
+                    available = pillAvailable[line.product.id],
                     productQuantity = productQuantities[line.product.id] ?: line.quantity,
+                    saleReservedText = saleReservedTag.takeIf { line.product.id in saleReservedIds },
                     overlapText = overlapConflicts.firstOrNull { it.productId == line.product.id }?.let { OverlapWarnings.cartLine(it, overlapTexts) },
                     onOpenOverlap = overlapConflicts.firstOrNull { it.productId == line.product.id }?.let { c ->
                         { onOpenCalendar(c.productId, c.from.toString()) }
@@ -706,9 +741,17 @@ fun CartV2Screen(
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp),
             )
         }
+        if (saleBlocked) {
+            // #1856: a sale line asks more than the rentals already booked leave (every shop)
+            OverlapNotice(
+                text = saleReservedNotice,
+                background = Color(0xFFFEF2F2), borderColor = Color(0xFFFECACA), tint = Color(0xFFB91C1C), textColor = Color(0xFF991B1B),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp).testTag("cart.saleReservedNotice"),
+            )
+        }
         // The cart button: the create / sale confirm sheet, or the "Lưu thay đổi" sheet while editing
         fun onCta() {
-            if (discountInvalid) return
+            if (discountInvalid || saleBlocked) return
             if (CartStore.dropPastPickupDays()) { // #1685
                 error = pickupPastMessage
                 return
@@ -770,7 +813,7 @@ fun CartV2Screen(
                     AppPrimaryButton(
                         stringResource(R.string.v2_cart_edit_save),
                         modifier = Modifier.weight(2f).height(48.dp),
-                        enabled = !createBlocked && !discountInvalid,
+                        enabled = !createBlocked && !saleBlocked && !discountInvalid,
                         onClick = ::onCta,
                     )
                 }
@@ -809,7 +852,7 @@ fun CartV2Screen(
                     // #1229: the staged label is short now; one line, 16sp, so it is not clipped on a 360dp phone
                     fontSize = if (staged && stagedCollectNow > 0) 16.sp else 18.sp,
                     singleLine = staged && stagedCollectNow > 0,
-                    enabled = !createBlocked && !discountInvalid && !stagesExceed,
+                    enabled = !createBlocked && !saleBlocked && !discountInvalid && !stagesExceed,
                     onClick = ::onCta,
                 )
             }
@@ -1120,6 +1163,8 @@ private fun ItemRow(
     onOpenProduct: () -> Unit = {},
     /** #1353 (mockup C1a): "Chi nhánh khác còn: Quận 7 (3), Thủ Đức (1)" under the shortage tag; null = no line */
     otherBranchesText: String? = null,
+    /** #1856: the red "Đã có khách đặt thuê" tag of a sale line rentals already booked; null = none */
+    saleReservedText: String? = null,
     onQuantity: (Int) -> Unit,
     onOpenPricing: () -> Unit,
     onOpenNote: () -> Unit = {},
@@ -1167,6 +1212,18 @@ private fun ItemRow(
                             )
                         }
                     }
+                }
+                // #1856: under the name; the pill beside it keeps opening the product's calendar (the rental days are there)
+                saleReservedText?.let { text ->
+                    val style = CartShortageStyle.of(CartV2Logic.ShortageTone.NONE)
+                    Text(
+                        text, fontSize = DS.TextSize.Pill, fontWeight = style.weight, color = style.colors.text,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.testTag("cart.saleReserved")
+                            .clip(RoundedCornerShape(percent = 50))
+                            .background(style.colors.fill)
+                            .padding(horizontal = 9.dp, vertical = 3.dp),
+                    )
                 }
                 // #482: the link opens the "Cách tính giá" sheet
                 PricingChip(line, isSale, onOpenPricing)

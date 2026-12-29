@@ -1226,6 +1226,9 @@
     <string name="v2_order_note_hint">Untuk seluruh pesanan. Catatan tiap item ada di bawah item itu.</string>
     <string name="v2_order_note_photos">%1$d foto</string>
     <string name="v2_cart_overlap_blocked">Toko ini tidak mengizinkan pesanan bentrok jadwal. Ubah tanggal, kurangi jumlah, atau hapus item yang sudah habis.</string>
+    <!-- #1856: a sale line asks more than the rentals already booked leave (tag), and the locked create / save notice -->
+    <string name="sale_reserved_tag">Sudah dipesan untuk disewa</string>
+    <string name="sale_reserved_notice">Pelanggan sudah memesan barang ini untuk disewa. Jual hanya sisanya atau kurangi jumlahnya.</string>
     <string name="v2_cart_discount_too_high">Diskon tidak boleh lebih besar dari total pesanan (%1$s)</string>
     <string name="v2_create_overlap_title">Bentrok jadwal</string>
     <string name="v2_create_overlap_line">%1$s kurang %2$d set untuk tanggal %3$s (sudah disewa di %4$s).</string>

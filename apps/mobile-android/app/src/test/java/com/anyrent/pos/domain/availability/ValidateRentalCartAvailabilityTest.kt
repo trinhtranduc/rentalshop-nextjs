@@ -124,6 +124,7 @@ private class BatchFakeRepository(
         startDate: LocalDate,
         endDate: LocalDate,
         excludeOrderId: Int?,
+        forSale: Boolean,
     ): Map<Int, ProductAvailability> {
         this.requests = requests
         return batch(requests)
