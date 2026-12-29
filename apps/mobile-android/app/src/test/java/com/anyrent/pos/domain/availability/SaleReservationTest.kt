@@ -154,4 +154,18 @@ class SaleReservationTest {
         val map = mapOf(7 to availability(3, saleAvailable = 0))
         assertTrue(SaleReservation.reservedProductIds(false, mapOf(7 to 3), map, savedUnits = mapOf(7 to 1), savedStatus = "COMPLETED").isEmpty())
     }
+
+    @Test fun `cartState gives the pill counts, the tagged products and the lock in one value`() {
+        val map = mapOf(7 to availability(available = 2, saleAvailable = 0))
+        val sale = SaleReservation.cartState(true, mapOf(7 to 1), map, savedLines = null, savedStatus = null)
+        assertEquals(mapOf(7 to 0), sale.pillAvailable)
+        assertEquals(setOf(7), sale.reservedIds)
+        assertTrue(sale.blocked)
+        val rent = SaleReservation.cartState(false, mapOf(7 to 1), map, savedLines = null, savedStatus = null)
+        assertEquals(mapOf(7 to 2), rent.pillAvailable)
+        assertFalse(rent.blocked)
+        // editing a COMPLETED sale that keeps its 1 unit
+        val keep = listOf(EditOrderSheet.Line(productId = 7, quantity = 1, unitPrice = 100.0, pricingType = ""))
+        assertFalse(SaleReservation.cartState(true, mapOf(7 to 1), map, savedLines = keep, savedStatus = "COMPLETED").blocked)
+    }
 }

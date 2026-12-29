@@ -354,17 +354,13 @@ fun CartV2Screen(
     val overlapBlockedMessage = stringResource(R.string.v2_cart_overlap_blocked)
     // #1856: a sale takes only the units rentals booked from today on leave: the pill counts them, a line asking more
     // gets the red tag, and "Tạo đơn" / "Lưu" is locked with the notice, whatever the overlap setting. Rentals: unchanged.
-    val pillAvailable = SaleReservation.pillAvailable(isSale, availability)
     // Editing a sale (API `findEditSaleConflicts`): only a COMPLETED sale, only a product raised above the saved units.
-    // An edit loaded without its original (an older draft) is left to the API.
-    val saleReservedIds = SaleReservation.reservedProductIds(
+    // An edit loaded without its original (an older draft) is left to the API. One local only (see CartState).
+    val sale = SaleReservation.cartState(
         isSale, productQuantities, availability,
-        savedUnits = if (editingOrderId != null) SaleReservation.savedUnits(editOriginal?.lines.orEmpty()) else null,
+        savedLines = if (editingOrderId != null) editOriginal?.lines.orEmpty() else null,
         savedStatus = editOriginal?.status,
     )
-    val saleBlocked = SaleReservation.blocksCreate(isSale, saleReservedIds)
-    val saleReservedTag = stringResource(R.string.sale_reserved_tag)
-    val saleReservedNotice = stringResource(R.string.sale_reserved_notice)
 
     // #1199: the stages of the cart as they stand now (the API recomputes them), what stage 1 collects, and whether they fit
     val restLabel = stringResource(R.string.deposit_rest_label)
@@ -451,7 +447,7 @@ fun CartV2Screen(
                     confirmSheet = null
                     availabilityRefresh++
                 }
-                error = SaleReservation.failureMessage(confirm.isSale, it, saleReservedNotice) {
+                error = SaleReservation.failureMessage(confirm.isSale, it, noteContext.getString(R.string.sale_reserved_notice)) {
                     it.message
                         ?.takeUnless { message -> message.isBlank() || message.equals("Validation error", ignoreCase = true) }
                         ?: validationFallbackMessage
@@ -499,7 +495,7 @@ fun CartV2Screen(
                     editSheet = null
                     availabilityRefresh++
                 }
-                error = SaleReservation.failureMessage(savedSale, it, saleReservedNotice) {
+                error = SaleReservation.failureMessage(savedSale, it, noteContext.getString(R.string.sale_reserved_notice)) {
                     CartOrderSubmit.errorMessage(it, validationFallbackMessage)
                 }
             }
@@ -646,9 +642,9 @@ fun CartV2Screen(
                 ItemRow(
                     line = line,
                     isSale = isSale,
-                    available = pillAvailable[line.product.id],
+                    available = sale.pillAvailable[line.product.id],
                     productQuantity = productQuantities[line.product.id] ?: line.quantity,
-                    saleReservedText = saleReservedTag.takeIf { line.product.id in saleReservedIds },
+                    saleReserved = line.product.id in sale.reservedIds,
                     overlapText = overlapConflicts.firstOrNull { it.productId == line.product.id }?.let { OverlapWarnings.cartLine(it, overlapTexts) },
                     onOpenOverlap = overlapConflicts.firstOrNull { it.productId == line.product.id }?.let { c ->
                         { onOpenCalendar(c.productId, c.from.toString()) }
@@ -741,17 +737,17 @@ fun CartV2Screen(
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp),
             )
         }
-        if (saleBlocked) {
+        if (sale.blocked) {
             // #1856: a sale line asks more than the rentals already booked leave (every shop)
             OverlapNotice(
-                text = saleReservedNotice,
+                text = stringResource(R.string.sale_reserved_notice),
                 background = Color(0xFFFEF2F2), borderColor = Color(0xFFFECACA), tint = Color(0xFFB91C1C), textColor = Color(0xFF991B1B),
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp).testTag("cart.saleReservedNotice"),
             )
         }
         // The cart button: the create / sale confirm sheet, or the "Lưu thay đổi" sheet while editing
         fun onCta() {
-            if (discountInvalid || saleBlocked) return
+            if (discountInvalid || sale.blocked) return
             if (CartStore.dropPastPickupDays()) { // #1685
                 error = pickupPastMessage
                 return
@@ -813,7 +809,7 @@ fun CartV2Screen(
                     AppPrimaryButton(
                         stringResource(R.string.v2_cart_edit_save),
                         modifier = Modifier.weight(2f).height(48.dp),
-                        enabled = !createBlocked && !saleBlocked && !discountInvalid,
+                        enabled = !createBlocked && !sale.blocked && !discountInvalid,
                         onClick = ::onCta,
                     )
                 }
@@ -852,7 +848,7 @@ fun CartV2Screen(
                     // #1229: the staged label is short now; one line, 16sp, so it is not clipped on a 360dp phone
                     fontSize = if (staged && stagedCollectNow > 0) 16.sp else 18.sp,
                     singleLine = staged && stagedCollectNow > 0,
-                    enabled = !createBlocked && !saleBlocked && !discountInvalid && !stagesExceed,
+                    enabled = !createBlocked && !sale.blocked && !discountInvalid && !stagesExceed,
                     onClick = ::onCta,
                 )
             }
@@ -1163,8 +1159,8 @@ private fun ItemRow(
     onOpenProduct: () -> Unit = {},
     /** #1353 (mockup C1a): "Chi nhánh khác còn: Quận 7 (3), Thủ Đức (1)" under the shortage tag; null = no line */
     otherBranchesText: String? = null,
-    /** #1856: the red "Đã có khách đặt thuê" tag of a sale line rentals already booked; null = none */
-    saleReservedText: String? = null,
+    /** #1856: the red "Đã có khách đặt thuê" tag of a sale line rentals already booked */
+    saleReserved: Boolean = false,
     onQuantity: (Int) -> Unit,
     onOpenPricing: () -> Unit,
     onOpenNote: () -> Unit = {},
@@ -1214,10 +1210,10 @@ private fun ItemRow(
                     }
                 }
                 // #1856: under the name; the pill beside it keeps opening the product's calendar (the rental days are there)
-                saleReservedText?.let { text ->
+                if (saleReserved) {
                     val style = CartShortageStyle.of(CartV2Logic.ShortageTone.NONE)
                     Text(
-                        text, fontSize = DS.TextSize.Pill, fontWeight = style.weight, color = style.colors.text,
+                        stringResource(R.string.sale_reserved_tag), fontSize = DS.TextSize.Pill, fontWeight = style.weight, color = style.colors.text,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.testTag("cart.saleReserved")
                             .clip(RoundedCornerShape(percent = 50))

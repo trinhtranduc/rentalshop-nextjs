@@ -60,6 +60,27 @@ object SaleReservation {
         }.keys
     }
 
+    /**
+     * What the sale cart draws, as one value: the cart composable is near the ART verifier's register limit (a
+     * VerifyError on CartV2Screen when it held each of these as its own local), so it keeps a single `sale` local.
+     */
+    data class CartState(val pillAvailable: Map<Int, Int>, val reservedIds: Set<Int>) {
+        /** "Tạo đơn" / "Lưu" is locked with the notice (a rent cart never has reserved ids) */
+        val blocked: Boolean get() = reservedIds.isNotEmpty()
+    }
+
+    /** [pillAvailable] and [reservedProductIds] for the cart; [savedLines] = the edited order's lines, null for a new one */
+    fun cartState(
+        isSale: Boolean,
+        asked: Map<Int, Int>,
+        availability: Map<Int, ProductAvailability>,
+        savedLines: List<EditOrderSheet.Line>?,
+        savedStatus: String?,
+    ): CartState = CartState(
+        pillAvailable = pillAvailable(isSale, availability),
+        reservedIds = reservedProductIds(isSale, asked, availability, savedLines?.let(::savedUnits), savedStatus),
+    )
+
     /** The saved order's units per product, over all its lines (#951: a product may be on several) */
     fun savedUnits(lines: List<EditOrderSheet.Line>): Map<Int, Int> =
         lines.groupBy { it.productId }.mapValues { (_, group) -> group.sumOf { it.quantity } }
