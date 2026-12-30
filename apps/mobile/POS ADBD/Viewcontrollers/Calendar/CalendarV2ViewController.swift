@@ -398,32 +398,6 @@ final class CalendarV2ViewController: BaseViewControler {
         OrderDetailRouter.open(orderId: orderId, from: self, startAction: action)
     }
 
-    /// #1740: "Chưa soạn đồ" ↔ "Sẵn sàng giao" on a day row: shown at once, undone with the error when the save fails
-    private func setReady(orderId: Int, ready: Bool) {
-        func apply(_ value: Bool?) {
-            rows = rows.map { row in
-                guard row.order.id == orderId else { return row }
-                var changed = row
-                changed.order.isReadyToDeliver = value
-                return changed
-            }
-            listView.reloadData()
-        }
-        let before = rows.first { $0.order.id == orderId }?.order.isReadyToDeliver
-        apply(ready)
-        OrderService.shared.updateOrder(orderId: orderId, request: UpdateOrderRequest.updateReadyToDeliver(ready)) { [weak self] _, error in
-            DispatchQueue.main.async {
-                guard let self else { return }
-                if let error {
-                    apply(before)
-                    UIAlertController.errorAlert(parent: self, error: error)
-                    return
-                }
-                OrdersChangeSignal.post()
-            }
-        }
-    }
-
     @objc private func filterTapped(_ sender: UIButton) {
         let all = CalendarDayFilter.allCases
         guard all.indices.contains(sender.tag), filter != all[sender.tag] else { return }
@@ -496,11 +470,9 @@ extension CalendarV2ViewController: UITableViewDataSource, UITableViewDelegate {
         }
         let cell = tableView.dequeueReusableCell(withIdentifier: CalendarDayRowCell.reuseId, for: indexPath) as! CalendarDayRowCell
         let row = rows[indexPath.row]
-        // #1740: the row's Giao đồ / Nhận trả (new detail only) and the tappable ready chip (orders.update)
+        // #1740: the row's Giao đồ / Nhận trả (new detail only). #1858: the ready chip is a state only
         cell.onQuickAction = OrderDetailRouter.usesNewDetail
             ? { [weak self] action in self?.runQuickAction(action, orderId: row.order.id) } : nil
-        cell.onToggleReady = PermissionManager.shared.hasPermission("orders.update") && CalendarV2Logic.rowState(row) == .action(.handOver)
-            ? { [weak self] ready in self?.setReady(orderId: row.order.id, ready: ready) } : nil
         cell.configure(row, hidesMoney: hidesMoney, expansion: itemsExpansion)
         return cell
     }
@@ -718,9 +690,8 @@ final class CalendarDayRowCell: UITableViewCell {
     private var items: [RowItem] = []
     private var orderId = 0
     private var expansion: RowItemsExpansion?
-    /// #1740: set before `configure`; nil hides the button / keeps the ready chip still
+    /// #1740: set before `configure`; nil hides the button
     var onQuickAction: ((RowQuickAction) -> Void)?
-    var onToggleReady: ((Bool) -> Void)?
 
     override init(style: UITableViewCellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
@@ -852,9 +823,9 @@ final class CalendarDayRowCell: UITableViewCell {
         // #893 (owner, lean row): no "#code · tạo", no other date; the day task's chip and ready / not prepared
         let amountWidth = ((MoneyFormatter.format(order.totalAmount)) as NSString)
             .size(withAttributes: [NSAttributedString.Key.font: Utils.mediumFont(size: DS.TextSize.name)]).width
-        OrderRowCell.fillChipLines(chipLines, chips: OrdersHomeLogic.calendarChips(row, canToggleReady: onToggleReady != nil),
+        OrderRowCell.fillChipLines(chipLines, chips: OrdersHomeLogic.calendarChips(row),
                                    width: min(UIScreen.main.bounds.width, PadLayout.readableWidth) - 2 * DS.Spacing.lg - max(amountWidth, 110) - DS.Spacing.md,
-                                   trailing: items.isEmpty ? nil : itemsChip, onToggleReady: onToggleReady)
+                                   trailing: items.isEmpty ? nil : itemsChip)
         totalLabel.text = hidesMoney ? nil : MoneyFormatter.format(row.order.totalAmount)
         totalLabel.isHidden = hidesMoney
         // Board Lich: late days (+ stored fee) only; no còn thu / refund note (#893)

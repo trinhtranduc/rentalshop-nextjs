@@ -1014,9 +1014,9 @@ final class AnyRentE2ETests: XCTestCase {
     }
 
     /// #1740: "N món" opens the items with their notes inside the row; the Việc cần làm tag is the Giao đồ / Nhận trả button
-    /// (the sheet opens, Huỷ comes back to the list, a confirm hands over and comes back); "Chưa soạn đồ" taps to
-    /// "Sẵn sàng giao" and back; Lịch thuê opens as one week with the filter chips and "Xem cả tháng". Needs rent orders
-    /// due today with items (soft checks otherwise).
+    /// (the sheet opens, Huỷ comes back to the list, a confirm hands over and comes back); #1858 "Chưa soạn đồ" is a state
+    /// only: a tap opens the order, its "Sẵn sàng giao" switch marks it ready and the row then says so; Lịch thuê opens as
+    /// one week with the filter chips and "Xem cả tháng". Needs rent orders due today with items (soft checks otherwise).
     func test4eOrderRowItemsAndQuickActions() throws {
         try e2e.requireFlag("newOrders")
         try e2e.start()
@@ -1036,15 +1036,27 @@ final class AnyRentE2ETests: XCTestCase {
             e2e.soft(false, "a Việc cần làm row shows N món")
         }
 
+        // #1858 (owner 30/12): the row only shows the state; the switch lives in the order detail
         let notPrepared = app.descendants(matching: .any).matching(identifier: "order.row.notPrepared").firstMatch
+        let readyRows = app.descendants(matching: .any).matching(identifier: "order.row.ready")
         if notPrepared.waitForExistence(timeout: 3) {
+            let readyBefore = readyRows.count
+            XCTAssertNotEqual(notPrepared.elementType, .button, "Chưa soạn đồ is a label, not a button")
             notPrepared.tap()
+            let readySwitch = app.switches.matching(NSPredicate(format: "label IN %@", ["Ready deliver", "Sẵn sàng giao"])).firstMatch
+            XCTAssertTrue(readySwitch.waitForExistence(timeout: 10), "a tap on Chưa soạn đồ opens the order detail")
+            e2e.shot("1858-01-detail-from-chip")
+            XCTAssertEqual(readySwitch.value as? String, "0", "the tap did not mark the order ready")
+            readySwitch.tap()
             sleep(3)
-            e2e.shot("1740-03-ready")
-            let ready = app.descendants(matching: .any).matching(identifier: "order.row.ready").firstMatch
-            e2e.soft(ready.exists, "Chưa soạn đồ turned into Sẵn sàng giao")
+            XCTAssertEqual(readySwitch.value as? String, "1", "the detail switch marks it ready")
+            e2e.shot("1858-02-detail-ready")
+            e2e.goBack()
+            sleep(3)
+            e2e.shot("1858-03-row-ready")
+            XCTAssertGreaterThan(readyRows.count, readyBefore, "the row now shows Sẵn sàng giao")
         } else {
-            e2e.soft(false, "a hand-over row shows a tappable Chưa soạn đồ")
+            e2e.soft(false, "a hand-over row shows Chưa soạn đồ")
         }
 
         app.tables.firstMatch.swipeDown()
