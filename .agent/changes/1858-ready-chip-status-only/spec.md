@@ -1,6 +1,6 @@
 # Spec: order rows show the ready state, the detail changes it
 
-Issue: #1858 · Status: in-progress · Intent: ./intent.md
+Issue: #1858 · Status: done · Intent: ./intent.md
 
 ## Behavior
 
@@ -18,6 +18,6 @@ Issue: #1858 · Status: in-progress · Intent: ./intent.md
 
 ## Acceptance
 
-- [ ] iOS unit tests (OrdersHomeTests) and Android unit tests (RowItemsTest) for rules 1–2
-- [ ] iOS UI test test4e: the chip does not change the state; the detail switch does
-- [ ] Visible run on Simulator and emulator: tap the chip → detail opens; switch in detail → row shows the new state
+- [x] iOS unit tests (OrdersHomeTests) and Android unit tests (RowItemsTest) for rules 1–2
+- [x] iOS UI test test4e: the chip does not change the state; the detail switch does
+- [x] Visible run on Simulator and emulator: tap the chip → detail opens; switch in detail → row shows the new state

@@ -1,6 +1,6 @@
 # Plan: #1858
 
-Issue: #1858 · Status: in-progress · Spec: ./spec.md
+Issue: #1858 · Status: done · Spec: ./spec.md
 
 1. iOS: `OrdersHomeViewModel.swift` drop `readyToggle`, `canToggleReady`, `ready`; workChips adds "Sẵn sàng giao" for a
    ready hand-over. `OrderRowCell.swift` drop `onToggleReady`, `readyOverride`, `makeReadyToggle` (keep the

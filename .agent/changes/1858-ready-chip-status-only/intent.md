@@ -1,6 +1,6 @@
 # Danh sách đơn chỉ hiện trạng thái soạn đồ
 
-Issue: #1858 · Author: Claude (owner request) · Status: in-progress · Created: 2026-12-30
+Issue: #1858 · Author: Claude (owner request) · Status: done · Created: 2026-12-30
 
 ## Problem
 
