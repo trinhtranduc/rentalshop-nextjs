@@ -1,7 +1,6 @@
 package com.anyrent.pos.ui.calendar.v2
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import android.widget.Toast
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
@@ -9,15 +8,11 @@ import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.testTag
-import com.anyrent.pos.data.PermissionManager
 import com.anyrent.pos.domain.calendar.CalendarDayFilter
 import com.anyrent.pos.domain.calendar.CalendarRowState
-import com.anyrent.pos.domain.error.AppError
 import com.anyrent.pos.domain.orders.RowQuickAction
-import com.anyrent.pos.ui.orders.v2.ReadyToggleChip
 import com.anyrent.pos.ui.orders.v2.RowActionButton
 import com.anyrent.pos.ui.orders.v2.RowItemsBoxIfOpen
 import com.anyrent.pos.ui.orders.v2.RowItemsChip
@@ -113,8 +108,6 @@ fun CalendarV2Screen(
 ) {
     val state by viewModel.state.collectAsState()
     val todayKey = viewModel.todayKey
-    val context = LocalContext.current
-    val canToggleReady = remember { PermissionManager.canUpdateOrders() }
     val weekdays = stringResource(R.string.calendar_v2_weekdays).split(",")
     // #1740: the rows whose "N món" box is open (one state per order: a tap recomposes only that row)
     val itemsExpansion = rememberRowItemsExpansion()
@@ -232,17 +225,8 @@ fun CalendarV2Screen(
                     DayRow(
                         row,
                         state = rowState,
-                        // #1740: the row's Giao đồ / Nhận trả (new detail only) and the tappable ready chip (orders.update)
+                        // #1740: the row's Giao đồ / Nhận trả (new detail only). #1858: the ready chip is a state only
                         onQuickAction = onStartAction?.let { start -> { action -> start(row.order.id, action) } },
-                        onToggleReady = if (canToggleReady && rowState == CalendarRowState.Action(RowQuickAction.HAND_OVER)) {
-                            { ready ->
-                                viewModel.setReady(row.order.id, ready) {
-                                    Toast.makeText(context, AppError.from(it).message, Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        } else {
-                            null
-                        },
                         expansion = itemsExpansion,
                     ) { onOpenOrder(row.order.id) }
                     ThinDivider()
@@ -427,7 +411,6 @@ private fun DayRow(
     row: CalendarDayRow,
     state: CalendarRowState,
     onQuickAction: ((RowQuickAction) -> Unit)?,
-    onToggleReady: ((Boolean) -> Unit)?,
     expansion: RowItemsExpansion?,
     onClick: () -> Unit,
 ) {
@@ -437,8 +420,6 @@ private fun DayRow(
     val pill = if (row.kind == CalendarRowKind.HAND_OVER) DS.Status.HandOver else DS.Status.Return
     val tag = stringResource(if (row.kind == CalendarRowKind.HAND_OVER) R.string.orders_hand_over else R.string.calendar_v2_tag_return)
     val (pickupLabel, returnLabel) = com.anyrent.pos.ui.orders.v2.chipLabels()
-    val ready = stringResource(R.string.calendar_v2_ready)
-    val notPrepared = stringResource(R.string.orders_v2_not_prepared)
     val received = stringResource(R.string.orders_v2_status_items_received)
     // #893 (owner, mockup "Lịch"): lean row like Việc cần làm: line 1 name + the tag; line 2 the day task's date chip
     // and, on hand-overs, "Sẵn sàng giao" / "Chưa soạn đồ"; right the total and the note under it. No "#code · tạo".
@@ -471,17 +452,12 @@ private fun DayRow(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.weight(1f),
                 ) {
-                    CalendarLogic.rowChips(row, canToggleReady = onToggleReady != null).forEach { chip ->
-                        // #1740: the tappable "Chưa soạn đồ" / "Sẵn sàng giao" (same look, only the tap is new)
-                        if (chip.tappable && onToggleReady != null) {
-                            ReadyToggleChip(chip.kind == CalendarLogic.RowChipKind.READY, onToggleReady)
-                            return@forEach
-                        }
+                    CalendarLogic.rowChips(row).forEach { chip ->
                         // #1008 (owner): the date chip shows its icon then the date (the shared order-row chip)
                         val (text, colors) = when (chip.kind) {
-                            CalendarLogic.RowChipKind.NOT_PREPARED -> {
-                                // #1032 (owner): the order-row warning: box icon + orange text, no box
-                                RowWarningText(notPrepared, RowWarning.NOT_PREPARED)
+                            // #1032 (owner): the order-row warning: box icon + orange text, no box; #1858: a state only
+                            CalendarLogic.RowChipKind.NOT_PREPARED, CalendarLogic.RowChipKind.READY -> {
+                                com.anyrent.pos.ui.orders.v2.ReadyChip(chip.kind == CalendarLogic.RowChipKind.READY)
                                 return@forEach
                             }
                             CalendarLogic.RowChipKind.PICKUP -> {
@@ -492,7 +468,6 @@ private fun DayRow(
                                 com.anyrent.pos.ui.orders.v2.DateChip(OrderRowDates.ChipKind.RETURN, chip.date.orEmpty(), "$returnLabel ${chip.date}", DS.TextSize.Secondary, FontWeight.Medium)
                                 return@forEach
                             }
-                            CalendarLogic.RowChipKind.READY -> ready to DS.Status.Done
                             CalendarLogic.RowChipKind.RECEIVED -> received to DS.Status.Done // #1752
                         }
                         Text(

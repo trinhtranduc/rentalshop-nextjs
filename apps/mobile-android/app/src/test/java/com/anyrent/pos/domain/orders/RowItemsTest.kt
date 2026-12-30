@@ -115,22 +115,16 @@ class RowItemsTest {
         assertEquals(DetailPrimary.HAND_OVER, RowQuickAction.HAND_OVER.primary)
     }
 
+    /** #1858 (owner 30/12): the row shows the ready state for every role; only the order detail switches it (iOS) */
     @Test
-    fun `work chips ready toggle`() {
+    fun `work chips show the ready state`() {
         val notReady = TodayWorkRow(id = 1, orderNumber = "1", pickupPlanAt = Instant.parse("2026-12-07T02:00:00Z"))
         val ready = TodayWorkRow(id = 2, orderNumber = "2", isReadyToDeliver = true)
-        // Without orders.update: as before, "Chưa soạn đồ" not tappable and nothing when ready
-        assertNull(OrdersBoardLogic.workChips(notReady, WorkKind.HAND_OVER).last().readyToggle)
-        assertTrue(OrdersBoardLogic.workChips(ready, WorkKind.HAND_OVER).isEmpty())
-        // With it: "Chưa soạn đồ" taps to ready, "Sẵn sàng giao" taps back
-        assertEquals(false, OrdersBoardLogic.workChips(notReady, WorkKind.HAND_OVER, canToggleReady = true).last().readyToggle)
-        val readyChip = OrdersBoardLogic.workChips(ready, WorkKind.HAND_OVER, canToggleReady = true).last()
-        assertEquals(OrdersBoardLogic.WorkChipKind.READY, readyChip.kind)
-        assertEquals(true, readyChip.readyToggle)
-        // The value just tapped wins until the list reloads
-        assertEquals(true, OrdersBoardLogic.workChips(notReady, WorkKind.HAND_OVER, canToggleReady = true, ready = true).last().readyToggle)
+        assertEquals(OrdersBoardLogic.WorkChipKind.NOT_PREPARED, OrdersBoardLogic.workChips(notReady, WorkKind.HAND_OVER).last().kind)
+        assertEquals(listOf(OrdersBoardLogic.WorkChipKind.READY), OrdersBoardLogic.workChips(ready, WorkKind.HAND_OVER).map { it.kind })
         // Never on a return
-        assertTrue(OrdersBoardLogic.workChips(TodayWorkRow(id = 3, orderNumber = "3"), WorkKind.TAKE_BACK, canToggleReady = true).isEmpty())
+        assertTrue(OrdersBoardLogic.workChips(TodayWorkRow(id = 3, orderNumber = "3"), WorkKind.TAKE_BACK).isEmpty())
+        assertTrue(OrdersBoardLogic.workChips(TodayWorkRow(id = 4, orderNumber = "4", isReadyToDeliver = true), WorkKind.TAKE_BACK).isEmpty())
     }
 
     private var nextId = 1
@@ -162,14 +156,13 @@ class RowItemsTest {
     fun `calendar chips of a handed-over row show the real time and no ready chip`() {
         for (zone in listOf(vietnam)) {
             val done = dayRow(CalendarRowKind.HAND_OVER, "PICKUPED", ready = true, pickedUpAt = "2026-12-07T02:15:00Z")
-            assertEquals(listOf("07/12/26 09:15"), CalendarLogic.rowChips(done, canToggleReady = true, zone = zone).map { it.date })
-            val open = CalendarLogic.rowChips(dayRow(CalendarRowKind.HAND_OVER, "RESERVED"), canToggleReady = true, zone = zone)
+            assertEquals(listOf("07/12/26 09:15"), CalendarLogic.rowChips(done, zone = zone).map { it.date })
+            val open = CalendarLogic.rowChips(dayRow(CalendarRowKind.HAND_OVER, "RESERVED"), zone = zone)
             assertEquals(listOf(CalendarLogic.RowChipKind.PICKUP, CalendarLogic.RowChipKind.NOT_PREPARED), open.map { it.kind })
-            assertEquals(listOf(false, true), open.map { it.tappable })
             assertEquals("07/12/26", open[0].date)
-            // Without orders.update the ready chip is still shown, not tappable
-            assertEquals(listOf(false, false), CalendarLogic.rowChips(dayRow(CalendarRowKind.HAND_OVER, "RESERVED"), zone = zone).map { it.tappable })
-            assertEquals(1, CalendarLogic.rowChips(dayRow(CalendarRowKind.HAND_OVER, "CANCELLED"), canToggleReady = true, zone = zone).size)
+            val ready = CalendarLogic.rowChips(dayRow(CalendarRowKind.HAND_OVER, "RESERVED", ready = true), zone = zone)
+            assertEquals(listOf(CalendarLogic.RowChipKind.PICKUP, CalendarLogic.RowChipKind.READY), ready.map { it.kind })
+            assertEquals(1, CalendarLogic.rowChips(dayRow(CalendarRowKind.HAND_OVER, "CANCELLED"), zone = zone).size)
         }
     }
 
