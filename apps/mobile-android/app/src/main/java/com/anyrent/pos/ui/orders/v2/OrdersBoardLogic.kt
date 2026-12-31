@@ -202,12 +202,11 @@ object OrdersBoardLogic {
 
     /**
      * #893: one chip; [date] for PICKUP / RETURN, [days] for LATE, [label] + [code] for STAGE (#1231 "Cọc 2 · #0053").
-     * #1740: [readyToggle] is the ready flag a tap switches ("Chưa soạn đồ" false, "Sẵn sàng giao" true); null when the
-     * chip is not tappable.
+     * #1858: NOT_PREPARED / READY are states only (the order detail switches them).
      */
     data class WorkChip(
         val kind: WorkChipKind, val date: String? = null, val days: Int = 0,
-        val label: String? = null, val code: String? = null, val readyToggle: Boolean? = null,
+        val label: String? = null, val code: String? = null,
         val missing: Boolean = false,
     )
 
@@ -222,14 +221,11 @@ object OrdersBoardLogic {
 
     /**
      * #893 (owner): the task's own date (Lấy for a hand-over, Trả for a take-back), "Trễ N ngày", "Chưa soạn đồ".
-     * #1740: [canToggleReady] (orders.update) makes "Chưa soạn đồ" tappable and adds a tappable "Sẵn sàng giao" on a
-     * prepared hand-over; [ready] is the flag the screen shows (a just-tapped value before the list reloads).
+     * #1858 (owner 30/12): a prepared hand-over shows "Sẵn sàng giao"; both are states only, the order detail switches them.
      */
     fun workChips(
         work: TodayWorkRow,
         kind: WorkKind,
-        canToggleReady: Boolean = false,
-        ready: Boolean? = null,
         zone: java.time.ZoneId = ShopTime.zone,
     ): List<WorkChip> = buildList {
         if (kind == WorkKind.SETTLE) {
@@ -250,11 +246,10 @@ object OrdersBoardLogic {
             add(WorkChip(if (handOver) WorkChipKind.PICKUP else WorkChipKind.RETURN, date = OrderRowDates.dmy(it, zone)))
         }
         if (work.lateDays > 0) add(WorkChip(WorkChipKind.LATE, days = work.lateDays))
-        val isReady = ready ?: work.isReadyToDeliver
-        if (notPreparedApplies(kind, isReady)) {
-            add(WorkChip(WorkChipKind.NOT_PREPARED, readyToggle = if (canToggleReady) false else null))
-        } else if (kind == WorkKind.HAND_OVER && canToggleReady) {
-            add(WorkChip(WorkChipKind.READY, readyToggle = true))
+        if (notPreparedApplies(kind, work.isReadyToDeliver)) {
+            add(WorkChip(WorkChipKind.NOT_PREPARED))
+        } else if (kind == WorkKind.HAND_OVER) {
+            add(WorkChip(WorkChipKind.READY))
         }
     }
 

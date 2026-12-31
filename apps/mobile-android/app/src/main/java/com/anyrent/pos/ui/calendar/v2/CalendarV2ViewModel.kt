@@ -54,11 +54,6 @@ class CalendarV2ViewModel(
     private val now: () -> Instant = Instant::now,
     /** App-wide "orders changed" version (#674); replaceable in tests */
     changes: () -> Long = { OrdersChanged.version.value },
-    /** #1740: "Sẵn sàng giao" from a day row (the detail switch's request); replaceable in tests */
-    private val saveReady: suspend (Int, Boolean) -> Result<Unit> = { id, ready ->
-        withContext(Dispatchers.IO) { com.anyrent.pos.data.ApiParity.setReadyToDeliver(id, ready) }
-    },
-    private val notifyChanged: () -> Unit = { OrdersChanged.notifyChanged() },
 ) : ViewModel() {
     private val _state = MutableStateFlow(
         today().let { CalendarV2State(YearMonth.from(it), it.toString()) },
@@ -115,26 +110,6 @@ class CalendarV2ViewModel(
     fun toggleCollapsed() = _state.update { it.copy(collapsed = !it.collapsed) }
 
     fun setFilter(filter: CalendarDayFilter) = _state.update { it.copy(filter = filter) }
-
-    /**
-     * #1740: "Chưa soạn đồ" ↔ "Sẵn sàng giao" on a day row: shown at once, undone with the error ([onError]) when the
-     * save fails
-     */
-    fun setReady(orderId: Int, ready: Boolean, onError: (Throwable) -> Unit) {
-        fun apply(value: Boolean?) = _state.update { s ->
-            s.copy(rows = s.rows.map { row -> if (row.order.id == orderId) row.copy(order = row.order.copy(isReadyToDeliver = value)) else row })
-        }
-        val before = _state.value.rows.firstOrNull { it.order.id == orderId }?.order?.isReadyToDeliver
-        apply(ready)
-        viewModelScope.launch {
-            saveReady(orderId, ready)
-                .onSuccess { notifyChanged() }
-                .onFailure {
-                    apply(before)
-                    onError(it)
-                }
-        }
-    }
 
     private fun loadMonth() {
         monthJob?.cancel()

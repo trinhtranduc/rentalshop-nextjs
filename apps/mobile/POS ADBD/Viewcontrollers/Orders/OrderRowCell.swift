@@ -247,11 +247,6 @@ final class OrderRowCell: UITableViewCell {
     var onCall: ((String) -> Void)?
     /// #1740: set before `configure`: a Việc cần làm row shows the Giao đồ / Nhận trả button only when set
     var onQuickAction: ((RowQuickAction) -> Void)?
-    /// #1740: set before `configure` for users with orders.update: "Chưa soạn đồ" / "Sẵn sàng giao" become tappable;
-    /// the argument is the new value
-    var onToggleReady: ((Bool) -> Void)?
-    /// #1740: the ready flag just tapped, shown until the list reloads
-    var readyOverride: Bool?
     /// #1740: false where the whole row is one button (product detail preview): no "N món" chip there
     var showsItems = true
 
@@ -503,26 +498,14 @@ final class OrderRowCell: UITableViewCell {
 
     /// #893 (owner): lays the chips out in lines that fit `width` (wrap only when they do not fit)
     private func setWorkChips(_ chips: [OrdersHomeLogic.WorkChip], width: CGFloat) {
-        Self.fillChipLines(workChipLines, chips: chips, width: width, trailing: itemsChip.isHidden ? nil : itemsChip,
-                           onToggleReady: onToggleReady)
-    }
-
-    /// #1740: "Chưa soạn đồ" / "Sẵn sàng giao" keep their usual look (owner 08/12) and become tappable
-    static func makeReadyToggle(_ label: InsetLabel, _ chip: OrdersHomeLogic.WorkChip, ready: Bool,
-                                onToggle: @escaping (Bool) -> Void) {
-        label.isUserInteractionEnabled = true
-        label.addGestureRecognizer(ClosureTap { onToggle(!ready) })
-        label.isAccessibilityElement = true
-        label.accessibilityLabel = chip.text
-        label.accessibilityTraits = UIAccessibilityTraitButton
-        label.accessibilityIdentifier = ready ? "order.row.ready" : "order.row.notPrepared"
+        Self.fillChipLines(workChipLines, chips: chips, width: width, trailing: itemsChip.isHidden ? nil : itemsChip)
     }
 
     /// #893: chip lines shared by Việc cần làm and the calendar day rows.
-    /// #1740: `trailing` (the "N món" chip) goes after the chips, on a new line when it does not fit; a chip with
-    /// `readyToggle` is tappable when `onToggleReady` is set
+    /// #1740: `trailing` (the "N món" chip) goes after the chips, on a new line when it does not fit.
+    /// #1858 (owner 30/12): "Chưa soạn đồ" / "Sẵn sàng giao" are states only; a tap on them is a tap on the row
     static func fillChipLines(_ stack: UIStackView, chips: [OrdersHomeLogic.WorkChip], width: CGFloat,
-                              trailing: UIView? = nil, onToggleReady: ((Bool) -> Void)? = nil) {
+                              trailing: UIView? = nil) {
         stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         var line = UIStackView()
         line.alignment = .center
@@ -555,8 +538,8 @@ final class OrderRowCell: UITableViewCell {
                 label.layer.cornerRadius = 8
                 label.layer.masksToBounds = true
             }
-            if let ready = chip.readyToggle, let onToggleReady {
-                makeReadyToggle(label, chip, ready: ready, onToggle: onToggleReady)
+            if let ready = chip.ready {
+                label.accessibilityIdentifier = ready ? "order.row.ready" : "order.row.notPrepared"
             }
             var size = label.intrinsicContentSize.width
             if size > width, chip.warning == nil, chip.dateKind == nil {
@@ -677,8 +660,7 @@ final class OrderRowCell: UITableViewCell {
         let totalWidth = (totalText as NSString).size(withAttributes: [NSAttributedString.Key.font: Utils.mediumFont(size: DS.TextSize.name)]).width
         let dueWidth = (dueText as NSString?)?.size(withAttributes: [NSAttributedString.Key.font: Utils.mediumFont(size: DS.TextSize.secondary)]).width ?? 0
         let available = PadLayout.rowWidthEstimate - 2 * DS.Gap.rowHorizontal - max(totalWidth, dueWidth) - DS.Spacing.sm
-        setWorkChips(OrdersHomeLogic.workChips(work, kind: kind, canToggleReady: onToggleReady != nil, ready: readyOverride),
-                     width: available)
+        setWorkChips(OrdersHomeLogic.workChips(work, kind: kind), width: available)
         setTotal(work.totalAmount, struck: false)
         workDueLabel.text = dueText
         workDueLabel.isHidden = dueText == nil
@@ -869,19 +851,6 @@ final class OrdersSectionHeaderView: UITableViewHeaderFooterView {
 }
 
 // MARK: - #1740 "N món" chip and box, quick action button
-
-/// #1740: a tap recognizer that runs a closure (the tappable "Chưa soạn đồ" chip)
-final class ClosureTap: UITapGestureRecognizer {
-    private let handler: () -> Void
-
-    init(_ handler: @escaping () -> Void) {
-        self.handler = handler
-        super.init(target: nil, action: nil)
-        addTarget(self, action: #selector(fire))
-    }
-
-    @objc private func fire() { handler() }
-}
 
 /// #1740 (mockup "Bản trước · A"): the "3 món ⌄" chip of an order row: grey while closed, blue with ⌃ while open.
 /// The touch area is at least 44 pt high.

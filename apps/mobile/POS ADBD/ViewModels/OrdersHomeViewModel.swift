@@ -446,18 +446,17 @@ enum OrdersHomeLogic {
         var date: String? = nil
         /// #1032: "Trễ N ngày" / "Chưa soạn đồ" are drawn as a soft row warning (icon + text, no fill)
         var warning: RowWarning? = nil
-        /// #1740: the "Chưa soạn đồ" (false) / "Sẵn sàng giao" (true) chip a tap switches; nil when it is not tappable
-        var readyToggle: Bool? = nil
-        static func == (lhs: WorkChip, rhs: WorkChip) -> Bool { lhs.text == rhs.text && lhs.readyToggle == rhs.readyToggle }
+        /// #1858: "Sẵn sàng giao" (true) / "Chưa soạn đồ" (false), a state only (the order detail switches it); nil on
+        /// other chips
+        var ready: Bool? = nil
+        static func == (lhs: WorkChip, rhs: WorkChip) -> Bool { lhs.text == rhs.text && lhs.ready == rhs.ready }
     }
 
 
     /// #893 (owner): Việc cần làm line 2: the task's own date (Lấy for a hand-over, Trả for a take-back), then
     /// "Trễ N ngày", then "Chưa soạn đồ" (hand-over rows only, never a return)
-    /// #1740: `canToggleReady` (orders.update) makes "Chưa soạn đồ" tappable and adds a tappable "Sẵn sàng giao" on a
-    /// prepared hand-over; `ready` is the flag the screen shows (a just-tapped value before the list reloads)
-    static func workChips(_ work: TodayWorkRow, kind: WorkKind, canToggleReady: Bool = false, ready: Bool? = nil,
-                          timeZone: TimeZone = Date.shopTimeZone) -> [WorkChip] {
+    /// #1858 (owner 30/12): a prepared hand-over shows "Sẵn sàng giao"; both are states only, the order detail switches them
+    static func workChips(_ work: TodayWorkRow, kind: WorkKind, timeZone: TimeZone = Date.shopTimeZone) -> [WorkChip] {
         var chips: [WorkChip] = []
         if kind == .settle {
             // #1744: "Đủ đồ · Bẩn vạt váy" (orange "Thiếu đồ · …" when something is missing), then who and when
@@ -488,22 +487,20 @@ enum OrdersHomeLogic {
         if work.lateDays > 0 {
             chips.append(WorkChip(text: LateText.days(work.lateDays), colors: RowWarning.late.colors, warning: .late))
         }
-        let isReady = ready ?? work.isReadyToDeliver
-        if notPreparedApplies(kind: kind, isReadyToDeliver: isReady) {
+        if notPreparedApplies(kind: kind, isReadyToDeliver: work.isReadyToDeliver) {
             chips.append(WorkChip(text: "orders.v2.notPrepared".localized(), colors: RowWarning.notPrepared.colors,
-                                  warning: .notPrepared, readyToggle: canToggleReady ? false : nil))
-        } else if kind == .handOver, canToggleReady {
-            chips.append(WorkChip(text: "calendar.v2.ready".localized(), colors: DS.Status.done, readyToggle: true))
+                                  warning: .notPrepared, ready: false))
+        } else if kind == .handOver {
+            chips.append(WorkChip(text: "calendar.v2.ready".localized(), colors: DS.Status.done, ready: true))
         }
         return chips
     }
 
     /// #893 (owner, calendar lean row): the day task's date chip; a hand-over adds "Sẵn sàng giao" (ready) or
     /// "Chưa soạn đồ"; a return row has only its date
-    /// #1740: a hand-over already done shows the real time and no ready chip; the ready chip of a RESERVED rental is
-    /// tappable with `canToggleReady`; a cancelled order shows no ready chip
-    static func calendarChips(_ row: CalendarDayRow, canToggleReady: Bool = false,
-                              timeZone: TimeZone = Date.shopTimeZone) -> [WorkChip] {
+    /// #1740: a hand-over already done shows the real time and no ready chip; a cancelled order shows no ready chip.
+    /// #1858: the ready chip is a state only (the order detail switches it)
+    static func calendarChips(_ row: CalendarDayRow, timeZone: TimeZone = Date.shopTimeZone) -> [WorkChip] {
         var chips: [WorkChip] = []
         let handOver = row.kind == .handOver
         let state = CalendarV2Logic.rowState(row)
@@ -519,13 +516,11 @@ enum OrdersHomeLogic {
             chips.append(WorkChip(text: "orders.v2.status.itemsReceived".localized(), colors: DS.Status.done))
         }
         if handOver, state == .action(.handOver) || state == .tag && !CalendarV2Logic.isClosed(row) {
-            let tappable = canToggleReady && state == .action(.handOver)
             if row.order.isReadyToDeliver == true {
-                chips.append(WorkChip(text: "calendar.v2.ready".localized(), colors: DS.Status.done,
-                                      readyToggle: tappable ? true : nil))
+                chips.append(WorkChip(text: "calendar.v2.ready".localized(), colors: DS.Status.done, ready: true))
             } else {
                 chips.append(WorkChip(text: "orders.v2.notPrepared".localized(), colors: RowWarning.notPrepared.colors,
-                                      warning: .notPrepared, readyToggle: tappable ? false : nil))
+                                      warning: .notPrepared, ready: false))
             }
         }
         return chips
