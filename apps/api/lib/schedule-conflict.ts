@@ -16,6 +16,7 @@
 import {
   calendarDayAvailability,
   getAvailabilityCivilDayBounds,
+  holdStartAt,
   toAvailabilityCivilDateKey,
 } from './availability-calendar-days';
 
@@ -39,6 +40,9 @@ export type ScheduleExistingOrder = {
   deletedAt?: Date | null;
   pickupPlanAt: Date | null;
   returnPlanAt: Date | null;
+  /** #1860 a PICKUPED order holds from its real hand-over; received items hold nothing */
+  pickedUpAt?: Date | null;
+  itemsReceivedAt?: Date | null;
   orderItems: Array<{ productId: number | null; quantity: number }>;
 };
 
@@ -131,6 +135,9 @@ export function findScheduleConflicts(input: {
         orderNumber: order.orderNumber,
         pickupPlanAt: order.pickupPlanAt,
         returnPlanAt: order.returnPlanAt,
+        status: order.status,
+        pickedUpAt: order.pickedUpAt ?? null,
+        itemsReceivedAt: order.itemsReceivedAt ?? null,
         quantity: order.orderItems
           .filter((item) => item.productId === productId)
           .reduce((sum, item) => sum + Math.max(0, Number(item.quantity) || 0), 0),
@@ -166,14 +173,16 @@ export function findScheduleConflicts(input: {
 /**
  * #1856: the rentals that limit a SALE at this outlet, with the days each one still holds from today on.
  * - RESERVED: its planned days (no return day = its pickup day). One whose return day is before today holds nothing.
- * - PICKUPED: its planned days, and today while it is not back (overdue, or no return day).
+ * - PICKUPED: from its real hand-over day (#1860; planned pickup for old rows) to its planned return, and today while
+ *   it is not back (overdue, or no return day). One whose items came back (`itemsReceivedAt`, #1744) holds nothing.
  */
 export function saleHolders(existingOrders: ScheduleExistingOrder[], outletId: number, now: Date): ScheduleExistingOrder[] {
   const todayStart = getAvailabilityCivilDayBounds(toAvailabilityCivilDateKey(now))!.start;
   const holders: ScheduleExistingOrder[] = [];
   for (const order of existingOrders) {
     if (order.outletId !== outletId || !isActiveRental(order.orderType, order.status) || order.deletedAt) continue;
-    let pickup = order.pickupPlanAt;
+    if (order.itemsReceivedAt) continue;
+    let pickup = holdStartAt(order);
     let ret = order.returnPlanAt;
     if (order.status === 'PICKUPED') {
       if (!ret || ret < todayStart) ret = now;

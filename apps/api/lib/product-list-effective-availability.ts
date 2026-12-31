@@ -3,16 +3,16 @@ import { ORDER_TYPE, ORDER_STATUS, OUTLET_USER_ROLES } from '@rentalshop/constan
 import {
   calendarDayAvailability,
   getAvailabilityCivilDayBounds,
+  heldInWindowWhere,
   toAvailabilityCivilDateKey,
+  type HeldOrderDates,
 } from './availability-calendar-days';
 
 export type ProductListEffectiveAvailabilityInput = {
   id: number;
 };
 
-export type CivilDayOrderInput = {
-  pickupPlanAt: Date | null;
-  returnPlanAt: Date | null;
+export type CivilDayOrderInput = HeldOrderDates & {
   quantity: number;
 };
 
@@ -90,8 +90,8 @@ export async function batchTodayEffectiveAvailability(
       },
       outletId,
       deletedAt: null,
-      pickupPlanAt: { lt: rentalEnd },
-      returnPlanAt: { gte: rentalStart },
+      // #1860: a PICKUPED order holds from its real hand-over; received orders hold nothing
+      ...heldInWindowWhere(rentalStart, rentalEnd),
       orderItems: {
         some: {
           productId: { in: productIds },
@@ -101,6 +101,9 @@ export async function batchTodayEffectiveAvailability(
     select: {
       pickupPlanAt: true,
       returnPlanAt: true,
+      status: true,
+      pickedUpAt: true,
+      itemsReceivedAt: true,
       orderItems: {
         where: {
           productId: { in: productIds },
@@ -132,6 +135,9 @@ export async function batchTodayEffectiveAvailability(
       list.push({
         pickupPlanAt: order.pickupPlanAt,
         returnPlanAt: order.returnPlanAt,
+        status: order.status,
+        pickedUpAt: order.pickedUpAt,
+        itemsReceivedAt: order.itemsReceivedAt,
         quantity,
       });
       ordersByProduct.set(productId, list);

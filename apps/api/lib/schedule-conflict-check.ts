@@ -6,7 +6,7 @@
  * `client` is `db.prisma` or the `tx` of the create transaction (POST /api/orders runs the check inside
  * `createOrderOnce`, after the #341 replay lookup).
  */
-import { getAvailabilityCivilDayBounds, toAvailabilityCivilDateKey } from './availability-calendar-days';
+import { getAvailabilityCivilDayBounds, heldInWindowWhere, toAvailabilityCivilDateKey } from './availability-calendar-days';
 import {
   findScheduleConflicts,
   isActiveRental,
@@ -91,9 +91,9 @@ export async function loadScheduleConflicts(
         status: { in: [...SCHEDULE_ACTIVE_STATUSES] },
         deletedAt: null,
         ...(input.excludeOrderId != null ? { id: { not: input.excludeOrderId } } : {}),
-        // Inclusive VN civil-day overlap (same as GET /api/products/[id]/availability)
-        pickupPlanAt: { lt: end },
-        returnPlanAt: { gte: start },
+        // Inclusive VN civil-day overlap (same as GET /api/products/[id]/availability);
+        // #1860: a PICKUPED order holds from its real hand-over, received orders hold nothing
+        ...heldInWindowWhere(start, end),
         orderItems: { some: { productId: { in: productIds } } },
       },
       select: {
@@ -105,6 +105,8 @@ export async function loadScheduleConflicts(
         deletedAt: true,
         pickupPlanAt: true,
         returnPlanAt: true,
+        pickedUpAt: true,
+        itemsReceivedAt: true,
         orderItems: {
           where: { productId: { in: productIds } },
           select: { productId: true, quantity: true },
@@ -271,6 +273,9 @@ export async function loadSaleReservation(
         deletedAt: true,
         pickupPlanAt: true,
         returnPlanAt: true,
+        // #1860: real hand-over / items received
+        pickedUpAt: true,
+        itemsReceivedAt: true,
         orderItems: {
           where: { productId: { in: productIds } },
           select: { productId: true, quantity: true },

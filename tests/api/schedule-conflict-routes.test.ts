@@ -51,10 +51,16 @@ const mockPrisma: any = {
         (o) =>
           o.outletId === where.outletId &&
           (!where.id || o.id !== where.id.not) &&
-          (where.OR
-            ? // #1856 sale check: rentals ending today or later, or out now
-              where.OR.some((c: any) => (c.status ? o.status === c.status : o.returnPlanAt >= c.returnPlanAt.gte))
-            : o.pickupPlanAt < where.pickupPlanAt.lt && o.returnPlanAt >= where.returnPlanAt.gte)
+          // #1860: the overlap check loads with `itemsReceivedAt: null` (received orders hold nothing)
+          (where.itemsReceivedAt !== null || !o.itemsReceivedAt) &&
+          where.OR.some((c: any) => {
+            // #1856 sale check: out now, or ending today or later
+            if (c.status) return o.status === c.status;
+            if (!c.pickupPlanAt && !c.pickedUpAt) return o.returnPlanAt >= c.returnPlanAt.gte;
+            // #1860 overlap check: a branch on the planned pickup, a branch on the real hand-over
+            const from = c.pickedUpAt ? o.pickedUpAt : o.pickupPlanAt;
+            return !!from && from < (c.pickedUpAt ?? c.pickupPlanAt).lt && o.returnPlanAt >= c.returnPlanAt.gte;
+          })
       )
     ),
   },

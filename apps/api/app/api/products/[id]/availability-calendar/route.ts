@@ -7,6 +7,7 @@ import {
   AVAILABILITY_CALENDAR_TIMEZONE,
   calendarDayAvailability,
   getAvailabilityCivilDayBounds,
+  heldInWindowWhere,
 } from '../../../../../lib/availability-calendar-days';
 import { z } from 'zod';
 
@@ -149,9 +150,9 @@ export async function GET(
             },
             outletId: finalOutletId,
             deletedAt: null,
-            pickupPlanAt: { lt: rangeEnd },
-            // Inclusive return civil day: same-day orders store pickup==return at VN midnight
-            returnPlanAt: { gte: rangeStart },
+            // Inclusive return civil day: same-day orders store pickup==return at VN midnight.
+            // #1860: an order handed over before its planned day holds from the hand-over; received ones hold nothing.
+            ...heldInWindowWhere(rangeStart, rangeEnd),
             orderItems: {
               some: { productId },
             },
@@ -159,6 +160,9 @@ export async function GET(
           select: {
             pickupPlanAt: true,
             returnPlanAt: true,
+            status: true,
+            pickedUpAt: true,
+            itemsReceivedAt: true,
             orderItems: {
               where: { productId },
               select: { quantity: true },
@@ -174,6 +178,9 @@ export async function GET(
           orders: orders.map((order) => ({
             pickupPlanAt: order.pickupPlanAt,
             returnPlanAt: order.returnPlanAt,
+            status: order.status,
+            pickedUpAt: order.pickedUpAt,
+            itemsReceivedAt: order.itemsReceivedAt,
             quantity: order.orderItems.reduce((sum, item) => sum + item.quantity, 0),
           })),
         });
