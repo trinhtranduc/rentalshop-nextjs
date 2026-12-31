@@ -17,7 +17,7 @@ protocol OrderServiceProtocol {
     func loadProductAvailability(productId: Int, date: Date, outletId: Int?, completion: @escaping (_ response: ProductAvailabilityResponse?, _ error: NSError?) -> Void)
     func loadProductAvailabilityForDateRange(productId: Int, pickupDate: Date, returnDate: Date, outletId: Int?, completion: @escaping (_ response: ProductAvailabilityResponse?, _ error: NSError?) -> Void)
     func loadProductAvailabilityCalendar(productId: Int, from: Date, to: Date, outletId: Int?, completion: @escaping (_ availableByDate: [String: Int], _ error: NSError?) -> Void)
-    func loadBatchProductAvailability(products: [BatchProductRequest], startDate: Date, endDate: Date, outletId: Int?, excludeOrderId: Int?, completion: @escaping (_ response: BatchAvailabilityResponse?, _ error: NSError?) -> Void)
+    func loadBatchProductAvailability(products: [BatchProductRequest], startDate: Date, endDate: Date, outletId: Int?, excludeOrderId: Int?, forSale: Bool, completion: @escaping (_ response: BatchAvailabilityResponse?, _ error: NSError?) -> Void)
 }
 
 class OrderService: BaseService, OrderServiceProtocol {
@@ -1039,7 +1039,7 @@ class OrderService: BaseService, OrderServiceProtocol {
     
     /// Load batch product availability for multiple products at once
     /// API: POST /api/products/batch-availability
-    func loadBatchProductAvailability(products: [BatchProductRequest], startDate: Date, endDate: Date, outletId: Int?, excludeOrderId: Int? = nil, completion: @escaping (BatchAvailabilityResponse?, NSError?) -> Void) {
+    func loadBatchProductAvailability(products: [BatchProductRequest], startDate: Date, endDate: Date, outletId: Int?, excludeOrderId: Int? = nil, forSale: Bool = false, completion: @escaping (BatchAvailabilityResponse?, NSError?) -> Void) {
         let path = "/api/products/batch-availability"
         
         let startDateString = startDate.dateServerISOString() ?? ""
@@ -1058,6 +1058,11 @@ class OrderService: BaseService, OrderServiceProtocol {
         // When editing an existing order, exclude it from conflict check
         if let excludeOrderId = excludeOrderId {
             requestBody["excludeOrderId"] = excludeOrderId
+        }
+
+        // #1856: the sale cart asks how many units a sale may take (adds `saleAvailable`; nothing else changes)
+        if forSale {
+            requestBody["forSale"] = true
         }
         
         performPOST(

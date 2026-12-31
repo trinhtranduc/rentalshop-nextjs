@@ -16,6 +16,7 @@
 import {
   calendarDayAvailability,
   getAvailabilityCivilDayBounds,
+  holdStartAt,
   toAvailabilityCivilDateKey,
 } from './availability-calendar-days';
 
@@ -39,6 +40,9 @@ export type ScheduleExistingOrder = {
   deletedAt?: Date | null;
   pickupPlanAt: Date | null;
   returnPlanAt: Date | null;
+  /** #1860 a PICKUPED order holds from its real hand-over; received items hold nothing */
+  pickedUpAt?: Date | null;
+  itemsReceivedAt?: Date | null;
   orderItems: Array<{ productId: number | null; quantity: number }>;
 };
 
@@ -131,6 +135,9 @@ export function findScheduleConflicts(input: {
         orderNumber: order.orderNumber,
         pickupPlanAt: order.pickupPlanAt,
         returnPlanAt: order.returnPlanAt,
+        status: order.status,
+        pickedUpAt: order.pickedUpAt ?? null,
+        itemsReceivedAt: order.itemsReceivedAt ?? null,
         quantity: order.orderItems
           .filter((item) => item.productId === productId)
           .reduce((sum, item) => sum + Math.max(0, Number(item.quantity) || 0), 0),
@@ -161,6 +168,101 @@ export function findScheduleConflicts(input: {
   }
 
   return conflicts.sort((a, b) => a.productId - b.productId);
+}
+
+/**
+ * #1856: the rentals that limit a SALE at this outlet, with the days each one still holds from today on.
+ * - RESERVED: its planned days (no return day = its pickup day). One whose return day is before today holds nothing.
+ * - PICKUPED: from its real hand-over day (#1860; planned pickup for old rows) to its planned return, and today while
+ *   it is not back (overdue, or no return day). One whose items came back (`itemsReceivedAt`, #1744) holds nothing.
+ */
+export function saleHolders(existingOrders: ScheduleExistingOrder[], outletId: number, now: Date): ScheduleExistingOrder[] {
+  const todayStart = getAvailabilityCivilDayBounds(toAvailabilityCivilDateKey(now))!.start;
+  const holders: ScheduleExistingOrder[] = [];
+  for (const order of existingOrders) {
+    if (order.outletId !== outletId || !isActiveRental(order.orderType, order.status) || order.deletedAt) continue;
+    if (order.itemsReceivedAt) continue;
+    let pickup = holdStartAt(order);
+    let ret = order.returnPlanAt;
+    if (order.status === 'PICKUPED') {
+      if (!ret || ret < todayStart) ret = now;
+      if (!pickup) pickup = now;
+    } else {
+      if (!pickup) continue;
+      if (!ret) ret = pickup;
+      if (ret < todayStart) continue;
+    }
+    holders.push({ ...order, pickupPlanAt: pickup, returnPlanAt: ret });
+  }
+  return holders;
+}
+
+/**
+ * #1856 (owner 29/12): a SALE may only take the units rentals already on the books do not need. On every VN civil
+ * day D from today to the last day a rental holds: booked(D) > 0 and booked(D) + sold > stock → conflict (the #518
+ * rule with the sale holding every day). Every shop, whatever the overlap setting.
+ *
+ * `addBackByProductId`: units an edited COMPLETED sale already took at this outlet (they count as free again).
+ * `availableByProduct`: stock − the busiest day's booked units (floored at 0), or null when no rental holds the product.
+ */
+export function saleReservationCheck(input: {
+  outletId: number;
+  now: Date;
+  items: ScheduleRequestItem[];
+  stockByProductId: Map<number, number> | Record<number, number>;
+  existingOrders: ScheduleExistingOrder[];
+  addBackByProductId?: Map<number, number> | Record<number, number> | null;
+  productIds?: number[] | null;
+  productNames?: Map<number, string | null> | Record<number, string | null>;
+}): { conflicts: ScheduleConflict[]; availableByProduct: Map<number, number | null> } {
+  const requested = sumRequestedByProduct(input.items);
+  const only = input.productIds ? new Set(input.productIds.map(Number)) : null;
+  const productIds = [...requested.keys()].filter((id) => !only || only.has(id));
+  const availableByProduct = new Map<number, number | null>(productIds.map((id) => [id, null]));
+
+  const holders = saleHolders(input.existingOrders, input.outletId, input.now);
+  if (holders.length === 0 || productIds.length === 0) return { conflicts: [], availableByProduct };
+
+  const stockByProductId = new Map<number, number>();
+  for (const productId of productIds) {
+    const raw = Number(input.stockByProductId instanceof Map ? input.stockByProductId.get(productId) : input.stockByProductId[productId]);
+    const back = Number(
+      input.addBackByProductId instanceof Map ? input.addBackByProductId.get(productId) : input.addBackByProductId?.[productId]
+    );
+    stockByProductId.set(productId, (Number.isFinite(raw) ? raw : 0) + (Number.isFinite(back) ? back : 0));
+  }
+
+  const fromYmd = toAvailabilityCivilDateKey(input.now);
+  const lastReturn = holders.reduce((last, order) => (order.returnPlanAt! > last ? order.returnPlanAt! : last), input.now);
+  const toYmd = toAvailabilityCivilDateKey(lastReturn);
+
+  for (const productId of productIds) {
+    const orders = holders
+      .map((order) => ({
+        pickupPlanAt: order.pickupPlanAt,
+        returnPlanAt: order.returnPlanAt,
+        quantity: order.orderItems
+          .filter((item) => item.productId === productId)
+          .reduce((sum, item) => sum + Math.max(0, Number(item.quantity) || 0), 0),
+      }))
+      .filter((order) => order.quantity > 0);
+    const days = calendarDayAvailability({ stock: stockByProductId.get(productId) ?? 0, orders, fromYmd, toYmd });
+    if (days.some((day) => day.booked > 0)) {
+      availableByProduct.set(productId, Math.min(...days.map((day) => day.available)));
+    }
+  }
+
+  const conflicts = findScheduleConflicts({
+    outletId: input.outletId,
+    pickupPlanAt: input.now,
+    returnPlanAt: lastReturn,
+    items: input.items,
+    stockByProductId,
+    existingOrders: holders,
+    productIds,
+    productNames: input.productNames,
+  });
+  return { conflicts, availableByProduct };
 }
 
 /** UTC bounds for the SQL overlap filter: [VN start of first day, VN start of the day after the last). */

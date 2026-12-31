@@ -5,11 +5,13 @@ export {
   peakHeldInWindow,
   getAvailabilityCivilDayBounds,
   getAvailabilityCivilRangeBounds,
+  heldInWindowWhere,
+  holdStartAt,
   occupiedDateKeysForRange,
   orderOverlapsAvailabilityBounds,
   resolveAvailabilityQueryWindow,
 } from './availability-calendar-days';
-export type { AvailabilityQueryWindow } from './availability-calendar-days';
+export type { AvailabilityQueryWindow, HeldOrderDates } from './availability-calendar-days';
 
 export type AvailabilityOrderDisplayInput = {
   id: number;

@@ -3243,3 +3243,7 @@
 "PRODUCT_VARIANT_NAME_REQUIRED" = "Введите название варианта (не более 40 символов).";
 "PRODUCT_VARIANT_NAME_DUPLICATE" = "Такое название варианта уже есть в товаре.";
 "PRODUCT_VARIANT_LIMIT" = "В одном товаре не более 50 вариантов.";
+
+/* #1856: a sale cannot take units a booked rental needs */
+"cart.saleReserved.tag" = "Забронировано для аренды";
+"cart.saleReserved.notice" = "Этот товар забронирован клиентами для аренды. Продайте только остаток или уменьшите количество.";

@@ -227,11 +227,11 @@ internal fun RowActionButton(action: RowQuickAction, collect: Boolean = false, o
 }
 
 /**
- * #1740 (owner 08/12, spec 10): the tappable "Chưa soạn đồ" / "Sẵn sàng giao". Each keeps its old look ("Chưa soạn đồ":
- * box icon + orange text, no box; "Sẵn sàng giao": the green chip); only the tap is new. A tap sends the other value.
+ * #1740 (owner 08/12): "Chưa soạn đồ" (box icon + orange text, no box) / "Sẵn sàng giao" (the green chip) of an order row.
+ * #1858 (owner 30/12): a state only; a tap on it is a tap on the row (the order detail switches it).
  */
 @Composable
-internal fun ReadyToggleChip(ready: Boolean, onToggle: (Boolean) -> Unit) {
+internal fun ReadyChip(ready: Boolean) {
     val text = stringResource(if (ready) R.string.calendar_v2_ready else R.string.orders_v2_not_prepared)
     val tag = if (ready) "order.row.ready" else "order.row.notPrepared"
     if (ready) {
@@ -240,21 +240,10 @@ internal fun ReadyToggleChip(ready: Boolean, onToggle: (Boolean) -> Unit) {
             modifier = Modifier
                 .clip(RoundedCornerShape(8.dp))
                 .background(DS.Status.Done.fill)
-                .clickable { onToggle(false) }
                 .padding(horizontal = 8.dp, vertical = 4.dp)
-                .semantics {
-                    testTag = tag
-                    role = Role.Button
-                },
+                .semantics { testTag = tag },
         )
     } else {
-        Box(
-            Modifier
-                .clickable { onToggle(true) }
-                .semantics(mergeDescendants = true) {
-                    testTag = tag
-                    role = Role.Button
-                },
-        ) { RowWarningText(text, RowWarning.NOT_PREPARED) }
+        Box(Modifier.semantics(mergeDescendants = true) { testTag = tag }) { RowWarningText(text, RowWarning.NOT_PREPARED) }
     }
 }

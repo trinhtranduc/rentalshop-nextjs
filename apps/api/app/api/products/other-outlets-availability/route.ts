@@ -144,6 +144,8 @@ export const POST = withPermissions(['products.view'], { requireActiveSubscripti
             status: true,
             pickupPlanAt: true,
             returnPlanAt: true,
+            pickedUpAt: true, // #1860
+            itemsReceivedAt: true,
             orderItems: { where: { productId: { in: productIds } }, select: { productId: true, quantity: true } },
           },
         })

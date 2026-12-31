@@ -1226,6 +1226,9 @@
     <string name="v2_order_note_hint">针对整个订单。每件商品的备注在该商品下方。</string>
     <string name="v2_order_note_photos">%1$d 张照片</string>
     <string name="v2_cart_overlap_blocked">门店不允许重叠租赁下单。请更换日期、减少数量或移除已订满的商品。</string>
+    <!-- #1856: a sale line asks more than the rentals already booked leave (tag), and the locked create / save notice -->
+    <string name="sale_reserved_tag">已有租赁预订</string>
+    <string name="sale_reserved_notice">此商品已有客户预订租赁。只能出售剩余数量，或减少数量。</string>
     <string name="v2_cart_discount_too_high">折扣不能大于订单总额（%1$s）</string>
     <string name="v2_create_overlap_title">时间冲突</string>
     <string name="v2_create_overlap_line">%1$s 在 %3$s 缺 %2$d 件（已在%4$s租出）。</string>

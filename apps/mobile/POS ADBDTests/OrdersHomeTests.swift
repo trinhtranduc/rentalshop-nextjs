@@ -1789,19 +1789,21 @@ final class OrderRowItemsTests: XCTestCase {
         XCTAssertEqual(RowQuickAction.takeReturn.primary, .takeReturn)
     }
 
-    func testWorkChipsReadyToggle() {
+    /// #1858 (owner 30/12): the row shows the ready state for every role; only the order detail switches it
+    func testWorkChipsShowTheReadyState() {
         let notReady = TodayWorkRow(id: 1, orderNumber: "1", pickupPlanAt: iso.date(from: "2026-12-07T02:00:00Z"))
         let ready = TodayWorkRow(id: 2, orderNumber: "2", isReadyToDeliver: true)
-        // Without orders.update: as before, "Chưa soạn đồ" not tappable and nothing when ready
-        XCTAssertEqual(OrdersHomeLogic.workChips(notReady, kind: .handOver).last?.readyToggle, nil)
-        XCTAssertTrue(OrdersHomeLogic.workChips(ready, kind: .handOver).isEmpty)
-        // With it: "Chưa soạn đồ" taps to ready, "Sẵn sàng giao" taps back
-        XCTAssertEqual(OrdersHomeLogic.workChips(notReady, kind: .handOver, canToggleReady: true).last?.readyToggle, false)
-        XCTAssertEqual(OrdersHomeLogic.workChips(ready, kind: .handOver, canToggleReady: true).last?.readyToggle, true)
-        // The value just tapped wins until the list reloads
-        XCTAssertEqual(OrdersHomeLogic.workChips(notReady, kind: .handOver, canToggleReady: true, ready: true).last?.readyToggle, true)
+        let notPrepared = OrdersHomeLogic.workChips(notReady, kind: .handOver).last
+        XCTAssertEqual(notPrepared?.ready, false)
+        XCTAssertEqual(notPrepared?.warning, .notPrepared)
+        let readyChips = OrdersHomeLogic.workChips(ready, kind: .handOver)
+        XCTAssertEqual(readyChips.count, 1)
+        XCTAssertEqual(readyChips.last?.ready, true)
+        XCTAssertEqual(readyChips.last?.text, "calendar.v2.ready".localized())
+        XCTAssertNil(readyChips.last?.warning)
         // Never on a return
-        XCTAssertTrue(OrdersHomeLogic.workChips(TodayWorkRow(id: 3, orderNumber: "3"), kind: .takeBack, canToggleReady: true).isEmpty)
+        XCTAssertTrue(OrdersHomeLogic.workChips(TodayWorkRow(id: 3, orderNumber: "3"), kind: .takeBack).isEmpty)
+        XCTAssertTrue(OrdersHomeLogic.workChips(TodayWorkRow(id: 4, orderNumber: "4", isReadyToDeliver: true), kind: .takeBack).isEmpty)
     }
 
     private func dayRow(_ kind: CalendarRowKind, status: String?, ready: Bool? = nil, type: String = "RENT",
@@ -1826,11 +1828,13 @@ final class OrderRowItemsTests: XCTestCase {
 
     func testCalendarChipsOfAHandedOverRowShowTheRealTimeAndNoReadyChip() {
         let done = dayRow(.handOver, status: "PICKUPED", ready: true, pickedUpAt: "2026-12-07T02:15:00Z")
-        let chips = OrdersHomeLogic.calendarChips(done, canToggleReady: true, timeZone: vietnam)
+        let chips = OrdersHomeLogic.calendarChips(done, timeZone: vietnam)
         XCTAssertEqual(chips.map(\.date), ["07/12/26 09:15"])
-        let open = OrdersHomeLogic.calendarChips(dayRow(.handOver, status: "RESERVED"), canToggleReady: true, timeZone: vietnam)
-        XCTAssertEqual(open.map(\.readyToggle), [nil, false])
-        let cancelled = OrdersHomeLogic.calendarChips(dayRow(.handOver, status: "CANCELLED"), canToggleReady: true, timeZone: vietnam)
+        let open = OrdersHomeLogic.calendarChips(dayRow(.handOver, status: "RESERVED"), timeZone: vietnam)
+        XCTAssertEqual(open.map(\.ready), [nil, false])
+        let ready = OrdersHomeLogic.calendarChips(dayRow(.handOver, status: "RESERVED", ready: true), timeZone: vietnam)
+        XCTAssertEqual(ready.map(\.ready), [nil, true])
+        let cancelled = OrdersHomeLogic.calendarChips(dayRow(.handOver, status: "CANCELLED"), timeZone: vietnam)
         XCTAssertEqual(cancelled.count, 1)
     }
 

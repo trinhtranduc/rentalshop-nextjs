@@ -30,6 +30,7 @@ import { parseDepositPlan, recalcAfterTotalChange } from '../../../../../../pack
 import { isInstallmentPayment, shapeOrderPayments } from '../../../../lib/order-payments';
 import { clampOrderDiscount, sumLineTotals } from '../../../../lib/order-discount';
 import {
+  findEditSaleConflicts,
   findEditScheduleConflicts,
   scheduleConflictBody,
   SCHEDULE_CONFLICT_STATUS,
@@ -968,6 +969,22 @@ export const PUT = async (
       if (scheduleConflicts.length > 0) {
         return NextResponse.json(
           scheduleConflictBody(ResponseBuilder.error(ORDER_SCHEDULE_CONFLICT), scheduleConflicts),
+          { status: SCHEDULE_CONFLICT_STATUS }
+        );
+      }
+      // #1856: a COMPLETED sale whose units grow, or that moves outlet, may only take what rentals leave (every shop)
+      const saleConflicts = await findEditSaleConflicts(db.prisma as unknown as ScheduleDbClient, {
+        existingOrder,
+        next: {
+          orderType: validUpdateData.orderType,
+          status: validUpdateData.status,
+          outletId: validUpdateData.outletId,
+          orderItems: validUpdateData.orderItems,
+        },
+      });
+      if (saleConflicts.length > 0) {
+        return NextResponse.json(
+          scheduleConflictBody(ResponseBuilder.error(ORDER_SCHEDULE_CONFLICT), saleConflicts),
           { status: SCHEDULE_CONFLICT_STATUS }
         );
       }

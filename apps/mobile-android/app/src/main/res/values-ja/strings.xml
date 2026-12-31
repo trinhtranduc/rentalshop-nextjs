@@ -1226,6 +1226,9 @@
     <string name="v2_order_note_hint">注文全体に対するメモです。各商品のメモは、その商品の下に表示されます。</string>
     <string name="v2_order_note_photos">写真 %1$d枚</string>
     <string name="v2_cart_overlap_blocked">このショップでは予約が重複する注文を作成できません。日付を変更するか、数量を減らすか、在庫切れの商品を外してください。</string>
+    <!-- #1856: a sale line asks more than the rentals already booked leave (tag), and the locked create / save notice -->
+    <string name="sale_reserved_tag">レンタル予約あり</string>
+    <string name="sale_reserved_notice">この商品はレンタルの予約が入っています。残りの数だけ販売するか、数量を減らしてください。</string>
     <string name="v2_cart_discount_too_high">割引額は注文合計（%1$s）を超えることはできません</string>
     <string name="v2_create_overlap_title">予約の重複</string>
     <string name="v2_create_overlap_line">%1$s は %3$s に %2$d点不足しています（%4$s にレンタル中）。</string>

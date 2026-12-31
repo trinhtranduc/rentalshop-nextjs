@@ -1226,6 +1226,9 @@
     <string name="v2_order_note_hint">Для всего заказа. Примечание к каждой позиции — под ней.</string>
     <string name="v2_order_note_photos">%1$d фото</string>
     <string name="v2_cart_overlap_blocked">Магазин не разрешает создавать заказы на пересекающиеся даты. Измените даты, уменьшите количество или уберите позиции, которых нет в наличии.</string>
+    <!-- #1856: a sale line asks more than the rentals already booked leave (tag), and the locked create / save notice -->
+    <string name="sale_reserved_tag">Забронировано для аренды</string>
+    <string name="sale_reserved_notice">Этот товар забронирован клиентами для аренды. Продайте только остаток или уменьшите количество.</string>
     <string name="v2_cart_discount_too_high">Скидка не может быть больше суммы заказа (%1$s)</string>
     <string name="v2_create_overlap_title">Пересечение дат</string>
     <string name="v2_create_overlap_line">На %3$s не хватает %2$d шт. у %1$s (уже арендовано в %4$s).</string>

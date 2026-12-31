@@ -26,8 +26,6 @@ final class OrdersViewController: BaseViewControler {
     /// #1740: the rows whose "N món" box is open
     private let itemsExpansion = RowItemsExpansion()
     private let rowHeights = RowHeightCache() // #1740
-    /// #1740: "Sẵn sàng giao" just tapped on a row, shown until the reloaded list says the same
-    private var readyOverrides: [Int: Bool] = [:]
     private var isPullRefreshing = false
     /// Search mode (board VL-tim): the field has focus or holds a query
     private var isSearchMode = false
@@ -563,7 +561,6 @@ final class OrdersViewController: BaseViewControler {
     private func render() {
         updateHeader()
         rowsShowFullPhone = RowPhoneSetting.showsFull
-        dropSettledReadyOverrides()
         listView.reloadData()
         switch viewModel.state {
         case .loading where !isPullRefreshing:
@@ -693,38 +690,6 @@ final class OrdersViewController: BaseViewControler {
         UIApplication.shared.open(url)
     }
 
-    /// #1740: a tapped "Sẵn sàng giao" stays until the list from the server says the same
-    private func dropSettledReadyOverrides() {
-        guard !readyOverrides.isEmpty else { return }
-        var serverReady: [Int: Bool] = [:]
-        for section in viewModel.sections {
-            for row in section.rows {
-                if case .work(let work, .handOver) = row { serverReady[work.id] = work.isReadyToDeliver }
-            }
-        }
-        readyOverrides = readyOverrides.filter { id, ready in serverReady[id].map { $0 != ready } ?? false }
-    }
-
-    /// #1740: "Chưa soạn đồ" ↔ "Sẵn sàng giao" from a Việc cần làm row: the detail switch's request, shown at once,
-    /// undone with the error when it fails
-    private func setReady(orderId: Int, ready: Bool) {
-        readyOverrides[orderId] = ready
-        listView.reloadData()
-        OrderService.shared.updateOrder(orderId: orderId, request: UpdateOrderRequest.updateReadyToDeliver(ready)) { [weak self] _, error in
-            DispatchQueue.main.async {
-                guard let self else { return }
-                if let error {
-                    self.readyOverrides[orderId] = nil
-                    self.listView.reloadData()
-                    UIAlertController.errorAlert(parent: self, error: error)
-                    return
-                }
-                OrdersChangeSignal.post()
-                self.viewModel.reload(quiet: true)
-            }
-        }
-    }
-
     /// Same flow as a push notification: load the detail by numeric id, then the current detail screen.
     /// #1740: `start` opens the hand-over / return sheet at once and comes back here after it
     private func openOrder(id: Int, start: RowQuickAction? = nil) {
@@ -797,18 +762,10 @@ extension OrdersViewController: UITableViewDataSource, UITableViewDelegate {
         let cell = listView.dequeueReusableCell(withIdentifier: OrderRowCell.reuseId, for: indexPath) as! OrderRowCell
         let section = viewModel.sections[indexPath.section]
         let row = section.rows[indexPath.row]
-        // #1740: Giao đồ / Nhận trả on a Việc cần làm row (the new detail runs it); "Chưa soạn đồ" with orders.update
+        // #1740: Giao đồ / Nhận trả on a Việc cần làm row (the new detail runs it). #1858: the ready chip is a state only
         cell.onQuickAction = nil
-        cell.onToggleReady = nil
-        cell.readyOverride = nil
-        if case .work(let work, let kind) = row, !viewModel.isSearching {
-            if OrderDetailRouter.usesNewDetail {
-                cell.onQuickAction = { [weak self] action in self?.openOrder(id: work.id, start: action) }
-            }
-            if kind == .handOver, PermissionManager.shared.hasPermission("orders.update") {
-                cell.onToggleReady = { [weak self] ready in self?.setReady(orderId: work.id, ready: ready) }
-                cell.readyOverride = readyOverrides[work.id]
-            }
+        if case .work(let work, _) = row, !viewModel.isSearching, OrderDetailRouter.usesNewDetail {
+            cell.onQuickAction = { [weak self] action in self?.openOrder(id: work.id, start: action) }
         }
         cell.configure(row, context: context(for: section), hidesMoney: hidesMoney, expansion: itemsExpansion)
         cell.onCall = { [weak self] phone in self?.call(phone) }

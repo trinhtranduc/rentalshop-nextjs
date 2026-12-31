@@ -6,7 +6,9 @@ import { handleApiError, ResponseBuilder, formatFullName } from '@rentalshop/uti
 import {
   aggregateConflictingQuantities,
   buildAvailabilityMetrics,
+  heldInWindowWhere,
   mapAvailabilityOrderDisplay,
+  orderOverlapsAvailabilityBounds,
   peakHeldInWindow,
   resolveAvailabilityQueryWindow,
   resolveTotalAvailableStock,
@@ -300,7 +302,7 @@ export async function GET(
         queryVersion: 'v2-simplified-overlap'
       });
 
-      const conflictingOrders = await db.prisma.order.findMany({
+      const loadedOrders = await db.prisma.order.findMany({
         where: {
           orderType: ORDER_TYPE.RENT as any, // Only RENT orders affect rental availability
           status: {
@@ -313,8 +315,8 @@ export async function GET(
           ...(excludeOrderId ? { id: { not: excludeOrderId } } : {}),
           // Overlap (inclusive VN civil days of the window, #590): orderPickup < day-bounds end AND orderReturn >= start
           // Same-day rentals store pickup==return at VN midnight — `gt` would miss them.
-          pickupPlanAt: { lt: resolvedWindow.bounds.end },
-          returnPlanAt: { gte: resolvedWindow.bounds.start },
+          // #1860: the pickup is the real hand-over of a PICKUPED order; received orders hold nothing.
+          ...heldInWindowWhere(resolvedWindow.bounds.start, resolvedWindow.bounds.end),
           orderItems: {
             some: {
               productId: productId,
@@ -351,6 +353,9 @@ export async function GET(
           pickupPlanAt: 'asc'
         }
       });
+
+      // #1860: the query loads a superset; keep the orders that hold a day of the window
+      const conflictingOrders = loadedOrders.filter((order) => orderOverlapsAvailabilityBounds(order, resolvedWindow.bounds));
 
       console.log('🔍 Conflicting orders found:', conflictingOrders.length, conflictingOrders.map(o => ({
         id: o.id, orderNumber: o.orderNumber, status: o.status, outletId: o.outletId,
@@ -416,6 +421,9 @@ export async function GET(
         orders: conflictingOrders.map((order) => ({
           pickupPlanAt: order.pickupPlanAt,
           returnPlanAt: order.returnPlanAt,
+          status: order.status,
+          pickedUpAt: order.pickedUpAt,
+          itemsReceivedAt: order.itemsReceivedAt,
           quantity: order.orderItems.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0),
         })),
       });

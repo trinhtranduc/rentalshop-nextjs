@@ -98,6 +98,7 @@ private class RecordingRepository(private val available: Boolean) : Availability
         startDate: LocalDate,
         endDate: LocalDate,
         excludeOrderId: Int?,
+        forSale: Boolean,
     ): Map<Int, ProductAvailability> {
         this.requests = requests
         this.excludeOrderId = excludeOrderId

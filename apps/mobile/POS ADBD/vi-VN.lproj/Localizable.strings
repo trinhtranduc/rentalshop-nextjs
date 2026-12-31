@@ -3459,3 +3459,7 @@
 "PRODUCT_VARIANT_NAME_REQUIRED" = "Nhập tên loại (tối đa 40 ký tự).";
 "PRODUCT_VARIANT_NAME_DUPLICATE" = "Tên loại này đã có trong sản phẩm.";
 "PRODUCT_VARIANT_LIMIT" = "Một sản phẩm có tối đa 50 loại.";
+
+/* #1856: a sale cannot take units a booked rental needs */
+"cart.saleReserved.tag" = "Đã có khách đặt thuê";
+"cart.saleReserved.notice" = "Món đã có khách đặt thuê. Chỉ bán phần còn lại hoặc bớt số lượng.";

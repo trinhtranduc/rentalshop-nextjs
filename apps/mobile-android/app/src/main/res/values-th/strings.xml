@@ -1226,6 +1226,9 @@
     <string name="v2_order_note_hint">สำหรับทั้งออเดอร์ หมายเหตุของแต่ละรายการอยู่ใต้รายการนั้น</string>
     <string name="v2_order_note_photos">%1$d รูป</string>
     <string name="v2_cart_overlap_blocked">ร้านนี้ไม่อนุญาตให้สร้างออเดอร์ที่จองซ้อนวัน กรุณาเปลี่ยนวัน ลดจำนวน หรือเอารายการที่จองเต็มแล้วออก</string>
+    <!-- #1856: a sale line asks more than the rentals already booked leave (tag), and the locked create / save notice -->
+    <string name="sale_reserved_tag">มีลูกค้าจองเช่าแล้ว</string>
+    <string name="sale_reserved_notice">สินค้านี้มีลูกค้าจองเช่าแล้ว ขายได้เฉพาะจำนวนที่เหลือ หรือลดจำนวนลง</string>
     <string name="v2_cart_discount_too_high">ส่วนลดต้องไม่มากกว่ายอดรวมของออเดอร์ (%1$s)</string>
     <string name="v2_create_overlap_title">วันจองซ้อนทับ</string>
     <string name="v2_create_overlap_line">%1$s ไม่พอ %2$d ชิ้น วัน %3$s (เช่าไปแล้วในออเดอร์ %4$s)</string>

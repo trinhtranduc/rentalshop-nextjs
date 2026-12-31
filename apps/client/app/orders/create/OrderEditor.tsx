@@ -58,7 +58,18 @@ import {
   rentedEditLocks,
   rentedEditMoney,
 } from './create-model';
-import { allowsOverlap, conflictFromResult, ctaState, dayRangeText, orderListText, type BatchResultLike, type LineConflict } from './schedule-model';
+import {
+  allowsOverlap,
+  conflictFromResult,
+  ctaState,
+  dayRangeText,
+  orderListText,
+  saleAvailableOf,
+  saleHeldProducts,
+  saleStock,
+  type BatchResultLike,
+  type LineConflict,
+} from './schedule-model';
 import { asksOtherOutlets, otherOutletsKey, otherOutletsRequest, otherOutletsText, shortProductIds, type OtherOutlet } from './other-outlets-model';
 import { CartLineRow, CustomerDialog, DaysDialog, Modal, MoneyInput, ProductCard, fieldClass, type LineStatus, type StockView } from './parts';
 import { useLoyalty } from './useLoyalty';
@@ -208,6 +219,8 @@ function useAvailability(ids: number[], orderType: OrderType, pickup: string, re
           timeZone: SHOP_TIMEZONE,
           outletId: outletId as number,
           ...(excludeOrderId ? { excludeOrderId } : {}),
+          // #1856: a sale may only take the units rentals booked for today or later do not need (saleAvailable)
+          ...(orderType === 'SALE' ? { forSale: true } : {}),
         } as Parameters<typeof productsApi.checkBatchProductAvailability>[0])
         .then((res) => save(part, ((res.success && res.data?.results) || []) as unknown as BatchResultLike[]))
         .catch(() => save(part, null));
@@ -218,8 +231,11 @@ function useAvailability(ids: number[], orderType: OrderType, pickup: string, re
     (id: number): StockView => {
       if (!ready) return orderType === 'RENT' ? { kind: 'noDays' } : { kind: 'unknown' };
       if (store.key !== key || !store.map.has(id)) return { kind: 'loading' };
-      const s = stockOf(store.map.get(id) || undefined, outletId);
-      return s ? { kind: 'stock', stock: s } : { kind: 'unknown' };
+      const answer = store.map.get(id) || undefined;
+      const s = stockOf(answer, outletId);
+      if (!s) return { kind: 'unknown' };
+      // #1856 a sale shows what it may take when rentals hold the product, else today's stock as before
+      return { kind: 'stock', stock: orderType === 'SALE' ? saleStock(s, saleAvailableOf(answer)) : s };
     },
     [ready, orderType, store, key, outletId],
   );
@@ -577,8 +593,39 @@ export function OrderEditor({ order }: { order?: OrderLike & { id: number; order
     return map;
   }, [resultOf, lines, orderType, pickup, ret, outletId]);
   const cta = ctaState(orderType === 'RENT', conflicts.size, overlap.allowed);
+  // #1856 sale lines that rentals booked for today or later need: "Tạo đơn" / "Lưu" is locked in every shop
+  // (the overlap setting is about rentals). An edit only checks a product raised above what the saved sale has.
+  const savedUnits = useMemo(() => {
+    if (!draft) return null;
+    const map = new Map<number, number>();
+    draft.lines.forEach((l) => map.set(l.productId, (map.get(l.productId) ?? 0) + l.quantity));
+    return map;
+  }, [draft]);
+  const saleHeld = useMemo(
+    () =>
+      saleHeldProducts({
+        checked: orderType === 'SALE' && (!editing || order?.status === 'COMPLETED'),
+        lines,
+        saleAvailable: (id) => saleAvailableOf(resultOf(id)),
+        saved: savedUnits,
+      }),
+    [orderType, editing, order?.status, lines, resultOf, savedUnits],
+  );
+  const saleBlocked = saleHeld.size > 0;
+  // #1856 a sale refused with 409 ORDER_SCHEDULE_CONFLICT: the app-wide toast (useGlobalErrorHandler) would show the
+  // rental sentence of errors.json, so it is held back while a sale is being saved and submit() shows the sale one.
+  // A capture listener on window runs before the app-wide (bubble) one.
+  const holdScheduleToast = useRef(false);
+  useEffect(() => {
+    const hold = (e: Event) => {
+      if (holdScheduleToast.current && (e as CustomEvent<{ code?: string }>).detail?.code === 'ORDER_SCHEDULE_CONFLICT') e.stopImmediatePropagation();
+    };
+    window.addEventListener('api-error', hold, true);
+    return () => window.removeEventListener('api-error', hold, true);
+  }, []);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const statusOf = (l: Pick<CartLine, 'productId'>): LineStatus => {
+    if (saleHeld.has(l.productId)) return { kind: 'conflict', text: t('editor.overlap.saleTag') };
     const c = conflicts.get(l.productId);
     if (c) {
       const range = dayRangeText(c.dayKeys);
@@ -790,7 +837,7 @@ export function OrderEditor({ order }: { order?: OrderLike & { id: number; order
       if (missing === 'customer') setCustomerOpen(true);
       return;
     }
-    if (cta === 'blocked' || discountTooHigh || stagesOver) return;
+    if (cta === 'blocked' || saleBlocked || discountTooHigh || stagesOver) return;
     // A new order is confirmed first (iOS CreateOrderConfirmSheet, #569); an edit only on a schedule overlap
     if (!confirmed && (!editing || cta === 'warn')) {
       setConfirmOpen(true);
@@ -800,6 +847,7 @@ export function OrderEditor({ order }: { order?: OrderLike & { id: number; order
     const payload = payloadNow();
     if (!payload) return;
     setSubmitting(true);
+    holdScheduleToast.current = orderType === 'SALE';
     try {
       if (order) {
         const res = await ordersApi.updateOrder(order.id, {
@@ -824,7 +872,10 @@ export function OrderEditor({ order }: { order?: OrderLike & { id: number; order
       // Any other error keeps the confirm open for a retry
       if (e instanceof Error && e.message === 'ORDER_SCHEDULE_CONFLICT') {
         setConfirmOpen(false);
-        overlap.set(false);
+        // #1856 a sale is refused because rentals hold the units (every shop): its own sentence, not the rental one,
+        // and the shop's overlap setting is left as it is
+        if (orderType === 'SALE') toastError(t('editor.overlap.saleBlocked'));
+        else overlap.set(false);
         availability.refresh();
       }
       // #1189: the day-block price list changed: reload the products and price the lines again (the message is shown above)
@@ -839,6 +890,7 @@ export function OrderEditor({ order }: { order?: OrderLike & { id: number; order
           .catch(() => undefined);
       }
     } finally {
+      holdScheduleToast.current = false;
       setSubmitting(false);
     }
   };
@@ -1345,10 +1397,17 @@ export function OrderEditor({ order }: { order?: OrderLike & { id: number; order
                 {t('editor.overlap.blocked')}
               </p>
             )}
+            {saleBlocked && (
+              <p className="m-0 rounded-xl bg-ar-danger-soft px-3 py-2.5 text-sm font-medium text-ar-danger" role="alert" data-testid="sale-held">
+                {t('editor.overlap.saleBlocked')}
+              </p>
+            )}
             <button
               type="button"
               onClick={() => void submit()}
-              disabled={submitting || compressing || cta === 'blocked' || !!discountTooHigh || stagesOver || (!!missing && missing !== 'days' && missing !== 'customer')}
+              disabled={
+                submitting || compressing || cta === 'blocked' || saleBlocked || !!discountTooHigh || stagesOver || (!!missing && missing !== 'days' && missing !== 'customer')
+              }
               className="h-[52px] flex-none shrink-0 rounded-[14px] bg-ar-primary text-base font-semibold text-ar-on-primary hover:opacity-95 disabled:opacity-50"
             >
               {submitLabel}

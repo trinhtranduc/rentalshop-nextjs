@@ -57,6 +57,9 @@ final class CartV2ViewController: BaseViewControler {
     private var otherBranchesGeneration = 0
     private var otherBranchesRequest: DataRequest?
     private lazy var blockedNotice: UIView = CartOverlapViews.notice("cart.overlap.blocked".localized(), style: .blocked)
+    /// #1856: units a sale may take, by product, for products a booked rental holds (from batch availability `forSale`)
+    private var saleLimits: [Int: Int] = [:]
+    private lazy var saleReservedNotice: UIView = CartOverlapViews.notice("cart.saleReserved.notice".localized(), style: .blocked)
     /// #1067: holds the red "Giảm giá không được lớn hơn tổng đơn (X)" notice while the saved discount is above the lines
     private let discountNoticeHost: UIStackView = {
         let host = UIStackView()
@@ -84,6 +87,18 @@ final class CartV2ViewController: BaseViewControler {
 
     private var ctaState: ScheduleConflictLogic.CtaState {
         ScheduleConflictLogic.ctaState(isRent: isRent, conflicts: currentConflicts, allowOverlap: OverlapSetting.isAllowed)
+    }
+
+    /// #1856: sale lines that take units a booked rental needs (every shop, whatever the overlap setting is)
+    private var saleBlockedIds: Set<Int> {
+        let original = cart.isEditMode ? cart.editOriginal : nil
+        let saved = original.map { Dictionary($0.lines.map { ($0.productId, $0.quantity) }, uniquingKeysWith: +) }
+        return SaleReservationLogic.blockedProductIds(items: cart.items.map { ($0.productId, $0.quantity) }, limits: saleLimits,
+                                                      isRent: isRent, saved: saved, savedStatus: original?.status)
+    }
+
+    private var saleCtaState: ScheduleConflictLogic.CtaState {
+        SaleReservationLogic.ctaState(isRent: isRent, blocked: saleBlockedIds)
     }
 
     override func viewDidLoad() {
@@ -222,10 +237,11 @@ final class CartV2ViewController: BaseViewControler {
         // #518 (board GH-trung-tat): the "no overlapping orders" notice sits above the CTA row while it is blocked
         [texts, ctaButton].forEach(ctaRow.addSubview)
         buildEditBar()
-        let bottomColumn = UIStackView(arrangedSubviews: [discountNoticeHost, blockedNotice, ctaRow, editBar])
+        let bottomColumn = UIStackView(arrangedSubviews: [discountNoticeHost, blockedNotice, saleReservedNotice, ctaRow, editBar])
         bottomColumn.axis = .vertical
         bottomColumn.spacing = 10
         blockedNotice.isHidden = true
+        saleReservedNotice.isHidden = true
         [line, bottomColumn].forEach(bottom.addSubview)
         view.addSubview(bottom)
         bottom.snp.makeConstraints { make in
@@ -408,8 +424,9 @@ final class CartV2ViewController: BaseViewControler {
         let discountProblem = CartV2Logic.cartDiscountError(cart)
         renderDiscountNotice(discountProblem)
         let stagesExceed = cart.isStagedRental && DepositPlanMath.exceedsTotal(cart.stagedPreview(), total: cart.totalAmount)
-        let blocked = ctaState == .blocked || discountProblem != nil || stagesExceed
+        let blocked = ctaState == .blocked || saleCtaState == .blocked || discountProblem != nil || stagesExceed
         blockedNotice.isHidden = ctaState != .blocked
+        saleReservedNotice.isHidden = saleCtaState != .blocked
         ctaButton.isEnabled = !blocked
         ctaButton.backgroundColor = blocked ? UIColor(hexString: "CBD5E1") : DS.Color.primary
         ctaButton.alpha = cart.items.isEmpty && !blocked ? 0.5 : 1
@@ -780,6 +797,13 @@ final class CartV2ViewController: BaseViewControler {
             label.accessibilityIdentifier = "cart.otherBranches"
             column.addArrangedSubview(label)
         }
+        // #1856: a sale line that takes units a booked rental needs; the pill beside the name says how many are left
+        // and opens the product calendar with the rental days
+        if saleBlockedIds.contains(item.productId) {
+            let label = V2.label("cart.saleReserved.tag".localized(), size: DS.TextSize.secondary, color: UIColor(hexString: "B91C1C"), lines: 0)
+            label.accessibilityIdentifier = "cart.saleReserved"
+            column.addArrangedSubview(label)
+        }
         column.axis = .vertical
         column.spacing = 6
         column.alignment = .fill
@@ -987,7 +1011,8 @@ final class CartV2ViewController: BaseViewControler {
         let rent = isRent
         let names = Dictionary(cart.items.map { ($0.productId, $0.productName ?? "") }, uniquingKeysWith: { first, _ in first })
         OrderService.shared.loadBatchProductAvailability(products: requests, startDate: start, endDate: end,
-                                                         outletId: outletId, excludeOrderId: cart.orderId) { [weak self] response, _ in
+                                                         outletId: outletId, excludeOrderId: cart.orderId,
+                                                         forSale: !rent) { [weak self] response, _ in
             DispatchQueue.main.async {
                 guard let self, token == self.availabilityGeneration, let results = response?.data?.results else { return }
                 // #518: which lines are booked out on which days, from the same answer (no extra call)
@@ -1000,11 +1025,20 @@ final class CartV2ViewController: BaseViewControler {
                         }
                     }
                 }
-                let conflictsChanged = found != self.conflicts
+                // #1856: a sale counts only the units booked rentals leave
+                var limits: [Int: Int] = [:]
+                if !rent {
+                    for result in results {
+                        if let left = result.saleAvailable { limits[result.productId] = left }
+                    }
+                }
+                let conflictsChanged = found != self.conflicts || limits != self.saleLimits
                 self.conflicts = found
+                self.saleLimits = limits
                 var posted = false
                 for result in results {
-                    let available = result.availabilityByOutlet?.first?.effectivelyAvailable ?? result.totalAvailableStock ?? 0
+                    let today = result.availabilityByOutlet?.first?.effectivelyAvailable ?? result.totalAvailableStock ?? 0
+                    let available = rent ? today : SaleReservationLogic.available(saleAvailable: result.saleAvailable, todayAvailable: today)
                     let ok = result.isAvailable && available >= result.requestedQuantity
                     if CartStore.shared.updateAvailabilityStatus(for: result.productId,
                                                                  status: AvailabilityStatus(isAvailable: ok, available: available)) {
@@ -1286,7 +1320,7 @@ final class CartV2ViewController: BaseViewControler {
         // A double tap must not open two previews or sheets (#341)
         guard PadSplit.cartIsInFront(self, top: navigationController?.topViewController), presentedViewController == nil else { return }
         // #518 OFF: blocked until the dates, quantities or lines change (the button is disabled too)
-        guard ctaState != .blocked, CartV2Logic.cartDiscountError(cart) == nil else { return }
+        guard ctaState != .blocked, saleCtaState != .blocked, CartV2Logic.cartDiscountError(cart) == nil else { return }
         HapticFeedback.medium()
         // #1685: never submit a pickup day before today; say why and open the days again
         if dropPastPickupDays() {
@@ -1332,7 +1366,7 @@ final class CartV2ViewController: BaseViewControler {
                     // The sheet and the cart stay; the next tap retries
                     self.editSubmission.failed()
                     sheet?.setBusy(false)
-                    UIAlertController.errorAlert(parent: sheet ?? self, error: error)
+                    self.showSubmitError(error, sheet: sheet)
                     self.reloadBlockTablesIfNeeded(after: error)
                     return
                 }
@@ -1438,6 +1472,27 @@ final class CartV2ViewController: BaseViewControler {
 
     /// #1189: 400 BLOCK_PRICE_MISMATCH = a product's day table changed after the line was added. Load the products of
     /// the block lines again; the lines take the new table and the next confirm sends the new price.
+    /// #1856: a sale the API refused because rentals booked the units says so (old text: the rental sentence), and the
+    /// cart asks for the numbers again so the lines show what is left
+    /// The confirm sheet closes first, since a retry from it would get the same answer
+    private func showSubmitError(_ error: Error, sheet: UIViewController?) {
+        let code = (error as NSError).userInfo[NSError.apiCodeKey] as? String
+        guard SaleReservationLogic.showsSaleNotice(isRent: isRent, apiCode: code) else {
+            UIAlertController.errorAlert(parent: sheet ?? self, error: error)
+            return
+        }
+        fetchAvailability()
+        let show = { [weak self] in
+            guard let self else { return }
+            UIAlertController.alert(parent: self, title: "Error".localized(), message: "cart.saleReserved.notice".localized())
+        }
+        if let sheet, sheet.presentingViewController != nil {
+            sheet.dismiss(animated: true, completion: show)
+        } else {
+            show()
+        }
+    }
+
     private func reloadBlockTablesIfNeeded(after error: Error) {
         guard BlockPricingError.isPriceMismatch(error) else { return }
         let ids = Set(cart.items.filter { $0.pricingType?.uppercased() == "BLOCK" }.map { $0.productId })
@@ -1469,7 +1524,7 @@ final class CartV2ViewController: BaseViewControler {
                     // The cart stays; the next confirm retries with the same key
                     self.submission.failed()
                     sheet?.setBusy(false)
-                    UIAlertController.errorAlert(parent: sheet ?? self, error: error)
+                    self.showSubmitError(error, sheet: sheet)
                     self.reloadBlockTablesIfNeeded(after: error)
                     return
                 }

@@ -3246,3 +3246,7 @@ Abra el Calendario y lo verá.";
 "PRODUCT_VARIANT_NAME_REQUIRED" = "Escribe un nombre para la variante (máximo 40 caracteres).";
 "PRODUCT_VARIANT_NAME_DUPLICATE" = "Este nombre de variante ya existe en el producto.";
 "PRODUCT_VARIANT_LIMIT" = "Un producto tiene como máximo 50 variantes.";
+
+/* #1856: a sale cannot take units a booked rental needs */
+"cart.saleReserved.tag" = "Reservado para alquiler";
+"cart.saleReserved.notice" = "Hay clientes que reservaron este artículo para alquilar. Venda solo lo que queda o reduzca la cantidad.";

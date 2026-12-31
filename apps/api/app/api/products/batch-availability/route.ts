@@ -3,7 +3,16 @@ import { withPermissions } from '@rentalshop/auth/server';
 import { db } from '@rentalshop/database';
 import { ORDER_TYPE, ORDER_STATUS, USER_ROLE, isOutletRole } from '@rentalshop/constants';
 import { handleApiError, ResponseBuilder, formatFullName } from '@rentalshop/utils';
-import { calculateEffectivelyAvailable, peakHeldInWindow, resolveTotalAvailableStock, resolveAvailabilityQueryWindow, AVAILABILITY_CALENDAR_TIMEZONE } from '../../../../lib/availability';
+import {
+  calculateEffectivelyAvailable,
+  heldInWindowWhere,
+  orderOverlapsAvailabilityBounds,
+  peakHeldInWindow,
+  resolveTotalAvailableStock,
+  resolveAvailabilityQueryWindow,
+  AVAILABILITY_CALENDAR_TIMEZONE,
+} from '../../../../lib/availability';
+import { loadSaleReservation, type ScheduleDbClient } from '../../../../lib/schedule-conflict-check';
 import { z } from 'zod';
 
 // Validation schema for batch availability request
@@ -28,6 +37,9 @@ const batchAvailabilitySchema = z.object({
   outletId: z.coerce.number().int().positive().optional(),
   // Exclude a specific order from conflict check (used when editing an existing order)
   excludeOrderId: z.coerce.number().int().positive().optional(),
+  // #1856: the sale carts ask how many units can be sold without leaving a future rental short (adds saleAvailable /
+  // saleConflict to each result; nothing else changes)
+  forSale: z.boolean().optional(),
 }).refine((data) => {
   // For RENT orders: Either 'date' or both 'startDate' and 'endDate' must be provided
   // For SALE orders: Dates are optional and will be ignored even if provided
@@ -107,7 +119,8 @@ export const POST = withPermissions(['products.view'], { requireActiveSubscripti
         includeTimePrecision, 
         timeZone,
         outletId: queryOutletId,
-        excludeOrderId
+        excludeOrderId,
+        forSale
       } = parsed.data;
 
       // Normalize to products array format
@@ -314,11 +327,11 @@ export const POST = withPermissions(['products.view'], { requireActiveSubscripti
         // Inclusive VN civil days (#590, #575): the order's pickup day ≤ last day AND its return day ≥ first day,
         // on the half-open bounds [first day 00:00 VN, day after the last 00:00 VN).
         // Same rule as GET /api/products/[id]/availability, the calendar and the #518 schedule check.
+        // #1860: a PICKUPED order holds from its real hand-over (`pickedUpAt`); received orders hold nothing.
+        const held = heldInWindowWhere(dayBoundsStart as Date, dayBoundsEnd as Date);
+        whereClause.itemsReceivedAt = held.itemsReceivedAt;
         whereClause.OR = [
-          {
-            pickupPlanAt: { lt: dayBoundsEnd },
-            returnPlanAt: { gte: dayBoundsStart },
-          },
+          ...held.OR,
           // No planned return: held when picked up inside the window (unchanged rule)
           {
             returnPlanAt: null,
@@ -345,7 +358,7 @@ export const POST = withPermissions(['products.view'], { requireActiveSubscripti
         ];
       }
 
-      const conflictingOrders = await db.prisma.order.findMany({
+      const loadedOrders = await db.prisma.order.findMany({
         where: whereClause,
         include: {
           orderItems: {
@@ -377,6 +390,11 @@ export const POST = withPermissions(['products.view'], { requireActiveSubscripti
           pickupPlanAt: 'asc',
         },
       });
+      // #1860: RENT loads a superset (planned pickup or real hand-over); keep the orders that hold a day of the window
+      const rentBounds = orderType === 'RENT' && dayBoundsStart && dayBoundsEnd ? { start: dayBoundsStart, end: dayBoundsEnd } : null;
+      const conflictingOrders = rentBounds
+        ? loadedOrders.filter((order) => orderOverlapsAvailabilityBounds(order, rentBounds))
+        : loadedOrders;
 
       // Group conflicts by product ID
       const conflictsByProduct = new Map<number, typeof conflictingOrders>();
@@ -558,6 +576,9 @@ export const POST = withPermissions(['products.view'], { requireActiveSubscripti
                   .map((order) => ({
                     pickupPlanAt: order.pickupPlanAt,
                     returnPlanAt: order.returnPlanAt,
+                    status: order.status,
+                    pickedUpAt: order.pickedUpAt,
+                    itemsReceivedAt: order.itemsReceivedAt,
                     quantity: order.orderItems
                       .filter((item: { productId: number; quantity: number }) => item.productId === productId)
                       .reduce((sum: number, item: { quantity: number }) => sum + (Number(item.quantity) || 0), 0),
@@ -640,9 +661,46 @@ export const POST = withPermissions(['products.view'], { requireActiveSubscripti
         })
       );
 
+      // #1856: what POST /api/orders would allow for a sale of these quantities (same check, same numbers)
+      let saleResults = results;
+      if (forSale) {
+        let addBackByProductId: Map<number, number> | null = null;
+        if (excludeOrderId) {
+          const edited = await db.prisma.order.findFirst({
+            where: { id: excludeOrderId, deletedAt: null },
+            select: { orderType: true, status: true, outletId: true, orderItems: { select: { productId: true, quantity: true } } },
+          });
+          // An edited COMPLETED sale at this outlet already took its units: they count as free again
+          if (edited && edited.orderType === ORDER_TYPE.SALE && edited.status === ORDER_STATUS.COMPLETED && edited.outletId === finalOutletId) {
+            addBackByProductId = new Map();
+            for (const item of edited.orderItems) {
+              if (item.productId) addBackByProductId.set(item.productId, (addBackByProductId.get(item.productId) ?? 0) + item.quantity);
+            }
+          }
+        }
+        const sale = await loadSaleReservation(db.prisma as unknown as ScheduleDbClient, {
+          outletId: finalOutletId,
+          items: normalizedProducts.map(({ productId, quantity }) => ({
+            productId,
+            quantity,
+            productName: products.find((p) => p.id === productId)?.name ?? null,
+          })),
+          addBackByProductId,
+        });
+        saleResults = results.map((result) =>
+          'error' in result && result.error
+            ? result
+            : {
+                ...result,
+                saleAvailable: sale.availableByProduct.get(result.productId) ?? null,
+                saleConflict: sale.conflicts.find((conflict) => conflict.productId === result.productId) ?? null,
+              }
+        );
+      }
+
       return NextResponse.json(
         ResponseBuilder.success('BATCH_AVAILABILITY_CHECKED', {
-          results,
+          results: saleResults,
           summary: {
             totalProducts: normalizedProducts.length,
             availableProducts: results.filter(r => !r.error && 'isAvailable' in r && r.isAvailable).length,

@@ -1,17 +1,21 @@
 /**
  * #518 — DB side of the "Cho tạo đơn khi trùng lịch" check. Routes call these ONLY when the shop turned
  * the setting off, so shops on the default (allow) run none of these queries.
+ * #1856 — the sale check (`loadSaleReservation`, `findEditSaleConflicts`) runs for every shop.
  *
  * `client` is `db.prisma` or the `tx` of the create transaction (POST /api/orders runs the check inside
  * `createOrderOnce`, after the #341 replay lookup).
  */
+import { getAvailabilityCivilDayBounds, heldInWindowWhere, toAvailabilityCivilDateKey } from './availability-calendar-days';
 import {
   findScheduleConflicts,
   isActiveRental,
   ORDER_SCHEDULE_CONFLICT,
   productsToRecheckOnEdit,
+  saleReservationCheck,
   SCHEDULE_ACTIVE_STATUSES,
   scheduleWindowUtcBounds,
+  sumRequestedByProduct,
   toDateOrNull,
   type ScheduleConflict,
   type ScheduleExistingOrder,
@@ -87,9 +91,9 @@ export async function loadScheduleConflicts(
         status: { in: [...SCHEDULE_ACTIVE_STATUSES] },
         deletedAt: null,
         ...(input.excludeOrderId != null ? { id: { not: input.excludeOrderId } } : {}),
-        // Inclusive VN civil-day overlap (same as GET /api/products/[id]/availability)
-        pickupPlanAt: { lt: end },
-        returnPlanAt: { gte: start },
+        // Inclusive VN civil-day overlap (same as GET /api/products/[id]/availability);
+        // #1860: a PICKUPED order holds from its real hand-over, received orders hold nothing
+        ...heldInWindowWhere(start, end),
         orderItems: { some: { productId: { in: productIds } } },
       },
       select: {
@@ -101,6 +105,8 @@ export async function loadScheduleConflicts(
         deletedAt: true,
         pickupPlanAt: true,
         returnPlanAt: true,
+        pickedUpAt: true,
+        itemsReceivedAt: true,
         orderItems: {
           where: { productId: { in: productIds } },
           select: { productId: true, quantity: true },
@@ -219,6 +225,145 @@ export async function findEditScheduleConflicts(
     excludeOrderId: existingOrder.id,
     productIds,
   });
+}
+
+/**
+ * #1856: stock and the rentals that may still hold a day from today on (RENT, RESERVED/PICKUPED, not deleted: ending
+ * today or later, or out now), then the pure sale check. No shop setting is read. Two queries; none without products.
+ */
+export async function loadSaleReservation(
+  client: ScheduleClient,
+  input: {
+    outletId: number;
+    items: ScheduleRequestItem[];
+    now?: Date;
+    /** Units an edited COMPLETED sale already took at this outlet, by product */
+    addBackByProductId?: Map<number, number> | null;
+    /** Only these products (an edit that grew some lines); default all */
+    productIds?: number[] | null;
+  }
+): Promise<{ conflicts: ScheduleConflict[]; availableByProduct: Map<number, number | null> }> {
+  const now = input.now ?? new Date();
+  const productIds = [...sumRequestedByProduct(input.items).keys()].filter(
+    (id) => !input.productIds || input.productIds.includes(id)
+  );
+  if (productIds.length === 0) return { conflicts: [], availableByProduct: new Map() };
+
+  const todayStart = getAvailabilityCivilDayBounds(toAvailabilityCivilDateKey(now))!.start;
+  const [stockRows, existingOrders] = await Promise.all([
+    client.outletStock.findMany({
+      where: { outletId: input.outletId, productId: { in: productIds } },
+      select: { productId: true, stock: true },
+    }),
+    client.order.findMany({
+      where: {
+        outletId: input.outletId,
+        orderType: 'RENT',
+        status: { in: [...SCHEDULE_ACTIVE_STATUSES] },
+        deletedAt: null,
+        orderItems: { some: { productId: { in: productIds } } },
+        OR: [{ returnPlanAt: { gte: todayStart } }, { status: 'PICKUPED' }],
+      },
+      select: {
+        id: true,
+        orderNumber: true,
+        outletId: true,
+        orderType: true,
+        status: true,
+        deletedAt: true,
+        pickupPlanAt: true,
+        returnPlanAt: true,
+        // #1860: real hand-over / items received
+        pickedUpAt: true,
+        itemsReceivedAt: true,
+        orderItems: {
+          where: { productId: { in: productIds } },
+          select: { productId: true, quantity: true },
+        },
+      },
+    }),
+  ]);
+
+  const stockByProductId = new Map<number, number>();
+  for (const row of stockRows) stockByProductId.set(row.productId, row.stock);
+
+  const result = saleReservationCheck({
+    outletId: input.outletId,
+    now,
+    items: input.items,
+    stockByProductId,
+    existingOrders,
+    addBackByProductId: input.addBackByProductId ?? null,
+    productIds,
+  });
+
+  const unnamed = result.conflicts.filter((conflict) => !conflict.productName).map((conflict) => conflict.productId);
+  if (unnamed.length > 0) {
+    const products = await client.product.findMany({ where: { id: { in: unnamed } }, select: { id: true, name: true } });
+    const nameById = new Map(products.map((product) => [product.id, product.name ?? null]));
+    for (const conflict of result.conflicts) {
+      if (!conflict.productName) conflict.productName = nameById.get(conflict.productId) ?? null;
+    }
+  }
+  return result;
+}
+
+/**
+ * #1856: conflicts an edit of a COMPLETED sale would create. Only when it stays a COMPLETED sale and some product's
+ * units grow (checked at the same outlet, the units it already took added back) or it moves to another outlet (all
+ * its units checked there). Anything else queries nothing.
+ */
+export async function findEditSaleConflicts(
+  client: ScheduleClient,
+  input: {
+    existingOrder: EditableOrder;
+    next: {
+      orderType?: string | null;
+      status?: string | null;
+      outletId?: number | null;
+      orderItems?: Array<{ productId: number | null; quantity: number }> | null;
+    };
+    now?: Date;
+  }
+): Promise<ScheduleConflict[]> {
+  const { existingOrder, next } = input;
+  const orderType = next.orderType ?? existingOrder.orderType;
+  const status = next.status ?? existingOrder.status;
+  if (existingOrder.orderType !== 'SALE' || existingOrder.status !== 'COMPLETED' || orderType !== 'SALE' || status !== 'COMPLETED') {
+    return [];
+  }
+  const beforeItems: ScheduleRequestItem[] = (existingOrder.orderItems || []).map((item) => ({
+    productId: item.productId,
+    quantity: item.quantity,
+    productName: item.product?.name ?? item.productName ?? null,
+  }));
+  // updateOrder only replaces items for a non-empty list
+  const items: ScheduleRequestItem[] =
+    Array.isArray(next.orderItems) && next.orderItems.length > 0
+      ? next.orderItems.map((item) => ({ productId: item.productId, quantity: Number(item.quantity) }))
+      : beforeItems;
+  const outletId = next.outletId != null ? Number(next.outletId) : existingOrder.outletId;
+  const before = sumRequestedByProduct(beforeItems);
+  const after = sumRequestedByProduct(items);
+
+  const moved = outletId !== existingOrder.outletId;
+  const productIds = [...after.entries()]
+    .filter(([productId, { quantity }]) => moved || quantity > (before.get(productId)?.quantity ?? 0))
+    .map(([productId]) => productId);
+  if (productIds.length === 0) return [];
+
+  const addBackByProductId = moved
+    ? null
+    : new Map([...before.entries()].map(([productId, { quantity }]) => [productId, quantity]));
+  const names = new Map([...before.entries()].map(([productId, { productName }]) => [productId, productName]));
+  const { conflicts } = await loadSaleReservation(client, {
+    outletId,
+    items: items.map((item) => ({ ...item, productName: names.get(Number(item.productId)) ?? null })),
+    now: input.now,
+    addBackByProductId,
+    productIds,
+  });
+  return conflicts;
 }
 
 /**

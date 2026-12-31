@@ -774,7 +774,9 @@
         "lineNoOrders": "{name}: am {days} fehlen {count, plural, one {# Stück} other {# Stück}}.",
         "createAnyway": "Trotzdem Auftrag erstellen",
         "saveAnyway": "Trotzdem Änderungen speichern",
-        "blocked": "Diese Filiale erlaubt keine überschneidenden Vermietungen. Ändern Sie die Daten, reduzieren Sie die Menge oder entfernen Sie ausgebuchte Artikel."
+        "blocked": "Diese Filiale erlaubt keine überschneidenden Vermietungen. Ändern Sie die Daten, reduzieren Sie die Menge oder entfernen Sie ausgebuchte Artikel.",
+        "saleTag": "Für Vermietung reserviert",
+        "saleBlocked": "Kunden haben diesen Artikel zur Miete reserviert. Verkaufen Sie nur den Rest oder verringern Sie die Menge."
       },
       "confirm": {
         "rentTitle": "Mietauftrag erstellen?",

@@ -294,7 +294,17 @@ export const GET = withPermissions(['products.view'], { requireActiveSubscriptio
         }
         
         // No return date: active when picked up on or before the last day (order is still out)
-        return orderOverlapsAvailabilityBounds({ pickupPlanAt: orderPickup, returnPlanAt: orderReturn }, dayBounds);
+        // #1860: a PICKUPED order holds from its real hand-over; received items hold nothing
+        return orderOverlapsAvailabilityBounds(
+          {
+            pickupPlanAt: orderPickup,
+            returnPlanAt: orderReturn,
+            status,
+            pickedUpAt: order.pickedUpAt ? new Date(order.pickedUpAt) : null,
+            itemsReceivedAt: order.itemsReceivedAt ? new Date(order.itemsReceivedAt) : null,
+          },
+          dayBounds
+        );
       };
       
       const activeOrders = allOrders.filter(isOrderActiveInPeriod);

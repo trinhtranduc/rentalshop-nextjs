@@ -774,7 +774,9 @@
         "lineNoOrders": "{name} kurang {count} set pada tanggal {days}.",
         "createAnyway": "Tetap buat pesanan",
         "saveAnyway": "Tetap simpan perubahan",
-        "blocked": "Cabang tidak mengizinkan pesanan dengan jadwal bentrok. Ubah tanggal, kurangi jumlah, atau hapus item yang habis."
+        "blocked": "Cabang tidak mengizinkan pesanan dengan jadwal bentrok. Ubah tanggal, kurangi jumlah, atau hapus item yang habis.",
+        "saleTag": "Sudah dipesan untuk disewa",
+        "saleBlocked": "Pelanggan sudah memesan barang ini untuk disewa. Jual hanya sisanya atau kurangi jumlahnya."
       },
       "confirm": {
         "rentTitle": "Buat pesanan sewa?",

@@ -1226,6 +1226,9 @@
     <string name="v2_order_note_hint">Para todo el pedido. La nota de cada artículo aparece debajo de ese artículo.</string>
     <string name="v2_order_note_photos">%1$d fotos</string>
     <string name="v2_cart_overlap_blocked">La tienda no permite crear pedidos con fechas cruzadas. Cambie las fechas, reduzca la cantidad o quite los artículos agotados.</string>
+    <!-- #1856: a sale line asks more than the rentals already booked leave (tag), and the locked create / save notice -->
+    <string name="sale_reserved_tag">Reservado para alquiler</string>
+    <string name="sale_reserved_notice">Hay clientes que reservaron este artículo para alquilar. Venda solo lo que queda o reduzca la cantidad.</string>
     <string name="v2_cart_discount_too_high">El descuento no puede ser mayor que el total del pedido (%1$s)</string>
     <string name="v2_create_overlap_title">Fechas cruzadas</string>
     <string name="v2_create_overlap_line">Faltan %2$d unidades de %1$s los días %3$s (alquiladas en %4$s).</string>

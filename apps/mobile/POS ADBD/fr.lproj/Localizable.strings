@@ -3243,3 +3243,7 @@
 "PRODUCT_VARIANT_NAME_REQUIRED" = "Saisissez un nom pour la variante (40 caractères au plus).";
 "PRODUCT_VARIANT_NAME_DUPLICATE" = "Ce nom de variante existe déjà dans le produit.";
 "PRODUCT_VARIANT_LIMIT" = "Un produit a au plus 50 variantes.";
+
+/* #1856: a sale cannot take units a booked rental needs */
+"cart.saleReserved.tag" = "Réservé pour une location";
+"cart.saleReserved.notice" = "Des clients ont réservé cet article en location. Vendez seulement ce qui reste ou réduisez la quantité.";

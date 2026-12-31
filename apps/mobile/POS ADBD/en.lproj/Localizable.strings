@@ -3461,3 +3461,7 @@
 "PRODUCT_VARIANT_NAME_REQUIRED" = "Enter a name for the variant (40 characters at most).";
 "PRODUCT_VARIANT_NAME_DUPLICATE" = "This variant name is already used in the product.";
 "PRODUCT_VARIANT_LIMIT" = "A product has 50 variants at most.";
+
+/* #1856: a sale cannot take units a booked rental needs */
+"cart.saleReserved.tag" = "Booked for rental";
+"cart.saleReserved.notice" = "Customers have booked this item for rental. Sell only what is left, or lower the quantity.";
