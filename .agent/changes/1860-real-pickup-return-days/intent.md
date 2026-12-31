@@ -47,3 +47,7 @@ numbers from the API; no app change.
   its planned day (Claude).
 - 2026-12-31 — Out of scope: overdue orders not yet received keep their planned return day; the #1856 sale check
   (PR #1857, not merged) takes this rule when it lands (Claude; owner did not ask).
+- 2026-12-31 — #1857 merged into dev first, so the merge of dev brings the sale check into this PR: a received rental
+  no longer blocks a sale, and an early hand-over holds from its real day (with a booking tonight on a 2-unit product
+  the old count allowed a sale the shop could not fill). Otherwise the rent and sale pages disagree once #1861 lands
+  (Claude, owner asked to fix the conflict).

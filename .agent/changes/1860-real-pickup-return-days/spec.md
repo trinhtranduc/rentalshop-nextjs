@@ -26,6 +26,7 @@ Issue: #1860 · Status: done · Intent: ./intent.md
    - public shop days (`loadProductDays`, `loadProductsDays`)
    - #518 overlap check on create / edit (`loadScheduleConflicts`)
    - web "Kiểm tra hàng trống" (`apps/client/app/availability`), which counts the days itself from the order list
+   - #1856 sale check (`saleHolders`, `loadSaleReservation`), merged into dev while this PR was open
 6. Each query that loads holders for VN days `[start, end)` also loads an order handed over before `end` whose
    planned pickup is on or after `end`, and skips received orders.
 7. Worked cases (outlet 1; times are Vietnam time):
@@ -57,7 +58,7 @@ Issue: #1860 · Status: done · Intent: ./intent.md
 ## Acceptance
 
 - [x] Rules 1–7: `tests/api/availability-real-pickup-return.test.ts` (pure model, the 4 routes, the 4 lib helpers,
-      the web availability model), 16 tests green under `TZ=UTC` and `TZ=Asia/Ho_Chi_Minh`
+      the web availability model, the #1856 sale check), 18 tests green under `TZ=UTC` and `TZ=Asia/Ho_Chi_Minh`
 - [x] Existing availability, booking, other-outlets and schedule-conflict tests stay green (full Jest: same 27 failing
       suites and 4 failing tests as `origin/dev` in both TZ, all also failing there)
 - [x] `.agent/api-changes/LOG.md` row; PR `## API compatibility`

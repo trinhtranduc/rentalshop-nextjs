@@ -273,6 +273,9 @@ export async function loadSaleReservation(
         deletedAt: true,
         pickupPlanAt: true,
         returnPlanAt: true,
+        // #1860: real hand-over / items received
+        pickedUpAt: true,
+        itemsReceivedAt: true,
         orderItems: {
           where: { productId: { in: productIds } },
           select: { productId: true, quantity: true },
