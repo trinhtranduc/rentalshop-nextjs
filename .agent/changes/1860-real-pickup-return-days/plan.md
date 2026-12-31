@@ -20,6 +20,7 @@ Issue: #1860 · Status: accepted · Spec: ./spec.md
    - `apps/api/lib/product-list-effective-availability.ts`
    - `apps/api/lib/booking-requests.ts`
    - `apps/api/lib/schedule-conflict.ts`, `apps/api/lib/schedule-conflict-check.ts`
+   - `apps/client/app/availability/availability-model.ts` (`toHolders`): the web page counts from `GET /api/orders`
 4. Skills: `timezone-dates`, `api-compat-review` (LOG row), `mobile-parity` (no app change: same fields).
 5. Verify: the new test and the availability / booking / schedule suites under both TZ; full `tests` run;
    `npx tsc --noEmit -p apps/api/tsconfig.json`; `yarn lint` on the API; local API curl of the 31/12 case.

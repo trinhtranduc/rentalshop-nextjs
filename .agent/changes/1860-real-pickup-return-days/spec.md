@@ -25,6 +25,7 @@ Issue: #1860 · Status: accepted · Intent: ./intent.md
    - product list today count (`batchTodayEffectiveAvailability`)
    - public shop days (`loadProductDays`, `loadProductsDays`)
    - #518 overlap check on create / edit (`loadScheduleConflicts`)
+   - web "Kiểm tra hàng trống" (`apps/client/app/availability`), which counts the days itself from the order list
 6. Each query that loads holders for VN days `[start, end)` also loads an order handed over before `end` whose
    planned pickup is on or after `end`, and skips received orders.
 7. Worked cases (outlet 1; times are Vietnam time):
@@ -43,6 +44,9 @@ Issue: #1860 · Status: accepted · Intent: ./intent.md
 - Orders without a planned return: unchanged.
 - Response fields that show an order's dates (`pickupDate`, `pickupPlanAt` in conflict lists): still the planned ones.
 - Lịch Thuê and order lists.
+- The list of orders under a tapped day in the app's product calendar (iOS `ProductCalendarLogic.orders(covering:)`,
+  Android `ProductCalendarScreen`): still by planned day; the number above it comes from the API. Needs store builds.
+- `useProductAvailability` (`packages/hooks`): imported by the legacy `CreateOrderForm` but never called.
 
 ## API and data
 

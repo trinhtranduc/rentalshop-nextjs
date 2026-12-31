@@ -230,6 +230,8 @@ import { findScheduleConflicts } from '../../apps/api/lib/schedule-conflict';
 import { loadScheduleConflicts } from '../../apps/api/lib/schedule-conflict-check';
 import { loadProductDays, loadProductsDays } from '../../apps/api/lib/booking-requests';
 import { batchTodayEffectiveAvailability } from '../../apps/api/lib/product-list-effective-availability';
+import { freeByDay, toHolders } from '../../apps/client/app/availability/availability-model';
+import { toAvailabilityCivilDateKey } from '../../apps/api/lib/availability-calendar-days';
 import { GET as CALENDAR } from '../../apps/api/app/api/products/[id]/availability-calendar/route';
 import { GET as SINGLE } from '../../apps/api/app/api/products/[id]/availability/route';
 import { GET as LEGACY } from '../../apps/api/app/api/products/availability/route';
@@ -415,5 +417,40 @@ describe('every count agrees (rule 5)', () => {
       existingOrders: ORDERS.filter((o) => o.items[0].productId === 11).map((o) => ({ ...o, orderItems: o.items })),
     });
     expect(pure.map((c) => c.days)).toEqual([['2026-12-31']]);
+  });
+});
+
+describe('web "Kiểm tra hàng trống" counts the days itself from GET /api/orders?productId= (rule 5)', () => {
+  // the order list JSON: dates as ISO strings, the #1744 / hand-over fields included (findManyLightweight)
+  const raw = (productId: number): any[] =>
+    ORDERS.filter((o) => o.items[0].productId === productId).map((o) => ({
+      id: o.id,
+      orderNumber: o.orderNumber,
+      status: o.status,
+      orderType: o.orderType,
+      pickupPlanAt: o.pickupPlanAt?.toISOString() ?? null,
+      returnPlanAt: o.returnPlanAt?.toISOString() ?? null,
+      pickedUpAt: o.pickedUpAt?.toISOString() ?? null,
+      itemsReceivedAt: o.itemsReceivedAt?.toISOString() ?? null,
+      orderItems: o.items,
+    }));
+  const toDayKey = (iso: string) => toAvailabilityCivilDateKey(new Date(iso));
+  const days = (from: string, n: number) =>
+    Array.from({ length: n }, (_, i) => toAvailabilityCivilDateKey(new Date(vn(`${from}T12:00:00`).getTime() + i * 86_400_000)));
+  const free = (productId: number, stock: number, from: string, n: number) => {
+    const strip = days(from, n);
+    return freeByDay(stock, toHolders(raw(productId), productId, { from: strip[0], to: strip[n - 1] }, toDayKey), strip);
+  };
+
+  it('the shop case: 0 left on 31/12, and the early order\'s bar starts on 31/12', () => {
+    expect(free(11, 3, '2026-12-31', 6)).toEqual([0, 0, 0, 1, 1, 1]);
+    const early = toHolders(raw(11), 11, { from: '2026-12-31', to: '2027-01-05' }, toDayKey).find((h) => h.orderNumber === '664972');
+    expect(early?.pickupKey).toBe('2026-12-31');
+  });
+
+  it('received items free the unit; a RESERVED order keeps its planned day', () => {
+    expect(free(12, 1, '2026-12-31', 6)).toEqual([1, 1, 1, 1, 1, 1]);
+    expect(free(13, 1, '2026-12-29', 5)).toEqual([1, 1, 0, 0, 0]);
+    expect(free(14, 1, '2026-12-31', 4)).toEqual([1, 1, 0, 0]);
   });
 });
