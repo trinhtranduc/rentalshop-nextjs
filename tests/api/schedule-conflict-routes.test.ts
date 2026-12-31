@@ -50,8 +50,12 @@ const mockPrisma: any = {
         (o) =>
           o.outletId === where.outletId &&
           (!where.id || o.id !== where.id.not) &&
-          o.pickupPlanAt < where.pickupPlanAt.lt &&
-          o.returnPlanAt >= where.returnPlanAt.gte
+          !o.itemsReceivedAt &&
+          // #1860: a branch on the planned pickup, a branch on the real hand-over
+          where.OR.some((c: any) => {
+            const from = c.pickedUpAt ? o.pickedUpAt : o.pickupPlanAt;
+            return !!from && from < (c.pickedUpAt ?? c.pickupPlanAt).lt && o.returnPlanAt >= c.returnPlanAt.gte;
+          })
       )
     ),
   },

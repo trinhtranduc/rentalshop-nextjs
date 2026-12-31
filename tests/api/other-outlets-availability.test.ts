@@ -79,7 +79,9 @@ function orderMatches(o: OrderRow, w: any): boolean {
       if (c.returnPlanAt === null) {
         return ret === null && !!pick && pick >= c.pickupPlanAt.gte && pick < c.pickupPlanAt.lt;
       }
-      return !!pick && !!ret && pick < c.pickupPlanAt.lt && ret >= c.returnPlanAt.gte;
+      // #1860: the branch on the real hand-over compares pickedUpAt
+      const from = c.pickedUpAt ? (o as any).pickedUpAt : pick;
+      return !!from && !!ret && from < (c.pickedUpAt ?? c.pickupPlanAt).lt && ret >= c.returnPlanAt.gte;
     });
     if (!ok) return false;
   }

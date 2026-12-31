@@ -50,7 +50,9 @@ function orderMatches(o: OrderRow, w: any): boolean {
   if (w.OR) {
     const ok = w.OR.some((c: any) => {
       if (c.returnPlanAt === null) return false;
-      return !!o.pickupPlanAt && !!o.returnPlanAt && o.pickupPlanAt < c.pickupPlanAt.lt && o.returnPlanAt >= c.returnPlanAt.gte;
+      // #1860: the branch on the real hand-over compares pickedUpAt
+      const from = c.pickedUpAt ? (o as any).pickedUpAt : o.pickupPlanAt;
+      return !!from && !!o.returnPlanAt && from < (c.pickedUpAt ?? c.pickupPlanAt).lt && o.returnPlanAt >= c.returnPlanAt.gte;
     });
     if (!ok) return false;
   }

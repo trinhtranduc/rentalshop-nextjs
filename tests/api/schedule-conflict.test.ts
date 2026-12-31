@@ -361,8 +361,12 @@ describe('DB helpers (#518)', () => {
         status: { in: ['RESERVED', 'PICKUPED'] },
         deletedAt: null,
         id: { not: 5 },
-        pickupPlanAt: { lt: new Date('2026-09-14T17:00:00.000Z') },
-        returnPlanAt: { gte: new Date('2026-09-09T17:00:00.000Z') },
+        // #1860: planned pickup or real hand-over before the window ends; received orders hold nothing
+        itemsReceivedAt: null,
+        OR: [
+          { pickupPlanAt: { lt: new Date('2026-09-14T17:00:00.000Z') }, returnPlanAt: { gte: new Date('2026-09-09T17:00:00.000Z') } },
+          { pickedUpAt: { lt: new Date('2026-09-14T17:00:00.000Z') }, returnPlanAt: { gte: new Date('2026-09-09T17:00:00.000Z') } },
+        ],
       })
     );
     expect(client.product.findMany).not.toHaveBeenCalled(); // name known from the order's lines
