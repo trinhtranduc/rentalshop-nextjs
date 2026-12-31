@@ -1,6 +1,6 @@
 # Hàng còn trống theo ngày giao / nhận đồ thật
 
-Issue: #1860 · Author: Claude (owner Trinh Tran) · Status: accepted · Created: 2026-12-31
+Issue: #1860 · Author: Claude (owner Trinh Tran) · Status: done · Created: 2026-12-31
 
 ## Problem
 

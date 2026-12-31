@@ -1,6 +1,6 @@
 # Plan — Hàng còn trống theo ngày giao / nhận đồ thật
 
-Issue: #1860 · Status: accepted · Spec: ./spec.md
+Issue: #1860 · Status: done · Spec: ./spec.md
 
 ## Steps
 

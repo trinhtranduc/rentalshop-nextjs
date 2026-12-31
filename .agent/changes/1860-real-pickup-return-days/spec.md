@@ -1,6 +1,6 @@
 # Spec: Hàng còn trống theo ngày giao / nhận đồ thật
 
-Issue: #1860 · Status: accepted · Intent: ./intent.md
+Issue: #1860 · Status: done · Intent: ./intent.md
 
 ## Terms
 
@@ -56,8 +56,9 @@ Issue: #1860 · Status: accepted · Intent: ./intent.md
 
 ## Acceptance
 
-- [ ] Rules 1–7: `tests/api/availability-real-pickup-return.test.ts` (pure model, the 4 routes, the 4 lib helpers),
-      green under `TZ=UTC` and `TZ=Asia/Ho_Chi_Minh`
-- [ ] Existing availability, booking, other-outlets and schedule-conflict tests stay green
-- [ ] `.agent/api-changes/LOG.md` row; PR `## API compatibility`
-- [ ] Local API run of the 31/12 case (curl), numbers as in rule 7
+- [x] Rules 1–7: `tests/api/availability-real-pickup-return.test.ts` (pure model, the 4 routes, the 4 lib helpers,
+      the web availability model), 16 tests green under `TZ=UTC` and `TZ=Asia/Ho_Chi_Minh`
+- [x] Existing availability, booking, other-outlets and schedule-conflict tests stay green (full Jest: same 27 failing
+      suites and 4 failing tests as `origin/dev` in both TZ, all also failing there)
+- [x] `.agent/api-changes/LOG.md` row; PR `## API compatibility`
+- [x] Local API run of the 31/12 case (curl), numbers as in rule 7; web "Kiểm tra hàng trống" in headed Chrome shows 0 on 31/12
