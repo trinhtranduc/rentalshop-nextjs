@@ -59,6 +59,10 @@ export interface RawOrderLike {
   orderType?: string | null;
   pickupPlanAt?: string | null;
   returnPlanAt?: string | null;
+  /** #1860 real hand-over; a PICKUPED order holds from it */
+  pickedUpAt?: string | null;
+  /** #1744 items came back: the order holds nothing, like a returned one */
+  itemsReceivedAt?: string | null;
   customerName?: string | null;
   customer?: { firstName?: string | null; lastName?: string | null } | null;
   orderItems?: Array<{ productId?: number | null; product?: { id?: number | null } | null; quantity?: number | null }> | null;
@@ -81,6 +85,7 @@ export interface Holder {
 /**
  * Active orders (RESERVED, PICKUPED) of the product, with Vietnam day keys and only this
  * product's units, sorted by pickup day. A missing return day means the pickup day only.
+ * #1860 (same rule as the API): a PICKUPED order starts on its real hand-over day; received items hold nothing.
  */
 export function toHolders(
   orders: RawOrderLike[],
@@ -89,9 +94,10 @@ export function toHolders(
   toDayKey: (iso: string) => string,
 ): Holder[] {
   return orders
-    .filter((o) => o.status === 'RESERVED' || o.status === 'PICKUPED')
+    .filter((o) => (o.status === 'RESERVED' || o.status === 'PICKUPED') && !o.itemsReceivedAt)
     .map((o) => {
-      const pickupKey = o.pickupPlanAt ? toDayKey(o.pickupPlanAt) : '';
+      const start = o.status === 'PICKUPED' && o.pickedUpAt ? o.pickedUpAt : o.pickupPlanAt;
+      const pickupKey = start ? toDayKey(start) : '';
       const returnKey = o.returnPlanAt ? toDayKey(o.returnPlanAt) : pickupKey;
       const units = (o.orderItems || [])
         .filter((i) => (i.productId ?? i.product?.id) === productId)
