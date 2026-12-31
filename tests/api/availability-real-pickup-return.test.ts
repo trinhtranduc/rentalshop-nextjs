@@ -227,7 +227,7 @@ import {
   peakHeldInWindow,
 } from '../../apps/api/lib/availability-calendar-days';
 import { findScheduleConflicts } from '../../apps/api/lib/schedule-conflict';
-import { loadScheduleConflicts } from '../../apps/api/lib/schedule-conflict-check';
+import { loadSaleReservation, loadScheduleConflicts } from '../../apps/api/lib/schedule-conflict-check';
 import { loadProductDays, loadProductsDays } from '../../apps/api/lib/booking-requests';
 import { batchTodayEffectiveAvailability } from '../../apps/api/lib/product-list-effective-availability';
 import { freeByDay, toHolders } from '../../apps/client/app/availability/availability-model';
@@ -417,6 +417,38 @@ describe('every count agrees (rule 5)', () => {
       existingOrders: ORDERS.filter((o) => o.items[0].productId === 11).map((o) => ({ ...o, orderItems: o.items })),
     });
     expect(pure.map((c) => c.days)).toEqual([['2026-12-31']]);
+  });
+
+  it('#1856 sale check: a received rental no longer blocks selling its unit; P11 stays fully booked', async () => {
+    const client = { order: mockPrisma.order, outletStock: mockPrisma.outletStock, product: mockPrisma.product };
+    const now = vn('2026-12-31T16:16:00');
+
+    const p12 = await loadSaleReservation(client as any, { outletId: 1, items: [{ productId: 12, quantity: 1, productName: 'P12' }], now });
+    expect(p12.conflicts).toEqual([]);
+
+    const p11 = await loadSaleReservation(client as any, { outletId: 1, items: [{ productId: 11, quantity: 1, productName: 'P11' }], now });
+    expect(p11.conflicts).toEqual([expect.objectContaining({ productId: 11, available: 0 })]);
+    expect(p11.availableByProduct.get(11)).toBe(0);
+  });
+
+  it('#1856 sale check: an early hand-over holds from its real day (2 units: one booked tonight, one handed over early)', async () => {
+    const local = [
+      rent('900001', 15, 'RESERVED', ['2026-12-31T18:00:00', '2026-12-31T21:00:00']),
+      // booked for 02/01, handed over 31/12
+      rent('900002', 15, 'PICKUPED', ['2027-01-02T10:00:00', '2027-01-03T18:00:00'], { pickedUpAt: '2026-12-31T15:04:00' }),
+    ];
+    const client = {
+      order: { findMany: async (args: any) => local.filter((o) => matches(o, args.where)).map((o) => projectOrder(o, args)) },
+      outletStock: { findMany: async () => [{ productId: 15, stock: 2 }] },
+      product: { findMany: async () => [] },
+    };
+    const sale = await loadSaleReservation(client as any, {
+      outletId: 1,
+      items: [{ productId: 15, quantity: 1, productName: 'P15' }],
+      now: vn('2026-12-31T16:16:00'),
+    });
+    expect(sale.conflicts).toEqual([expect.objectContaining({ productId: 15, available: 0, days: ['2026-12-31'] })]);
+    expect(sale.availableByProduct.get(15)).toBe(0);
   });
 });
 
