@@ -10,6 +10,7 @@ import {
   AVAILABILITY_CALENDAR_TIMEZONE,
   calendarDayAvailability,
   getAvailabilityCivilDayBounds,
+  heldInWindowWhere,
   toAvailabilityCivilDateKey,
 } from './availability-calendar-days';
 
@@ -208,14 +209,17 @@ export async function loadProductDays(
       status: { in: ['RESERVED', 'PICKUPED'] },
       outletId: input.outletId,
       deletedAt: null,
-      pickupPlanAt: { lt: rangeEnd },
-      // Inclusive return civil day: a same-day order stores pickup == return at VN midnight
-      returnPlanAt: { gte: rangeStart },
+      // Inclusive return civil day: a same-day order stores pickup == return at VN midnight.
+      // #1860: a PICKUPED order holds from its real hand-over; received orders hold nothing.
+      ...heldInWindowWhere(rangeStart, rangeEnd),
       orderItems: { some: { productId: input.productId } },
     },
     select: {
       pickupPlanAt: true,
       returnPlanAt: true,
+      status: true,
+      pickedUpAt: true,
+      itemsReceivedAt: true,
       orderItems: { where: { productId: input.productId }, select: { quantity: true } },
     },
   });
@@ -227,6 +231,9 @@ export async function loadProductDays(
     orders: orders.map((o) => ({
       pickupPlanAt: o.pickupPlanAt,
       returnPlanAt: o.returnPlanAt,
+      status: o.status,
+      pickedUpAt: o.pickedUpAt,
+      itemsReceivedAt: o.itemsReceivedAt,
       quantity: (o.orderItems ?? []).reduce((sum, item) => sum + item.quantity, 0),
     })),
   });
@@ -256,13 +263,15 @@ export async function loadProductsDays(
       status: { in: ['RESERVED', 'PICKUPED'] },
       outletId: input.outletId,
       deletedAt: null,
-      pickupPlanAt: { lt: rangeEnd },
-      returnPlanAt: { gte: rangeStart },
+      ...heldInWindowWhere(rangeStart, rangeEnd), // #1860
       orderItems: { some: { productId: { in: ids } } },
     },
     select: {
       pickupPlanAt: true,
       returnPlanAt: true,
+      status: true,
+      pickedUpAt: true,
+      itemsReceivedAt: true,
       orderItems: { where: { productId: { in: ids } }, select: { productId: true, quantity: true } },
     },
   });
@@ -273,6 +282,9 @@ export async function loadProductsDays(
       .map((o) => ({
         pickupPlanAt: o.pickupPlanAt,
         returnPlanAt: o.returnPlanAt,
+        status: o.status,
+        pickedUpAt: o.pickedUpAt,
+        itemsReceivedAt: o.itemsReceivedAt,
         quantity: (o.orderItems ?? []).filter((i) => i.productId === productId).reduce((sum, i) => sum + i.quantity, 0),
       }))
       .filter((o) => o.quantity > 0);

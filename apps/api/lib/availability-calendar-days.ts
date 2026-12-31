@@ -169,16 +169,62 @@ export function resolveAvailabilityQueryWindow(input: {
 }
 
 /**
+ * The dates of a rental that decide which days it holds stock. `pickedUpAt`, `status` and `itemsReceivedAt` are
+ * optional so pure callers and old rows keep the planned days.
+ */
+export type HeldOrderDates = {
+  pickupPlanAt: Date | null;
+  returnPlanAt: Date | null;
+  /** #1860 real hand-over: used while the order is PICKUPED */
+  pickedUpAt?: Date | null;
+  status?: string | null;
+  /** #1744 the items came back (order still PICKUPED, money not settled): holds nothing, like a RETURNED order */
+  itemsReceivedAt?: Date | null;
+};
+
+/**
+ * #1860 (owner 31/12: "nếu có book hoặc trả thực tế thì dùng ngày đó"): the instant a rental starts holding stock.
+ * A handed-over order holds from its real hand-over (`pickedUpAt`), earlier or later than planned; any other order
+ * (RESERVED, or an old PICKUPED row without `pickedUpAt`) from its planned pickup.
+ */
+export function holdStartAt(order: HeldOrderDates): Date | null {
+  if (order.status === 'PICKUPED' && order.pickedUpAt) return order.pickedUpAt;
+  return order.pickupPlanAt;
+}
+
+/** #1860: an order whose items came back holds no day. */
+function releasedEarly(order: HeldOrderDates): boolean {
+  return !!order.itemsReceivedAt;
+}
+
+/**
+ * #1860 Prisma `where` part for rentals that may hold stock on the VN days `[start, end)`: the planned pickup or the
+ * real hand-over is before `end`, the planned return on or after `start`; received orders are skipped. It loads a
+ * superset (a RESERVED order with a left-over `pickedUpAt`): count with `calendarDayAvailability` /
+ * `peakHeldInWindow` / `orderOverlapsAvailabilityBounds`, which apply `holdStartAt`.
+ * Spread it into a `where` without its own `OR`, or append its `OR` to yours. Select `status`, `pickedUpAt` and
+ * `itemsReceivedAt` with it.
+ */
+export function heldInWindowWhere(start: Date, end: Date) {
+  return {
+    itemsReceivedAt: null,
+    OR: [
+      { pickupPlanAt: { lt: end }, returnPlanAt: { gte: start } },
+      { pickedUpAt: { lt: end }, returnPlanAt: { gte: start } },
+    ],
+  };
+}
+
+/**
  * Whether an order holds stock on the VN days `bounds` covers (inclusive pickup and return days).
  * - no pickup → never
  * - no planned return → held from its pickup day on
- * Same rule as the SQL filter `pickupPlanAt < bounds.end AND returnPlanAt >= bounds.start`.
+ * - pickup = `holdStartAt` (real hand-over of a PICKUPED order, #1860); items received → never
+ * Load candidates with `heldInWindowWhere(bounds.start, bounds.end)`.
  */
-export function orderOverlapsAvailabilityBounds(
-  order: { pickupPlanAt: Date | null; returnPlanAt: Date | null },
-  bounds: { start: Date; end: Date }
-): boolean {
-  const pickup = order.pickupPlanAt;
+export function orderOverlapsAvailabilityBounds(order: HeldOrderDates, bounds: { start: Date; end: Date }): boolean {
+  if (releasedEarly(order)) return false;
+  const pickup = holdStartAt(order);
   if (!pickup) return false;
   if (pickup.getTime() >= bounds.end.getTime()) return false;
   const ret = order.returnPlanAt;
@@ -193,10 +239,11 @@ export function orderOverlapsAvailabilityBounds(
  * Occupancy is **inclusive** of pickup and return civil days — same as mobile
  * `calculateRentalDays` (same-day pickup=return stores one instant and must
  * still book that day; interval overlap `return > dayStart` would miss it).
+ * #1860: an order starts on `holdStartAt` (a PICKUPED order's real hand-over); received items hold nothing.
  */
 export function calendarDayAvailability(input: {
   stock: number;
-  orders: Array<{ pickupPlanAt: Date | null; returnPlanAt: Date | null; quantity?: number }>;
+  orders: Array<HeldOrderDates & { quantity?: number }>;
   fromYmd: string;
   toYmd: string;
   timeZone?: string;
@@ -209,7 +256,8 @@ export function calendarDayAvailability(input: {
   const windowSet = new Set(ymdKeys);
 
   for (const order of input.orders) {
-    const pickup = order.pickupPlanAt;
+    if (releasedEarly(order)) continue;
+    const pickup = holdStartAt(order);
     const ret = order.returnPlanAt;
     if (!pickup || !ret) continue;
 
@@ -248,13 +296,13 @@ export function calendarDayAvailability(input: {
  * Both ends count, including a same-day rental. An empty window holds nothing.
  */
 export function peakHeldInWindow(input: {
-  orders: Array<{ pickupPlanAt: Date | null; returnPlanAt: Date | null; quantity?: number }>;
+  orders: Array<HeldOrderDates & { quantity?: number }>;
   fromYmd: string;
   toYmd: string;
 }): number {
   const windowEnd = getAvailabilityCivilDayBounds(input.toYmd);
   const orders = input.orders.map((order) => {
-    if (order.pickupPlanAt && !order.returnPlanAt && windowEnd) {
+    if (holdStartAt(order) && !order.returnPlanAt && windowEnd) {
       return { ...order, returnPlanAt: new Date(windowEnd.end.getTime() - 1) };
     }
     return order;
@@ -271,7 +319,7 @@ export function peakHeldInWindow(input: {
 }
 
 export function occupiedDateKeysForRange(
-  orders: Array<{ pickupPlanAt: Date | null; returnPlanAt: Date | null; quantity?: number }>,
+  orders: Array<HeldOrderDates & { quantity?: number }>,
   fromYmd: string,
   toYmd: string
 ): string[] {

@@ -39,6 +39,9 @@ export type ScheduleExistingOrder = {
   deletedAt?: Date | null;
   pickupPlanAt: Date | null;
   returnPlanAt: Date | null;
+  /** #1860 a PICKUPED order holds from its real hand-over; received items hold nothing */
+  pickedUpAt?: Date | null;
+  itemsReceivedAt?: Date | null;
   orderItems: Array<{ productId: number | null; quantity: number }>;
 };
 
@@ -131,6 +134,9 @@ export function findScheduleConflicts(input: {
         orderNumber: order.orderNumber,
         pickupPlanAt: order.pickupPlanAt,
         returnPlanAt: order.returnPlanAt,
+        status: order.status,
+        pickedUpAt: order.pickedUpAt ?? null,
+        itemsReceivedAt: order.itemsReceivedAt ?? null,
         quantity: order.orderItems
           .filter((item) => item.productId === productId)
           .reduce((sum, item) => sum + Math.max(0, Number(item.quantity) || 0), 0),

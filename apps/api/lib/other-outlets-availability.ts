@@ -5,7 +5,7 @@
  * Units left at a branch = `calculateEffectivelyAvailable` (stock minus what open orders hold on the days), the same
  * count `POST /api/products/batch-availability` gives, so the hint and the cart never disagree.
  */
-import { calculateEffectivelyAvailable, peakHeldInWindow } from './availability';
+import { calculateEffectivelyAvailable, heldInWindowWhere, peakHeldInWindow } from './availability';
 
 /** Roles that see the other branches. OUTLET_STAFF does not (owner 2026-10-30). Widen here, not in the route. */
 const OTHER_OUTLETS_ROLES = ['MERCHANT', 'ADMIN', 'OUTLET_ADMIN', 'OUTLET_INVENTORY'] as const;
@@ -21,6 +21,9 @@ export type HeldOrder = {
   status: string;
   pickupPlanAt?: Date | null;
   returnPlanAt?: Date | null;
+  /** #1860 real hand-over / items received, as the batch count reads them */
+  pickedUpAt?: Date | null;
+  itemsReceivedAt?: Date | null;
   orderItems: Array<{ productId: number | null; quantity: number }>;
 };
 
@@ -56,14 +59,14 @@ export function heldOrdersWhere(input: {
     };
   }
   const { start, end } = input.bounds as { start: Date; end: Date };
+  // #1860: real hand-over before the window ends counts; received orders hold nothing
+  const held = heldInWindowWhere(start, end);
   return {
     ...base,
     orderType: 'RENT',
     status: { in: ['RESERVED', 'PICKUPED'] },
-    OR: [
-      { pickupPlanAt: { lt: end }, returnPlanAt: { gte: start } },
-      { returnPlanAt: null, pickupPlanAt: { gte: start, lt: end } },
-    ],
+    itemsReceivedAt: held.itemsReceivedAt,
+    OR: [...held.OR, { returnPlanAt: null, pickupPlanAt: { gte: start, lt: end } }],
   };
 }
 
@@ -76,7 +79,14 @@ function heldByRent(
   window: { fromYmd: string; toYmd: string } | null,
 ): number {
   let undated = 0;
-  const dated: Array<{ pickupPlanAt: Date | null; returnPlanAt: Date | null; quantity: number }> = [];
+  const dated: Array<{
+    pickupPlanAt: Date | null;
+    returnPlanAt: Date | null;
+    status: string;
+    pickedUpAt: Date | null;
+    itemsReceivedAt: Date | null;
+    quantity: number;
+  }> = [];
   for (const order of orders) {
     if (order.outletId !== outletId || order.orderType !== 'RENT') continue;
     if (order.status !== 'RESERVED' && order.status !== 'PICKUPED') continue;
@@ -84,7 +94,15 @@ function heldByRent(
     for (const item of order.orderItems) if (item.productId === productId) quantity += item.quantity;
     if (quantity <= 0) continue;
     if (!window || !order.pickupPlanAt) undated += quantity;
-    else dated.push({ pickupPlanAt: order.pickupPlanAt, returnPlanAt: order.returnPlanAt ?? null, quantity });
+    else
+      dated.push({
+        pickupPlanAt: order.pickupPlanAt,
+        returnPlanAt: order.returnPlanAt ?? null,
+        status: order.status,
+        pickedUpAt: order.pickedUpAt ?? null,
+        itemsReceivedAt: order.itemsReceivedAt ?? null,
+        quantity,
+      });
   }
   const peak = window ? peakHeldInWindow({ orders: dated, fromYmd: window.fromYmd, toYmd: window.toYmd }) : 0;
   return peak + undated;
