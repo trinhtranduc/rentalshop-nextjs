@@ -282,6 +282,67 @@ final class ScheduleConflictTests: XCTestCase {
         XCTAssertEqual(response.localizedMessage, APIErrorCode.orderScheduleConflict.defaultMessage)
         XCTAssertEqual(response.toNSError(httpStatusCode: 409).code, 409)
     }
+
+    // MARK: #1856 a sale only takes units booked rentals do not need
+
+    func testSaleAvailableDecodesAndIsNilOnAnOlderAPI() throws {
+        let base = """
+        "productId": 7, "requestedQuantity": 1, "isAvailable": true, "stockAvailable": true, "hasNoConflicts": true
+        """
+        XCTAssertEqual(try batch("{\(base), \"saleAvailable\": 1}").saleAvailable, 1)
+        XCTAssertNil(try batch("{\(base), \"saleAvailable\": null}").saleAvailable)
+        XCTAssertNil(try batch("{\(base)}").saleAvailable)
+    }
+
+    func testSalePillUsesWhatRentalsLeaveElseTodaysStock() {
+        XCTAssertEqual(SaleReservationLogic.available(saleAvailable: 1, todayAvailable: 3), 1)
+        XCTAssertEqual(SaleReservationLogic.available(saleAvailable: 0, todayAvailable: 3), 0)
+        XCTAssertEqual(SaleReservationLogic.available(saleAvailable: nil, todayAvailable: 3), 3)
+    }
+
+    func testSaleLinesAboveWhatIsLeftAreBlocked() {
+        // Spec cases (stock 3): d = 1 left, c = 0 left, a = no rental (no limit)
+        let limits = [7: 1, 8: 0]
+        XCTAssertEqual(SaleReservationLogic.blockedProductIds(items: [(7, 1)], limits: limits, isRent: false), [])
+        XCTAssertEqual(SaleReservationLogic.blockedProductIds(items: [(7, 2)], limits: limits, isRent: false), [7])
+        // Two lines of one product are summed (#951)
+        XCTAssertEqual(SaleReservationLogic.blockedProductIds(items: [(7, 1), (7, 1)], limits: limits, isRent: false), [7])
+        XCTAssertEqual(SaleReservationLogic.blockedProductIds(items: [(8, 1), (9, 50)], limits: limits, isRent: false), [8])
+        // A rental never uses the sale numbers
+        XCTAssertEqual(SaleReservationLogic.blockedProductIds(items: [(7, 2)], limits: limits, isRent: true), [])
+    }
+
+    func testEditingASaleChecksOnlyARaisedProductOfACompletedSale() {
+        // The saved sale has 2 of product 7; rentals leave 1 for it (its own 2 counted as free)
+        let limits = [7: 1]
+        let saved = [7: 2]
+        XCTAssertEqual(SaleReservationLogic.blockedProductIds(items: [(7, 2)], limits: limits, isRent: false,
+                                                              saved: saved, savedStatus: .completed), [])
+        XCTAssertEqual(SaleReservationLogic.blockedProductIds(items: [(7, 3)], limits: limits, isRent: false,
+                                                              saved: saved, savedStatus: .completed), [7])
+        XCTAssertEqual(SaleReservationLogic.blockedProductIds(items: [(7, 3)], limits: limits, isRent: false,
+                                                              saved: saved, savedStatus: .reserved), [])
+        // A product the saved sale did not have is checked from 0
+        XCTAssertEqual(SaleReservationLogic.blockedProductIds(items: [(7, 2), (8, 1)], limits: [8: 0], isRent: false,
+                                                              saved: saved, savedStatus: .completed), [8])
+    }
+
+    func testSaleCtaIsLockedWhateverTheOverlapSetting() {
+        XCTAssertEqual(SaleReservationLogic.ctaState(isRent: false, blocked: [7]), .blocked)
+        XCTAssertEqual(SaleReservationLogic.ctaState(isRent: false, blocked: []), .normal)
+        XCTAssertEqual(SaleReservationLogic.ctaState(isRent: true, blocked: [7]), .normal)
+    }
+
+    func testRefusedSaleShowsTheSaleSentenceAndARentalKeepsItsOwn() {
+        XCTAssertTrue(SaleReservationLogic.showsSaleNotice(isRent: false, apiCode: "ORDER_SCHEDULE_CONFLICT"))
+        XCTAssertFalse(SaleReservationLogic.showsSaleNotice(isRent: true, apiCode: "ORDER_SCHEDULE_CONFLICT"))
+        XCTAssertFalse(SaleReservationLogic.showsSaleNotice(isRent: false, apiCode: "BLOCK_PRICE_MISMATCH"))
+        XCTAssertFalse(SaleReservationLogic.showsSaleNotice(isRent: false, apiCode: nil))
+    }
+
+    func testSaleReservedTextsExist() {
+        for key in ["cart.saleReserved.tag", "cart.saleReserved.notice"] { XCTAssertNotEqual(key.localized(), key, key) }
+    }
 }
 
 /// #1698 "Cho chọn ngày quá khứ": the shop setting read from GET /api/settings/orders, who may change it, and the

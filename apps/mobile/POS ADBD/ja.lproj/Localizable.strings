@@ -3243,3 +3243,7 @@
 "PRODUCT_VARIANT_NAME_REQUIRED" = "バリエーション名を入力してください（40文字まで）。";
 "PRODUCT_VARIANT_NAME_DUPLICATE" = "このバリエーション名は既に商品内で使われています。";
 "PRODUCT_VARIANT_LIMIT" = "1つの商品に登録できるバリエーションは最大50個です。";
+
+/* #1856: a sale cannot take units a booked rental needs */
+"cart.saleReserved.tag" = "レンタル予約あり";
+"cart.saleReserved.notice" = "この商品はレンタルの予約が入っています。残りの数だけ販売するか、数量を減らしてください。";

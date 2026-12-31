@@ -9,6 +9,7 @@ import com.anyrent.pos.domain.availability.AvailabilityProduct
 import com.anyrent.pos.domain.availability.AvailabilityRequest
 import com.anyrent.pos.domain.availability.AvailabilityRepository
 import com.anyrent.pos.domain.availability.ProductAvailability
+import com.anyrent.pos.domain.availability.SaleConflict
 import com.anyrent.pos.domain.error.AppError
 import com.anyrent.pos.domain.error.ServerMessageGuard
 import com.anyrent.pos.domain.orders.OrderPlanDays
@@ -91,6 +92,7 @@ class DefaultAvailabilityRepository(
         startDate: LocalDate,
         endDate: LocalDate,
         excludeOrderId: Int?,
+        forSale: Boolean,
     ): Map<Int, ProductAvailability> = withContext(ioDispatcher) {
         validateBatch(requests, startDate, endDate)
         if (requests.isEmpty()) return@withContext emptyMap()
@@ -113,6 +115,8 @@ class DefaultAvailabilityRepository(
             .put("endDate", OrderPlanDays.returnInstant(endDate))
             .apply { outletId?.let { put("outletId", it) } }
             .apply { excludeOrderId?.let { put("excludeOrderId", it) } }
+            // #1856: the sale cart asks how many units rentals booked from today on leave (absent = the old request)
+            .apply { if (forSale) put("forSale", true) }
             .toString()
             .toRequestBody("application/json; charset=utf-8".toMediaType())
 
@@ -291,6 +295,26 @@ class DefaultAvailabilityRepository(
                 )
             },
             message = data.optString("message").takeIf { it.isNotBlank() },
+            saleAvailable = (data.opt("saleAvailable") as? Number)?.toInt(),
+            saleConflict = data.optJSONObject("saleConflict")?.let(::parseSaleConflict),
+        )
+    }
+
+    /** #1856: `saleConflict` of a `forSale` answer (the #518 conflict entry); days are `YYYY-MM-DD` Vietnam days */
+    private fun parseSaleConflict(item: JSONObject): SaleConflict {
+        val days = item.optJSONArray("days") ?: JSONArray()
+        val numbers = item.optJSONArray("orderNumbers") ?: JSONArray()
+        return SaleConflict(
+            productId = item.optInt("productId"),
+            productName = item.optString("productName").takeIf { it.isNotBlank() && !it.equals("null", ignoreCase = true) },
+            requested = item.optInt("requested"),
+            available = item.optInt("available"),
+            days = (0 until days.length()).mapNotNull { index ->
+                days.optString(index).takeIf { it.length >= 10 }?.let { runCatching { LocalDate.parse(it.take(10)) }.getOrNull() }
+            },
+            orderNumbers = (0 until numbers.length()).mapNotNull { index ->
+                numbers.optString(index).trim().takeIf { it.isNotEmpty() && !it.equals("null", ignoreCase = true) }
+            },
         )
     }
 

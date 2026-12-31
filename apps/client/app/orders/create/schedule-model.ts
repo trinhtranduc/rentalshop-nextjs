@@ -127,6 +127,8 @@ export interface BatchResultLike {
   isAvailable?: boolean | null;
   totalStock?: number | null;
   totalAvailableStock?: number | null;
+  /** #1856 asked with `forSale`: the units a sale may take; null when no rental holds the product */
+  saleAvailable?: number | null;
   availabilityByOutlet?: Array<{
     outletId?: number;
     stock?: number | null;
@@ -214,4 +216,52 @@ export type CtaState = 'normal' | 'warn' | 'blocked';
 export function ctaState(isRent: boolean, conflictCount: number, allowOverlap: boolean): CtaState {
   if (!isRent || conflictCount <= 0) return 'normal';
   return allowOverlap ? 'warn' : 'blocked';
+}
+
+// ----------------------------------------------------------------------------
+// Sale held by rentals (#1856)
+// ----------------------------------------------------------------------------
+
+/** `saleAvailable` of one answer asked with `forSale`; null when no rental holds the product (or no answer). */
+export function saleAvailableOf(result: BatchResultLike | undefined): number | null {
+  if (!result || result.error) return null;
+  const n = numOrNull(result.saleAvailable);
+  return n == null ? null : Math.max(0, n);
+}
+
+/**
+ * The "Còn" figures of a sale card or line: `saleAvailable` in place of today's free units when rentals hold the
+ * product, else today's stock unchanged. An edit adds back the units the sale already took, so the total never reads
+ * below the free units.
+ */
+export function saleStock<S extends { free: number; total: number }>(stock: S, saleAvailable: number | null): S {
+  if (saleAvailable == null) return stock;
+  return { ...stock, free: saleAvailable, total: Math.max(stock.total, saleAvailable) };
+}
+
+/**
+ * Sale lines that rentals booked for today or later need ("Đã có khách đặt thuê"): product id → units that can be
+ * sold, for each product whose units over all its lines exceed `saleAvailable`. The API rule (POST /api/orders, PUT of
+ * a COMPLETED sale): every shop, whatever the overlap setting; `null` (no rental holds the product) never blocks; an
+ * edit only checks a product raised above the units the saved order already has. A rental never reads it.
+ */
+export function saleHeldProducts(input: {
+  /** A sale the API checks: a new sale, or an edit of a COMPLETED one */
+  checked: boolean;
+  lines: Array<{ productId: number; quantity: number }>;
+  saleAvailable: (productId: number) => number | null;
+  /** Edit: units per product the saved order already has */
+  saved?: Map<number, number> | null;
+}): Map<number, number> {
+  const held = new Map<number, number>();
+  if (!input.checked) return held;
+  const units = new Map<number, number>();
+  input.lines.forEach((l) => units.set(l.productId, (units.get(l.productId) ?? 0) + Math.max(0, l.quantity || 0)));
+  units.forEach((asked, productId) => {
+    if (!(asked > 0)) return;
+    if (input.saved && asked <= (input.saved.get(productId) ?? 0)) return;
+    const free = input.saleAvailable(productId);
+    if (free != null && asked > free) held.set(productId, free);
+  });
+  return held;
 }

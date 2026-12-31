@@ -3243,3 +3243,7 @@
 "PRODUCT_VARIANT_NAME_REQUIRED" = "ใส่ชื่อรุ่นย่อย (ไม่เกิน 40 ตัวอักษร)";
 "PRODUCT_VARIANT_NAME_DUPLICATE" = "ชื่อรุ่นย่อยนี้มีอยู่ในสินค้าแล้ว";
 "PRODUCT_VARIANT_LIMIT" = "สินค้าหนึ่งมีรุ่นย่อยได้สูงสุด 50 รุ่น";
+
+/* #1856: a sale cannot take units a booked rental needs */
+"cart.saleReserved.tag" = "มีลูกค้าจองเช่าแล้ว";
+"cart.saleReserved.notice" = "สินค้านี้มีลูกค้าจองเช่าแล้ว ขายได้เฉพาะจำนวนที่เหลือ หรือลดจำนวนลง";
