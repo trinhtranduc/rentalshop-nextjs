@@ -774,7 +774,9 @@
         "lineNoOrders": "A {name} le faltan {count, plural, one {# unidad} other {# unidades}} el {days}.",
         "createAnyway": "Crear de todos modos",
         "saveAnyway": "Guardar de todos modos",
-        "blocked": "Esta tienda no permite pedidos con fechas superpuestas. Cambie las fechas, reduzca la cantidad o quite los artículos agotados."
+        "blocked": "Esta tienda no permite pedidos con fechas superpuestas. Cambie las fechas, reduzca la cantidad o quite los artículos agotados.",
+        "saleTag": "Reservado para alquiler",
+        "saleBlocked": "Hay clientes que reservaron este artículo para alquilar. Venda solo lo que queda o reduzca la cantidad."
       },
       "confirm": {
         "rentTitle": "¿Crear pedido de alquiler?",

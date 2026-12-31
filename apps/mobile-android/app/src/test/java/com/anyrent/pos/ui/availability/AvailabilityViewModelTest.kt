@@ -182,6 +182,7 @@ private class FakeAvailabilityRepository(
         startDate: LocalDate,
         endDate: LocalDate,
         excludeOrderId: Int?,
+        forSale: Boolean,
     ): Map<Int, ProductAvailability> = requests.associate {
         it.productId to checkAvailability(it.productId, startDate, endDate, it.quantity)
     }

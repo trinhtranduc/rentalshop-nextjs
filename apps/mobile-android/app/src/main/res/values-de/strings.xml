@@ -1226,6 +1226,9 @@
     <string name="v2_order_note_hint">Für den gesamten Auftrag. Die Notiz zu jedem Artikel steht unter dem jeweiligen Artikel.</string>
     <string name="v2_order_note_photos">%1$d Fotos</string>
     <string name="v2_cart_overlap_blocked">Das Geschäft erlaubt keine sich überschneidenden Mietzeiträume. Ändern Sie die Daten, reduzieren Sie die Menge oder entfernen Sie ausgebuchte Artikel.</string>
+    <!-- #1856: a sale line asks more than the rentals already booked leave (tag), and the locked create / save notice -->
+    <string name="sale_reserved_tag">Für Vermietung reserviert</string>
+    <string name="sale_reserved_notice">Kunden haben diesen Artikel zur Miete reserviert. Verkaufen Sie nur den Rest oder verringern Sie die Menge.</string>
     <string name="v2_cart_discount_too_high">Der Rabatt darf den Auftragsbetrag nicht übersteigen (%1$s)</string>
     <string name="v2_create_overlap_title">Terminüberschneidung</string>
     <string name="v2_create_overlap_line">%1$s fehlt %2$d Stück am %3$s (vermietet in %4$s).</string>

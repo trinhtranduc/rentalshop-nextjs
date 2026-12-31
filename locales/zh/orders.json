@@ -774,7 +774,9 @@
         "lineNoOrders": "{name} 在 {days} 缺 {count} 件。",
         "createAnyway": "仍然创建订单",
         "saveAnyway": "仍然保存更改",
-        "blocked": "店铺不允许创建档期冲突的订单。请更换日期、减少数量或移除缺货商品。"
+        "blocked": "店铺不允许创建档期冲突的订单。请更换日期、减少数量或移除缺货商品。",
+        "saleTag": "已有租赁预订",
+        "saleBlocked": "此商品已有客户预订租赁。只能出售剩余数量，或减少数量。"
       },
       "confirm": {
         "rentTitle": "创建租赁订单？",

@@ -181,17 +181,15 @@ object CalendarLogic {
     /** #893 (owner, calendar lean row): kinds of the chips on line 2 */
     enum class RowChipKind { PICKUP, RETURN, READY, NOT_PREPARED, RECEIVED }
 
-    /** #1740: [tappable] READY / NOT_PREPARED chip switches "Sẵn sàng giao" (orders.update, an open hand-over) */
-    data class RowChip(val kind: RowChipKind, val date: String? = null, val tappable: Boolean = false)
+    /** #1858: READY / NOT_PREPARED are states only (the order detail switches them) */
+    data class RowChip(val kind: RowChipKind, val date: String? = null)
 
     /**
      * #893: the day task's date chip; a hand-over adds "Sẵn sàng giao" (ready) or "Chưa soạn đồ" (iOS calendarChips).
-     * #1740: a hand-over already done shows the real time and no ready chip; the ready chip of a RESERVED rental is
-     * tappable with [canToggleReady]; a cancelled order shows no ready chip.
+     * #1740: a hand-over already done shows the real time and no ready chip; a cancelled order shows no ready chip.
      */
     fun rowChips(
         row: CalendarDayRow,
-        canToggleReady: Boolean = false,
         zone: java.time.ZoneId = com.anyrent.pos.domain.ShopTime.zone,
     ): List<RowChip> = buildList {
         val handOver = row.kind == CalendarRowKind.HAND_OVER
@@ -206,8 +204,7 @@ object CalendarLogic {
         if (!handOver && isItemsReceived(row.order)) add(RowChip(RowChipKind.RECEIVED))
         val openHandOver = state == CalendarRowState.Action(com.anyrent.pos.domain.orders.RowQuickAction.HAND_OVER)
         if (handOver && (openHandOver || state == CalendarRowState.Tag && !isClosed(row))) {
-            val tappable = canToggleReady && openHandOver
-            add(RowChip(if (row.order.isReadyToDeliver == true) RowChipKind.READY else RowChipKind.NOT_PREPARED, tappable = tappable))
+            add(RowChip(if (row.order.isReadyToDeliver == true) RowChipKind.READY else RowChipKind.NOT_PREPARED))
         }
     }
 

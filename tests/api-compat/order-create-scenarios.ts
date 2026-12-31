@@ -69,6 +69,9 @@ export function createOrderTable() {
   const prisma: any = {
     $transaction: async (fn: (tx: any) => Promise<any>) => fn(prisma),
     $executeRaw: async () => 0,
+    // #1856: a sale reads the outlet stock of its products (no rental in these scenarios holds them)
+    outletStock: { findMany: async () => [] },
+    product: { findMany: async () => [] },
     order: {
       findUnique: async ({ where }: any) => clone(orders.find((o) => matchesWhere(o, where))),
       findFirst: async ({ where }: any) => clone(orders.find((o) => matchesWhere(o, where))),

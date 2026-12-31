@@ -3243,3 +3243,7 @@
 "PRODUCT_VARIANT_NAME_REQUIRED" = "Masukkan nama varian (maksimal 40 karakter).";
 "PRODUCT_VARIANT_NAME_DUPLICATE" = "Nama varian ini sudah dipakai di produk.";
 "PRODUCT_VARIANT_LIMIT" = "Satu produk memiliki maksimal 50 varian.";
+
+/* #1856: a sale cannot take units a booked rental needs */
+"cart.saleReserved.tag" = "Sudah dipesan untuk disewa";
+"cart.saleReserved.notice" = "Pelanggan sudah memesan barang ini untuk disewa. Jual hanya sisanya atau kurangi jumlahnya.";

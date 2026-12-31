@@ -1226,6 +1226,9 @@
     <string name="v2_order_note_hint">Pour toute la commande. La note de chaque article se trouve sous cet article.</string>
     <string name="v2_order_note_photos">%1$d photo(s)</string>
     <string name="v2_cart_overlap_blocked">La boutique n\'autorise pas les commandes aux dates qui se chevauchent. Changez les dates, réduisez la quantité ou retirez les articles épuisés.</string>
+    <!-- #1856: a sale line asks more than the rentals already booked leave (tag), and the locked create / save notice -->
+    <string name="sale_reserved_tag">Réservé pour une location</string>
+    <string name="sale_reserved_notice">Des clients ont réservé cet article en location. Vendez seulement ce qui reste ou réduisez la quantité.</string>
     <string name="v2_cart_discount_too_high">La remise ne peut pas dépasser le total de la commande (%1$s)</string>
     <string name="v2_create_overlap_title">Chevauchement de dates</string>
     <string name="v2_create_overlap_line">%1$s : il manque %2$d unité(s) pour %3$s (déjà louées à %4$s).</string>

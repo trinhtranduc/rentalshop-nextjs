@@ -43,6 +43,24 @@ data class ProductAvailability(
     val conflicts: List<AvailabilityConflict>,
     val orders: List<AvailabilityOrder>,
     val message: String?,
+    /**
+     * #1856: units a sale may take without leaving a rental booked from today on short (`saleAvailable`, sent only
+     * when the cart asks `forSale`). null = no rental holds the product, or an older server: the sale cart behaves as before.
+     */
+    val saleAvailable: Int? = null,
+    /** #1856: what `POST /api/orders` would refuse for a sale of the asked units (`saleConflict`), or null */
+    val saleConflict: SaleConflict? = null,
+)
+
+/** #1856: the 409 ORDER_SCHEDULE_CONFLICT shape of a sale, per product (the #518 `data.conflicts` entry) */
+data class SaleConflict(
+    val productId: Int,
+    val productName: String?,
+    val requested: Int,
+    val available: Int,
+    /** Vietnam civil days the rentals already fill */
+    val days: List<LocalDate>,
+    val orderNumbers: List<String>,
 )
 
 data class AvailabilityRequest(
@@ -62,12 +80,16 @@ interface AvailabilityRepository {
         quantity: Int = 1,
     ): ProductAvailability
 
-    /** [excludeOrderId]: the order being edited, so its own lines do not count against it (#634, iOS `excludeOrderId`) */
+    /**
+     * [excludeOrderId]: the order being edited, so its own lines do not count against it (#634, iOS `excludeOrderId`).
+     * [forSale]: the sale cart also asks `saleAvailable` / `saleConflict` (#1856); the rest of the answer is unchanged.
+     */
     suspend fun checkBatchAvailability(
         requests: List<AvailabilityRequest>,
         startDate: LocalDate,
         endDate: LocalDate,
         excludeOrderId: Int? = null,
+        forSale: Boolean = false,
     ): Map<Int, ProductAvailability>
 
     suspend fun occupancyCalendar(

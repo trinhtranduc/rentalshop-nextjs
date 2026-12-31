@@ -64,10 +64,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import android.widget.Toast
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -175,29 +171,8 @@ fun OrdersHomeScreen(
     var rentSegment by rememberSaveable { mutableStateOf(OrdersSegment.TODAY) }
     val listState = rememberLazyListState()
     val texts = orderRowTexts()
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
-    // #1740: "Sẵn sàng giao" just tapped on a row, shown until the reloaded list says the same
-    val readyOverrides = remember { androidx.compose.runtime.mutableStateMapOf<Int, Boolean>() }
     // #1740: the rows whose "N món" box is open (one state per order: a tap recomposes only that row)
     val itemsExpansion = rememberRowItemsExpansion()
-    val canToggleReady = remember { com.anyrent.pos.data.PermissionManager.canUpdateOrders() }
-    LaunchedEffect(state.sections) {
-        val server = state.sections.flatMap { it.rows }.filterIsInstance<OrdersRow.Work>()
-            .filter { it.kind == WorkKind.HAND_OVER }.associate { it.row.id to it.row.isReadyToDeliver }
-        readyOverrides.keys.toList().forEach { id -> if (server[id] == null || server[id] == readyOverrides[id]) readyOverrides.remove(id) }
-    }
-    // #1740: "Chưa soạn đồ" ↔ "Sẵn sàng giao" from a row: the detail switch's request, shown at once, undone with the error
-    val setReady: (Int, Boolean) -> Unit = { orderId, ready ->
-        readyOverrides[orderId] = ready
-        scope.launch {
-            val result = withContext(Dispatchers.IO) { com.anyrent.pos.data.ApiParity.setReadyToDeliver(orderId, ready) }
-            result.onSuccess { OrdersChanged.notifyChanged() }
-                .onFailure {
-                    readyOverrides.remove(orderId)
-                    Toast.makeText(context, com.anyrent.pos.domain.error.AppError.from(it).message, Toast.LENGTH_SHORT).show()
-                }
-        }
-    }
 
     LaunchedEffect(Unit) { viewModel.onShown() }
     // #1706: the rows show the phone as the shop set it (full or 09xxxx099); light cache, see OrderSettingsStore
@@ -381,12 +356,6 @@ fun OrdersHomeScreen(
                                     onCall = call,
                                     // #1740: not in a search list (iOS)
                                     onQuickAction = onStartAction?.takeIf { !state.isSearching }?.let { start -> { action -> start(row.orderId, action) } },
-                                    onToggleReady = if (canToggleReady && !state.isSearching && row.kind == WorkKind.HAND_OVER) {
-                                        { ready -> setReady(row.orderId, ready) }
-                                    } else {
-                                        null
-                                    },
-                                    readyOverride = readyOverrides[row.orderId],
                                     expansion = itemsExpansion,
                                 )
                                 is OrdersRow.Order -> OrderRow(
@@ -782,10 +751,6 @@ private fun WorkRow(
     onCall: (String) -> Unit,
     /** #1740: Giao đồ / Nhận trả in place of the tag (the new detail runs it); null keeps the tag */
     onQuickAction: ((com.anyrent.pos.domain.orders.RowQuickAction) -> Unit)? = null,
-    /** #1740: orders.update: "Chưa soạn đồ" / "Sẵn sàng giao" become tappable; the argument is the new value */
-    onToggleReady: ((Boolean) -> Unit)? = null,
-    /** #1740: the ready flag just tapped, shown until the list reloads */
-    readyOverride: Boolean? = null,
     /** #1740: the screen's open "N món" boxes */
     expansion: RowItemsExpansion? = null,
 ) {
@@ -812,7 +777,6 @@ private fun WorkRow(
     // #1744: what the settle hands back ("trả khách 850.000") when nothing is to collect
     val giveBack = OrdersBoardLogic.settleGiveBack(work, kind)
     val (pickupLabel, returnLabel) = chipLabels()
-    val notPrepared = stringResource(R.string.orders_v2_not_prepared)
     // #1231: a deposit stage row shows its amount once (the total), no "còn thu" line under it
     val due = if (kind == WorkKind.COLLECT) null else OrdersBoardLogic.workDue(work)
     val phone = OrdersBoardLogic.workCallPhone(work, isLate)
@@ -843,13 +807,7 @@ private fun WorkRow(
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                             modifier = Modifier.weight(1f),
                         ) {
-                            OrdersBoardLogic.workChips(work, kind, canToggleReady = onToggleReady != null, ready = readyOverride).forEach { chip ->
-                                // #1740: the tappable "Chưa soạn đồ" / "Sẵn sàng giao"
-                                val toggle = chip.readyToggle
-                                if (toggle != null && onToggleReady != null) {
-                                    ReadyToggleChip(toggle, onToggleReady)
-                                    return@forEach
-                                }
+                            OrdersBoardLogic.workChips(work, kind).forEach { chip ->
                                 // #1008 (owner): the date chip shows its icon then the date
                                 val (text, warning) = when (chip.kind) {
                                     OrdersBoardLogic.WorkChipKind.PICKUP -> {
@@ -862,9 +820,11 @@ private fun WorkRow(
                                     }
                                     // #1032 (owner): icon + coloured text, no box
                                     OrdersBoardLogic.WorkChipKind.LATE -> pluralStringResource(R.plurals.orders_late_days, chip.days, chip.days) to RowWarning.LATE
-                                    OrdersBoardLogic.WorkChipKind.NOT_PREPARED -> notPrepared to RowWarning.NOT_PREPARED
-                                    // #1740: only with a toggle (handled above)
-                                    OrdersBoardLogic.WorkChipKind.READY -> return@forEach
+                                    // #1858 (owner 30/12): "Chưa soạn đồ" / "Sẵn sàng giao" are states only; the detail switches them
+                                    OrdersBoardLogic.WorkChipKind.NOT_PREPARED, OrdersBoardLogic.WorkChipKind.READY -> {
+                                        ReadyChip(chip.kind == OrdersBoardLogic.WorkChipKind.READY)
+                                        return@forEach
+                                    }
                                     // #1231: a deposit stage reads "Cọc 2 · #0053" in plain text
                                     OrdersBoardLogic.WorkChipKind.STAGE -> {
                                         Text(

@@ -81,7 +81,9 @@ import {
 import { isStaffLikeRole } from '@rentalshop/constants';
 import { isInstallmentPayment } from '../../../lib/order-payments';
 import {
+  findEditSaleConflicts,
   findEditScheduleConflicts,
+  loadSaleReservation,
   loadScheduleConflicts,
   scheduleConflictBody,
   SCHEDULE_CONFLICT_STATUS,
@@ -1208,27 +1210,41 @@ export const POST = withPermissions(['orders.create'])(async (request, { user, u
       parsed.data.orderType === ORDER_TYPE.RENT &&
       (merchant as { allowOverlappingOrders?: boolean }).allowOverlappingOrders === false &&
       Boolean(orderData.pickupPlanAt && orderData.returnPlanAt);
+    const requestItems = () =>
+      orderItemsData.map((item: { productId: number; quantity: number; productName?: string | null }) => ({
+        productId: item.productId,
+        quantity: item.quantity,
+        productName: item.productName ?? null
+      }));
+    // #1856: a sale may only take the units rentals already on the books do not need. Every shop (the #518 setting is
+    // about rentals); inside the create transaction, after the #341 replay lookup, like the rental check.
+    const beforeInsert = checkSchedule
+      ? async (tx: unknown) => {
+          const conflicts = await loadScheduleConflicts(tx as ScheduleDbClient, {
+            outletId: parsed.data.outletId,
+            pickupPlanAt: orderData.pickupPlanAt,
+            returnPlanAt: orderData.returnPlanAt,
+            items: requestItems()
+          });
+          return conflicts.length > 0 ? conflicts : null;
+        }
+      : parsed.data.orderType === ORDER_TYPE.SALE
+        ? async (tx: unknown) => {
+            const { conflicts } = await loadSaleReservation(tx as ScheduleDbClient, {
+              outletId: parsed.data.outletId,
+              items: requestItems()
+            });
+            return conflicts.length > 0 ? conflicts : null;
+          }
+        : undefined;
     let createResult: Awaited<ReturnType<typeof db.orders.createOnce>>;
     try {
-      createResult = checkSchedule
-        ? await db.orders.createOnce(createGuard, orderData, {
-            ...(afterInsertHook ? { afterInsert: afterInsertHook } : {}),
-            beforeInsert: async (tx: unknown) => {
-              const conflicts = await loadScheduleConflicts(tx as ScheduleDbClient, {
-                outletId: parsed.data.outletId,
-                pickupPlanAt: orderData.pickupPlanAt,
-                returnPlanAt: orderData.returnPlanAt,
-                items: orderItemsData.map((item: { productId: number; quantity: number; productName?: string | null }) => ({
-                  productId: item.productId,
-                  quantity: item.quantity,
-                  productName: item.productName ?? null
-                }))
-              });
-              return conflicts.length > 0 ? conflicts : null;
-            }
-          })
-        : afterInsertHook
-          ? await db.orders.createOnce(createGuard, orderData, { afterInsert: afterInsertHook })
+      createResult =
+        beforeInsert || afterInsertHook
+          ? await db.orders.createOnce(createGuard, orderData, {
+              ...(afterInsertHook ? { afterInsert: afterInsertHook } : {}),
+              ...(beforeInsert ? { beforeInsert } : {})
+            })
           : await db.orders.createOnce(createGuard, orderData);
     } catch (error) {
       if (error instanceof BookingRequestClosedError) {
@@ -1657,9 +1673,18 @@ export const PUT = withPermissions(['orders.update'])(async (request, { user, us
       },
       resolveMerchantId: async (outletId: number) => (await db.outlets.findById(outletId))?.merchantId
     });
-    if (scheduleConflicts.length > 0) {
+    // #1856: this route edits no lines, but moving a COMPLETED sale to another outlet takes its units there
+    const saleConflicts =
+      scheduleConflicts.length > 0
+        ? []
+        : await findEditSaleConflicts(db.prisma as unknown as ScheduleDbClient, {
+            existingOrder: existingOrder as unknown as EditableOrder,
+            next: { orderType: updateData.orderType, status: updateData.status, outletId: updateData.outletId }
+          });
+    const blockedBy = scheduleConflicts.length > 0 ? scheduleConflicts : saleConflicts;
+    if (blockedBy.length > 0) {
       return NextResponse.json(
-        scheduleConflictBody(ResponseBuilder.error(ORDER_SCHEDULE_CONFLICT), scheduleConflicts),
+        scheduleConflictBody(ResponseBuilder.error(ORDER_SCHEDULE_CONFLICT), blockedBy),
         { status: SCHEDULE_CONFLICT_STATUS }
       );
     }

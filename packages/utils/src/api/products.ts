@@ -93,6 +93,9 @@ export interface BatchProductAvailabilityRequest {
   includeTimePrecision?: boolean;
   timeZone?: string;
   outletId?: number; // Required for MERCHANT and ADMIN roles
+  excludeOrderId?: number; // Editing: the order's own lines do not count against it
+  // #1856 sale carts: each result also carries saleAvailable / saleConflict (units future rentals do not need)
+  forSale?: boolean;
 }
 
 /** #1347 POST /api/products/other-outlets-availability: same days as the batch check, for the order's branch. */
